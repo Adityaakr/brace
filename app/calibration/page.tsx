@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { getCalibration } from "../_lib/data";
+import { Countdown } from "../_components/Countdown";
+import { BACKTEST, BACKTEST_KIND_LABEL, pooled } from "../_lib/backtest";
+import { getCalibration, getUpcoming } from "../_lib/data";
 import { requestNow } from "../_lib/time";
 import { fmtDayEt, fmtProb } from "../_lib/format";
 import type { Calibration, CalibrationBucket } from "../_lib/model";
@@ -31,35 +33,67 @@ export default function CalibrationPage() {
 }
 
 async function Body() {
-  await requestNow(); // reads the live tally: render per request, inside the static shell
-  const { data, sample } = await getCalibration();
-  const settled = data.events.filter((e) => e.state === "settled");
+  const now = await requestNow(); // reads the live tally: render per request, inside the static shell
+  const [{ data }, upcoming] = await Promise.all([getCalibration(), getUpcoming(now)]);
+  // States from the clock: a release whose window closed without a receipt is "untracked" (no snapshot was
+  // taken), never "upcoming"; future releases only for the next two weeks (the slate runs to 2028).
+  const events = data.events
+    .map((e) => {
+      if (e.state === "settled") return e;
+      const at = Date.parse(e.at);
+      const state = at + WINDOW_AFTER_MS < now ? ("untracked" as const) : at - WINDOW_BEFORE_MS <= now ? ("live" as const) : ("upcoming" as const);
+      return { ...e, state };
+    })
+    .filter((e) => e.state !== "upcoming" || Date.parse(e.at) < now + 14 * 86_400_000);
+  const settled = events.filter((e) => e.state === "settled");
+  const next = upcoming[0];
   return (
     <>
-      <section className={`card card-pad ${s.chartCard}`} aria-labelledby="rel-h">
-        <div className="section-head">
-          <div className="stack" style={{ "--gap": "4px" } as React.CSSProperties}>
-            <span className="eyebrow">Reliability{sample ? " · awaiting first receipt" : ""}</span>
-            <h2 id="rel-h" className="h2">
-              Quoted vs touched
-            </h2>
+      {data.totalPositions > 0 ? (
+        <section className={`card card-pad ${s.chartCard}`} aria-labelledby="rel-h">
+          <div className="section-head">
+            <div className="stack" style={{ "--gap": "4px" } as React.CSSProperties}>
+              <span className="eyebrow">Reliability</span>
+              <h2 id="rel-h" className="h2">
+                Quoted vs touched
+              </h2>
+            </div>
+            <span className="num small muted">{data.totalPositions} positions scored</span>
           </div>
-          <span className="num small muted">{data.totalPositions} positions scored</span>
-        </div>
-        <Reliability c={data} />
-        {data.totalPositions === 0 ? (
-          <p className="small muted">
-            No event has settled yet. The first receipt is the US jobs report; points appear here as each window closes.
-          </p>
-        ) : null}
-      </section>
+          <Reliability c={data} />
+        </section>
+      ) : (
+        <section className={`panel ${s.first}`} aria-labelledby="first-h">
+          <div className={s.firstBody}>
+            <span className="eyebrow">Live record</span>
+            <h2 id="first-h" className="h2">
+              {next ? <>The first live score lands after {next.phrase}.</> : "The first live score lands after the next release."}
+            </h2>
+            <p className="small muted">
+              An hour before the release Brace freezes the liq odds of every open Phoenix position; when the window closes it checks each level against
+              the mark. The chart appears here with the first receipt, and every receipt is public.
+            </p>
+          </div>
+          {next ? (
+            <div className={s.firstCd}>
+              <span className="tiny faint">Window closes in</span>
+              <Countdown to={next.windowEnd} serverNow={now} className="num" />
+              <Link href={`/r/${next.slug}`} className="small link">
+                Its receipt page
+              </Link>
+            </div>
+          ) : null}
+        </section>
+      )}
+
+      <Backtest />
 
       <section className="card card-pad" aria-labelledby="ev-h">
         <div className="section-head">
           <h2 id="ev-h" className="h2">
             Events
           </h2>
-          <span className="tiny faint">{settled.length} settled</span>
+          <span className="tiny faint">{settled.length} scored</span>
         </div>
         <div className="table-scroll">
           <table className="table" style={{ minWidth: 420 }}>
@@ -78,7 +112,7 @@ async function Body() {
               </tr>
             </thead>
             <tbody>
-              {data.events.map((e) => (
+              {events.map((e) => (
                 <tr key={e.slug}>
                   <th scope="row">
                     <Link href={`/r/${e.slug}`} className={s.evLink}>
@@ -89,8 +123,8 @@ async function Body() {
                   <td className="r num">{e.positions || "—"}</td>
                   <td className="r num">{e.brier === null ? "—" : e.brier.toFixed(3)}</td>
                   <td className="r">
-                    <span className="chip" data-band={e.state === "settled" ? "calm" : undefined}>
-                      {e.state === "settled" ? "Settled" : e.state === "live" ? "Live" : e.state === "untracked" ? "Not tracked" : "Upcoming"}
+                    <span className="chip" data-band={e.state === "settled" ? "calm" : undefined} data-tone={e.state === "live" ? "accent" : undefined}>
+                      {e.state === "settled" ? "Scored" : e.state === "live" ? "In the window" : e.state === "untracked" ? "Not tracked" : "Upcoming"}
                     </span>
                   </td>
                 </tr>
@@ -115,6 +149,108 @@ async function Body() {
         </ul>
       </section>
     </>
+  );
+}
+
+const WINDOW_BEFORE_MS = 30 * 60_000;
+const WINDOW_AFTER_MS = 60 * 60_000;
+
+/** The pre-launch record: 2026 releases replayed on Phoenix's own marks. */
+function Backtest() {
+  const rows = BACKTEST.rows;
+  const two = pooled(rows, "2.00%");
+  const lev20 = pooled(rows, "3.06%");
+  const pct = (r: { hit: number; n: number }) => (!r.n ? "—" : r.hit === 0 ? "0%" : `${((r.hit / r.n) * 100).toFixed(r.hit / r.n < 0.1 ? 1 : 0)}%`);
+  const ratio = two.quiet.hit ? (two.event.hit / two.event.n) / (two.quiet.hit / two.quiet.n) : null;
+  return (
+    <section className="panel" aria-labelledby="bt-h">
+      <div className={s.btHead}>
+        <span className="eyebrow">Backtest · {BACKTEST.releases} releases since Jan 2026</span>
+        <h2 id="bt-h" className="h2">
+          Release windows reach levels that quiet hours rarely do.
+        </h2>
+        <p className="small muted">
+          For every 2026 jobs, CPI and Fed release, Brace replayed Phoenix&apos;s own 1-minute mark through the 90-minute window and counted how often
+          price reached a level a given distance away, once as a long and once as a short, against the same window a week earlier. A level 2% away
+          was touched in{" "}
+          <strong className="num">
+            {two.event.hit}/{two.event.n}
+          </strong>{" "}
+          release windows ({pct(two.event)}) and{" "}
+          <span className="num">
+            {two.quiet.hit}/{two.quiet.n}
+          </span>{" "}
+          quiet ones ({pct(two.quiet)}){ratio ? <>, about {Math.round(ratio)}× as often</> : null}. A 20x isolated liquidation, 3.06% away, was touched{" "}
+          <span className="num">
+            {lev20.event.hit}/{lev20.event.n}
+          </span>{" "}
+          times on releases and{" "}
+          <span className="num">
+            {lev20.quiet.hit}/{lev20.quiet.n}
+          </span>{" "}
+          on quiet days.
+        </p>
+      </div>
+      <div className="table-scroll">
+        <table className="table" style={{ minWidth: 560 }}>
+          <thead>
+            <tr>
+              <th scope="col">Market · release</th>
+              <th scope="col" className="r">
+                Releases
+              </th>
+              <th scope="col" className="r">
+                Largest move
+              </th>
+              <th scope="col" className="r">
+                2% touched, release / quiet
+              </th>
+              <th scope="col" className="r">
+                3.06% (20x), release / quiet
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const a = r.touched["2.00%"];
+              const b = r.touched["3.06%"];
+              return (
+                <tr key={`${r.symbol}-${r.kind}`}>
+                  <th scope="row">
+                    <strong>{r.symbol}</strong> <span className="muted">{BACKTEST_KIND_LABEL[r.kind]}</span>
+                  </th>
+                  <td className="r num">{r.releases}</td>
+                  <td className="r num">{(r.largestMove * 100).toFixed(1)}%</td>
+                  <td className="r num">
+                    {a ? (
+                      <>
+                        {pct(a.event)} <span className="faint">/ {pct(a.quiet)}</span>
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                  <td className="r num">
+                    {b ? (
+                      <>
+                        {b.event.hit}/{b.event.n} <span className="faint">/ {b.quiet.hit}/{b.quiet.n}</span>
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className={`tiny faint ${s.btFoot}`}>
+        Source: Phoenix 1-minute mark candles, {fmtDayEt(BACKTEST.since)} to {fmtDayEt(BACKTEST.asOf)}; release times from the BLS calendar and settled
+        Kalshi Fed events. Method and fitted jump sizes: docs/MODEL.md. A backtest, not a live score: the live record above starts with the first
+        receipt.
+      </p>
+    </section>
   );
 }
 

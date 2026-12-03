@@ -96,24 +96,12 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
           {res.sample ? <TourButton /> : <RememberBook address={wallet.address} />}
           <ShareButton title={`${title} on Brace`} text="Liq odds for this week's prints" />
         </div>
-        <dl className={s.stats}>
-          <div>
-            <dt>Equity</dt>
-            <dd className="num">{fmtUsd(wallet.equity)}</dd>
-          </div>
-          <div>
-            <dt>Positions</dt>
-            <dd className="num">{wallet.positions.length}</dd>
-          </div>
-          <div>
-            <dt>Margin</dt>
-            <dd>{wallet.marginMode === "cross" ? "Cross" : wallet.marginMode === "mixed" ? "Mixed" : "Isolated"}</dd>
-          </div>
-          <div>
-            <dt>Updated</dt>
-            <dd className="num">{res.sample ? "sample" : fmtAgo(wallet.fetchedAt, now)}</dd>
-          </div>
-        </dl>
+        <p className={s.facts}>
+          <span className="num">{fmtUsd(wallet.equity)}</span> equity · <span className="num">{wallet.positions.length}</span>{" "}
+          {wallet.positions.length === 1 ? "position" : "positions"} ·{" "}
+          {wallet.marginMode === "cross" ? "cross margin" : wallet.marginMode === "mixed" ? "cross and isolated" : "isolated margin"}
+          {res.sample ? null : <> · updated {fmtAgo(wallet.fetchedAt, now)}</>}
+        </p>
       </header>
 
       {wallet.positions.length === 0 ? (
@@ -122,7 +110,7 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
         <>
           {selected ? (
             <div data-tour="next">
-              <Headline x={selected} now={now} />
+              <Headline x={selected} now={now} actionHref={headlineAction(selected, ranked, address)} />
             </div>
           ) : null}
 
@@ -289,7 +277,15 @@ function RestOfBook({
 }
 
 /** The one sentence a trader should read: riskiest position, next event, vs quiet. */
-function Headline({ x, now }: { x: EventExposure; now: number }) {
+/** The ticket for the position the headline names, when the event can plausibly liquidate it. */
+function headlineAction(x: EventExposure, ranked: { p: Position; o?: PositionOdds }[], address: string): string | undefined {
+  const top = x.odds[0];
+  if (!top || top.withEvent < 0.01) return undefined;
+  const hit = ranked.find(({ p }) => p.market === top.market && p.side === top.side);
+  return hit ? neutralizeHref(address, hit.p.id, x.event.slug) : undefined;
+}
+
+function Headline({ x, now, actionHref }: { x: EventExposure; now: number; actionHref?: string }) {
   const top = x.odds[0];
   if (!top) return null;
   const mult = fmtMultiple(top.withEvent, top.quiet);
@@ -319,6 +315,11 @@ function Headline({ x, now }: { x: EventExposure; now: number }) {
         </span>
         <Countdown to={x.event.at} serverNow={now} className={`num ${s.hlCd}`} />
         <BandChip p={top.withEvent} />
+        {actionHref ? (
+          <Link href={actionHref} className={`btn btn-primary ${s.hlAction}`} prefetch={false}>
+            Neutralize for {x.event.short}
+          </Link>
+        ) : null}
       </div>
     </section>
   );

@@ -42,8 +42,12 @@ export default function ReceiptsPage() {
 const STATE_LABEL: Record<Receipt["state"], string> = { upcoming: "Upcoming", live: "In window", settled: "Settled" };
 
 async function Body() {
-  await requestNow();
-  const events = [...(await getSlate())].sort((a, b) => b.at.localeCompare(a.at));
+  const now = await requestNow();
+  // The next two releases, then every past one, newest first (the slate itself runs to 2028).
+  const all = await getSlate();
+  const ahead = all.filter((e) => Date.parse(e.windowEnd) > now).slice(0, 2).reverse();
+  const past = all.filter((e) => Date.parse(e.windowEnd) <= now).reverse();
+  const events = [...ahead, ...past];
   const receipts = await Promise.all(events.map(async (e) => ({ e, r: await getReceipt(e.slug) })));
   return (
     <ol className={s.list}>
@@ -61,7 +65,7 @@ async function Body() {
               </span>
               <span className={s.fig}>
                 <span className="chip" data-band={real?.state === "settled" ? "calm" : real?.state === "live" ? "critical" : undefined}>
-                  {real ? STATE_LABEL[real.state] : "Awaiting snapshot"}
+                  {real ? STATE_LABEL[real.state] : Date.parse(e.windowEnd) <= now ? "Not tracked" : "Awaiting snapshot"}
                 </span>
               </span>
               {sum ? (
@@ -87,8 +91,12 @@ async function Body() {
                   </span>
                 </span>
               ) : (
-                <span className={s.pending}>
-                  <span className="tiny faint">The snapshot is taken before the release; the receipt settles after the window closes.</span>
+                <span className={`${s.pending} ${s.one}`}>
+                  <span className="tiny faint">
+                    {Date.parse(e.windowEnd) <= now
+                      ? "Released before Brace took snapshots: no quotes were frozen, so there is nothing to score."
+                      : "The snapshot is taken an hour before the release; the receipt settles when the window closes."}
+                  </span>
                 </span>
               )}
               <Icon name="arrow" size={16} className={s.arrow} />

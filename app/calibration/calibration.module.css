@@ -74,3 +74,41 @@
   flex-direction: column;
   gap: 6px;
 }
+
+.first {
+  display: grid;
+  gap: 18px;
+  padding: clamp(18px, 3vw, 28px);
+}
+@media (min-width: 900px) {
+  .first {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
+.firstBody {
+  display: grid;
+  gap: 8px;
+  max-width: 62ch;
+}
+.firstCd {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.firstCd :global(.num) {
+  font-size: clamp(28px, 1.4rem + 1.4vw, 40px);
+  letter-spacing: -0.02em;
+}
+.btHead {
+  display: grid;
+  gap: 8px;
+  padding: clamp(18px, 3vw, 24px);
+  max-width: 82ch;
+}
+.btHead strong {
+  color: var(--text);
+}
+.btFoot {
+  padding: 14px clamp(18px, 3vw, 24px) 18px;
+}

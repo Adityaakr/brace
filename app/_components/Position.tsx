@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { PositionOdds, Position, SlateEvent } from "../_lib/model";
 import { cssPct, fmtLev, fmtLiqMove, fmtMove, fmtPct, fmtPrice, fmtUsd, unreachable } from "../_lib/format";
 import { moveFor } from "../_lib/events";
-import { ModeledBadge, OddsCompare, OddsFigure } from "./Odds";
+import { OddsCompare, OddsFigure } from "./Odds";
 import { InputsDrawer } from "./InputsDrawer";
 import s from "./Position.module.css";
 
@@ -135,7 +135,6 @@ export function PositionCard({
               <span className="eyebrow">Liq odds · {event.short} window</span>
               <OddsFigure p={odds.withEvent} size="lg" label={`liq odds through the ${event.title}`} />
             </div>
-            <ModeledBadge />
           </div>
           <OddsCompare withEvent={odds.withEvent} quiet={odds.quiet} eventLabel={event.phrase.replace(/^the /, "")} />
           {odds.crossLabel ? <p className="tiny faint">{odds.crossLabel}</p> : null}

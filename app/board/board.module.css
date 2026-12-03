@@ -31,6 +31,7 @@
 .fig {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 2px;
 }
 .fig > .num {
@@ -72,6 +73,10 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+/* Receipts rows always carry a state chip, so their note takes one column. */
+.pending.one {
+  grid-column: auto;
 }
 .arrow {
   color: var(--text-3);
