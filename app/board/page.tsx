@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Countdown } from "../_components/Countdown";
 import { Icon } from "../_components/Icon";
+import { ShareButton } from "../_components/ShareButton";
 import { getBoard, getUpcoming } from "../_lib/data";
 import { BAND_LABEL, fmtDayEt, fmtEt, fmtPct, fmtUsdCompact } from "../_lib/format";
 import type { BoardStats, SlateEvent } from "../_lib/model";
@@ -28,6 +29,7 @@ export default function BoardPage() {
             receipt says which levels were actually touched.
           </p>
         </div>
+        <ShareButton title="The Brace board" text="How much Phoenix open interest is one print from liquidation" label="Share the board" />
       </header>
       <Suspense fallback={<div className="card" style={{ minHeight: 420 }} aria-busy="true" />}>
         <Body />

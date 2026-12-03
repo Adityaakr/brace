@@ -1,49 +1,69 @@
 /**
- * Shared look for every Open Graph card (1200×630, rendered by next/og).
- * Satori supports a flexbox subset only: every element with children sets
- * display:flex, and colours are literal (no CSS variables).
+ * Shared look for every Open Graph card (1200×630, rendered by next/og), in
+ * the product's own type: Instrument Sans, Instrument Serif italic for the one
+ * emphasised word, JetBrains Mono for numbers (static woff subsets in
+ * ./fonts, OFL; Satori reads woff, not woff2). Satori supports a flexbox
+ * subset only: every element with children sets display:flex, and colours
+ * are literal (no CSS variables).
  */
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import type { ReactNode } from "react";
 import { band } from "../_lib/format";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
 export const C = {
-  bg: "#07090c",
-  surface: "#10151c",
-  line: "#212a35",
-  text: "#e8eef5",
-  text2: "#a7b3c1",
-  text3: "#6e7b8b",
-  brand: "#c8ff3d",
-  onBrand: "#0a0d02",
-  calm: "#5cc8ae",
-  watch: "#f2c14e",
-  danger: "#ff7a45",
-  critical: "#ff3d6e",
+  bg: "#0b0b0c",
+  surface: "#141416",
+  line: "#2a2a2e",
+  text: "#f4f4f5",
+  text2: "#a1a1aa",
+  text3: "#71717a",
+  accent: "#9d93ff",
+  brand: "#f4f4f5",
+  onBrand: "#0b0b0c",
+  calm: "#5bbf8e",
+  watch: "#e6b54a",
+  danger: "#f5803e",
+  critical: "#f0545c",
 };
+
+export const SANS = "Instrument Sans";
+export const SERIF = "Instrument Serif";
+export const MONO = "JetBrains Mono";
+
+const FONT_DIR = join(process.cwd(), "app/_og/fonts");
+type Weight = 400 | 500 | 600;
+const FILES: { name: string; file: string; weight: Weight; style: "normal" | "italic" }[] = [
+  { name: SANS, file: "instrument-sans-latin-400-normal.woff", weight: 400, style: "normal" },
+  { name: SANS, file: "instrument-sans-latin-600-normal.woff", weight: 600, style: "normal" },
+  { name: SERIF, file: "instrument-serif-latin-400-italic.woff", weight: 400, style: "italic" },
+  { name: MONO, file: "jetbrains-mono-latin-500-normal.woff", weight: 500, style: "normal" },
+];
+
+let fonts: Promise<{ name: string; data: Buffer; weight: Weight; style: "normal" | "italic" }[]> | null = null;
+
+/** ImageResponse options with Brace's fonts (read once per instance). Falls back to the default font if the files are missing. */
+export async function ogOptions() {
+  fonts ??= Promise.all(FILES.map(async (f) => ({ name: f.name, data: await readFile(join(FONT_DIR, f.file)), weight: f.weight, style: f.style }))).catch(
+    () => [],
+  );
+  const list = await fonts;
+  return { ...OG_SIZE, ...(list.length ? { fonts: list } : {}) };
+}
 
 export function bandColor(p: number): string {
   return C[band(p)];
 }
 
-export function Mark({ size = 44 }: { size?: number }) {
+/** The braces mark: two braces in ink with the accent level line between them. */
+export function Mark({ size = 40 }: { size?: number }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        width: size,
-        height: size,
-        borderRadius: size * 0.25,
-        background: C.brand,
-        color: C.onBrand,
-        fontSize: size * 0.62,
-        fontWeight: 800,
-      }}
-    >
-      {"{}"}
+    <div style={{ display: "flex", alignItems: "center", gap: size * 0.08, fontSize: size, fontWeight: 600, lineHeight: 1, color: C.text }}>
+      <span style={{ display: "flex" }}>{"{"}</span>
+      <span style={{ display: "flex", width: size * 0.32, height: size * 0.09, borderRadius: 2, background: C.accent }} />
+      <span style={{ display: "flex" }}>{"}"}</span>
     </div>
   );
 }
@@ -57,24 +77,49 @@ export function Frame({ eyebrow, children, footer }: { eyebrow: string; children
         display: "flex",
         flexDirection: "column",
         background: C.bg,
-        backgroundImage: `radial-gradient(circle at 0% 0%, rgba(255,61,110,0.16), transparent 45%), radial-gradient(circle at 100% 100%, rgba(200,255,61,0.08), transparent 40%)`,
         color: C.text,
-        padding: "52px 64px",
-        fontFamily: "sans-serif",
+        padding: "52px 64px 48px",
+        fontFamily: SANS,
+        borderTop: `6px solid ${C.accent}`,
       }}
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <Mark />
-          <div style={{ display: "flex", fontSize: 34, fontWeight: 800, letterSpacing: -1 }}>Brace</div>
+          <div style={{ display: "flex", fontSize: 34, fontWeight: 600, letterSpacing: -1 }}>Brace</div>
         </div>
-        <div style={{ display: "flex", fontSize: 22, color: C.text3, letterSpacing: 3, textTransform: "uppercase" }}>{eyebrow}</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 24, color: C.text2 }}>
+          <span style={{ display: "flex", width: 22, height: 2, background: C.accent }} />
+          {eyebrow}
+        </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center" }}>{children}</div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 20, color: C.text3 }}>
-        {footer ?? <div style={{ display: "flex" }}>Modeled liq odds for Phoenix perps · read-only · no login</div>}
-        <div style={{ display: "flex", padding: "6px 12px", border: `2px dashed ${C.line}`, borderRadius: 8, letterSpacing: 2 }}>MODELED</div>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          paddingTop: 22,
+          borderTop: `1px solid ${C.line}`,
+          fontSize: 20,
+          color: C.text3,
+        }}
+      >
+        {footer ?? <div style={{ display: "flex" }}>The event desk for leveraged traders on Solana</div>}
+        <div style={{ display: "flex" }}>Modeled liq odds · read-only · no login</div>
       </div>
+    </div>
+  );
+}
+
+/** A distribution bar over the four risk bands, widths by notional. */
+export function BandBar({ bands }: { bands: { band: "calm" | "watch" | "danger" | "critical"; notional: number }[] }) {
+  const total = bands.reduce((a, b) => a + b.notional, 0) || 1;
+  return (
+    <div style={{ display: "flex", width: "100%", height: 14, gap: 4 }}>
+      {bands.map((b) => (
+        <div key={b.band} style={{ display: "flex", width: `${Math.max(1.5, (b.notional / total) * 100)}%`, height: 14, borderRadius: 4, background: C[b.band] }} />
+      ))}
     </div>
   );
 }
