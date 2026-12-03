@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { solLong20x, JOBS_TEST_EVENT } from "@/lib/odds/fixtures";
 import type { Account } from "@/lib/types";
 import { timeoutTicket } from "./plays";
-import { contextOf, crossFree, findPosition, positionKey, toTicketSeed, trimBook } from "./seed";
+import { contextOf, crossFree, findPosition, keyFromPositionId, positionKey, toTicketSeed, trimBook } from "./seed";
 
 const position = solLong20x({ subaccountIndex: 2 });
 const account: Account = {
@@ -20,6 +20,14 @@ describe("seed", () => {
     expect(positionKey(position)).toBe("SOL-2");
     expect(findPosition(account, "sol-2")).toBe(position);
     expect(findPosition(account, "SOL-1")).toBeUndefined();
+  });
+
+  it("derives the route key from a lib position id, and the key finds the position back", () => {
+    expect(keyFromPositionId("Auth111:0:2:SOL")).toBe("SOL-2");
+    expect(keyFromPositionId("Auth111:0:0:BTC")).toBe("BTC-0");
+    expect(keyFromPositionId("bad")).toBeNull();
+    expect(keyFromPositionId("a:0:x:SOL")).toBeNull();
+    expect(findPosition(account, keyFromPositionId(`W:0:${position.subaccountIndex}:${position.symbol}`)!)).toBe(position);
   });
 
   it("free cross collateral is equity above initial margin", () => {

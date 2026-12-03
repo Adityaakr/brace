@@ -103,7 +103,7 @@ async function Ticket({ params, searchParams }: Pick<Props, "params" | "searchPa
           ← {demo ? "Demo book" : shortAddr(account.authority)}
         </Link>
       </nav>
-      <NeutralizeTicket seed={seed} serverNow={now} events={upcoming} address={address} />
+      <NeutralizeTicket seed={seed} serverNow={now} events={upcoming} />
     </div>
   );
 }

@@ -110,7 +110,16 @@ export function WalletMenu({ compact = false, label = "Connect wallet" }: { comp
         onClick={() => setOpen((o) => !o)}
         disabled={w.status === "connecting"}
       >
-        {w.status === "connecting" ? "Connecting…" : label}
+        {w.status === "connecting" ? (
+          "Connecting…"
+        ) : compact ? (
+          <>
+            <span className={s.long}>{label}</span>
+            <span className={s.short}>Connect</span>
+          </>
+        ) : (
+          label
+        )}
       </button>
       {open ? (
         <div className={s.menu} id={menuId} role="menu" aria-label="Choose a wallet">

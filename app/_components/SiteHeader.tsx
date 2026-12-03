@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Wordmark } from "./Brand";
 import { ThemeToggle } from "./ThemeToggle";
+import { PlayAlerts } from "./trade/PlayAlerts";
+import { WalletMenu } from "./trade/WalletMenu";
 import s from "./SiteHeader.module.css";
 
 export function SiteHeader() {
@@ -17,9 +19,11 @@ export function SiteHeader() {
           <Link href="/e/next" className={s.link}>
             Board
           </Link>
-          <Link href="/calibration" className={s.link}>
+          <Link href="/calibration" className={`${s.link} ${s.wideOnly}`}>
             Calibration
           </Link>
+          <PlayAlerts />
+          <WalletMenu compact />
           <ThemeToggle />
         </nav>
       </div>
@@ -35,7 +39,7 @@ export function SiteFooter() {
           Brace shows <strong>modeled</strong> liquidation odds: a random walk at the asset&apos;s volatility plus a jump at the
           release. They are estimates, not advice, and every receipt is published so you can check them.
         </p>
-        <p className="tiny faint">Read-only. Positions from Phoenix&apos;s public API. No wallet connection, no login.</p>
+        <p className="tiny faint">Read-only by default: positions come from Phoenix&apos;s public API, no login. Connect a wallet only to act; you sign every transaction yourself.</p>
       </div>
     </footer>
   );

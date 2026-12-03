@@ -1,7 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { loadPlans, savePlans, type Plan } from "@/lib/trade/plans";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { loadPlans, nextWake, savePlans, type Plan } from "@/lib/trade/plans";
 
 /*
  * Armed plays as a shared external store over localStorage, synced across
@@ -56,4 +56,30 @@ export function removePlan(id: string) {
 
 export function getPlan(id: string): Plan | undefined {
   return all().find((p) => p.id === id);
+}
+
+/**
+ * The current time, re-read exactly when the next armed leg falls due and when
+ * the tab becomes visible again: no polling loop while nothing is due.
+ */
+export function useWakeClock(plans: Plan[]): number {
+  // 0 during prerender and hydration (no plans exist there); real time after mount.
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNow(Date.now());
+  }, []);
+  useEffect(() => {
+    if (now === 0) return;
+    const wake = nextWake(plans, Date.now());
+    if (wake === null) return;
+    const id = setTimeout(() => setNow(Date.now()), Math.max(250, Math.min(wake - Date.now() + 50, 2 ** 31 - 1)));
+    return () => clearTimeout(id);
+  }, [plans, now]);
+  useEffect(() => {
+    const onVis = () => document.visibilityState === "visible" && setNow(Date.now());
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+  return now;
 }

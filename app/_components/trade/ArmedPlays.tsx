@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { explorerTx } from "@/lib/trade/client";
-import { boundRestore, nextLeg, nextWake, planComplete, updateLeg, type Plan, type PlanLeg } from "@/lib/trade/plans";
+import { boundRestore, nextLeg, planComplete, updateLeg, type Plan, type PlanLeg } from "@/lib/trade/plans";
 import type { BuildRequest } from "@/lib/trade/types";
 import { useWallet } from "@/lib/wallet/store";
 import { fmtEt } from "../../_lib/format";
 import { TxReview } from "./TxReview";
-import { removePlan, upsertPlan, usePlans } from "./usePlans";
+import { removePlan, upsertPlan, usePlans, useWakeClock } from "./usePlans";
 import { useLeg } from "./useLeg";
 import s from "./ticket.module.css";
 
@@ -32,29 +32,12 @@ function requestFor(plan: Plan, l: PlanLeg): BuildRequest | null {
   return null;
 }
 
-/** Wakes exactly when the next armed leg falls due (no polling loop). */
-function useWakeClock(plans: Plan[]): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const wake = nextWake(plans, Date.now());
-    if (wake === null) return;
-    const id = setTimeout(() => setNow(Date.now()), Math.max(250, Math.min(wake - Date.now() + 50, 2 ** 31 - 1)));
-    return () => clearTimeout(id);
-  }, [plans, now]);
-  useEffect(() => {
-    const onVis = () => document.visibilityState === "visible" && setNow(Date.now());
-    document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
-  }, []);
-  return now;
-}
-
 /**
  * Armed plays for one wallet. When a leg falls due it raises a banner (and a
  * system notification if the tab is in the background) asking the owner's
  * wallet to sign that step.
  */
-export function ArmedPlays({ authority, address }: { authority: string; address?: string }) {
+export function ArmedPlays({ authority }: { authority: string }) {
   const all = usePlans();
   const mine = useMemo(() => all.filter((p) => p.authority === authority), [all, authority]);
   const now = useWakeClock(mine);
@@ -65,7 +48,7 @@ export function ArmedPlays({ authority, address }: { authority: string; address?
         <h2 id="armed-h" className="h2">
           Armed plays
         </h2>
-        <span className="tiny faint">Stored in this browser{address ? "" : ""}</span>
+        <span className="tiny faint">Stored in this browser only</span>
       </div>
       <ul className={s.planList}>
         {mine.map((p) => (
@@ -121,7 +104,7 @@ function PlanRow({ plan, now }: { plan: Plan; now: number }) {
                   done
                 </a>
               ) : l.trigger.kind === "clock" ? (
-                `${fmtEt(new Date(l.trigger.at).toISOString())} ET`
+                fmtEt(new Date(l.trigger.at).toISOString())
               ) : (
                 l.status
               )}

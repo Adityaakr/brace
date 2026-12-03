@@ -12,7 +12,13 @@ import { getWalletView, type WalletError } from "../../_lib/data";
 import { requestNow } from "../../_lib/time";
 import { band, fmtAgo, fmtDayEt, fmtEt, fmtLev, fmtLiqMove, fmtMultiple, fmtProb, fmtUsd, shortAddr } from "../../_lib/format";
 import type { EventExposure, Position, PositionOdds } from "../../_lib/model";
+import { keyFromPositionId } from "@/lib/trade/seed";
 import s from "./wallet.module.css";
+
+function neutralizeHref(address: string, positionId: string, eventSlug: string): string | undefined {
+  const key = keyFromPositionId(positionId);
+  return key ? `/w/${encodeURIComponent(address)}/n/${encodeURIComponent(key)}?e=${eventSlug}` : undefined;
+}
 
 export async function generateMetadata({ params }: PageProps<"/w/[address]">): Promise<Metadata> {
   const { address } = await params;
@@ -141,7 +147,13 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
               </nav>
               <div className={s.grid}>
                 {ranked.slice(0, CARD_LIMIT).map(({ p, o }) => (
-                  <PositionCard key={p.id} p={p} event={selected.event} odds={o} />
+                  <PositionCard
+                    key={p.id}
+                    p={p}
+                    event={selected.event}
+                    odds={o}
+                    neutralizeHref={neutralizeHref(address, p.id, selected.event.slug)}
+                  />
                 ))}
               </div>
               {ranked.length > CARD_LIMIT ? <RestOfBook rows={ranked.slice(CARD_LIMIT)} /> : null}

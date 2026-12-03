@@ -49,3 +49,52 @@
   outline: none;
   box-shadow: var(--ring);
 }
+
+.alert {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.alert[data-due] {
+  border-color: var(--watch);
+  color: var(--text);
+}
+.alertDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--calm);
+}
+.alert[data-due] .alertDot {
+  background: var(--watch);
+  animation: blink 1.2s ease-in-out infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alert[data-due] .alertDot {
+    animation: none;
+  }
+}
+
+.short {
+  display: none;
+}
+@media (max-width: 520px) {
+  .long {
+    display: none;
+  }
+  .short {
+    display: inline;
+  }
+}

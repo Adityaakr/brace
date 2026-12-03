@@ -34,6 +34,15 @@ export function positionKey(p: Pick<Position, "symbol" | "subaccountIndex">): st
   return `${p.symbol}-${p.subaccountIndex}`;
 }
 
+/** Route key from a lib Position id (`authority:pdaIndex:subaccount:symbol`). */
+export function keyFromPositionId(id: string): string | null {
+  const parts = id.split(":");
+  if (parts.length < 4) return null;
+  const symbol = parts.slice(3).join(":");
+  const sub = Number(parts[2]);
+  return symbol && Number.isInteger(sub) ? `${symbol}-${sub}` : null;
+}
+
 export function findPosition(account: Account, key: string): Position | undefined {
   const k = decodeURIComponent(key).toUpperCase();
   return account.positions.find((p) => positionKey(p).toUpperCase() === k);

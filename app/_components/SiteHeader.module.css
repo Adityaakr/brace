@@ -57,3 +57,16 @@
   gap: 8px;
   max-width: 760px;
 }
+
+/* Phones: the wallet button needs the room. Keep the mark, drop the word;
+   on the narrowest phones Calibration stays reachable from the footer and board. */
+@media (max-width: 460px) {
+  .brand :global(.row) > span {
+    display: none;
+  }
+}
+@media (max-width: 400px) {
+  .wideOnly {
+    display: none;
+  }
+}

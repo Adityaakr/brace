@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { distanceForOdds } from "@/lib/odds";
 import { jumpMixture } from "@/config/models";
 import { newPlanId, boundRestore, updateLeg, type Plan, type PlanLeg } from "@/lib/trade/plans";
-import { floorTicket, hedgeTicket, shieldAmountFor, shieldTicket, timeoutTicket, type CoverQuote } from "@/lib/trade/plays";
+import { floorTicket, hedgeTicket, shieldAmountFor, shieldTicket, timeoutTicket } from "@/lib/trade/plays";
 import { contextOf, type TicketSeed } from "@/lib/trade/seed";
 import type { BuildRequest, BuildResult, PlayKind, Ticket, Trigger } from "@/lib/trade/types";
 import { useWallet } from "@/lib/wallet/store";
@@ -16,6 +16,8 @@ import { ArmedPlays } from "./ArmedPlays";
 import { TxReview } from "./TxReview";
 import { upsertPlan } from "./usePlans";
 import { useLeg, type DoneStatus } from "./useLeg";
+import { CoverPanel } from "./CoverPanel";
+import { toCoverQuote, useCover } from "./useCover";
 import { WalletMenu } from "./WalletMenu";
 import s from "./ticket.module.css";
 
@@ -37,12 +39,10 @@ export function NeutralizeTicket({
   seed,
   serverNow,
   events,
-  address,
 }: {
   seed: TicketSeed;
   serverNow: number;
   events: { id: string; short: string; releaseAt: number }[];
-  address: string;
 }) {
   const ctx = useMemo(() => contextOf(seed), [seed]);
   const p = seed.position;
@@ -74,7 +74,9 @@ export function NeutralizeTicket({
   const restoreAt = restoreWhen === "window-end" ? windowEnd : restoreWhen === "t+30" ? release + 30 * MIN : release + 120 * MIN;
   const restoreTrigger: Trigger = { kind: "clock", at: restoreAt };
 
-  const quote = useCoverQuote(play, seed);
+  const beforeLiq = useMemo(() => timeoutTicket(ctx, { targetLeverage: curLev }).before.liquidationPrice, [ctx, curLev]);
+  const cover = useCover(play === "hedge" || play === "floor" ? play : null, seed, beforeLiq, windowEnd);
+  const quote = useMemo(() => (cover.ticket ? toCoverQuote(cover.ticket, cover.gate) : null), [cover.ticket, cover.gate]);
 
   const ticket: Ticket = useMemo(() => {
     switch (play) {
@@ -99,11 +101,10 @@ export function NeutralizeTicket({
   const wallet = useWallet();
   const owner = wallet.address === seed.authority;
   const [armed, setArmed] = useState<string | null>(null);
-  const [planId] = useState(() => newPlanId(Date.now()));
 
   const basePlan = useCallback(
     (ls: PlanLeg[]): Plan => ({
-      id: planId,
+      id: newPlanId(Date.now()),
       play,
       authority: seed.authority,
       symbol: p.symbol,
@@ -115,7 +116,7 @@ export function NeutralizeTicket({
       createdAt: Date.now(),
       legs: ls,
     }),
-    [planId, play, seed, p, slip],
+    [play, seed, p, slip],
   );
 
   const onFirstLegDone = useCallback(
@@ -195,7 +196,7 @@ export function NeutralizeTicket({
             </p>
           </div>
           <div className={s.heroClock}>
-            <span className="tiny faint">Print {fmtEt(iso(release))} ET</span>
+            <span className="tiny faint">Print {fmtEt(iso(release))}</span>
             <Countdown to={iso(release)} serverNow={serverNow} className={`num ${s.cd}`} />
           </div>
         </div>
@@ -385,7 +386,7 @@ export function NeutralizeTicket({
                 <span className={s.legDot} aria-hidden="true" />
                 <span>{l.label}</span>
                 <span className="tiny faint num">
-                  {l.trigger.kind === "now" ? "now" : l.trigger.kind === "clock" ? `${fmtEt(iso(l.trigger.at))} ET` : l.trigger.kind}
+                  {l.trigger.kind === "now" ? "now" : l.trigger.kind === "clock" ? fmtEt(iso(l.trigger.at)) : l.trigger.kind}
                 </span>
               </li>
             ))}
@@ -401,7 +402,9 @@ export function NeutralizeTicket({
         </ul>
 
         <div className={s.cta}>
-          {!t.executable ? (
+          {play === "hedge" || play === "floor" ? (
+            <CoverPanel cover={cover} demo={seed.demo} authority={seed.authority} />
+          ) : !t.executable ? (
             <p className="small muted">{t.blockedReason}</p>
           ) : seed.demo ? (
             <p className="small muted">
@@ -428,20 +431,22 @@ export function NeutralizeTicket({
               {legs[0]?.trigger.kind === "now" ? `Review ${legs[0].kind === "shield" ? "margin move" : "cut"}` : "Arm this play"}
             </button>
           ) : null}
-          <TxReview
-            state={leg.state}
-            onSign={() => void leg.sign()}
-            onCancel={leg.reset}
-            onRetry={() => {
-              const r = leg.state.phase !== "idle" ? leg.state.req : null;
-              if (r) void leg.review(r);
-            }}
-            signLabel={legs[0]?.kind === "cut" ? "Sign the cut" : "Sign"}
-          />
+          {play === "timeout" || play === "shield" ? (
+            <TxReview
+              state={leg.state}
+              onSign={() => void leg.sign()}
+              onCancel={leg.reset}
+              onRetry={() => {
+                const r = leg.state.phase !== "idle" ? leg.state.req : null;
+                if (r) void leg.review(r);
+              }}
+              signLabel={legs[0]?.kind === "cut" ? "Sign the cut" : "Sign"}
+            />
+          ) : null}
         </div>
       </section>
 
-      <ArmedPlays authority={seed.authority} address={address} />
+      <ArmedPlays authority={seed.authority} />
     </div>
   );
 }
@@ -478,35 +483,6 @@ function Seg<T extends string>({
       </div>
     </fieldset>
   );
-}
-
-/**
- * Hedge/Floor quotes come from the markets service (Kalshi/World via
- * brace-markets) at GET /api/markets/quote. Until it answers, the ticket shows
- * the play as quote-unavailable rather than inventing a price.
- */
-function useCoverQuote(play: PlayKind, seed: TicketSeed): CoverQuote | null {
-  const [quote, setQuote] = useState<{ key: string; q: CoverQuote | null } | null>(null);
-  const key = `${play}:${seed.event.id}:${seed.position.symbol}:${seed.position.side}:${Math.round(seed.position.notional)}`;
-  useEffect(() => {
-    if (play !== "hedge" && play !== "floor") return;
-    const ac = new AbortController();
-    const qs = new URLSearchParams({
-      play,
-      event: seed.event.id,
-      symbol: seed.position.symbol,
-      side: seed.position.side,
-      notional: String(Math.round(seed.position.notional)),
-      collateral: String(Math.round(seed.position.collateral)),
-      mark: String(seed.position.markPrice),
-    });
-    fetch(`/api/markets/quote?${qs}`, { signal: ac.signal })
-      .then((r) => (r.ok ? (r.json() as Promise<CoverQuote>) : null))
-      .then((q) => setQuote({ key, q: q && typeof q.premium === "number" ? q : null }))
-      .catch(() => setQuote({ key, q: null }));
-    return () => ac.abort();
-  }, [play, key, seed]);
-  return quote?.key === key ? quote.q : null;
 }
 
 async function askNotify() {

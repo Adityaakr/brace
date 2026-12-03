@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { PositionOdds, Position, SlateEvent } from "../_lib/model";
 import { cssPct, fmtLev, fmtLiqMove, fmtMove, fmtPct, fmtPrice, fmtUsd, unreachable } from "../_lib/format";
 import { moveFor } from "../_lib/events";
@@ -106,7 +107,20 @@ export function PositionStats({ p }: { p: Position }) {
   );
 }
 
-export function PositionCard({ p, odds, event, href }: { p: Position; odds?: PositionOdds; event: SlateEvent; href?: string }) {
+export function PositionCard({
+  p,
+  odds,
+  event,
+  href,
+  neutralizeHref,
+}: {
+  p: Position;
+  odds?: PositionOdds;
+  event: SlateEvent;
+  href?: string;
+  /** Link to this position's Neutralize ticket for the event. */
+  neutralizeHref?: string;
+}) {
   const jumpSd = event.jumpSd[p.market] ?? 0.012;
   const outcomes = event.outcomes.map((o) => ({ label: o.label, move: moveFor(event, p.market, o) }));
   return (
@@ -127,6 +141,11 @@ export function PositionCard({ p, odds, event, href }: { p: Position; odds?: Pos
           {odds.crossLabel ? <p className="tiny faint">{odds.crossLabel}</p> : null}
           <InputsDrawer odds={odds} position={p} />
         </div>
+      ) : null}
+      {neutralizeHref ? (
+        <Link className={`btn btn-primary ${s.neutralize}`} href={neutralizeHref} prefetch={false}>
+          Neutralize for {event.short}
+        </Link>
       ) : null}
       {href ? (
         <a className={`small link ${s.more}`} href={href}>
