@@ -57,3 +57,16 @@ describe("fmtUsdCompact", () => {
     expect(fmtUsdCompact(2_118_000)).toBe("$2.1M");
   });
 });
+
+describe("fmtLiqMove", () => {
+  it("signs by side, says none for unreachable longs and caps absurd shorts", async () => {
+    const { fmtLiqMove, unreachable } = await import("./format");
+    expect(fmtLiqMove("long", 0.0306)).toBe("−3.06%");
+    expect(fmtLiqMove("short", 0.0303)).toBe("+3.03%");
+    expect(fmtLiqMove("long", 1.19)).toBe("none");
+    expect(unreachable("long", 1)).toBe(true);
+    expect(unreachable("short", 5)).toBe(false);
+    expect(fmtLiqMove("short", 3.82)).toBe("+382%");
+    expect(fmtLiqMove("short", 332)).toBe(">+999%");
+  });
+});

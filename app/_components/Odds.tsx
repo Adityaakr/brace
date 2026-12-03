@@ -1,4 +1,4 @@
-import { BAND_LABEL, band, fmtMultiple, fmtProb } from "../_lib/format";
+import { BAND_LABEL, band, cssPct, fmtMultiple, fmtProb } from "../_lib/format";
 import s from "./Odds.module.css";
 
 /** Log scale, 0.001% .. 100%, so a 0.06% quiet window and a 9.4% event both stay visible. */
@@ -48,7 +48,7 @@ function Bar({ label, p, strong }: { label: string; p: number; strong?: boolean 
     <div className={s.barRow}>
       <span className={s.barLabel}>{label}</span>
       <span className={s.track} aria-hidden="true">
-        <span className={s.fill} data-band={b} data-strong={strong ? "" : undefined} style={{ width: `${logPos(p) * 100}%` }} />
+        <span className={s.fill} data-band={b} data-strong={strong ? "" : undefined} style={{ width: cssPct(logPos(p)) }} />
       </span>
       <span className={`num ${s.barVal}`} data-band-text={strong ? b : undefined}>
         {fmtProb(p)}

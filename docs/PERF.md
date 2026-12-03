@@ -146,3 +146,58 @@ event.
 would replace the ~120 per-wallet REST calls with 1-2 RPC calls and take the
 run from ~2 minutes to a few seconds, at the cost of porting Phoenix's margin
 math (the REST path gets Phoenix's own liquidation prices for free).
+
+## Screens (app/) — brace-ui
+
+**How measured.** `next build && next start` on an Apple-silicon laptop, then
+`measure.mjs` (Playwright + Chrome DevTools Protocol): HTML is the median of
+5 warm fetches; client JS is the bytes actually transferred (gzip); LCP is on
+a 390×844 phone viewport with ~1.6 Mbps / 150 ms network and a 4× CPU
+throttle. The real wallet is the 14-position cross-margin fixture owner
+(`J7cQ…NbrH`), read live from Phoenix. Render CPU comes from `pnpm bench`
+(`app/_lib/ui.bench.ts`).
+
+**Route budget (shipped).**
+
+| Route | HTML | HTML gz | Server, warm p50 | Client JS (gz) | CSS (gz) | LCP, 4G + 4× CPU |
+|---|---|---|---|---|---|---|
+| `/` | 59 KB | 9.2 KB | 15 ms | 148 KB | 11 KB | 580 ms |
+| `/w/demo` | 111 KB | 16 KB | 15 ms | 148 KB | 11 KB | 790 ms |
+| `/w/<14-position wallet>` | 160 KB | 19 KB | 13 ms | 148 KB | 11 KB | 800 ms |
+| `/e/jobs-2026-12-04` | 43 KB | 8.4 KB | 8 ms | 148 KB | 11 KB | 580 ms |
+| `/r/jobs-2026-12-04` | 43 KB | 7.5 KB | 7 ms | 150 KB | 11 KB | 660 ms |
+| `/calibration` | 39 KB | 7.2 KB | 9 ms | 150 KB | 11 KB | 600 ms |
+
+Client JS is the same on every route because almost all of it is the
+framework. The React DOM and Next router chunks account for 118 of the
+148 KB. Brace's own client code is three small islands:
+
+- the shared countdown clock;
+- the theme toggle;
+- the share button and address form.
+
+Everything else is a server component: odds, tables, the liquidation ruler,
+the receipt path charts (server SVG) and the calibration diagram. Drawers are
+native `<details>`, so they need no JS. The countdowns share one 1 Hz timer,
+and it pauses when the tab is hidden.
+
+**What changed and why (before → after).**
+
+| Change | Before | After |
+|---|---|---|
+| Wallet page for a 14-position book: riskiest 6 as full cards, the rest as a compact table, scenarios for the top 3 | 319 KB HTML / 26 KB gz | **160 KB / 19 KB gz** (−50% raw) |
+| Same page, server render | 19 ms | 13 ms |
+| Six zoned dates per slate row: cache one `Intl.DateTimeFormat` per (zone, options) instead of building one per call | 0.108 ms per row | **0.003 ms** (36×) |
+| CSS positions in `style` attributes rounded to 2 decimals (they ship twice: in the HTML and in the RSC payload) | `48.047304170254506%` | `48.05%` |
+| Store reads (board, receipt, calibration) memoised for 30 s, with one in-flight promise per key | one Blob read per view | one per key per 30 s per instance |
+
+**Render CPU** (`pnpm bench`, 14 positions × 3 events):
+
+| Step | p50 |
+|---|---|
+| `buildWalletView` (every liq odds and quiet odds) | 0.10 ms |
+| `renderToString` of the wallet body (slate, 14 cards and tables) | 2.8 ms |
+
+The page itself is now the bottleneck, not the math. Upstream latency to
+Phoenix (0.2–0.8 s cold) is behind Suspense: the shell and skeleton paint
+first, and the cached prerendered shell means LCP never waits on Phoenix.

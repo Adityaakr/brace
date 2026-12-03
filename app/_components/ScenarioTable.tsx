@@ -1,5 +1,5 @@
 import type { Position, SlateEvent } from "../_lib/model";
-import { fmtMove, fmtPct, fmtProb, fmtUsd } from "../_lib/format";
+import { fmtLiqMove, fmtMove, fmtPct, fmtProb, fmtUsd, unreachable } from "../_lib/format";
 import { moveFor } from "../_lib/events";
 import { scenarioRows } from "../_lib/scenario";
 import s from "./ScenarioTable.module.css";
@@ -8,7 +8,6 @@ import s from "./ScenarioTable.module.css";
 export function ScenarioTable({ position, event }: { position: Position; event: SlateEvent }) {
   const outcomes = event.outcomes.map((o) => ({ ...o, move: moveFor(event, position.market, o) }));
   const rows = scenarioRows(position, outcomes);
-  const liqMove = position.side === "long" ? -position.liqDistance : position.liqDistance;
   return (
     <div className="table-scroll">
       <table className={`table ${s.table}`}>
@@ -46,19 +45,21 @@ export function ScenarioTable({ position, event }: { position: Position; event: 
               </td>
             </tr>
           ))}
+          {unreachable(position.side, position.liqDistance) ? null : (
           <tr className={s.liqRow}>
             <th scope="row" className={s.outcome}>
               Liquidation level
             </th>
             <td className="r num faint">—</td>
             <td className="r num" data-band-text="critical">
-              {fmtMove(liqMove)}
+              {fmtLiqMove(position.side, position.liqDistance)}
             </td>
             <td className="r num down">{fmtUsd(-position.notional * position.liqDistance, { sign: true })}</td>
             <td className="r">
               <MarginCell left={0} pct={0} liquidated />
             </td>
           </tr>
+          )}
         </tbody>
       </table>
       <p className={`tiny faint ${s.note}`}>

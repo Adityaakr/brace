@@ -1,12 +1,12 @@
 import type { SlateEvent } from "../_lib/model";
-import { fmtEt } from "../_lib/format";
+import { cssPct, fmtEt } from "../_lib/format";
 import s from "./EventTimeline.module.css";
 
 /** The 90-minute window as a strip: start, release, any second moment, end, and "now" when inside it. */
 export function EventTimeline({ e, now }: { e: SlateEvent; now?: number }) {
   const a = new Date(e.windowStart).getTime();
   const b = new Date(e.windowEnd).getTime();
-  const pos = (iso: string | number) => `${((new Date(iso).getTime() - a) / (b - a)) * 100}%`;
+  const pos = (iso: string | number) => cssPct((new Date(iso).getTime() - a) / (b - a));
   const inside = now !== undefined && now >= a && now <= b;
   return (
     <div className={s.tl} role="img" aria-label={`Window ${fmtEt(e.windowStart)} to ${fmtEt(e.windowEnd)}, release at ${fmtEt(e.at)}`}>

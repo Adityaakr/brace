@@ -1,5 +1,5 @@
 import type { PositionOdds, Position, SlateEvent } from "../_lib/model";
-import { fmtLev, fmtMove, fmtPct, fmtPrice, fmtUsd } from "../_lib/format";
+import { cssPct, fmtLev, fmtLiqMove, fmtMove, fmtPct, fmtPrice, fmtUsd, unreachable } from "../_lib/format";
 import { moveFor } from "../_lib/events";
 import { ModeledBadge, OddsCompare, OddsFigure } from "./Odds";
 import { InputsDrawer } from "./InputsDrawer";
@@ -13,7 +13,7 @@ import s from "./Position.module.css";
 export function LiqRuler({ position, jumpSd, outcomes }: { position: Position; jumpSd: number; outcomes: { label: string; move: number }[] }) {
   const d = position.liqDistance;
   const range = Math.max(d * 1.35, jumpSd * 2.6, 0.01);
-  const at = (x: number) => `${50 + (x / range) * 50}%`;
+  const at = (x: number) => cssPct(0.5 + (x / range) * 0.5);
   const liqX = position.side === "long" ? -d : d;
   const clampedLiq = Math.max(-range, Math.min(range, liqX));
   const offscale = Math.abs(liqX) > range;
@@ -35,7 +35,7 @@ export function LiqRuler({ position, jumpSd, outcomes }: { position: Position; j
       </div>
       <div className={s.labels}>
         <span className={s.liqLabel} style={{ left: at(clampedLiq) }} data-side={position.side}>
-          Liq {fmtMove(liqX)}
+          Liq {fmtLiqMove(position.side, d)}
           {offscale ? " →" : ""}
         </span>
         <span className={s.markLabel} style={{ left: "50%" }}>
@@ -92,9 +92,15 @@ export function PositionStats({ p }: { p: Position }) {
       </div>
       <div>
         <dt>Liq price</dt>
-        <dd className="num" data-band-text="danger">
-          {fmtPrice(p.liqPrice)}
-        </dd>
+        {p.liqPrice > 0 && !unreachable(p.side, p.liqDistance) ? (
+          <dd className="num" data-band-text="danger">
+            {fmtPrice(p.liqPrice)}
+          </dd>
+        ) : (
+          <dd className="num faint" title="Margin covers a fall to zero">
+            none
+          </dd>
+        )}
       </div>
     </dl>
   );

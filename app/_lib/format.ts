@@ -55,6 +55,27 @@ export function fmtMove(f: number, digits = 2): string {
   return "0%";
 }
 
+/** True when a long's liquidation sits at or below zero: no price move can reach it. */
+export function unreachable(side: "long" | "short", distance: number): boolean {
+  return side === "long" && distance >= 1;
+}
+
+/**
+ * The move to liquidation, signed by direction. Over-collateralised longs
+ * (liq price at or below zero) read "none"; absurd short distances cap at
+ * ">+999%" rather than printing five-digit percentages.
+ */
+export function fmtLiqMove(side: "long" | "short", distance: number): string {
+  if (unreachable(side, distance)) return "none";
+  if (distance > 9.99) return side === "long" ? "−>999%" : ">+999%";
+  return fmtMove(side === "long" ? -distance : distance, distance >= 1 ? 0 : 2);
+}
+
+/** CSS percentage with two decimals: style attributes ship in HTML and the RSC payload, so trim them. */
+export function cssPct(f: number): string {
+  return `${Math.round(f * 10000) / 100}%`;
+}
+
 export function fmtPct(f: number, digits = 1): string {
   return `${(f * 100).toFixed(digits)}%`;
 }
@@ -101,8 +122,17 @@ export function extractAddress(input: string): string | null {
 const TZ_ET = "America/New_York";
 const TZ_IST = "Asia/Kolkata";
 
+/**
+ * Constructing an Intl.DateTimeFormat costs ~15 µs (it loads tz + locale
+ * data); formatting with one costs ~1 µs. A slate row needs six zoned
+ * strings, so formatters are built once per (zone, options) and reused.
+ */
+const dtf = new Map<string, Intl.DateTimeFormat>();
 function fmtIn(iso: string, timeZone: string, opts: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat("en-US", { timeZone, ...opts }).format(new Date(iso));
+  const key = `${timeZone}|${opts.weekday ?? ""}|${opts.month ?? ""}|${opts.day ?? ""}|${opts.hour ?? ""}|${opts.minute ?? ""}`;
+  let f = dtf.get(key);
+  if (!f) dtf.set(key, (f = new Intl.DateTimeFormat("en-US", { timeZone, ...opts })));
+  return f.format(Date.parse(iso));
 }
 
 export function fmtEt(iso: string): string {

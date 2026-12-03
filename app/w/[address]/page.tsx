@@ -3,15 +3,15 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AddressForm } from "../../_components/address-form";
 import { Countdown } from "../../_components/Countdown";
-import { BandChip, ModeledBadge, OddsFigure } from "../../_components/Odds";
+import { BandChip, ModeledBadge, OddsFigure, OddsPair } from "../../_components/Odds";
 import { PositionCard } from "../../_components/Position";
 import { ScenarioTable } from "../../_components/ScenarioTable";
 import { ShareButton } from "../../_components/ShareButton";
 import { Slate, SlateSkeleton, phaseOf } from "../../_components/Slate";
 import { getWalletView, type WalletError } from "../../_lib/data";
 import { requestNow } from "../../_lib/time";
-import { fmtAgo, fmtDayEt, fmtEt, fmtLev, fmtMultiple, fmtProb, fmtUsd, shortAddr } from "../../_lib/format";
-import type { EventExposure } from "../../_lib/model";
+import { band, fmtAgo, fmtDayEt, fmtEt, fmtLev, fmtLiqMove, fmtMultiple, fmtProb, fmtUsd, shortAddr } from "../../_lib/format";
+import type { EventExposure, Position, PositionOdds } from "../../_lib/model";
 import s from "./wallet.module.css";
 
 export async function generateMetadata({ params }: PageProps<"/w/[address]">): Promise<Metadata> {
@@ -38,13 +38,25 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
   const address = decodeURIComponent(raw).trim();
   const now = await requestNow();
   const res = await getWalletView(address, now);
-  if (!res.ok) return <WalletErrorState address={address} error={res.error} />;
+  if (!res.ok)
+    return (
+      <div className={s.wrap}>
+        <WalletErrorState address={address} error={res.error} />
+      </div>
+    );
 
   const { wallet, exposures } = res.data;
   const live = exposures.filter((x) => phaseOf(x.event, now) !== "done");
   const wanted = typeof sp.e === "string" ? sp.e : undefined;
   const movers = live.filter((x) => x.odds.length > 0);
   const selected = movers.find((x) => x.event.slug === wanted) ?? movers[0] ?? live[0] ?? exposures[0];
+  // Riskiest first: the trader's eye goes to the top, and big books stay light
+  // (full cards for the first few, a compact table for the rest).
+  const ranked = selected
+    ? wallet.positions
+        .map((p) => ({ p, o: selected.odds.find((o) => o.market === p.market && o.side === p.side) }))
+        .sort((a, b) => (b.o?.withEvent ?? -1) - (a.o?.withEvent ?? -1) || b.p.notional - a.p.notional)
+    : [];
   const href = (slug: string) => `/w/${encodeURIComponent(address)}?e=${slug}#positions`;
   const title = wallet.label ?? shortAddr(wallet.address);
 
@@ -120,15 +132,11 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
                 ))}
               </nav>
               <div className={s.grid}>
-                {wallet.positions.map((p) => (
-                  <PositionCard
-                    key={`${p.market}-${p.side}`}
-                    p={p}
-                    event={selected.event}
-                    odds={selected.odds.find((o) => o.market === p.market && o.side === p.side)}
-                  />
+                {ranked.slice(0, CARD_LIMIT).map(({ p, o }) => (
+                  <PositionCard key={p.id} p={p} event={selected.event} odds={o} />
                 ))}
               </div>
+              {ranked.length > CARD_LIMIT ? <RestOfBook rows={ranked.slice(CARD_LIMIT)} /> : null}
             </section>
           ) : null}
 
@@ -143,8 +151,8 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
                 </Link>
               </div>
               <div className="stack" style={{ "--gap": "10px" } as React.CSSProperties}>
-                {wallet.positions.map((p, i) => (
-                  <details key={`${p.market}-${p.side}`} className={`card ${s.scn}`} open={i === 0}>
+                {ranked.slice(0, SCENARIO_LIMIT).map(({ p }, i) => (
+                  <details key={p.id} className={`card ${s.scn}`} open={i === 0}>
                     <summary className={s.scnSum}>
                       <span className="row" style={{ "--gap": "8px" } as React.CSSProperties}>
                         <strong>{p.market}</strong>
@@ -158,6 +166,9 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
                     <ScenarioTable position={p} event={selected.event} />
                   </details>
                 ))}
+                {ranked.length > SCENARIO_LIMIT ? (
+                  <p className="tiny faint">Scenarios shown for the {SCENARIO_LIMIT} positions most at risk through this event.</p>
+                ) : null}
               </div>
             </section>
           ) : null}
@@ -172,21 +183,78 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
   );
 }
 
+const CARD_LIMIT = 6;
+const SCENARIO_LIMIT = 3;
+
+function RestOfBook({ rows }: { rows: { p: Position; o?: PositionOdds }[] }) {
+  return (
+    <div className={`card ${s.rest}`}>
+      <div className="table-scroll">
+        <table className="table" style={{ minWidth: 520 }}>
+          <caption className={s.restCap}>{rows.length} more positions, lower risk through this event</caption>
+          <thead>
+            <tr>
+              <th scope="col">Position</th>
+              <th scope="col" className="r">
+                Notional
+              </th>
+              <th scope="col" className="r">
+                Liq at
+              </th>
+              <th scope="col" className="r">
+                Liq odds vs quiet
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ p, o }) => (
+              <tr key={p.id}>
+                <th scope="row">
+                  <span className="row" style={{ "--gap": "7px" } as React.CSSProperties}>
+                    <strong>{p.market}</strong>
+                    <span className="side" data-side={p.side}>
+                      {p.side}
+                    </span>
+                    <span className="num faint">{fmtLev(p.leverage)}</span>
+                    {p.marginMode === "cross" ? <span className="tiny faint">cross</span> : null}
+                  </span>
+                </th>
+                <td className="r num">{fmtUsd(p.notional)}</td>
+                <td className="r num">{fmtLiqMove(p.side, p.liqDistance)}</td>
+                <td className="r">{o ? <OddsPair withEvent={o.withEvent} quiet={o.quiet} /> : <span className="faint">not moved</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 /** The one sentence a trader should read: riskiest position, next event, vs quiet. */
 function Headline({ x, now }: { x: EventExposure; now: number }) {
   const top = x.odds[0];
   if (!top) return null;
   const mult = fmtMultiple(top.withEvent, top.quiet);
   const live = phaseOf(x.event, now) === "live";
+  const tone = band(top.withEvent);
+  const clear = top.withEvent < 0.0001;
   return (
-    <section className={`card ${s.headline} rise rise-2`} data-band={undefined} aria-label="Next event">
+    <section className={`card ${s.headline} rise rise-2`} data-tone={tone} aria-label="Next event">
       <div className={s.hlLeft}>
         <span className="eyebrow">
           {live ? "In the window now" : "Next up"} · {x.event.title}
         </span>
-        <p className={s.hlText}>
-          Your <strong>{top.market} {top.side}</strong> has <OddsFigure p={top.withEvent} size="md" /> liq odds through {x.event.phrase}, against <span className="num">{fmtProb(top.quiet)}</span> in the same window on a quiet day{mult ? <> ({mult} the risk)</> : null}.
-        </p>
+        {clear ? (
+          <p className={s.hlText}>
+            <strong>Nothing on this book is close.</strong> Even your most exposed position, the {top.market} {top.side}, has{" "}
+            <OddsFigure p={top.withEvent} size="md" /> liq odds through {x.event.phrase}.
+          </p>
+        ) : (
+          <p className={s.hlText}>
+            Your <strong>{top.market} {top.side}</strong> has <OddsFigure p={top.withEvent} size="md" /> liq odds through {x.event.phrase}, against <span className="num">{fmtProb(top.quiet)}</span> in the same window on a quiet day{mult ? <> ({mult} the risk)</> : null}.
+          </p>
+        )}
       </div>
       <div className={s.hlRight}>
         <span className="tiny faint">
