@@ -87,3 +87,14 @@ describe("validation", () => {
     expect(() => parseExecuteRequest({ quote: req, ticketId: "x", quotedCost: 1, slippageBps: 5000 })).toThrow(/slippage/);
   });
 });
+
+describe("cover adapter", () => {
+  it("maps a ticket to brace-trade's CoverQuote with the gate's verdict", async () => {
+    const { toCoverQuote } = await import("./cover");
+    const { r } = reg();
+    const q = await quoteTickets(req, IN, r);
+    const c = toCoverQuote(q.tickets[0], q.gate.kalshi);
+    expect(c).toMatchObject({ venue: "Kalshi", executable: false, premium: q.tickets[0].cost, payout: q.tickets[0].maxPayout });
+    expect(c.blockedReason).toMatch(/India/);
+  });
+});

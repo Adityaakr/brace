@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { AddressForm } from "../../_components/address-form";
 import { Countdown } from "../../_components/Countdown";
 import { EventTimeline } from "../../_components/EventTimeline";
+import { LiveOdds, LiveOddsSkeleton } from "../../_components/markets/LiveOdds";
 import { ModeledBadge, OddsPair } from "../../_components/Odds";
 import { phaseOf } from "../../_components/Slate";
 import { getBoard, getEvent, getUpcoming } from "../../_lib/data";
@@ -101,6 +102,17 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
         ) : board?.sample ? (
           <p className="tiny faint">Sample numbers. The live board fills in when Brace snapshots every Phoenix book before the release.</p>
         ) : null}
+      </section>
+
+      <section className="card card-pad" aria-labelledby="mkt-h">
+        <div className="section-head">
+          <h2 id="mkt-h" className="h2">
+            What the market prices
+          </h2>
+        </div>
+        <Suspense fallback={<LiveOddsSkeleton />}>
+          <LiveOdds id={e.slug} kind={e.kind} releaseAt={Date.parse(e.at)} />
+        </Suspense>
       </section>
 
       <section className="card card-pad" aria-labelledby="out-h">
