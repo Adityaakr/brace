@@ -5,7 +5,7 @@
  * below and never see wire payloads.
  */
 import { getPredictionBoard, GROUP_LABEL, type BoardEvent, type BoardGroup } from "@/lib/markets/kalshi/board";
-import { kalshiPublicDisplay } from "./display";
+import { kalshiPublicDisplay } from "@/lib/crowd/config";
 import { calendarEvents, eventMoves } from "@/lib/events";
 import { getHourBars, getMarketBoard, getMarkets, HISTORY_DAYS, moveAfter, type HourBar } from "@/lib/phoenix";
 import type { AssetClass, EventKind, MarketBoardRow } from "@/lib/types";
