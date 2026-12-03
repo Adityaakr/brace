@@ -68,10 +68,28 @@ under a millisecond.
 the 14-position wallet 2.9 s (cold markets + state + render); repeat within
 15 s 17 ms TTFB+body. Production (Vercel, iad1): 0.58 s for the same wallet.
 
-**Open item (UI layer):** the 14-position wallet page is 336 KB of HTML, of
-which ~220 KB is the inline RSC payload (every event's position cards and
-scenario tables are serialised twice: HTML and flight data). Rendering only
-the selected event's cards server-side would cut it roughly 4×.
+**Page weight.** The 14-position wallet page was 336 KB of HTML (each
+event's position cards serialised twice, as HTML and RSC flight data). After
+the UI pass that renders only the selected event server-side, production
+serves it at **144 KB** (Dec 3, measured with curl).
+
+### Public API (/api/v1) — brace-core
+
+Every route answers from the same per-instance memos as the pages, and sends
+`Cache-Control: public, s-maxage=…, stale-while-revalidate=…` so Vercel's CDN
+absorbs repeats. Production, Dec 3, curl from India (TTFB + body):
+
+| Route | CDN TTL / SWR | Miss | Hit | Phoenix calls on a hit |
+|---|---|---|---|---|
+| `/api/v1/odds?symbol=SOL&side=long&leverage=20` | 300 s / 1 h | 0.82 s | 0.34 s | 0 |
+| `/api/v1/wallet/{14-position wallet}` | 15 s / 60 s | 0.53 s | 0.34 s | 0 |
+| `/api/v1/events` | 60 s / 10 min | 0.99 s | — | 0 |
+
+Hits are network round trip only (the ~0.34 s is the India→iad1 path). A miss
+on `/odds` costs one closed-form quote plus 2 × `distanceForOdds` bisections
+(p50 6.6 ms, p95 6.8 ms CPU, measured over 200 quotes) and, at most once per 10 minutes, the markets
+list. Per-IP rate limits (60/min wallet, 120/min odds) protect Phoenix from an
+embed that forgets to cache.
 
 ## Receipts loop (lib/receipts, /api/cron/receipts) — brace-receipts
 
