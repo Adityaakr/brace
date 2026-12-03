@@ -49,6 +49,9 @@ export function phaseOf(event: EventDef, now: number): Phase {
 export function shouldSnapshot(event: EventDef, now: number, existing: Pick<EventSnapshot, "leadMinutes"> | null): boolean {
   if (phaseOf(event, now) !== "snapshot") return false;
   if (!existing) return true;
+  // Taken before the normal span (an early admin snapshot): replace it at the
+  // first in-span tick, whenever the cron happens to fire.
+  if (existing.leadMinutes > SNAPSHOT_EARLIEST_MIN) return true;
   const refreshOpen = now >= event.releaseAt - SNAPSHOT_REFRESH_FROM_MIN * 60_000;
   return refreshOpen && existing.leadMinutes > SNAPSHOT_STALE_LEAD_MIN;
 }

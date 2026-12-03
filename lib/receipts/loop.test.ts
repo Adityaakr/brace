@@ -116,6 +116,9 @@ describe("phases", () => {
     expect(shouldSnapshot(CPI, RELEASE - 62 * MIN, { leadMinutes: 100 })).toBe(true);
     expect(shouldSnapshot(CPI, RELEASE - 40 * MIN, { leadMinutes: 62 })).toBe(false);
     expect(shouldSnapshot(CPI, RELEASE - 20 * MIN, null)).toBe(false);
+    // An early forced snapshot (23 h lead) is replaced on the first in-span tick, even at T-90.
+    expect(shouldSnapshot(CPI, RELEASE - 90 * MIN, { leadMinutes: 23 * 60 })).toBe(true);
+    expect(shouldSnapshot(CPI, RELEASE - 90 * MIN, { leadMinutes: 90 })).toBe(false);
   });
 });
 
