@@ -10,7 +10,7 @@
  *    snapshot exists, a clearly labelled sample stands in.
  */
 import { classifySymbol } from "@/config/models";
-import { earningsEvents, MACRO_EVENTS } from "@/lib/events";
+import { earningsEvents, MACRO_EVENTS, nearTermEvents } from "@/lib/events";
 import { getAccount, getMarkets, isAddress } from "@/lib/phoenix";
 import { HttpError } from "@/lib/receipts/io";
 import type { CalibrationTally, EventReceipt, EventSnapshot } from "@/lib/receipts/model";
@@ -45,9 +45,9 @@ export async function getSlate(): Promise<SlateEvent[]> {
   return macroSlate;
 }
 
-/** Macro events still to come (or in their window), soonest first. */
+/** Near-term macro events still to come (or in their window), soonest first. */
 export async function getUpcoming(now: number): Promise<SlateEvent[]> {
-  return macroSlate.filter((e) => new Date(e.windowEnd).getTime() > now).sort((a, b) => a.at.localeCompare(b.at));
+  return nearTermEvents(MACRO_EVENTS, now).map((d) => toSlateEvent(d));
 }
 
 /** Macro events plus earnings rows from Phoenix market metadata. */
@@ -79,7 +79,8 @@ export async function getEvent(slug: string): Promise<SlateEvent | null> {
 
 /** The demo book is pure model output over fixed inputs: compute it once per instance. */
 let demoCache: WalletView | null = null;
-const DEMO_EVENTS = MACRO_EVENTS.filter((d) => d.releaseAt >= Date.UTC(2026, 11, 1));
+/** The demo book is pinned to the jobs/Fed/CPI week of Dec 4–10, 2026. */
+const DEMO_EVENTS = MACRO_EVENTS.filter((d) => d.releaseAt >= Date.UTC(2026, 11, 1) && d.releaseAt < Date.UTC(2026, 11, 15));
 export function demoView(): WalletView {
   return (demoCache ??= buildWalletView(DEMO_ACCOUNT, DEMO_EVENTS, { label: "Demo wallet", source: "demo" }));
 }
@@ -90,9 +91,9 @@ export function demoView(): WalletView {
  * stocks the wallet holds, filtered before quoting so no CPU is spent on them.
  */
 function walletEvents(defs: EventDef[], held: Set<string>, now: number): EventDef[] {
-  return defs.filter(
-    (d) => d.releaseAt + 60 * 60_000 > now - RECENT_MS && (d.kind !== "earnings" || (d.symbol !== undefined && held.has(d.symbol))),
-  );
+  const relevant = defs.filter((d) => d.kind !== "earnings" || (d.symbol !== undefined && held.has(d.symbol)));
+  const ahead = new Set(nearTermEvents(relevant, now));
+  return relevant.filter((d) => ahead.has(d) || (d.releaseAt + 60 * 60_000 > now - RECENT_MS && d.releaseAt <= now));
 }
 
 export async function getWalletView(address: string, now: number): Promise<Result<WalletView>> {

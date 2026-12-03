@@ -1,4 +1,4 @@
-import { earningsEvents, upcomingEvents, MACRO_EVENTS } from "@/lib/events";
+import { earningsEvents, MACRO_EVENTS, nearTermEvents } from "@/lib/events";
 import { parseAddress } from "@/lib/phoenix/address";
 import { getMarkets } from "@/lib/phoenix/markets";
 import { getAccount } from "@/lib/phoenix/trader";
@@ -25,7 +25,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/v1/wallet/[a
     const [account, markets] = await Promise.all([getAccount(address), getMarkets().catch(() => null)]);
     const held = new Set(account.positions.map((p) => p.symbol));
     const earnings = markets ? earningsEvents(markets.values(), now).filter((e) => e.symbol && held.has(e.symbol)) : [];
-    const events = upcomingEvents([...MACRO_EVENTS, ...earnings], now);
+    const events = nearTermEvents([...MACRO_EVENTS, ...earnings], now);
     return json(
       {
         authority: account.authority,

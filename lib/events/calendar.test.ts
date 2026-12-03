@@ -61,3 +61,14 @@ describe("calendar", () => {
     expect(upcomingEvents(MACRO_EVENTS, Date.UTC(2026, 11, 11))[0]!.id).toBe("jobs-2027-01-08");
   });
 });
+
+describe("near-term slate", () => {
+  it("keeps the next 21 days, and at least the next 3 events", async () => {
+    const { nearTermEvents } = await import("./slate");
+    const dec3 = Date.UTC(2026, 11, 3, 15);
+    expect(nearTermEvents(MACRO_EVENTS, dec3).map((e) => e.id)).toEqual(["jobs-2026-12-04", "fed-2026-12-09", "cpi-2026-12-10"]);
+    // Mid-December: nothing within 21 days, still the next three.
+    expect(nearTermEvents(MACRO_EVENTS, Date.UTC(2026, 11, 11)).map((e) => e.id)).toEqual(["jobs-2027-01-08", "cpi-2027-01-13", "fed-2027-01-27"]);
+    expect(nearTermEvents(MACRO_EVENTS, dec3).length).toBeLessThan(MACRO_EVENTS.length);
+  });
+});

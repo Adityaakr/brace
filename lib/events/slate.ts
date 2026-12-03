@@ -195,6 +195,19 @@ export function upcomingEvents(events: EventDef[], now = Date.now()): EventDef[]
   return events.filter((e) => phase(e, now) !== "done").sort((a, b) => a.releaseAt - b.releaseAt);
 }
 
+/** How far ahead the near-term slate looks (the "game days" a trader plans around). */
+export const SLATE_HORIZON_DAYS = 21;
+
+/**
+ * The near-term slate: not-finished events releasing within `days`, and at
+ * least the next `min` whatever their distance, soonest first. MACRO_EVENTS
+ * runs into 2028; screens and wallet quotes want the next few game days.
+ */
+export function nearTermEvents(events: EventDef[], now = Date.now(), days = SLATE_HORIZON_DAYS, min = 3): EventDef[] {
+  const cutoff = now + days * 86_400_000;
+  return upcomingEvents(events, now).filter((e, i) => i < min || e.releaseAt <= cutoff);
+}
+
 export function findEvent(events: EventDef[], id: string): EventDef | undefined {
   return events.find((e) => e.id === id);
 }
