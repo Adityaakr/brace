@@ -68,7 +68,7 @@ export function buildBoard(lines: readonly QuotedLine[], threshold = AT_RISK, to
     expectedLiqUsdQuiet += l.quiet * l.notional;
     expectedLiquidations += l.withEvent;
     expectedLiquidationsQuiet += l.quiet;
-    const risky = l.withEvent > threshold;
+    const risky = l.withEvent >= threshold;
     if (risky) {
       atRiskUsd += l.notional;
       atRiskPositions++;

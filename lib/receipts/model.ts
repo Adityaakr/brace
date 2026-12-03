@@ -13,7 +13,7 @@ import type { MarketOdds } from "./kalshi";
 import type { RealizedPath } from "./realized";
 
 export const SNAPSHOT_VERSION = 1;
-/** Liq odds above this count as "at risk" on the public board. */
+/** Liq odds at or above this count as "at risk" on the public board. */
 export const AT_RISK = 0.25;
 
 /** One position as quoted before the event. */
