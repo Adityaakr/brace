@@ -72,3 +72,77 @@ the 14-position wallet 2.9 s (cold markets + state + render); repeat within
 which ~220 KB is the inline RSC payload (every event's position cards and
 scenario tables are serialised twice: HTML and flight data). Rendering only
 the selected event's cards server-side would cut it roughly 4×.
+
+## Receipts loop (lib/receipts, /api/cron/receipts) — brace-receipts
+
+**Hot path:** the pre-event snapshot. One run quotes every open position on
+Phoenix: discover traders on-chain, read each wallet's state, quote the
+positions the event moves, write one document. It runs from a cron with a
+300 s budget, before a release that cannot be re-run.
+
+### CPU (`pnpm bench`, recorded fixtures)
+
+| Step | p50 |
+|---|---|
+| `decodeGtiTraderKeys` (167 traders, 28 KB account) | 0.027 ms |
+| parse + normalise + quote 16 wallets (188 positions, 353 KB JSON) | 2.6 ms |
+| `buildBoard` (720 positions) | 0.04 ms |
+| `summarisePath` (90 one-minute bars) | 0.003 ms |
+| `buildReceipt` (720 positions) | 0.20 ms |
+| `scoreForecasts` (10,000 forecasts) | 0.16 ms |
+| `summariseLadder` (KXSOLD, 300 strikes) | 0.05 ms |
+
+Scaled to the live book (~120 wallets), quoting is about 15 ms. Time spent on
+CPU is a rounding error; the run is bound by Phoenix's per-IP rate limit.
+
+### Network (live mainnet, laptop, Dec 3 2026)
+
+Live book: 167-170 trader accounts → 119-121 owner wallets, 85 holding
+positions, $16.2M OI (722 positions; 608 of them moved by the jobs report).
+
+| | Before (unthrottled, concurrency 8) | After, run 1 | After, run 2 (jobs, Dec 3) |
+|---|---|---|---|
+| Phoenix calls | 342 | 199 | 165 |
+| of which retries | 223 | 80 | 42 |
+| wallets failed (429 after 4 retries) | **33 / 119** | **0 / 119** | **0 / 121** |
+| Total calls (Phoenix + Solana RPC + Kalshi) | 350 | 207 | 171 |
+| Wall time | 71.6 s | 117 s | 113 s |
+| Quote CPU (all positions) | 15 ms | 15 ms | 15 ms |
+| Peak RSS (CLI) | 117 MB | 117 MB | 114 MB |
+
+Phoenix allows a burst of about 20 requests and then about 1.5-2 per second
+per IP, answering 429 with `Retry-After: 2`. Concurrency alone made the run
+fast but incomplete: a quarter of the book missing is a broken receipt. The
+fix is a token bucket per host (`HostLimiter`, 1.5/s with a burst of 12 for
+Phoenix) that every request shares, and a 429 pauses the whole host for its
+`Retry-After` instead of each worker retrying on its own. Coverage went from
+72% to 100% and calls fell 41-51%; the run is slower but finishes well inside
+the 300 s budget and is stored in `snapshot.perf` every time, so production
+timings are visible per event. The remaining retries come from other
+processes sharing the same IP during the measurement.
+
+Other reductions, measured per run:
+
+| Change | Before | After |
+|---|---|---|
+| Mark prices | 1 call per wallet (`/markets/{sym}`) | 1 call (`/v1/markets/stats/latest`) |
+| Owner lookup | full trader accounts (~10 KB each) | 32-byte `dataSlice`, 100 per RPC call: 2 calls, < 7 KB |
+| Kalshi payload stored | full nested events (~1.2 MB) | summarised ladders (~6 KB) |
+| Cron function trace | whole project (fs store traced `process.cwd()`) | 2.4 MB (`turbopackIgnore` on the dev-only fs path) |
+
+### Storage writes
+
+| Run | Writes | Reads |
+|---|---|---|
+| snapshot | 1 (`events/<id>/snapshot.json`, ~350 KB) | 1 (previous snapshot, for refresh and discovery fallback) |
+| settle | 1 receipt + 1 tally | 1 list + 1 per settled receipt |
+| idle tick | 0 | 1 per event in its snapshot range; 1 (the receipt, existence check) per event settled in the last 3 days. Before: also re-read the ~350 KB snapshot of every settled event on every tick |
+
+Pages read through `"use cache"` with a 60 s revalidate and are re-tagged on
+every write, so page views never add storage reads beyond one per minute per
+event.
+
+**Next:** decoding positions from Phoenix's on-chain Active Trader Buffer
+would replace the ~120 per-wallet REST calls with 1-2 RPC calls and take the
+run from ~2 minutes to a few seconds, at the cost of porting Phoenix's margin
+math (the REST path gets Phoenix's own liquidation prices for free).
