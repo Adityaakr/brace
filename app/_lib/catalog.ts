@@ -5,6 +5,7 @@
  * below and never see wire payloads.
  */
 import { getPredictionBoard, GROUP_LABEL, type BoardEvent, type BoardGroup } from "@/lib/markets/kalshi/board";
+import { kalshiPublicDisplay } from "./display";
 import { calendarEvents, eventMoves } from "@/lib/events";
 import { getHourBars, getMarketBoard, getMarkets, HISTORY_DAYS, moveAfter, type HourBar } from "@/lib/phoenix";
 import type { AssetClass, EventKind, MarketBoardRow } from "@/lib/types";
@@ -150,9 +151,17 @@ export interface PredictionsView {
   missing: string[];
 }
 
-/** The Kalshi board grouped for display, or null when Kalshi has not answered. */
+/** Whether pages may show Kalshi prices (KALSHI_PUBLIC_DISPLAY). Pages use it to drop Kalshi panels, not to say "not answering". */
+export const kalshiShown = (): boolean => kalshiPublicDisplay();
+
+/** Every Kalshi price a page shows comes through here: null when Kalshi is hidden (no call is made) or has not answered. */
+async function publicBoard() {
+  return kalshiShown() ? getPredictionBoard() : null;
+}
+
+/** The Kalshi board grouped for display, or null when Kalshi is hidden or has not answered. */
 export async function getPredictionsView(): Promise<PredictionsView | null> {
-  const board = await getPredictionBoard();
+  const board = await publicBoard();
   if (!board) return null;
   const order: BoardGroup[] = ["rates", "inflation", "jobs", "crypto", "sports"];
   return {
@@ -170,6 +179,6 @@ export async function getPredictionsView(): Promise<PredictionsView | null> {
 
 /** The Fed's next decision as priced on Kalshi, for headline use. */
 export async function getFedOdds(): Promise<BoardEvent | null> {
-  const board = await getPredictionBoard();
+  const board = await publicBoard();
   return board?.events.find((e) => e.series === "KXFEDDECISION") ?? null;
 }

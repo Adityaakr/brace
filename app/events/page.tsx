@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Countdown } from "../_components/Countdown";
 import { Icon } from "../_components/Icon";
-import { getMarketsView, getPredictionsView, type BoardEvent, type MarketRow } from "../_lib/catalog";
+import { getMarketsView, getPredictionsView, kalshiShown, type BoardEvent, type MarketRow } from "../_lib/catalog";
 import { getCalendar } from "../_lib/data";
 import { fmtDayEt, fmtEt, fmtIst, fmtMove, fmtPrice } from "../_lib/format";
 import type { SlateEvent } from "../_lib/model";
@@ -51,7 +51,10 @@ export default function EventsPage({ searchParams }: PageProps<"/events">) {
 
 async function Body({ searchParams }: { searchParams: PageProps<"/events">["searchParams"] }) {
   const [now, sp] = await Promise.all([requestNow(), searchParams]);
-  const k: FilterKey = FILTERS.some((f) => f.k === sp.k) ? (sp.k as FilterKey) : "all";
+  // With Kalshi hidden (KALSHI_PUBLIC_DISPLAY=0) the "Priced on Kalshi" view and column go away.
+  const kalshi = kalshiShown();
+  const filters = FILTERS.filter((f) => kalshi || f.k !== "markets");
+  const k: FilterKey = filters.some((f) => f.k === sp.k) ? (sp.k as FilterKey) : "all";
   const [events, markets, preds] = await Promise.all([getCalendar(now), getMarketsView(now), getPredictionsView()]);
   const bySeries = new Map<string, BoardEvent>();
   for (const g of preds?.groups ?? []) for (const e of g.events) if (!bySeries.has(e.series)) bySeries.set(e.series, e);
@@ -76,7 +79,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
   return (
     <div className="stack" style={{ "--gap": "24px" } as React.CSSProperties}>
       <nav className="seg" aria-label="Event type">
-        {FILTERS.map((f) => (
+        {filters.map((f) => (
           <Link key={f.k} href={f.k === "all" ? "/events" : `/events?k=${f.k}`} aria-current={k === f.k ? "page" : undefined} scroll={false}>
             {f.label} <span className="num faint">{counts[f.k]}</span>
           </Link>
@@ -100,8 +103,8 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
       ))}
 
       <p className="tiny faint">
-        Sources: BLS and Federal Reserve calendars (linked on each event), earnings dates from Phoenix market metadata, odds from Kalshi&apos;s public
-        market data. Times are the scheduled release; the liq-odds window opens 30 minutes before.
+        Sources: BLS and Federal Reserve calendars (linked on each event), earnings dates from Phoenix market metadata
+        {kalshi ? ", odds from Kalshi's public market data" : ""}. Times are the scheduled release; the liq-odds window opens 30 minutes before.
       </p>
     </div>
   );

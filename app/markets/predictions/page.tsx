@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BoardCard } from "../../_components/markets/BoardCard";
-import { getPredictionsView } from "../../_lib/catalog";
+import { getPredictionsView, kalshiShown } from "../../_lib/catalog";
 import { fmtAgo } from "../../_lib/format";
 import { requestNow } from "../../_lib/time";
 import { MarketsTabs } from "../MarketsTabs";
@@ -13,6 +14,8 @@ export const metadata: Metadata = {
 };
 
 export default function PredictionsPage() {
+  // The whole page is Kalshi prices: with public display off (KALSHI_PUBLIC_DISPLAY=0) it does not exist.
+  if (!kalshiShown()) notFound();
   return (
     <div className="page">
       <header className="page-head">

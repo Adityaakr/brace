@@ -6,7 +6,7 @@ import { Icon } from "./_components/Icon";
 import { MarketLogo } from "./_components/markets/MarketLogo";
 import { MarketingHeader } from "./_components/SiteHeader";
 import { ModeledBadge } from "./_components/Odds";
-import { getFedOdds, getMarketsView } from "./_lib/catalog";
+import { getFedOdds, getMarketsView, kalshiShown } from "./_lib/catalog";
 import { demoView, getBoard, getCalibration, getUpcoming } from "./_lib/data";
 import { band, fmtDayEt, fmtEt, fmtIst, fmtLev, fmtLiqMove, fmtMove, fmtMultiple, fmtPrice, fmtProb, fmtUsdCompact } from "./_lib/format";
 import { requestNow } from "./_lib/time";
@@ -511,21 +511,26 @@ async function ProofCards() {
         <span className={s.proofSrc}>Phoenix trader state, snapshot {b?.takenAt ? fmtEt(b.takenAt) : "before each print"}</span>
       </Link>
 
-      <Link href="/markets/predictions" className={s.proofCard}>
-        <span className={s.proofLabel}>Fed path · Kalshi</span>
-        {fed ? (
-          <>
-            <span className={`num ${s.proofBig}`}>{Math.round(fed.lines[0]!.p * 100)}%</span>
-            <span className={s.proofText}>
-              {fed.lines[0]!.label} at {fed.title.replace(/\?$/, "").replace(/^Fed decision in /, "the ")} meeting
-              {fed.lines[1] ? `; ${fed.lines[1].label.toLowerCase()} ${Math.round(fed.lines[1].p * 100)}%` : ""}
-            </span>
-          </>
-        ) : (
-          <span className={s.proofText}>Kalshi did not answer just now.</span>
-        )}
-        <span className={s.proofSrc}>Kalshi public market data, live</span>
-      </Link>
+      {kalshiShown() ? (
+        <Link href="/markets/predictions" className={s.proofCard}>
+          <span className={s.proofLabel}>Fed path · Kalshi</span>
+          {fed ? (
+            <>
+              <span className={`num ${s.proofBig}`}>{Math.round(fed.lines[0]!.p * 100)}%</span>
+              <span className={s.proofText}>
+                {fed.lines[0]!.label} at {fed.title.replace(/\?$/, "").replace(/^Fed decision in /, "the ")} meeting
+                {fed.lines[1] ? `; ${fed.lines[1].label.toLowerCase()} ${Math.round(fed.lines[1].p * 100)}%` : ""}
+              </span>
+            </>
+          ) : (
+            <span className={s.proofText}>Kalshi did not answer just now.</span>
+          )}
+          <span className={s.proofSrc}>Kalshi public market data, live</span>
+        </Link>
+      ) : (
+        // Kalshi hidden (KALSHI_PUBLIC_DISPLAY=0): the next Phoenix earnings print instead, also live.
+        <NextEarningsCard rows={view.rows} />
+      )}
 
       <Link href="/markets" className={s.proofCard}>
         <span className={s.proofLabel}>Phoenix perps</span>
@@ -560,6 +565,29 @@ async function ProofCards() {
   );
 }
 
+/** The landing's third proof when Kalshi is hidden: the next equity perp to report, from Phoenix market metadata. */
+function NextEarningsCard({ rows }: { rows: { symbol: string; nextEarnings?: { date: string }; oiUsd: number }[] }) {
+  const next = rows.filter((r) => r.nextEarnings).sort((a, b) => a.nextEarnings!.date.localeCompare(b.nextEarnings!.date));
+  const first = next[0];
+  return (
+    <Link href="/markets?c=earnings" className={s.proofCard}>
+      <span className={s.proofLabel}>Earnings · Phoenix</span>
+      {first ? (
+        <>
+          <span className={`num ${s.proofBig}`}>{first.symbol}</span>
+          <span className={s.proofText}>
+            reports {fmtDayEt(`${first.nextEarnings!.date}T17:00:00Z`)}, with {fmtUsdCompact(first.oiUsd)} open on its perp
+            {next.length > 1 ? `; ${next.length - 1} more equity perps report in the next 30 days` : ""}.
+          </span>
+        </>
+      ) : (
+        <span className={s.proofText}>No equity perp reports in the next 30 days.</span>
+      )}
+      <span className={s.proofSrc}>Phoenix market metadata, live</span>
+    </Link>
+  );
+}
+
 /* ---------- Coverage ---------- */
 
 function Coverage() {
@@ -582,6 +610,7 @@ async function CoverageGrid() {
   const now = await requestNow();
   const [view, upcoming] = await Promise.all([getMarketsView(now), getUpcoming(now)]);
   const earnings = view.rows.filter((r) => r.nextEarnings).sort((a, b) => a.nextEarnings!.date.localeCompare(b.nextEarnings!.date));
+  const kalshi = kalshiShown();
   const cards = [
     {
       title: "Macro prints",
@@ -592,10 +621,14 @@ async function CoverageGrid() {
     },
     {
       title: "Rates path",
-      count: "Kalshi, live",
-      body: "What traders price for the next two Fed meetings and the year's cut count, next to what it does to your book.",
-      items: ["Fed decision, December", "Fed decision, January", "Rate cuts in 2026"],
-      href: "/markets/predictions",
+      count: kalshi ? "Kalshi, live" : "Fed calendar",
+      body: kalshi
+        ? "What traders price for the next two Fed meetings and the year's cut count, next to what it does to your book."
+        : "Every Fed decision and press conference on the slate, with what each one does to your book.",
+      items: kalshi
+        ? ["Fed decision, December", "Fed decision, January", "Rate cuts in 2026"]
+        : upcoming.filter((e) => e.kind === "fomc").slice(0, 3).map((e) => `${e.short} · ${fmtDayEt(e.at)}${e.also ? ` · ${e.also.label}` : ""}`),
+      href: kalshi ? "/markets/predictions" : "/events?k=macro",
     },
     {
       title: "Earnings",
@@ -614,16 +647,18 @@ async function CoverageGrid() {
     {
       title: "Crypto",
       count: `${view.totals.crypto.count} perps`,
-      body: "SOL, BTC, ETH and the long tail, with Kalshi's hourly price ladders and monthly highs and lows as the market's own read.",
+      body: kalshi
+        ? "SOL, BTC, ETH and the long tail, with Kalshi's hourly price ladders and monthly highs and lows as the market's own read."
+        : "SOL, BTC, ETH and the long tail, each with its funding, open interest and the leverage that survives the next print.",
       items: view.rows.filter((r) => r.assetClass === "crypto").slice(0, 3).map((r) => `${r.symbol} · ${r.change24h !== null ? fmtMove(r.change24h, 1) : "—"} 24h`),
       href: "/markets?c=crypto",
     },
     {
       title: "Game day",
-      count: "Odds live, plays next",
+      count: kalshi ? "Odds live, plays next" : "Coming next",
       body: "NFL games and other outcome tokens on the same slate, with cash-out and odds-stop rules for the people who hold them.",
-      items: ["NFL Week 14 lines from Kalshi", "Cash out, hedge the other side", "Odds stop below a line"],
-      href: "/markets/predictions",
+      items: [kalshi ? "NFL Week 14 lines from Kalshi" : "NFL games on the slate", "Cash out, hedge the other side", "Odds stop below a line"],
+      href: kalshi ? "/markets/predictions" : "/events",
     },
   ];
   return (

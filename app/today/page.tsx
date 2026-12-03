@@ -6,7 +6,7 @@ import { Icon } from "../_components/Icon";
 import { BoardCard } from "../_components/markets/BoardCard";
 import { MarketLogo } from "../_components/markets/MarketLogo";
 import { Slate, SlateSkeleton } from "../_components/Slate";
-import { getFedOdds, getMarketsView, type MarketRow } from "../_lib/catalog";
+import { getFedOdds, getMarketsView, kalshiShown, type MarketRow } from "../_lib/catalog";
 import { demoView, getBoard, getCalendar, getUpcoming } from "../_lib/data";
 import { band, fmtDayEt, fmtEt, fmtIst, fmtMove, fmtPct, fmtPrice, fmtProb, fmtUsdCompact } from "../_lib/format";
 import { requestNow } from "../_lib/time";
@@ -37,13 +37,15 @@ export default function TodayPage() {
         </div>
       </header>
 
-      <div className={s.grid}>
+      <div className={s.grid} data-single={kalshiShown() ? undefined : ""}>
         <Suspense fallback={<div className={`card ${s.next}`} style={{ minHeight: 300 }} />}>
           <NextPrint />
         </Suspense>
-        <Suspense fallback={<div className="card" style={{ minHeight: 300 }} />}>
-          <FedCard />
-        </Suspense>
+        {kalshiShown() ? (
+          <Suspense fallback={<div className="card" style={{ minHeight: 300 }} />}>
+            <FedCard />
+          </Suspense>
+        ) : null}
       </div>
 
       <section className={s.section} aria-labelledby="week-h">

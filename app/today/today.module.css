@@ -3,7 +3,7 @@
   gap: 12px;
 }
 @media (min-width: 1080px) {
-  .grid {
+  .grid:not([data-single]) {
     grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
     align-items: start;
   }
