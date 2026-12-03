@@ -47,6 +47,7 @@ function pos(authority: string, symbol: string, side: "long" | "short", lev: num
     collateral: notional / lev,
     unrealizedPnl: 0,
     maintenanceRate: 0.02,
+    otherMaintenanceMargin: 0,
     phoenixLiquidationPrice: null,
     leverage: lev,
   };
