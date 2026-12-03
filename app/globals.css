@@ -505,7 +505,8 @@ input {
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
 }
-.table tr:last-child td {
+.table tr:last-child td,
+.table tr:last-child th {
   border-bottom: 0;
 }
 .table .r {

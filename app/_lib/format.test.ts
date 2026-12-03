@@ -49,3 +49,11 @@ describe("misc", () => {
     expect(fmtCountdown(-65_000)).toBe("+00:01:05");
   });
 });
+
+describe("fmtUsdCompact", () => {
+  it("drops trailing .0", async () => {
+    const { fmtUsdCompact } = await import("./format");
+    expect(fmtUsdCompact(730_000)).toBe("$730K");
+    expect(fmtUsdCompact(2_118_000)).toBe("$2.1M");
+  });
+});

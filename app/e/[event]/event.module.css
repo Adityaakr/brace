@@ -1,0 +1,122 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 3vw, 24px);
+  padding-top: clamp(20px, 4vw, 40px);
+  min-height: 60vh;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.title {
+  font-size: clamp(34px, 7vw, 60px);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+.times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 15px;
+}
+.cdRow {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 4px 0 8px;
+}
+.cd {
+  font-size: clamp(30px, 6vw, 44px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--critical);
+}
+
+.bigStat {
+  display: grid;
+  gap: 8px;
+}
+@media (min-width: 720px) {
+  .bigStat {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 24px;
+  }
+}
+.bigNum {
+  font-family: var(--font-sans);
+  font-size: clamp(44px, 9vw, 72px);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.stack {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+}
+.stack span {
+  border-radius: 4px;
+  min-width: 6px;
+  transform-origin: left;
+  animation: grow 700ms var(--ease) both;
+}
+.stack span[data-band="calm"] {
+  background: var(--calm);
+}
+.stack span[data-band="watch"] {
+  background: var(--watch);
+}
+.stack span[data-band="danger"] {
+  background: var(--danger);
+}
+.stack span[data-band="critical"] {
+  background: var(--critical);
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.bands {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+@media (min-width: 720px) {
+  .bands {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.bands dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.bands dd {
+  margin: 0;
+}
+.bands dd:first-of-type {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.check {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

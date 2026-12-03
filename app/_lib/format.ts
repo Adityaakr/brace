@@ -7,7 +7,7 @@ import type { Band } from "./model";
  */
 const usd0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const usd2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const compact = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 });
+const compact = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: 1 });
 const num = new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 });
 
 export function fmtUsd(v: number, opts: { cents?: boolean; sign?: boolean } = {}): string {
