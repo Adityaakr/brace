@@ -107,3 +107,16 @@ export function orderbook(
   if (books.size > 128) books.delete(books.keys().next().value as string);
   return book;
 }
+
+let sol: { at: number; price: Promise<number> } | null = null;
+
+/** SOL mark in USD (to price network fees), cached 60 s; falls back to 150. */
+export function solPrice(config: TradeConfig, fetchImpl: typeof fetch = fetch): Promise<number> {
+  if (sol && Date.now() - sol.at < 60_000) return sol.price;
+  const price = fetchImpl(`${config.phoenixApiUrl}/v1/market/SOL/mark-price`, { signal: AbortSignal.timeout(3_000) })
+    .then((r) => (r.ok ? (r.json() as Promise<{ markPrice?: { price?: number } }>) : null))
+    .then((j) => (j?.markPrice?.price && j.markPrice.price > 0 ? j.markPrice.price : 150))
+    .catch(() => 150);
+  sol = { at: Date.now(), price };
+  return price;
+}

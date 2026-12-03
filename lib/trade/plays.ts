@@ -7,7 +7,7 @@
  */
 import type { EventDef, Market, Position } from "@/lib/types";
 import { walkBook } from "./book";
-import { liqGeometry, touchOdds, type TouchOddsFn, type WindowModel } from "./liq";
+import { geometry, touchOdds, type TouchOddsFn, type WindowModel } from "./odds";
 import {
   reducingOrderSide,
   type CostBreakdown,
@@ -30,6 +30,7 @@ export interface TicketContext {
     | "notional"
     | "collateral"
     | "maintenanceRate"
+    | "otherMaintenanceMargin"
     | "marginMode"
     | "subaccountIndex"
   >;
@@ -43,8 +44,6 @@ export interface TicketContext {
   solUsd: number;
   /** Lamports per transaction (base + priority), default 15_000. */
   lamportsPerTx?: number;
-  /** Cross positions: account total maintenance margin (all positions at mark). */
-  accountMaintenanceMargin?: number;
   /** USDC free to move out of the cross account (for Shield). */
   crossFreeCollateral?: number;
   odds?: TouchOddsFn;
@@ -59,19 +58,14 @@ export function stressMove(model: WindowModel): number {
   return STRESS_SIGMAS * Math.sqrt(model.annualVol ** 2 * T + model.jumpSd ** 2);
 }
 
-function geometryWithOdds(
-  ctx: TicketContext,
-  notional: number,
-  collateral: number,
-  maintenanceMargin?: number,
-): LiqGeometry & OddsPair {
-  const g = liqGeometry({
+function geometryWithOdds(ctx: TicketContext, notional: number, equity: number): LiqGeometry & OddsPair {
+  const g = geometry({
     side: ctx.position.side,
     mark: ctx.position.markPrice,
     notional,
-    collateral,
+    equity,
     maintenanceRate: ctx.position.maintenanceRate,
-    maintenanceMargin,
+    otherMaintenanceMargin: ctx.position.otherMaintenanceMargin,
   });
   const odds = (ctx.odds ?? touchOdds)(ctx.position.side, g.distance, ctx.model);
   return { ...g, ...odds };
@@ -91,9 +85,7 @@ function networkUsd(ctx: TicketContext, txs: number): number {
 }
 
 function beforeState(ctx: TicketContext) {
-  const p = ctx.position;
-  const mm = p.marginMode === "cross" ? ctx.accountMaintenanceMargin : undefined;
-  return geometryWithOdds(ctx, p.notional, p.collateral, mm);
+  return geometryWithOdds(ctx, ctx.position.notional, ctx.position.collateral);
 }
 
 function fmtUsd(n: number): string {
@@ -137,13 +129,9 @@ export function timeoutTicket(ctx: TicketContext, opts: TimeoutOptions): Ticket 
   const cost = totals({ exchangeFees, builderFees, impact, network: networkUsd(ctx, 2), premium: 0 });
 
   const newNotional = p.notional - cutNotional;
-  const mmAfter =
-    p.marginMode === "cross" && ctx.accountMaintenanceMargin !== undefined
-      ? ctx.accountMaintenanceMargin - p.maintenanceRate * cutNotional
-      : undefined;
   // Fees on the cut leave the collateral; the restore's fee lands after the window.
   const collateralAfter = p.collateral - cutNotional * (ctx.market.takerFee + ctx.builderFeeBps / 10_000);
-  const after = geometryWithOdds(ctx, newNotional, collateralAfter, mmAfter);
+  const after = geometryWithOdds(ctx, newNotional, collateralAfter);
 
   const stress = stressMove(ctx.model);
   const worstCaseWithout = lossAt(p.notional, p.collateral, before.distance, stress);

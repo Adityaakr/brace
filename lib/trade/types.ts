@@ -176,6 +176,8 @@ export interface BuildResult {
 
 export type TxStatus =
   | { state: "confirmed"; signature: string; slot: number | null }
+  /** The wallet sent it itself (sign-and-send wallets); not yet confirmed by Brace. */
+  | { state: "sent"; signature: string }
   | { state: "failed"; signature: string | null; error: string }
   | { state: "expired"; signature: string };
 

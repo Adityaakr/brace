@@ -15,6 +15,7 @@ function ctx(over: Partial<TicketContext> = {}, pos: Partial<TicketContext["posi
       notional: 10_000,
       collateral: 500,
       maintenanceRate: 0.02,
+      otherMaintenanceMargin: 0,
       marginMode: "isolated",
       subaccountIndex: 1,
       ...pos,
@@ -27,6 +28,15 @@ function ctx(over: Partial<TicketContext> = {}, pos: Partial<TicketContext["posi
     ...over,
   };
 }
+
+describe("odds adapter (lib/odds)", () => {
+  it("brief reference: SOL 20x long is 3.06% away, ~9.4% with the print, ~0.06% quiet", () => {
+    const t = timeoutTicket(ctx(), { targetLeverage: 5 });
+    expect(t.before.distance).toBeCloseTo(0.030612, 5);
+    expect(Math.abs(t.before.withEvent - 0.094)).toBeLessThan(0.01);
+    expect(Math.abs(t.before.quiet - 0.0006)).toBeLessThan(0.0005);
+  });
+});
 
 describe("timeoutTicket", () => {
   it("brief: cut 20x → 5x and restore costs $5.25 in Phoenix taker fees", () => {
@@ -84,7 +94,7 @@ describe("timeoutTicket", () => {
 
   it("cross: uses the account maintenance margin and labels the result", () => {
     const t = timeoutTicket(
-      ctx({ accountMaintenanceMargin: 400 }, { marginMode: "cross", subaccountIndex: 0, collateral: 1_000 }),
+      ctx({}, { marginMode: "cross", subaccountIndex: 0, collateral: 1_000, otherMaintenanceMargin: 200 }),
       { targetLeverage: 5 },
     );
     expect(t.caveats.some((c) => c.startsWith("Cross margin"))).toBe(true);

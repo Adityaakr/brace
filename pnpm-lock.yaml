@@ -23,6 +23,9 @@ importers:
       '@wallet-standard/app':
         specifier: 1.1.1
         version: 1.1.1
+      '@wallet-standard/base':
+        specifier: 1.1.1
+        version: 1.1.1
       '@wallet-standard/features':
         specifier: 1.1.1
         version: 1.1.1
