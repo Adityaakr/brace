@@ -17,6 +17,8 @@ crate-type = ["cdylib", "lib"]
 default = []
 # Build without the entrypoint so another program can link the crate.
 no-entrypoint = []
+# Devnet build: target programs/stub-venue instead of Phoenix (no Phoenix devnet).
+stub-venue = []
 
 [dependencies]
 bytemuck = { version = "1.21", features = ["derive"] }

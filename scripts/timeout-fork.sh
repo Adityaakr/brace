@@ -65,7 +65,7 @@ solana program show tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82 --keypair "$DIR/
 echo "== run the mainnet test plan against the fork"
 (cd "$ROOT" && SOLANA_RPC_URL="$URL" TIMEOUT_VENUE="$DIR/venue.json" \
   TEST_WALLET_KEYPAIR="$DIR/keys/owner.json" KEEPER_KEYPAIR="$DIR/keys/keeper.json" \
-  LEAD_SECS="${LEAD_SECS:-20}" WINDOW_SECS="${WINDOW_SECS:-30}" OUT="$DIR/rehearsal.json" \
+  NEXT_PUBLIC_TIMEOUT_NETWORK=fork LEAD_SECS="${LEAD_SECS:-20}" WINDOW_SECS="${WINDOW_SECS:-30}" OUT="$DIR/rehearsal.json" \
   pnpm -s timeout:smoke --send)
 
 if [ -n "${KEEP:-}" ]; then echo "validator left running at $URL (pid $VALIDATOR)"; fi

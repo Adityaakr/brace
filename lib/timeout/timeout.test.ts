@@ -14,6 +14,7 @@ import {
   encodeMarketOrderData,
   encodeSetPermissionData,
   placeMarketOrderIx,
+  newPlayIdFor,
   playAddresses,
   presignedReduceInstructions,
   revokePermissionIx,
@@ -21,6 +22,7 @@ import {
   toLegacyKeys,
   type PhoenixMarketKeys,
 } from "./instructions";
+import { setTimeoutNetwork, STUB_VENUE } from "./network";
 import { findProgramAddress, isOnCurve } from "./pda";
 import { buildTimeoutTicket, priceToTicks, sizeToLots, ticksToPrice } from "./ticket";
 
@@ -52,6 +54,11 @@ describe("PDAs match the Rust derivation", () => {
     const b = await traderAccountAddress(golden.owner, 1);
     expect(a).not.toBe(b);
     expect(isOnCurve(base58Decode(a))).toBe(false);
+  });
+
+  it("picks play ids whose Phoenix permission PDA has bump 255 (cheapest on-chain search)", async () => {
+    const id = await newPlayIdFor(golden.owner);
+    expect((await playAddresses(golden.owner, id)).permissionBump).toBe(255);
   });
 
   it("tells wallet keys (on curve) from PDAs (off curve)", () => {
@@ -314,5 +321,24 @@ describe("ticket", () => {
     expect(t.schedule.leadSecs).toBe(7_200);
     expect(t.schedule.windowStart).toBe(Date.UTC(2026, 11, 4, 13, 30) / 1000);
     expect(t.schedule.cutAt).toBe(t.schedule.windowStart - 7_200);
+  });
+});
+
+describe("network switch", () => {
+  it("routes Phoenix instructions and the permission PDA to the devnet stub venue", async () => {
+    try {
+      setTimeoutNetwork("devnet");
+      const devnet = await playAddresses(golden.owner, playId);
+      expect(devnet.play).toBe(golden.play); // Timeout's own PDAs do not move
+      expect(devnet.permission).not.toBe(golden.permission);
+      const [expected] = await findProgramAddress(["permission", base58Decode(golden.owner), base58Decode(devnet.delegate)], STUB_VENUE);
+      expect(devnet.permission).toBe(expected);
+      const revoke = revokePermissionIx(golden.owner, devnet.delegate, devnet.permission);
+      expect(revoke.programAddress).toBe(STUB_VENUE);
+      expect(revoke.accounts[0].address).toBe(STUB_VENUE);
+    } finally {
+      setTimeoutNetwork("mainnet");
+    }
+    expect((await playAddresses(golden.owner, playId)).permission).toBe(golden.permission);
   });
 });

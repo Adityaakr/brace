@@ -1,0 +1,26 @@
+[package]
+name = "brace-stub-venue"
+version = "0.1.0"
+edition = "2024"
+description = "Devnet stand-in for Phoenix: permissions, delegated and user market orders on a one-position trader account. Test venue only."
+license = "MIT"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+default = []
+no-entrypoint = []
+
+[dependencies]
+phoenix-rise = { git = "https://github.com/Ellipsis-Labs/rise-public", rev = "84e95e5946aae60d4911ec509d43c1c27d5d3a62", default-features = false, features = ["cpi"] }
+pinocchio = "0.9.3"
+pinocchio-pubkey = "0.3.0"
+pinocchio-system = "0.3.0"
+
+[lints.rust.unexpected_cfgs]
+check-cfg = ['cfg(target_os, values("solana"))']
+level     = "allow"

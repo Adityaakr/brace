@@ -66,6 +66,8 @@ interface Call {
   params: unknown[];
 }
 
+let chainNow = 0n;
+
 function fakeRpc(accounts: Uint8Array[], sim: (wire: Uint8Array) => { err: unknown; logs: string[]; unitsConsumed?: number }) {
   const calls: Call[] = [];
   const rpc: RpcClient = {
@@ -79,6 +81,12 @@ function fakeRpc(accounts: Uint8Array[], sim: (wire: Uint8Array) => { err: unkno
           return { value: sim(base64Decode(params[0] as string)) } as T;
         case "sendTransaction":
           return "sig" as T;
+        case "getAccountInfo": {
+          // Clock sysvar: unix_timestamp at byte 32.
+          const clock = new Uint8Array(40);
+          new DataView(clock.buffer).setBigInt64(32, chainNow, true);
+          return { value: { data: [base64Encode(clock), "base64"] } } as T;
+        }
         case "getSignatureStatuses":
           return { value: [{ slot: 9, err: null, confirmationStatus: "confirmed" }] } as T;
         default:
@@ -167,6 +175,22 @@ describe("runKeeperRound", () => {
     });
     expect(round.outcomes.map((o) => o.state)).toEqual(["confirmed", "skipped"]);
     expect(calls.filter((c) => c.method === "sendTransaction")).toHaveLength(1);
+  });
+
+  it("re-plans on the cluster clock when wall time runs ahead of it", async () => {
+    await setup();
+    const { rpc, calls } = fakeRpc([playBytes({ flags: 0 })], () => ({ err: null, logs: [] }));
+    chainNow = base.windowEnd - 3n; // chain still inside the window: restore not yet open
+    const realNow = Date.now;
+    Date.now = () => Number(base.windowEnd + 1n) * 1000;
+    try {
+      const round = await runKeeperRound({ rpc, keeper, exchange, marketByOrderbook: () => ({ orderbook: key(5), spline: key(6) }) });
+      expect(round.outcomes).toEqual([]);
+      expect(round.nextWakeSecs).toBe(base.windowEnd);
+      expect(calls.map((c) => c.method)).toEqual(["getProgramAccounts", "getAccountInfo"]);
+    } finally {
+      Date.now = realNow;
+    }
   });
 
   it("does nothing, cheaply, when no leg is due", async () => {

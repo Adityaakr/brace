@@ -19,10 +19,12 @@ export const SIGNER_ACTIONS_PER_PLAY = 2n;
 
 /**
  * Compute-unit limits per transaction, from the mainnet-binary fork test
- * (arm tx 25.1k, cut 60.1k, restore 56.9k) with ~1.6x headroom. Setting them
- * explicitly halves the priority fee versus the 200k-per-instruction default.
+ * (arm tx 25.0k with a bump-255 permission PDA, cut 60.1k, restore 56.9k)
+ * with headroom. Arm keeps extra room for ids not chosen by `newPlayIdFor`:
+ * Phoenix searches the permission bump on-chain at ~1.5k CU per miss.
+ * Setting limits explicitly cuts the priority fee versus the 200k default.
  */
-export const COMPUTE_UNIT_LIMITS = { arm: 40_000, cut: 100_000, restore: 100_000, close: 10_000, cancel: 20_000 } as const;
+export const COMPUTE_UNIT_LIMITS = { arm: 60_000, cut: 100_000, restore: 100_000, close: 10_000, cancel: 20_000 } as const;
 
 export const PLAY_SEED = "play";
 export const DELEGATE_SEED = "delegate";

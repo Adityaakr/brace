@@ -1,5 +1,6 @@
 //! Account plumbing: load and check accounts, call the policy, CPI Phoenix.
 
+#[cfg(not(feature = "stub-venue"))]
 use phoenix_rise::accounts::trader::{Trader, TraderHeader};
 use phoenix_rise::ix::cpi::{
     CpiScratch,
@@ -23,8 +24,16 @@ use crate::state::{
 };
 
 /// Phoenix Eternal (perps) mainnet program.
+#[cfg(not(feature = "stub-venue"))]
 pub const PHOENIX_PROGRAM_ID: Pubkey =
     pinocchio_pubkey::pubkey!("EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih");
+
+/// Devnet build (`--features stub-venue`): Phoenix has no devnet, so the
+/// venue is `programs/stub-venue`, which speaks Phoenix's permission and
+/// delegated-order instructions with a one-position trader account.
+#[cfg(feature = "stub-venue")]
+pub const PHOENIX_PROGRAM_ID: Pubkey =
+    pinocchio_pubkey::pubkey!("StbhWC6a2vfDiTssZE3pnFW8jtcfeL6qWwKKeGSQLV6");
 pub const SYSTEM_PROGRAM_ID: Pubkey = [0u8; 32];
 
 /// Upper bound on Phoenix CPI accounts (12 fixed + trader index/buffer arenas).
@@ -467,6 +476,7 @@ fn guard(accounts: &[AccountInfo], data: &GuardData) -> ProgramResult {
 // ---------------------------------------------------------------- Phoenix reads
 
 /// Signed base lots of `asset_id` in a Phoenix trader account (0 if none).
+#[cfg(not(feature = "stub-venue"))]
 fn read_position(trader_ai: &AccountInfo, asset_id: u32) -> Result<i64, ProgramError> {
     if !trader_ai.is_owned_by(&PHOENIX_PROGRAM_ID) {
         return Err(TimeoutError::AccountMismatch.into());
@@ -482,6 +492,7 @@ fn read_position(trader_ai: &AccountInfo, asset_id: u32) -> Result<i64, ProgramE
     Ok(position)
 }
 
+#[cfg(not(feature = "stub-venue"))]
 fn check_trader_authority(trader_ai: &AccountInfo, owner: &Pubkey) -> ProgramResult {
     if !trader_ai.is_owned_by(&PHOENIX_PROGRAM_ID) {
         return Err(TimeoutError::AccountMismatch.into());
@@ -490,6 +501,43 @@ fn check_trader_authority(trader_ai: &AccountInfo, owner: &Pubkey) -> ProgramRes
     let header =
         TraderHeader::try_from_account_bytes(&data).map_err(|_| TimeoutError::AccountMismatch)?;
     if &header.authority != owner {
+        return Err(TimeoutError::WrongAuthority.into());
+    }
+    Ok(())
+}
+
+/// Stub venue trader account: `stubtrdr`, authority, asset id, position.
+#[cfg(feature = "stub-venue")]
+const STUB_TRADER_DISCRIMINATOR: [u8; 8] = *b"stubtrdr";
+
+#[cfg(feature = "stub-venue")]
+fn stub_trader_bytes(trader_ai: &AccountInfo) -> Result<[u8; 56], ProgramError> {
+    if !trader_ai.is_owned_by(&PHOENIX_PROGRAM_ID) {
+        return Err(TimeoutError::AccountMismatch.into());
+    }
+    let data = trader_ai.try_borrow_data()?;
+    if data.get(..8) != Some(&STUB_TRADER_DISCRIMINATOR[..]) {
+        return Err(TimeoutError::AccountMismatch.into());
+    }
+    data.get(..56)
+        .and_then(|b| b.try_into().ok())
+        .ok_or_else(|| TimeoutError::AccountMismatch.into())
+}
+
+#[cfg(feature = "stub-venue")]
+fn read_position(trader_ai: &AccountInfo, asset_id: u32) -> Result<i64, ProgramError> {
+    let b = stub_trader_bytes(trader_ai)?;
+    let held = u32::from_le_bytes(b[40..44].try_into().unwrap());
+    if held != asset_id {
+        return Ok(0);
+    }
+    Ok(i64::from_le_bytes(b[48..56].try_into().unwrap()))
+}
+
+#[cfg(feature = "stub-venue")]
+fn check_trader_authority(trader_ai: &AccountInfo, owner: &Pubkey) -> ProgramResult {
+    let b = stub_trader_bytes(trader_ai)?;
+    if &b[8..40] != owner.as_ref() {
         return Err(TimeoutError::WrongAuthority.into());
     }
     Ok(())

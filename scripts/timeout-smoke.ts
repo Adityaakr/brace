@@ -32,7 +32,8 @@ import {
   COMPUTE_UNIT_LIMITS,
   createNonceAccountIxs,
   decodePlay,
-  newPlayId,
+  explorerTx,
+  newPlayIdFor,
   PlayStatus,
   presignedReduceInstructions,
   priceToTicks,
@@ -97,10 +98,7 @@ function record(s: Step) {
 }
 
 function explorer(sig: string): string {
-  const url = readTradeConfig().rpcUrl;
-  if (url.includes("devnet")) return `https://explorer.solana.com/tx/${sig}?cluster=devnet`;
-  if (url.includes("127.0.0.1") || url.includes("localhost")) return `https://explorer.solana.com/tx/${sig}?cluster=custom&customUrl=${encodeURIComponent(url)}`;
-  return `https://explorer.solana.com/tx/${sig}`;
+  return explorerTx(sig);
 }
 
 async function keypair(path: string | undefined, name: string): Promise<KeyPairSigner> {
@@ -221,7 +219,7 @@ async function main() {
     owner: owner.address,
     traderAccount: venue.traderAccount,
     market: venue.market,
-    playId: newPlayId(),
+    playId: await newPlayIdFor(owner.address),
     cutBaseLots: cutLots,
     restoreBaseLots: cutLots,
     windowStart,

@@ -40,6 +40,8 @@ export interface KeeperDeps {
   exchange: PhoenixExchangeKeys;
   /** Orderbook address -> market accounts. */
   marketByOrderbook: (orderbook: Address) => PhoenixMarketRef | null;
+  /** Close finished and expired plays (refunds rent to owners). Default true. */
+  closeFinished?: boolean;
   /** Simulate only. Default true: sending must be asked for. */
   dryRun?: boolean;
   priorityFeeMicroLamports?: number;
@@ -64,6 +66,20 @@ export interface KeeperRound {
   nextWakeSecs: bigint | null;
   rpcCalls: number;
   elapsedMs: number;
+}
+
+const CLOCK_SYSVAR = "SysvarC1ock11111111111111111111111111111111";
+
+/** The cluster's `Clock.unix_timestamp`, as programs see it. */
+export async function clusterTime(rpc: RpcClient, metrics?: RpcMetrics): Promise<bigint> {
+  const r = await rpc.call<{ value: { data: [string, string] } | null }>(
+    "getAccountInfo",
+    [CLOCK_SYSVAR, { encoding: "base64", commitment: "confirmed" }],
+    metrics,
+  );
+  if (!r.value) throw new Error("no clock sysvar");
+  const data = base64Decode(r.value.data[0]);
+  return new DataView(data.buffer, data.byteOffset, data.byteLength).getBigInt64(32, true);
 }
 
 /** All play accounts, decoded. One RPC call, filtered server-side. */
@@ -112,12 +128,20 @@ export async function runKeeperRound(deps: KeeperDeps): Promise<KeeperRound> {
   const started = performance.now();
   const metrics: RpcMetrics = { calls: 0 };
   const log = deps.log ?? (() => undefined);
-  const now = deps.nowSecs?.() ?? BigInt(Math.floor(Date.now() / 1000));
+  const wall = deps.nowSecs?.() ?? BigInt(Math.floor(Date.now() / 1000));
   const dryRun = deps.dryRun ?? true;
   const signers = new Map<string, KeyPairSigner>((deps.attesters ?? []).map((s) => [s.address, s]));
 
   const plays = await fetchPlays(deps.rpc, metrics);
-  const plan = planKeeperRound(plays, now, { attesters: new Set(signers.keys()) });
+  const planAt = (t: bigint) => planKeeperRound(plays, t, { attesters: new Set(signers.keys()), closeFinished: deps.closeFinished });
+  let plan = planAt(wall);
+  // The program judges windows by the cluster clock, which can trail wall
+  // time by seconds. When wall time says something is due, re-plan on the
+  // chain's own clock (one call) so a leg is never sent a moment too early.
+  if (plan.actions.length > 0 && !deps.nowSecs) {
+    const chain = await clusterTime(deps.rpc, metrics).catch(() => null);
+    if (chain !== null) plan = planAt(chain);
+  }
   const actions = plan.actions.slice(0, deps.maxActions ?? 16);
   const outcomes: ActionOutcome[] = [];
   if (actions.length === 0) {

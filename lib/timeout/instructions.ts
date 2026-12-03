@@ -14,8 +14,6 @@ import {
   DELEGATE_SEED,
   PERMISSION_SEED,
   PHOENIX_GLOBAL_CONFIG,
-  PHOENIX_LOG_AUTHORITY,
-  PHOENIX_PROGRAM_ID,
   PLAY_SEED,
   POSITION_AUTHORITY_PERMISSION,
   SIGNER_ACTIONS_PER_PLAY,
@@ -26,7 +24,11 @@ import {
   TIMEOUT_PROGRAM_ID,
   type Trigger,
 } from "./constants";
+import { timeoutNetwork } from "./network";
 import { findProgramAddress } from "./pda";
+
+const venue = () => timeoutNetwork().venueProgramId;
+const logAuthority = () => timeoutNetwork().venueLogAuthority;
 
 /** Same numbering as `@solana/kit`'s `AccountRole`. */
 export const AccountRole = { READONLY: 0, WRITABLE: 1, READONLY_SIGNER: 2, WRITABLE_SIGNER: 3 } as const;
@@ -66,6 +68,7 @@ export interface PlayAddresses {
   delegateBump: number;
   /** Phoenix permission PDA bridging the delegate to the owner. */
   permission: Address;
+  permissionBump: number;
 }
 
 export function u64Le(v: bigint): Uint8Array {
@@ -79,18 +82,18 @@ export async function playAddresses(owner: Address, playId: bigint): Promise<Pla
     TIMEOUT_PROGRAM_ID,
   );
   const [delegate, delegateBump] = await findProgramAddress([DELEGATE_SEED, pubkeyBytes(play)], TIMEOUT_PROGRAM_ID);
-  const [permission] = await findProgramAddress(
+  const [permission, permissionBump] = await findProgramAddress(
     [PERMISSION_SEED, pubkeyBytes(owner), pubkeyBytes(delegate)],
-    PHOENIX_PROGRAM_ID,
+    venue(),
   );
-  return { play, playBump, delegate, delegateBump, permission };
+  return { play, playBump, delegate, delegateBump, permission, permissionBump };
 }
 
 /** Phoenix trader account PDA: `["trader", authority, [pdaIndex, subaccountIndex]]`. */
 export async function traderAccountAddress(authority: Address, subaccountIndex = 0, pdaIndex = 0): Promise<Address> {
   const [trader] = await findProgramAddress(
     ["trader", pubkeyBytes(authority), Uint8Array.of(pdaIndex, subaccountIndex)],
-    PHOENIX_PROGRAM_ID,
+    venue(),
   );
   return trader;
 }
@@ -100,6 +103,20 @@ export function newPlayId(): bigint {
   const b = new Uint8Array(8);
   globalThis.crypto.getRandomValues(b);
   return new DataView(b.buffer).getBigUint64(0, true);
+}
+
+/**
+ * A random play id whose Phoenix permission PDA has bump 255. Phoenix finds
+ * that PDA's bump on-chain (about 1.5k CU per failed bump), so a 255 bump
+ * makes arming as cheap as it can be and its cost deterministic. Expected
+ * 2 tries, about 1 ms.
+ */
+export async function newPlayIdFor(owner: Address, maxTries = 64): Promise<bigint> {
+  let id = newPlayId();
+  for (let i = 0; i < maxTries; i++, id = newPlayId()) {
+    if ((await playAddresses(owner, id)).permissionBump === 255) return id;
+  }
+  return id;
 }
 
 // ------------------------------------------------------------------ Phoenix context
@@ -233,8 +250,8 @@ export async function buildCrankInstruction(leg: "cut" | "restore", p: CrankPara
       rw(a.play),
       ro(a.delegate),
       p.attester ? signer(p.attester) : ro(p.keeper),
-      ro(PHOENIX_PROGRAM_ID),
-      ro(PHOENIX_LOG_AUTHORITY),
+      ro(venue()),
+      ro(logAuthority()),
       rw(p.exchange.globalConfig),
       rw(a.permission),
       rw(p.traderAccount),
@@ -300,10 +317,10 @@ const DISC = {
 
 export function createPermissionIx(payerAddress: Address, authority: Address, delegate: Address, permission: Address): TxInstruction {
   return {
-    programAddress: PHOENIX_PROGRAM_ID,
+    programAddress: venue(),
     accounts: [
-      ro(PHOENIX_PROGRAM_ID),
-      ro(PHOENIX_LOG_AUTHORITY),
+      ro(venue()),
+      ro(logAuthority()),
       payer(payerAddress),
       rw(permission),
       ro(authority),
@@ -326,8 +343,8 @@ export function encodeSetPermissionData(g: PermissionGrant): Uint8Array {
 
 export function setPermissionIx(authority: Address, delegate: Address, permission: Address, grant: PermissionGrant): TxInstruction {
   return {
-    programAddress: PHOENIX_PROGRAM_ID,
-    accounts: [ro(PHOENIX_PROGRAM_ID), ro(PHOENIX_LOG_AUTHORITY), rw(permission), signer(authority), ro(delegate)],
+    programAddress: venue(),
+    accounts: [ro(venue()), ro(logAuthority()), rw(permission), signer(authority), ro(delegate)],
     data: encodeSetPermissionData(grant),
   };
 }
@@ -371,10 +388,10 @@ export function encodeMarketOrderData(p: Pick<MarketOrderParams, "side" | "price
 /** A user-signed Phoenix market order (one-tap timeout, path B). */
 export function placeMarketOrderIx(p: MarketOrderParams): TxInstruction {
   return {
-    programAddress: PHOENIX_PROGRAM_ID,
+    programAddress: venue(),
     accounts: [
-      ro(PHOENIX_PROGRAM_ID),
-      ro(PHOENIX_LOG_AUTHORITY),
+      ro(venue()),
+      ro(logAuthority()),
       rw(p.exchange.globalConfig ?? PHOENIX_GLOBAL_CONFIG),
       signer(p.trader),
       rw(p.traderAccount),
