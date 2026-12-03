@@ -1,0 +1,49 @@
+[package]
+name         = "brace-timeout"
+version      = "0.1.0"
+edition      = "2024"
+rust-version = "1.89.0"
+description  = "Brace Timeout: a clock-triggered, reduce-only deleverage with a bounded restore, enforced on-chain over Phoenix delegated orders"
+license      = "MIT"
+publish      = false
+
+# Standalone crate: keep Cargo from looking for a parent workspace.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+default = []
+# Build without the entrypoint so another program can link the crate.
+no-entrypoint = []
+
+[dependencies]
+bytemuck = { version = "1.21", features = ["derive"] }
+phoenix-rise = { git = "https://github.com/Ellipsis-Labs/rise-public", rev = "84e95e5946aae60d4911ec509d43c1c27d5d3a62", default-features = false, features = ["cpi"] }
+pinocchio = "0.9.3"
+pinocchio-pubkey = "0.3.0"
+pinocchio-system = "0.3.0"
+
+[dev-dependencies]
+borsh = { version = "1.7", features = ["derive"] }
+litesvm = "=0.16.0"
+phoenix-rise = { git = "https://github.com/Ellipsis-Labs/rise-public", rev = "84e95e5946aae60d4911ec509d43c1c27d5d3a62", default-features = false, features = ["core"] }
+phoenix-rise-litesvm-test = { git = "https://github.com/Ellipsis-Labs/rise-public", rev = "84e95e5946aae60d4911ec509d43c1c27d5d3a62" }
+proptest = "1.11.0"
+solana-account = "4.3"
+solana-clock = "3.1"
+solana-hash = "4"
+solana-message = "4.4"
+solana-nonce = "3.2"
+solana-system-interface = { version = "3.2", features = ["bincode"] }
+solana-compute-budget-interface = "3.0"
+solana-instruction = { version = "3.4", default-features = false, features = ["std"] }
+solana-keypair = "3.1"
+solana-pubkey = "4.2"
+solana-signer = "3.0"
+solana-transaction = "4.1"
+
+[lints.rust.unexpected_cfgs]
+check-cfg = ['cfg(target_os, values("solana"))']
+level     = "allow"

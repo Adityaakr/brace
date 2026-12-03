@@ -1,0 +1,30 @@
+name: timeout-program
+
+on:
+  push:
+    branches: [main]
+    paths: ["programs/timeout/**", ".github/workflows/timeout-program.yml"]
+  pull_request:
+    paths: ["programs/timeout/**", ".github/workflows/timeout-program.yml"]
+
+defaults:
+  run:
+    working-directory: programs/timeout
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: programs/timeout
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test --lib
+      # Fork tests need Phoenix's mainnet binaries; they skip in CI and run
+      # locally through scripts/test.sh.
+      - run: cargo test --test fork
