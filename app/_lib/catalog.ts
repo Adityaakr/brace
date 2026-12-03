@@ -5,8 +5,9 @@
  * below and never see wire payloads.
  */
 import { getPredictionBoard, GROUP_LABEL, type BoardEvent, type BoardGroup } from "@/lib/markets/kalshi/board";
-import { getMarketBoard } from "@/lib/phoenix";
-import type { AssetClass, MarketBoardRow } from "@/lib/types";
+import { calendarEvents, eventMoves } from "@/lib/events";
+import { getHourBars, getMarketBoard, getMarkets, HISTORY_DAYS, moveAfter, type HourBar } from "@/lib/phoenix";
+import type { AssetClass, EventKind, MarketBoardRow } from "@/lib/types";
 
 export interface MarketRow {
   symbol: string;
@@ -15,6 +16,9 @@ export interface MarketRow {
   logoUri?: string;
   color?: string;
   maxLeverage: number;
+  /** Maintenance margin rate at small size. */
+  maintenanceRate: number;
+  takerFee: number;
   isolatedOnly: boolean;
   mark: number | null;
   change24h: number | null;
@@ -43,13 +47,21 @@ export const CLASS_LABEL: Record<AssetClass, string> = {
   other: "Other",
 };
 
+/** The next report date (ET) from Phoenix metadata, through its own day, within 30 days. */
+function nextEarnings(dates: { date: string; time?: string }[] | undefined, now: number) {
+  if (!dates?.length) return undefined;
+  const today = new Date(now - 5 * 3600_000).toISOString().slice(0, 10);
+  const horizon = new Date(now + 30 * 86_400_000).toISOString().slice(0, 10);
+  return dates.filter((d) => d.date >= today && d.date <= horizon).sort((a, b) => a.date.localeCompare(b.date))[0];
+}
+
 /**
  * Every active Phoenix market with live price, 24h change, open interest,
  * volume, funding, the next release that moves it and the liq odds through it
  * (lib/phoenix/board.ts), sorted by open interest.
  */
 export async function getMarketsView(now: number): Promise<MarketsView> {
-  const board = await getMarketBoard({ now });
+  const [board, markets] = await Promise.all([getMarketBoard({ now }), getMarkets()]);
   const rows: MarketRow[] = board.rows.map((r) => ({
     symbol: r.symbol,
     name: r.name,
@@ -57,19 +69,28 @@ export async function getMarketsView(now: number): Promise<MarketsView> {
     logoUri: r.logoUri,
     color: r.displayColor,
     maxLeverage: r.maxLeverage,
+    maintenanceRate: r.maintenanceRate,
+    takerFee: r.takerFee,
     isolatedOnly: r.isolatedOnly,
     mark: r.stats?.markPrice ?? null,
     change24h: r.stats?.change24h ?? null,
     oiUsd: r.stats?.openInterestUsd ?? 0,
     volume24hUsd: r.stats?.volume24hUsd ?? 0,
     fundingApr: r.stats ? r.stats.fundingRateAnnual : null,
-    ...(r.nextEvent?.kind === "earnings" ? { nextEarnings: { date: new Date(r.nextEvent.releaseAt).toISOString().slice(0, 10) } } : {}),
+    nextEarnings: nextEarnings(markets.get(r.symbol)?.earningsDates, now),
     nextEvent: r.nextEvent,
     eventRisk: r.eventRisk,
   }));
   rows.sort((a, b) => b.oiUsd - a.oiUsd || a.symbol.localeCompare(b.symbol));
   const zero = () => ({ count: 0, oiUsd: 0, volume24hUsd: 0 });
-  const totals = { all: zero(), crypto: zero(), equities: zero(), commodities: zero(), fx: zero(), other: zero() };
+  const totals = {
+    all: zero(),
+    crypto: zero(),
+    equities: zero(),
+    commodities: zero(),
+    fx: zero(),
+    other: zero(),
+  };
   for (const r of rows) {
     for (const k of ["all", r.assetClass] as const) {
       totals[k].count++;
@@ -78,6 +99,46 @@ export async function getMarketsView(now: number): Promise<MarketsView> {
     }
   }
   return { rows, statsAt: board.statsAt, totals };
+}
+
+export interface ChartEvent {
+  id: string;
+  kind: EventKind;
+  label: string;
+  title: string;
+  at: number;
+  /** Largest move in the hour after a past release, from the chart's own bars. */
+  move: number | null;
+}
+
+export interface MarketDetail {
+  row: MarketRow;
+  bars: HourBar[] | null;
+  /** Releases that move this market, from the chart's start through the next 30 days. */
+  events: ChartEvent[];
+}
+
+/** One market's page: live row, 21 days of hourly mark, and every release that moves it. */
+export async function getMarketDetail(symbol: string, now: number): Promise<MarketDetail | null> {
+  const [view, markets, bars] = await Promise.all([getMarketsView(now), getMarkets(), getHourBars(symbol)]);
+  const row = view.rows.find((r) => r.symbol === symbol);
+  const info = markets.get(symbol);
+  if (!row || !info) return null;
+  const events = calendarEvents({
+    from: now - HISTORY_DAYS * 86_400_000,
+    to: now + 30 * 86_400_000,
+    markets: [info],
+  })
+    .filter((e) => eventMoves(e, { symbol }, row.assetClass))
+    .map((e) => ({
+      id: e.id,
+      kind: e.kind,
+      label: e.kind === "earnings" ? "Earnings" : e.short,
+      title: e.title,
+      at: e.releaseAt,
+      move: bars && e.releaseAt < now - 3600_000 ? moveAfter(bars, e.releaseAt) : null,
+    }));
+  return { row, bars, events };
 }
 
 export type { BoardEvent, BoardGroup };
@@ -98,7 +159,11 @@ export async function getPredictionsView(): Promise<PredictionsView | null> {
     at: board.at,
     missing: board.missing,
     groups: order
-      .map((g) => ({ group: g, label: GROUP_LABEL[g], events: board.events.filter((e) => e.group === g) }))
+      .map((g) => ({
+        group: g,
+        label: GROUP_LABEL[g],
+        events: board.events.filter((e) => e.group === g),
+      }))
       .filter((g) => g.events.length),
   };
 }

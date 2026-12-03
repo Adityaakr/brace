@@ -60,3 +60,14 @@ test("the landing page tells the story with live data and no app chrome", async 
   await expect(page.locator(".app-header")).toBeHidden();
   await expect(page.getByRole("link", { name: "Open the app" }).first()).toBeVisible();
 });
+
+test("a market page charts the releases that move it and prices the next one", async ({ page }) => {
+  await page.goto("/markets");
+  await page.locator("#markets-table").getByRole("link", { name: "SOL", exact: true }).click();
+  await expect(page).toHaveURL(/\/markets\/SOL$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("SOL");
+  await expect(page.getByRole("heading", { name: /Liq odds through/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /SOL's calendar/ })).toBeVisible();
+  await page.goto("/markets/NOPE");
+  await expect(page.getByRole("heading", { name: /nothing on the slate here/i })).toBeVisible();
+});

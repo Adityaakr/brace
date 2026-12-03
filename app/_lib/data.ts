@@ -51,11 +51,11 @@ export async function getUpcoming(now: number): Promise<SlateEvent[]> {
 }
 
 /** Macro events plus earnings rows from Phoenix market metadata. */
-async function allDefs(now: number): Promise<EventDef[]> {
+async function allDefs(now: number, earningsDays = 14): Promise<EventDef[]> {
   let earnings: EventDef[] = [];
   try {
     const markets = await getMarkets();
-    earnings = earningsEvents(markets.values(), now);
+    earnings = earningsEvents(markets.values(), now, earningsDays);
   } catch {
     /* markets unavailable: macro slate still renders */
   }
@@ -87,7 +87,7 @@ export function demoView(): WalletView {
 
 /**
  * Events worth quoting for this book: upcoming or in-window, plus releases
- * from the last 36 h (their receipt is one tap away). Earnings only for
+ * from the last 36 h (their receipt is one tap away), out to two weeks ahead. Earnings only for
  * stocks the wallet holds, filtered before quoting so no CPU is spent on them.
  */
 function walletEvents(defs: EventDef[], held: Set<string>, now: number): EventDef[] {
@@ -179,10 +179,12 @@ export async function getCalibration(): Promise<{ data: Calibration; sample: boo
 
 /**
  * The calendar: every macro release and every Phoenix equity perp's earnings
- * from a day ago to two weeks out, soonest first. Earnings come from Phoenix
+ * from a day ago to 60 days out, soonest first. Earnings come from Phoenix
  * market metadata (cached 10 min, bundled snapshot as fallback).
  */
 export async function getCalendar(now: number): Promise<SlateEvent[]> {
-  const defs = await allDefs(now);
-  return defs.filter((d) => d.releaseAt + 60 * 60_000 > now - 24 * 3600_000).map((d) => toSlateEvent(d));
+  const defs = await allDefs(now, CALENDAR_DAYS);
+  const end = now + CALENDAR_DAYS * 86_400_000;
+  return defs.filter((d) => d.releaseAt + 60 * 60_000 > now - 24 * 3600_000 && d.releaseAt <= end).map((d) => toSlateEvent(d));
 }
+const CALENDAR_DAYS = 60;

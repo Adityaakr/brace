@@ -57,6 +57,15 @@
 .sym {
   font-weight: 600;
   letter-spacing: -0.01em;
+  color: var(--text);
+}
+.sym:hover {
+  color: var(--accent);
+}
+tr:hover .sym {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
 }
 .name {
   font-size: 12.5px;

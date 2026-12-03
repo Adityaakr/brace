@@ -5,7 +5,7 @@ import { MarketLogo } from "../_components/markets/MarketLogo";
 import { RowFilter } from "../_components/markets/RowFilter";
 import { CLASS_LABEL, getMarketsView, type MarketRow } from "../_lib/catalog";
 import { getUpcoming } from "../_lib/data";
-import { fmtAgo, fmtDayEt, fmtMove, fmtPct, fmtPrice, fmtUsdCompact } from "../_lib/format";
+import { fmtAgo, fmtDayEt, fmtLev, fmtMove, fmtPct, fmtPrice, fmtUsdCompact } from "../_lib/format";
 import { requestNow } from "../_lib/time";
 import type { AssetClass } from "@/lib/types";
 import { MarketsTabs } from "./MarketsTabs";
@@ -17,6 +17,7 @@ export const metadata: Metadata = {
 };
 
 const CLASSES: AssetClass[] = ["crypto", "equities", "commodities", "fx"];
+type Tab = AssetClass | "earnings";
 
 export default function MarketsPage({ searchParams }: PageProps<"/markets">) {
   return (
@@ -40,10 +41,12 @@ export default function MarketsPage({ searchParams }: PageProps<"/markets">) {
 
 async function Body({ searchParams }: { searchParams: PageProps<"/markets">["searchParams"] }) {
   const [now, sp] = await Promise.all([requestNow(), searchParams]);
-  const cls = typeof sp.c === "string" && (CLASSES as string[]).includes(sp.c) ? (sp.c as AssetClass) : null;
+  const tab: Tab | null = sp.c === "earnings" ? "earnings" : typeof sp.c === "string" && (CLASSES as string[]).includes(sp.c) ? (sp.c as AssetClass) : null;
   const [view, upcoming] = await Promise.all([getMarketsView(now), getUpcoming(now)]);
-  const rows = cls ? view.rows.filter((r) => r.assetClass === cls) : view.rows;
-  const t = view.totals[cls ?? "all"];
+  const reporting = view.rows.filter((r) => r.nextEarnings).sort((a, b) => a.nextEarnings!.date.localeCompare(b.nextEarnings!.date));
+  const cls = tab === "earnings" ? null : tab;
+  const rows = tab === "earnings" ? reporting : cls ? view.rows.filter((r) => r.assetClass === cls) : view.rows;
+  const t = tab === "earnings" ? view.totals.equities : view.totals[cls ?? "all"];
   const movers = rows.filter((r) => r.change24h !== null && r.oiUsd > 0);
   const up = movers.reduce<MarketRow | null>((a, r) => (!a || r.change24h! > a.change24h! ? r : a), null);
   const down = movers.reduce<MarketRow | null>((a, r) => (!a || r.change24h! < a.change24h! ? r : a), null);
@@ -88,7 +91,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/markets">["sea
 
       <div className={s.toolbar}>
         <nav className="seg" aria-label="Asset class">
-          <Link href="/markets" aria-current={!cls ? "page" : undefined} scroll={false}>
+          <Link href="/markets" aria-current={!tab ? "page" : undefined} scroll={false}>
             All <span className="num faint">{view.totals.all.count}</span>
           </Link>
           {CLASSES.map((c) => (
@@ -96,6 +99,9 @@ async function Body({ searchParams }: { searchParams: PageProps<"/markets">["sea
               {CLASS_LABEL[c]} <span className="num faint">{view.totals[c].count}</span>
             </Link>
           ))}
+          <Link href="/markets?c=earnings" aria-current={tab === "earnings" ? "page" : undefined} scroll={false}>
+            Upcoming earnings <span className="num faint">{reporting.length}</span>
+          </Link>
         </nav>
         <RowFilter target="markets-table" placeholder="Filter by symbol or name" />
       </div>
@@ -121,8 +127,8 @@ async function Body({ searchParams }: { searchParams: PageProps<"/markets">["sea
                 <th scope="col" className={`r ${s.wide}`}>
                   Funding APR
                 </th>
-                <th scope="col" className={`r ${s.wide}`}>
-                  Max lev.
+                <th scope="col" className={`r ${s.wide}`} title="Highest isolated leverage that keeps Brace's liq odds under 1% through the next release, of the market's max">
+                  Safe lev.
                 </th>
                 <th scope="col" className={s.wide}>
                   Next event
@@ -131,7 +137,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/markets">["sea
             </thead>
             <tbody>
               {rows.map((r) => (
-                <Row key={r.symbol} r={r} maxOi={rows[0]?.oiUsd ?? 1} showClass={!cls} macro={next ? `${next.short} · ${fmtDayEt(next.at).replace(/,.*/, "")}` : null} />
+                <Row key={r.symbol} r={r} maxOi={Math.max(1, ...rows.map((x) => x.oiUsd))} showClass={!cls} earnings={tab === "earnings"} />
               ))}
             </tbody>
           </table>
@@ -148,15 +154,19 @@ async function Body({ searchParams }: { searchParams: PageProps<"/markets">["sea
   );
 }
 
-function Row({ r, maxOi, showClass, macro }: { r: MarketRow; maxOi: number; showClass: boolean; macro: string | null }) {
+function Row({ r, maxOi, showClass, earnings }: { r: MarketRow; maxOi: number; showClass: boolean; earnings: boolean }) {
   const ch = r.change24h;
+  const safe = r.eventRisk ? Math.min(r.eventRisk.safeLeverage.long, r.eventRisk.safeLeverage.short) : null;
+  const ev = r.nextEvent;
   return (
     <tr data-q={`${r.symbol} ${r.name}`.toLowerCase()}>
       <th scope="row">
         <span className={s.market}>
           <MarketLogo symbol={r.symbol} uri={r.logoUri} color={r.color} />
           <span className={s.marketText}>
-            <span className={s.sym}>{r.symbol}</span>
+            <Link href={`/markets/${encodeURIComponent(r.symbol)}`} className={s.sym} prefetch={false}>
+              {r.symbol}
+            </Link>
             <span className={s.name}>
               {r.name}
               {showClass ? <span className={s.cls}> · {r.assetClass === "fx" ? "FX" : r.assetClass}</span> : null}
@@ -178,18 +188,42 @@ function Row({ r, maxOi, showClass, macro }: { r: MarketRow; maxOi: number; show
       <td className={`r num ${s.wide} ${r.fundingApr === null ? "faint" : r.fundingApr >= 0 ? "" : "down"}`}>
         {r.fundingApr === null ? "—" : fmtPct(r.fundingApr, 1)}
       </td>
-      <td className={`r num ${s.wide}`}>{r.maxLeverage}x</td>
+      <td className={`r num ${s.wide}`}>
+        {safe !== null ? (
+          <>
+            {fmtLev(safe)}
+            <span className="faint"> / {r.maxLeverage}x</span>
+          </>
+        ) : (
+          <span className="faint">{r.maxLeverage}x max</span>
+        )}
+      </td>
       <td className={s.wide}>
-        {r.nextEarnings ? (
-          <Link href={`/e/earnings-${r.symbol.toLowerCase()}-${r.nextEarnings.date}`} className="chip" data-tone="accent">
+        {earnings && r.nextEarnings ? (
+          <Link href={`/e/earnings-${r.symbol.toLowerCase()}-${r.nextEarnings.date}`} className="chip" data-tone="accent" prefetch={false}>
             Earnings {fmtDayEt(`${r.nextEarnings.date}T17:00:00Z`).replace(/^\w+, /, "")}
+            {r.nextEarnings.time === "bmo" ? " · open" : r.nextEarnings.time === "amc" ? " · close" : ""}
+          </Link>
+        ) : ev ? (
+          <Link href={`/e/${ev.id}`} className="chip" data-tone={ev.kind === "earnings" ? "accent" : undefined} prefetch={false}>
+            {ev.kind === "earnings" ? "Earnings" : shortOf(ev.title)} {fmtDayEt(new Date(ev.releaseAt).toISOString()).replace(/^\w+, /, "")}
           </Link>
         ) : (
-          <span className="faint small">{macro ?? "—"}</span>
+          <span className="faint small">—</span>
         )}
       </td>
     </tr>
   );
+}
+
+/** Compact label for a release in a table cell. */
+function shortOf(title: string): string {
+  if (/jobs/i.test(title)) return "Jobs";
+  if (/CPI/.test(title)) return "CPI";
+  if (/GDP/.test(title)) return "GDP";
+  if (/PCE/.test(title)) return "PCE";
+  if (/Fed/.test(title)) return "Fed";
+  return title.split(" ")[0] ?? title;
 }
 
 function MarketsSkeleton() {
