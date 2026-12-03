@@ -16,11 +16,14 @@ Timeout.arm                     Timeout.cut                      Timeout.restore
 
 | Piece | Where | What it does |
 |---|---|---|
-| Program | `programs/timeout` (Pinocchio, 43 KB) | Stores the play and enforces every bound. Cranks are permissionless and CPI Phoenix's delegated market order. |
+| Program | `programs/timeout` (Pinocchio, 40 KB, SBPF v3) | Stores the play and enforces every bound. Cranks are permissionless and CPI Phoenix's delegated market order. |
 | Client | `lib/timeout` (zero dependencies, 4.2 KB gzip) | Instruction builders in `@solana/kit` shape, PDAs, account and event decoders, and the Timeout ticket math. |
 | Keeper | `lib/timeout/server/keeper.ts`, `pnpm timeout:keeper` | Finds due legs, simulates each one, then sends and confirms. Closes finished plays. |
 | Path B | `presignedReduceInstructions` | Nothing is delegated. A durable-nonce, pre-signed, guarded reduce order. |
-| Smoke test | `pnpm timeout:smoke` | One real play on mainnet: arm, cut, restore, close, revoke. |
+| App API | `POST /api/timeout/arm`, `GET /api/timeout/plays` | Builds and simulates the trader's unsigned arm transaction; lists a wallet's plays and their phase. |
+| Smoke test | `pnpm timeout:smoke` | The mainnet test plan as a script: arm, cut, restore, close, revoke, path B. |
+| Fork rehearsal | `pnpm timeout:fork` | The smoke test on a local validator running Phoenix's real mainnet binary. |
+| Devnet rehearsal | `pnpm timeout:devnet`, `programs/stub-venue` | Deploys, upgrades and runs the smoke test on devnet against a Phoenix stand-in. |
 
 ## Research: Phoenix's delegate path
 
@@ -127,13 +130,13 @@ and account decoder must match it byte for byte. Both test suites check it:
 ## Using it from the app
 
 ```ts
-import { buildTimeoutTicket, buildArmInstructions, traderAccountAddress, newPlayId, Trigger } from "@/lib/timeout";
+import { buildTimeoutTicket, buildArmInstructions, traderAccountAddress, newPlayIdFor, Trigger } from "@/lib/timeout";
 
 const ticket = buildTimeoutTicket(position, market, event, { targetLeverage: 5 });
 // ticket.costs, ticket.oddsBefore / oddsAfter, ticket.worstCase, ticket.schedule, ticket.bounds
 const { instructions, addresses } = await buildArmInstructions({
   owner, traderAccount: await traderAccountAddress(owner, position.subaccountIndex),
-  market, playId: newPlayId(),
+  market, playId: await newPlayIdFor(owner), // permission PDA bump 255: arm is a fixed 25.2k CU
   cutBaseLots: ticket.cutBaseLots, restoreBaseLots: ticket.restoreBaseLots,
   windowStart: BigInt(ticket.schedule.windowStart), windowEnd: BigInt(ticket.schedule.windowEnd),
   leadSecs: ticket.schedule.leadSecs, restoreGraceSecs: ticket.schedule.restoreGraceSecs,
@@ -143,6 +146,38 @@ const { instructions, addresses } = await buildArmInstructions({
 // instructions are @solana/kit Instructions (programAddress, accounts[{address, role}], data):
 // add a compute budget of COMPUTE_UNIT_LIMITS.arm, have the wallet sign, relay via /api/trade/send
 // (the relay already allowlists the Timeout program).
+```
+
+Or let the server do it: `POST /api/timeout/arm` takes the ticket's numbers
+(`cutBaseLots`, `restoreBaseLots`, `cutLimitTicks`, `restoreLimitTicks`,
+`windowStart`, `windowEnd`, `leadSecs`, `restoreGraceSecs`, `symbol`,
+`subaccountIndex`, `owner`) and returns an unsigned, already-simulated v0
+transaction plus the play's addresses. The wallet signs it and sends it through
+`POST /api/trade/send`. `GET /api/timeout/plays?owner=` returns the wallet's
+plays with their phase (`waiting-cut`, `cut-due`, `waiting-restore`,
+`restore-due`, `done`, `expired`) from one filtered `getProgramAccounts`.
+`scripts/timeout-app-check.ts` drives all three routes end to end.
+
+### Pointing the app at a network
+
+| | Mainnet | Fork (local) | Devnet |
+|---|---|---|---|
+| `SOLANA_RPC_URL` | a private mainnet RPC | `http://127.0.0.1:8899` | `https://api.devnet.solana.com` |
+| `NEXT_PUBLIC_TIMEOUT_NETWORK` | `mainnet` (default) | `fork` | `devnet` |
+| `TIMEOUT_VENUE_FILE` | unset (markets come from Phoenix's API) | `.fork/venue.json` | `.devnet/venue.json` |
+| Venue program | Phoenix `EtrnLz…Wih` | Phoenix `EtrnLz…Wih` (real binary) | stub `StbhWC…LV6` |
+
+The Timeout program id, `tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82`, is the
+same everywhere. `NEXT_PUBLIC_TIMEOUT_NETWORK` only switches which program the
+client calls for permissions and orders and which explorer links it prints
+(`explorerTx`). For a fork demo:
+
+```bash
+KEEP=1 pnpm timeout:fork      # leaves the validator up with Phoenix, a funded trader and a 20 SOL long
+SOLANA_RPC_URL=http://127.0.0.1:8899 NEXT_PUBLIC_TIMEOUT_NETWORK=fork \
+  TIMEOUT_VENUE_FILE=$PWD/.fork/venue.json pnpm dev
+KEEPER_KEYPAIR=.fork/keys/keeper.json SOLANA_RPC_URL=http://127.0.0.1:8899 \
+  NEXT_PUBLIC_TIMEOUT_NETWORK=fork pnpm timeout:keeper --send --loop
 ```
 
 The trade flow's current Timeout legs (`lib/trade/plays.ts`) ask for the
@@ -155,7 +190,9 @@ will not delegate.
 ```bash
 pnpm timeout:test            # fmt, clippy, unit + property tests, SBF build, golden, mainnet-binary fork tests
 SKIP_FORK=1 pnpm timeout:test  # offline: no mainnet binary download
-pnpm vitest run lib/timeout  # TS client: golden bytes, PDAs, decoders, ticket, keeper
+pnpm vitest run lib/timeout  # TS client: golden bytes, PDAs, decoders, ticket, keeper, network switch
+pnpm timeout:fork            # the mainnet test plan on a local validator running Phoenix's mainnet binary
+DEPLOYER_KEYPAIR=<funded devnet key> pnpm timeout:devnet   # deploy/upgrade + the same plan on devnet
 ```
 
 The fork tests run the real mainnet Phoenix program, fetched read-only, in
@@ -170,19 +207,128 @@ LiteSVM:
   guard's window and position, and a replay is rejected.
 - **Baseline:** a user-signed reduce order, for CU comparison.
 
-CI (`.github/workflows/timeout-program.yml`) runs fmt, clippy, the unit,
-property and golden tests. It skips the fork tests, which need network.
+CI (`.github/workflows/timeout-program.yml`) runs fmt, clippy (including the
+`stub-venue` build), the unit, property and golden tests, and fmt and clippy
+for `programs/stub-venue`. It skips the fork tests, which need network.
+
+## Rehearsals before mainnet
+
+### Fork: the real Phoenix binary on a real validator — PASS 17/17
+
+`pnpm timeout:fork` runs the whole mainnet test plan below with no funds:
+
+1. `cargo test --test fork export_fork_rehearsal_state` builds a Phoenix
+   exchange on the **mainnet Phoenix and Ember binaries** in LiteSVM (SOL
+   market, an activated trader, a 20 SOL long at $150) and exports every
+   account.
+2. `solana-test-validator` (Agave 4.1.2) loads those accounts and the two
+   mainnet binaries. Timeout is deployed to its real address with a fresh
+   upgrade authority, exactly as on mainnet.
+3. `pnpm timeout:smoke --send` runs the plan: the same script that will run on
+   mainnet, with the keeper's `runKeeperRound` doing the cranks.
+
+| Step | Result |
+|---|---|
+| Program deployed (0.4536 SOL programdata rent at `--max-len 65000`, as budgeted) | ✓ |
+| Position probe before arming (Timeout `guard` simulated with min = max) | ✓ long 2000 lots |
+| Arm + Phoenix `CreatePermission` + `SetPermission`, one signature | ✓ 25,175 CU |
+| Keeper before the window: no action, correct next wake | ✓ |
+| Keeper cut on the clock | ✓ position 2000 → 1000 |
+| Keeper restore after the window | ✓ position 1000 → 2000, never past the start |
+| Play finished, keeper closes it, rent to the owner | ✓ |
+| Revoke the Phoenix permission | ✓ |
+| Path B: durable nonce, pre-signed guarded reduce order refused before its window (`GuardClock`), lands inside it, replay refused, nonce rent withdrawn | ✓ position 2000 → 1800 |
+
+Run it twice in a row: it passed both times. The summary is written to
+`.fork/rehearsal.json` with every signature.
+
+**Which simulator runs Phoenix.** Phoenix's mainnet program is an **SBPF v3**
+binary (`e_flags = 3`). Surfpool 1.0 cannot execute it
+(`InvalidProgramForExecution`, as the trading worker found). LiteSVM 0.16 and
+Agave 4.1.2 `solana-test-validator` both run it. The fork rehearsal uses both:
+LiteSVM to build the exchange state, the validator to run the real RPC, deploy
+and keeper path.
+
+**What the rehearsal caught** (all fixed before mainnet):
+
+- **The deploy needs `--arch v3`.** Agave rejects an SBPF v0 deploy
+  ("Detected sbpf_version required by the executable which are not enabled").
+  `cargo build-sbf --arch v3` makes a 40,424-byte binary with the same CU.
+  The deploy plan below and every script now build v3.
+- **Arm could run out of compute.** Phoenix finds the permission PDA's bump
+  on-chain, about 1.5k CU per miss, so a random play id once pushed arm past
+  the 40k limit. `newPlayIdFor` now picks ids whose permission bump is 255
+  (two tries on average, about 1 ms), so arm is a fixed 25.2k CU. The limit is
+  raised to 60k for ids picked elsewhere.
+- **The keeper could fire a moment early.** The validator's clock trails wall
+  time by seconds, so a restore sent on wall time failed with `TooEarly` and
+  only landed on the next round. When wall time says a leg is due, the keeper
+  now re-plans on the cluster's own `Clock` (one extra call, only then).
+
+**The app against the fork.** With the validator up (`KEEP=1`) and
+`pnpm dev` pointed at it, `scripts/timeout-app-check.ts` armed through
+`POST /api/timeout/arm` (simulated, 25,175 CU), signed like a wallet, relayed
+through `POST /api/trade/send` (confirmed), and watched
+`GET /api/timeout/plays` move `waiting-cut → cut-due → waiting-restore →
+restore-due → done` while the keeper cranked. PASS.
+
+### Devnet: deploy, upgrade authority and keeper ops on a public network
+
+Phoenix is not on devnet, so `programs/stub-venue` stands in for it at
+`StbhWC6a2vfDiTssZE3pnFW8jtcfeL6qWwKKeGSQLV6`. It speaks the four Phoenix
+instructions Timeout uses (`CreatePermission`, `SetPermission`,
+`PlaceMarketOrderDelegated`, `PlaceMarketOrder`) with Phoenix's
+discriminators, PDA seeds, account order and IOC packet. It enforces the
+permission bit, expiry and signer-action count, fills a limit order in full
+when it crosses the stub's mark, and never lets a reduce-only order cross zero.
+Timeout is built with `--features stub-venue`, which changes only the venue id
+and the trader-account reader. Everything else, including every Timeout check,
+is the mainnet code.
+
+`DEPLOYER_KEYPAIR=<key> pnpm timeout:devnet`:
+
+1. builds both programs (v3);
+2. deploys them, or upgrades them if they exist, which proves the upgrade
+   authority, and prints `solana program show`;
+3. funds a trader and a keeper from the deployer, lists a SOL market at $150
+   and opens a 20 SOL long (`scripts/timeout-devnet-setup.ts`);
+4. runs the same `pnpm timeout:smoke --send` plan with
+   `NEXT_PUBLIC_TIMEOUT_NETWORK=devnet`, printing devnet explorer links.
+
+Status: **PASS 17/17 on a clean local validator, twice**: first a fresh
+deploy, then an upgrade of both programs by the same authority. The public
+devnet run is waiting on devnet SOL: the RPC faucet is closed ("Request test
+SOL at https://faucet.solana.com", which needs a GitHub login). The deployer is
+`9MqN98b28Fc37Ftz785S4PQLR5gTLNDArzxLhPBShMY4`, kept outside the repo. It needs
+about 1.2 SOL: 0.56 SOL of program rent, about 0.3 SOL of buffer at peak, and
+0.12 SOL for the trader and keeper.
+
+### What only mainnet can prove
+
+- Phoenix's **live** global config, perp asset map and arenas, and a **real
+  activated trader account** (the fork's trader is activated in the exported
+  state, not through Phoenix's invite flow).
+- **Fills against the live book**: price impact, partial fills under the
+  owner's price bound, and real taker fees.
+- **Landing under mainnet congestion**: priority fees, the keeper's timing
+  against a busy leader schedule, and Jito tips if used.
+- That a **production wallet** (Phantom, Solflare) signs the arm transaction
+  and shows the Phoenix permission grant sensibly.
+
+Everything else, the program, the keeper, path B, the deploy and upgrade
+procedure, the network config and the app routes, has now run end to end
+against Phoenix's real binary.
 
 ## Mainnet test plan
 
-Nothing here has touched mainnet. Everything above ran against the real
-Phoenix binary in a local VM. These steps need funds.
+Nothing here has touched mainnet. The same steps have passed end to end on a
+fork running Phoenix's real mainnet binary (above). These steps need funds.
 
 **Wallets and funding (the ask):**
 
 | Wallet | Holds | Why |
 |---|---|---|
-| Deployer (upgrade authority), any fresh keypair | **1 SOL** | Program deploy: about 0.30 SOL of buffer rent (refunded during the deploy) plus about 0.45 SOL locked as program-data rent at `--max-len 65000`. The rent is recoverable with `solana program close`. |
+| Deployer (upgrade authority), any fresh keypair | **1 SOL** | Program deploy: about 0.29 SOL of buffer rent (refunded during the deploy) plus 0.4536 SOL locked as program-data rent at `--max-len 65000` (measured on the fork). The rent is recoverable with `solana program close`. |
 | Test trader, **a wallet already activated on Phoenix** (Phoenix gates new traders behind invite or referral activation) | **$25 USDC** deposited on Phoenix + **0.05 SOL** | A small open position, e.g. a 0.2 SOL long. Each leg's fee is under $0.01. SOL covers the play rent (0.0031, refunded), the permission rent (0.0021), the fees and the self-paid tips. |
 | Keeper | — | The smoke test uses the trader wallet as its own keeper. |
 
@@ -192,9 +338,10 @@ The program keypair, whose address is the vanity
 
 **Steps:**
 
-1. Build and check:
+1. Build and check, then rehearse on the fork (no funds):
    ```bash
-   pnpm timeout:test
+   pnpm timeout:test   # builds target/deploy/brace_timeout.so as SBPF v3, like Phoenix's own binary
+   pnpm timeout:fork   # must print PASS 17/17
    ```
 2. Deploy. Use a private RPC, because the public endpoint rate-limits the many buffer writes:
    ```bash

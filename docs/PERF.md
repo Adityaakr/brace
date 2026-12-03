@@ -256,7 +256,7 @@ transaction.
 
 | Transaction | CU | Notes |
 |---|---|---|
-| arm (Timeout arm + Phoenix CreatePermission + SetPermission) | 25,067 | Signed once by the trader. |
+| arm (Timeout arm + Phoenix CreatePermission + SetPermission) | 25,067 | Signed once by the trader. 25,175 on a real validator (fork rehearsal). |
 | cut (keeper, delegated reduce-only, 15 SOL) | 60,098 | |
 | restore (keeper, delegated, 15 SOL) | 56,860 | |
 | baseline: the same cut signed by the trader directly | 42,164 | No Brace. |
@@ -276,12 +276,21 @@ removed after measuring:
   redesign in-program. The remaining overhead is the runtime's CPI account
   copy, which every program that CPIs Phoenix pays, Flight included.
 - **Compute-unit limits.** Before: the 200k default per instruction. After:
-  explicit limits from these measurements (`COMPUTE_UNIT_LIMITS`: arm 40k,
+  explicit limits from these measurements (`COMPUTE_UNIT_LIMITS`: arm 60k,
   crank 100k, close 10k). That halves the priority fee per crank at any CU
   price (100k vs 200k × price) and lets blocks pack more cranks.
+- **Arm's cost was not fixed.** Phoenix derives the permission PDA's bump
+  on-chain at about 1.5k CU per miss, so arm varied with the random play id;
+  on the fork one id pushed it past the old 40k limit. Before: 25k + 1.5k per
+  missed bump, unbounded. After: `newPlayIdFor` grinds the id for a bump-255
+  permission PDA (two tries, about 1 ms client-side), so arm is a fixed
+  25,175 CU. The 60k limit is headroom for ids chosen elsewhere.
 
-**Program size.** 43,288-byte SBF binary. At `--max-len 65000` it locks about
-0.45 SOL of rent.
+**Program size.** Before: 43,288-byte SBPF v0 binary, which Agave 4.1 refuses
+to deploy next to Phoenix's v3 features. After: `cargo build-sbf --arch v3`,
+40,424 bytes (4% smaller) with identical CU. At `--max-len 65000` it locks
+0.4536 SOL of rent, measured on the fork. The devnet build against the stub
+venue is 38,648 bytes; the stub itself is 24,752.
 
 **Client.** `BENCH=1 pnpm vitest run lib/timeout/timeout.bench.ts`:
 
@@ -312,6 +321,10 @@ removed after measuring:
   - Each due leg adds 1 `simulateTransaction`, plus 2–6 send and status
     calls if it passes.
   - A leg that would fail is skipped after the simulation, so it pays no fee.
+  - When a leg is due by wall time, one `getAccountInfo` on the Clock sysvar
+    re-plans on the chain's clock. Before, a restore sent on wall time failed
+    `TooEarly` on the fork and cost a wasted simulation and a round; after,
+    no early sends. Idle rounds still cost 1 call.
   - All of these counts are asserted in `lib/timeout/keeper.test.ts`.
 
 ## Markets and alerts (lib/markets, lib/alerts) — brace-markets
