@@ -120,3 +120,8 @@
   flex-direction: column;
   gap: 10px;
 }
+
+/* Sample numbers stay legible but never look like a live reading. */
+.bigStat[data-sample] .bigNum {
+  color: var(--text-3);
+}

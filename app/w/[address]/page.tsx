@@ -64,6 +64,10 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
         .map((p) => ({ p, o: selected.odds.find((o) => o.market === p.market && o.side === p.side) }))
         .sort((a, b) => (b.o?.withEvent ?? -1) - (a.o?.withEvent ?? -1) || b.p.notional - a.p.notional)
     : [];
+  // Full cards for positions the event can plausibly liquidate (at least 3,
+  // at most 6); the rest of the book reads better as one compact table.
+  const atRisk = ranked.filter((r) => (r.o?.withEvent ?? 0) >= 0.0001).length;
+  const cards = Math.min(CARD_LIMIT, Math.max(Math.min(MIN_CARDS, ranked.length), atRisk));
   const href = (slug: string) => `/w/${encodeURIComponent(address)}?e=${slug}#positions`;
   const title = wallet.label ?? shortAddr(wallet.address);
 
@@ -147,7 +151,7 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
                 ))}
               </nav>
               <div className={s.grid}>
-                {ranked.slice(0, CARD_LIMIT).map(({ p, o }) => (
+                {ranked.slice(0, cards).map(({ p, o }) => (
                   <PositionCard
                     key={p.id}
                     p={p}
@@ -157,8 +161,8 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
                   />
                 ))}
               </div>
-              {ranked.length > CARD_LIMIT ? (
-                <RestOfBook rows={ranked.slice(CARD_LIMIT)} ticketHref={(id) => neutralizeHref(address, id, selected.event.slug)} />
+              {ranked.length > cards ? (
+                <RestOfBook rows={ranked.slice(cards)} ticketHref={(id) => neutralizeHref(address, id, selected.event.slug)} />
               ) : null}
             </section>
           ) : null}
@@ -213,6 +217,7 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
 }
 
 const CARD_LIMIT = 6;
+const MIN_CARDS = 3;
 const SCENARIO_LIMIT = 3;
 
 function RestOfBook({

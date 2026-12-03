@@ -5,9 +5,9 @@ import { Countdown } from "./_components/Countdown";
 import { ModeledBadge, OddsCompare, OddsFigure } from "./_components/Odds";
 import { LiqRuler } from "./_components/Position";
 import { Slate, SlateSkeleton } from "./_components/Slate";
-import { demoView, getUpcoming } from "./_lib/data";
+import { demoView, getBoard, getUpcoming } from "./_lib/data";
 import { requestNow } from "./_lib/time";
-import { fmtDayEt, fmtEt, fmtIst } from "./_lib/format";
+import { fmtDayEt, fmtEt, fmtIst, fmtPct, fmtUsdCompact } from "./_lib/format";
 import s from "./page.module.css";
 
 export default function Home() {
@@ -45,6 +45,9 @@ export default function Home() {
             Track record
           </Link>
         </div>
+        <Suspense fallback={null}>
+          <BoardStrip />
+        </Suspense>
         <Suspense fallback={<SlateSkeleton rows={3} />}>
           <UpcomingSlate />
         </Suspense>
@@ -111,6 +114,51 @@ async function NextEventPill() {
         <Countdown to={next.at} serverNow={now} className="num" />
       </Link>
     </NextPill>
+  );
+}
+
+/**
+ * The public board for the next print, from the latest lib/receipts
+ * snapshot. Renders only real snapshots: the landing page never shows sample
+ * numbers.
+ */
+async function BoardStrip() {
+  const now = await requestNow();
+  const [next] = await getUpcoming(now);
+  if (!next) return null;
+  const board = await getBoard(next.slug);
+  if (!board || board.sample || !board.data.notional) return null;
+  const b = board.data;
+  if (!b.notionalAbove25) {
+    return (
+      <Link href={`/e/${next.slug}`} className={`card ${s.board}`} data-calm="">
+        <span className={`num ${s.boardNum}`} data-band-text="calm">
+          {fmtUsdCompact(b.notional)}
+        </span>
+        <span className={s.boardText}>
+          of Phoenix open interest is tracked into {next.phrase}, and <strong>none of it carries liq odds above 25%</strong>
+          {b.expectedLiquidations !== undefined ? (
+            <span className="faint"> · the model expects {b.expectedLiquidations.toFixed(1)} liquidations across {b.wallets} wallets</span>
+          ) : null}
+        </span>
+        <span className={`small ${s.boardCta}`}>See the board ›</span>
+      </Link>
+    );
+  }
+  return (
+    <Link href={`/e/${next.slug}`} className={`card ${s.board}`}>
+      <span className={`num ${s.boardNum}`} data-band-text="critical">
+        {fmtUsdCompact(b.notionalAbove25)}
+      </span>
+      <span className={s.boardText}>
+        of Phoenix open interest carries <strong>liq odds above 25%</strong> into {next.phrase}
+        <span className="faint">
+          {" "}
+          · {fmtPct(b.notionalAbove25 / b.notional, 0)} of {fmtUsdCompact(b.notional)} across {b.wallets} wallets
+        </span>
+      </span>
+      <span className={`small ${s.boardCta}`}>See the board ›</span>
+    </Link>
   );
 }
 

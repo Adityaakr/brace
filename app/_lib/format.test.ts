@@ -70,3 +70,15 @@ describe("fmtLiqMove", () => {
     expect(fmtLiqMove("short", 332)).toBe(">+999%");
   });
 });
+
+describe("fmtUsdCompact and plural", () => {
+  it("keeps small notionals readable and pluralises counts", async () => {
+    const { fmtUsdCompact, plural } = await import("./format");
+    expect(fmtUsdCompact(0.4)).toBe("$0.40");
+    expect(fmtUsdCompact(10.6)).toBe("$11");
+    expect(fmtUsdCompact(219.4)).toBe("$219");
+    expect(fmtUsdCompact(8_551_492)).toBe("$8.6M");
+    expect(plural(1, "position")).toBe("1 position");
+    expect(plural(521, "position")).toBe("521 positions");
+  });
+});

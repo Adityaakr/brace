@@ -71,7 +71,9 @@ export function Slate({
       {events.map((e, i) => {
         const x = byEvent.get(e.slug);
         const phase = phaseOf(e, now);
-        const moved = x?.odds.filter((o) => o.withEvent > 0) ?? [];
+        // x.odds holds exactly the positions this event moves (riskiest first).
+        const moved = x?.odds ?? [];
+        const shown = moved.slice(0, CHIP_LIMIT);
         return (
           <li key={e.slug} className={`${s.item} rise`} style={{ animationDelay: `${i * 50}ms` }} data-phase={phase}>
             <Link href={hrefFor(e)} className={s.row} aria-label={`${e.title}, ${fmtEt(e.at)}${x ? `, highest liq odds ${fmtProb(x.maxOdds)}` : ""}`}>
@@ -101,11 +103,14 @@ export function Slate({
                 {x ? (
                   <div className={s.moves}>
                     {moved.length ? (
-                      moved.map((o) => (
-                        <span key={`${o.market}-${o.side}`} className="chip chip-mono" data-band={undefined}>
-                          {o.market} <span className="faint">{o.side === "long" ? "L" : "S"}</span>
-                        </span>
-                      ))
+                      <>
+                        {shown.map((o) => (
+                          <span key={`${o.market}-${o.side}`} className="chip chip-mono">
+                            {o.market} <span className="faint">{o.side === "long" ? "L" : "S"}</span>
+                          </span>
+                        ))}
+                        {moved.length > shown.length ? <span className="small faint num">+{moved.length - shown.length}</span> : null}
+                      </>
                     ) : (
                       <span className="small faint">Moves none of your positions</span>
                     )}
@@ -131,6 +136,9 @@ export function Slate({
     </ol>
   );
 }
+
+/** Position chips per row before collapsing into "+N" (keeps big books to one line). */
+const CHIP_LIMIT = 4;
 
 export function SlateSkeleton({ rows = 3 }: { rows?: number }) {
   return (

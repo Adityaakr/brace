@@ -87,7 +87,7 @@
 
 .titleRow {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   min-width: 0;
 }
@@ -101,13 +101,17 @@
   color: var(--brand-ink);
   border: 1px solid color-mix(in srgb, var(--brand-ink) 40%, transparent);
   flex: none;
+  margin-top: 1px;
 }
 .title {
   font-weight: 620;
   font-size: 16px;
-  white-space: nowrap;
+  line-height: 1.3;
+  /* Up to two lines on phones, then ellipsis: titles stay whole without pushing the row tall. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .meta {

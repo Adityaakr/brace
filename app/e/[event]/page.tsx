@@ -9,7 +9,7 @@ import { LiveOdds, LiveOddsSkeleton } from "../../_components/markets/LiveOdds";
 import { ModeledBadge, OddsPair } from "../../_components/Odds";
 import { phaseOf } from "../../_components/Slate";
 import { getBoard, getEvent, getUpcoming } from "../../_lib/data";
-import { BAND_LABEL, fmtDayEt, fmtEt, fmtIst, fmtLev, fmtMove, fmtPct, fmtProb, fmtUsdCompact } from "../../_lib/format";
+import { BAND_LABEL, plural, fmtDayEt, fmtEt, fmtIst, fmtLev, fmtMove, fmtPct, fmtProb, fmtUsdCompact } from "../../_lib/format";
 import { moveFor } from "../../_lib/events";
 import type { BoardStats, SlateEvent } from "../../_lib/model";
 import { requestNow } from "../../_lib/time";
@@ -93,7 +93,7 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
           </div>
           <ModeledBadge />
         </div>
-        {board ? <Board b={board.data} e={e} /> : <p className="muted">No tracked wallets yet.</p>}
+        {board ? <Board b={board.data} e={e} sample={board.sample} /> : <p className="muted">No tracked wallets yet.</p>}
         {board && !board.sample ? <TopRisk b={board.data} /> : null}
         {board?.data.takenAt ? (
           <p className="tiny faint num">
@@ -149,17 +149,30 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
   );
 }
 
-function Board({ b, e }: { b: BoardStats; e: SlateEvent }) {
+function Board({ b, e, sample }: { b: BoardStats; e: SlateEvent; sample?: boolean }) {
   const share = b.notional > 0 ? b.notionalAbove25 / b.notional : 0;
   return (
     <div className="stack" style={{ "--gap": "18px" } as React.CSSProperties}>
-      <div className={s.bigStat}>
-        <span className={`num ${s.bigNum}`} data-band-text="critical">
-          {fmtUsdCompact(b.notionalAbove25)}
-        </span>
-        <p className="muted">
-          of tracked open interest carries <strong>liq odds above 25%</strong> into {e.phrase}: {fmtPct(share, 0)} of {fmtUsdCompact(b.notional)} across {b.positions} positions in {b.wallets} wallets.
-        </p>
+      <div className={s.bigStat} data-sample={sample ? "" : undefined}>
+        {b.notionalAbove25 > 0 ? (
+          <>
+            <span className={`num ${s.bigNum}`} data-band-text="critical">
+              {fmtUsdCompact(b.notionalAbove25)}
+            </span>
+            <p className="muted">
+              of tracked open interest carries <strong>liq odds above 25%</strong> into {e.phrase}: {fmtPct(share, 0)} of {fmtUsdCompact(b.notional)} across {plural(b.positions, "position")} in {plural(b.wallets, "wallet")}.
+            </p>
+          </>
+        ) : (
+          <>
+            <span className={`num ${s.bigNum}`} data-band-text="calm">
+              {fmtUsdCompact(b.notional)}
+            </span>
+            <p className="muted">
+              of open interest tracked into {e.phrase} across {plural(b.positions, "position")} in {plural(b.wallets, "wallet")}, and <strong>none of it carries liq odds above 25%</strong>.
+            </p>
+          </>
+        )}
       </div>
       <div className={s.stack} role="img" aria-label="Open interest by liq-odds band">
         {b.bands.map((x) =>
@@ -188,7 +201,7 @@ function Board({ b, e }: { b: BoardStats; e: SlateEvent }) {
               <span className="tiny faint">{bandRange(x.band)}</span>
             </dt>
             <dd className="num">{fmtUsdCompact(x.notional)}</dd>
-            <dd className="tiny faint">{x.positions} positions</dd>
+            <dd className="tiny faint">{plural(x.positions, "position")}</dd>
           </div>
         ))}
       </dl>
@@ -197,9 +210,13 @@ function Board({ b, e }: { b: BoardStats; e: SlateEvent }) {
 }
 
 function TopRisk({ b }: { b: BoardStats }) {
-  if (!b.top?.length) return null;
+  // Riskiest first; drop rows the model rounds to nothing unless that's all there is.
+  const all = [...(b.top ?? [])].sort((a, c) => c.withEvent - a.withEvent);
+  const meaningful = all.filter((t) => t.withEvent >= 0.0001);
+  const rows = (meaningful.length ? meaningful : all).slice(0, 8);
+  if (!rows.length) return null;
   return (
-    <div className="table-scroll">
+    <div className="table-scroll" style={{ marginTop: 22 }}>
       <table className="table" style={{ minWidth: 480 }}>
         <caption className="sr-only">Riskiest tracked positions</caption>
         <thead>
@@ -217,7 +234,7 @@ function TopRisk({ b }: { b: BoardStats }) {
           </tr>
         </thead>
         <tbody>
-          {b.top.slice(0, 8).map((t, i) => (
+          {rows.map((t, i) => (
             <tr key={i}>
               <th scope="row">
                 <span className="row" style={{ "--gap": "7px" } as React.CSSProperties}>

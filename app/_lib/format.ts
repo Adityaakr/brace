@@ -18,7 +18,15 @@ export function fmtUsd(v: number, opts: { cents?: boolean; sign?: boolean } = {}
 }
 
 export function fmtUsdCompact(v: number): string {
-  return compact.format(v);
+  // Compact notation only pays off from $1K; below that, whole dollars (cents under $10).
+  const abs = Math.abs(v);
+  if (abs >= 1000) return compact.format(v);
+  return `${v < 0 ? "−" : ""}$${abs < 10 ? abs.toFixed(2) : Math.round(abs)}`;
+}
+
+/** "1 position", "3 positions". */
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 }
 
 /** Prices: more decimals for small prices so SOL at 65.43 and BTC at 91,000 both read well. */
