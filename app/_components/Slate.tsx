@@ -1,17 +1,12 @@
 import Link from "next/link";
 import type { EventExposure, SlateEvent } from "../_lib/model";
 import { fmtDateNumEt, fmtDowEt, fmtEt, fmtIst, fmtMonEt, fmtProb } from "../_lib/format";
+import { phaseOf } from "../_lib/phase";
 import { Countdown } from "./Countdown";
 import { BandChip, OddsFigure } from "./Odds";
 import s from "./Slate.module.css";
 
-export type Phase = "upcoming" | "live" | "done";
-
-export function phaseOf(e: SlateEvent, now: number): Phase {
-  if (now >= new Date(e.windowEnd).getTime()) return "done";
-  if (now >= new Date(e.windowStart).getTime()) return "live";
-  return "upcoming";
-}
+export { phaseOf, type Phase } from "../_lib/phase";
 
 const KIND_GLYPH: Record<SlateEvent["kind"], string> = {
   jobs: "NFP",
