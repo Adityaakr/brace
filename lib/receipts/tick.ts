@@ -92,11 +92,11 @@ export async function tick(now: number, deps: TickDeps, opts: TickOptions = {}):
     }
     try {
       if (phase === "settle") {
-        const [snap, receipt] = await Promise.all([
-          deps.store.getJSON<EventSnapshot>(KEYS.snapshot(event.id)),
-          opts.forceReceipt ? Promise.resolve(null) : deps.store.getJSON<EventReceipt>(KEYS.receipt(event.id)),
-        ]);
-        if (snap && !receipt) {
+        // Check for the receipt first: an idle tick on an already
+        // settled event then never downloads the ~350 KB snapshot again.
+        const receipt = opts.forceReceipt ? null : await deps.store.getJSON<EventReceipt>(KEYS.receipt(event.id));
+        const snap = receipt ? null : await deps.store.getJSON<EventSnapshot>(KEYS.snapshot(event.id));
+        if (snap) {
           const r = await settleReceipt(snap, deps);
           settled = true;
           actions.push({
