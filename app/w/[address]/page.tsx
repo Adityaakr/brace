@@ -71,7 +71,7 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
           </div>
           <div>
             <dt>Margin</dt>
-            <dd>{wallet.marginMode === "cross" ? "Cross" : "Isolated"}</dd>
+            <dd>{wallet.marginMode === "cross" ? "Cross" : wallet.marginMode === "mixed" ? "Mixed" : "Isolated"}</dd>
           </div>
           <div>
             <dt>Updated</dt>
@@ -100,7 +100,7 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
             <section id="positions" aria-labelledby="pos-h" className={s.block}>
               <div className="section-head">
                 <h2 id="pos-h" className="h2">
-                  Your positions through the {selected.event.short === "Fed" ? "Fed" : selected.event.short.toLowerCase()} window
+                  Your positions through {selected.event.phrase}
                 </h2>
                 <ModeledBadge />
               </div>
@@ -184,8 +184,7 @@ function Headline({ x, now }: { x: EventExposure; now: number }) {
           {live ? "In the window now" : "Next up"} · {x.event.title}
         </span>
         <p className={s.hlText}>
-          Your <strong>{top.market} {top.side}</strong> has <OddsFigure p={top.withEvent} size="md" /> liq odds through the {x.event.short === "Fed" ? "Fed decision" : x.event.title.replace(/^US /, "")}
-          , against <span className="num">{fmtProb(top.quiet)}</span> in the same window on a quiet day{mult ? <> ({mult} the risk)</> : null}.
+          Your <strong>{top.market} {top.side}</strong> has <OddsFigure p={top.withEvent} size="md" /> liq odds through {x.event.phrase}, against <span className="num">{fmtProb(top.quiet)}</span> in the same window on a quiet day{mult ? <> ({mult} the risk)</> : null}.
         </p>
       </div>
       <div className={s.hlRight}>

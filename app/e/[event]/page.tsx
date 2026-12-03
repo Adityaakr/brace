@@ -9,7 +9,7 @@ import { ModeledBadge } from "../../_components/Odds";
 import { phaseOf } from "../../_components/Slate";
 import { getBoard, getEvent, getUpcoming } from "../../_lib/data";
 import { BAND_LABEL, fmtDayEt, fmtEt, fmtIst, fmtMove, fmtPct, fmtProb, fmtUsdCompact } from "../../_lib/format";
-import { moveFor } from "../../_lib/mock";
+import { moveFor } from "../../_lib/events";
 import type { BoardStats, SlateEvent } from "../../_lib/model";
 import { requestNow } from "../../_lib/time";
 import s from "./event.module.css";
@@ -138,8 +138,7 @@ function Board({ b, e }: { b: BoardStats; e: SlateEvent }) {
           {fmtUsdCompact(b.notionalAbove25)}
         </span>
         <p className="muted">
-          of tracked open interest carries <strong>liq odds above 25%</strong> into the {e.short === "Fed" ? "Fed decision" : e.title.replace(/^US /, "")}
-          : {fmtPct(share, 0)} of {fmtUsdCompact(b.notional)} across {b.positions} positions in {b.wallets} wallets.
+          of tracked open interest carries <strong>liq odds above 25%</strong> into {e.phrase}: {fmtPct(share, 0)} of {fmtUsdCompact(b.notional)} across {b.positions} positions in {b.wallets} wallets.
         </p>
       </div>
       <div className={s.stack} role="img" aria-label="Open interest by liq-odds band">

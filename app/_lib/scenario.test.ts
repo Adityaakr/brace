@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { liqDistance, marginAfterMove, scenarioRows } from "./scenario";
-import { DEMO_WALLET, EVENTS } from "./mock";
+import { demoView } from "./data";
+import { EVENT_DEFS, toSlateEvent } from "./events";
+
+const DEMO_WALLET = demoView().wallet;
+const EVENTS = EVENT_DEFS.map((d) => toSlateEvent(d));
 
 const solLong = { side: "long" as const, notional: 10_000, collateral: 500, maintenanceRate: 0.02 };
 
@@ -14,7 +18,7 @@ describe("liqDistance", () => {
   it("uses the short formula (1 + C/N)/(1 + m) − 1", () => {
     expect(liqDistance({ ...solLong, side: "short" })).toBeCloseTo(1.05 / 1.02 - 1, 10);
   });
-  it("agrees with the demo book's stored distances", () => {
+  it("agrees with the engine's distances for the demo book", () => {
     for (const p of DEMO_WALLET.positions) expect(liqDistance(p)).toBeCloseTo(p.liqDistance, 4);
   });
 });
@@ -47,5 +51,22 @@ describe("scenarioRows", () => {
     expect(lr[0]!.move).toBeLessThan(lr[lr.length - 1]!.move);
     const sr = scenarioRows(short!, event.outcomes);
     expect(sr[0]!.move).toBeGreaterThan(sr[sr.length - 1]!.move);
+  });
+});
+
+describe("demo book through the real engine", () => {
+  const { wallet, exposures } = demoView();
+  const jobs = exposures.find((x) => x.event.kind === "jobs")!;
+  const sol = jobs.odds.find((o) => o.market === "SOL")!;
+  it("SOL 20x long sits 3.06% from liquidation", () => {
+    expect(wallet.positions.find((p) => p.market === "SOL")!.liqDistance).toBeCloseTo(0.0306, 4);
+  });
+  it("jobs-window liq odds land near the spec's 9.4% vs 0.06%, within about a point", () => {
+    expect(Math.abs(sol.withEvent - 0.094)).toBeLessThan(0.012);
+    expect(sol.quiet).toBeGreaterThan(0.0002);
+    expect(sol.quiet).toBeLessThan(0.0015);
+  });
+  it("the slate row carries the worst position's odds", () => {
+    for (const x of exposures) expect(x.maxOdds).toBe(Math.max(...x.odds.map((o) => o.withEvent)));
   });
 });

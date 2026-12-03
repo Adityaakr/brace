@@ -1,6 +1,6 @@
 import type { PositionOdds, Position, SlateEvent } from "../_lib/model";
 import { fmtLev, fmtMove, fmtPct, fmtPrice, fmtUsd } from "../_lib/format";
-import { moveFor } from "../_lib/mock";
+import { moveFor } from "../_lib/events";
 import { ModeledBadge, OddsCompare, OddsFigure } from "./Odds";
 import { InputsDrawer } from "./InputsDrawer";
 import s from "./Position.module.css";
@@ -117,7 +117,7 @@ export function PositionCard({ p, odds, event, href }: { p: Position; odds?: Pos
             </div>
             <ModeledBadge />
           </div>
-          <OddsCompare withEvent={odds.withEvent} quiet={odds.quiet} eventLabel={event.short.toLowerCase() === "fed" ? "Fed decision" : event.title.replace(/^US /, "")} />
+          <OddsCompare withEvent={odds.withEvent} quiet={odds.quiet} eventLabel={event.phrase.replace(/^the /, "")} />
           {odds.crossLabel ? <p className="tiny faint">{odds.crossLabel}</p> : null}
           <InputsDrawer odds={odds} position={p} />
         </div>

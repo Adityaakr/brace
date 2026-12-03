@@ -24,7 +24,7 @@ export function InputsDrawer({ odds, position }: { odds: PositionOdds; position:
           <dd>{fmtPct(cn, 2)}</dd>
           <dt>Maintenance rate (m)</dt>
           <dd>{fmtPct(position.maintenanceRate, 2)}</dd>
-          <dt>Volatility (annual)</dt>
+          <dt>Volatility (annual, {i.volSource})</dt>
           <dd>{fmtPct(i.vol, 0)}</dd>
           <dt>Release jump (1σ)</dt>
           <dd>{fmtPct(i.jumpSd, 2)}</dd>
@@ -32,6 +32,8 @@ export function InputsDrawer({ odds, position }: { odds: PositionOdds; position:
           <dd>
             {i.windowMinutes} min, release at +{i.releaseOffsetMinutes}
           </dd>
+          <dt>Method</dt>
+          <dd>{i.method === "closed-form" ? "Closed form" : "Monte Carlo"}</dd>
           {i.paths ? (
             <>
               <dt>Simulated paths</dt>
@@ -40,7 +42,7 @@ export function InputsDrawer({ odds, position }: { odds: PositionOdds; position:
           ) : null}
         </dl>
         <p className="tiny faint">
-          {i.model}. Distance: {position.side === "long" ? "1 − (1 − C/N) / (1 − m)" : "(1 + C/N) / (1 + m) − 1"}. The quiet number is the same
+          {i.model}. Distance{position.marginMode === "cross" ? " (isolated form shown; cross uses account equity and total maintenance)" : ""}: {position.side === "long" ? "1 − (1 − C/N) / (1 − m)" : "(1 + C/N) / (1 + m) − 1"}. The quiet number is the same
           window with no jump. Odds are an estimate; receipts after each event show how they held up.
         </p>
       </div>

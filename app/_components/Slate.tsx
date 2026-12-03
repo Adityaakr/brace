@@ -15,8 +15,11 @@ export function phaseOf(e: SlateEvent, now: number): Phase {
 
 const KIND_GLYPH: Record<SlateEvent["kind"], string> = {
   jobs: "NFP",
-  fed: "FOMC",
+  fomc: "FOMC",
+  "fomc-presser": "FOMC",
   cpi: "CPI",
+  pce: "PCE",
+  gdp: "GDP",
   earnings: "EPS",
   other: "EVT",
 };

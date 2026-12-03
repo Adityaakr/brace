@@ -1,6 +1,6 @@
 import type { Position, SlateEvent } from "../_lib/model";
 import { fmtMove, fmtPct, fmtProb, fmtUsd } from "../_lib/format";
-import { moveFor } from "../_lib/mock";
+import { moveFor } from "../_lib/events";
 import { scenarioRows } from "../_lib/scenario";
 import s from "./ScenarioTable.module.css";
 

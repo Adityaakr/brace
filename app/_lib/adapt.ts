@@ -1,0 +1,85 @@
+/**
+ * Shared domain types (lib/types) → UI view model. Odds come from the real
+ * engine (lib/odds), so the demo book, live wallets and OG images all show
+ * the same numbers the receipts will later score.
+ */
+import { computeLiqOdds } from "@/lib/odds";
+import type { Account, EventDef, LiqOdds, Position as LibPosition } from "@/lib/types";
+import { toSlateEvent } from "./events";
+import type { EventExposure, Position, PositionOdds, Wallet } from "./model";
+
+export const MODEL_TEXT =
+  "Lognormal diffusion at the asset's annual vol plus one jump at the release; probability of touching the liquidation level (not finishing past it)";
+
+export function toPositionOdds(o: LiqOdds, p: Pick<LibPosition, "symbol" | "side">): PositionOdds {
+  return {
+    market: p.symbol,
+    side: p.side,
+    withEvent: o.withEvent,
+    quiet: o.quiet,
+    multiple: o.multiple,
+    crossLabel: o.crossMarginLabel ?? undefined,
+    inputs: {
+      vol: o.inputs.annualVol,
+      volSource: o.inputs.volSource,
+      jumpSd: o.inputs.jumpSd,
+      windowMinutes: o.inputs.windowMinutes,
+      releaseOffsetMinutes: o.inputs.releaseOffsetMinutes,
+      liqDistance: o.distance,
+      method: o.inputs.method,
+      paths: o.inputs.paths,
+      model: MODEL_TEXT,
+    },
+  };
+}
+
+/** Liquidation distance/price are the same for every event, so any one quote fixes them. */
+export function toViewPosition(p: LibPosition, quote: LiqOdds | undefined): Position {
+  return {
+    id: p.id,
+    market: p.symbol,
+    side: p.side,
+    size: p.size,
+    entryPrice: p.entryPrice,
+    markPrice: p.markPrice,
+    notional: p.notional,
+    collateral: p.collateral,
+    leverage: p.leverage,
+    liqPrice: quote?.liquidationPrice ?? p.phoenixLiquidationPrice ?? 0,
+    liqDistance: quote?.distance ?? 0,
+    marginMode: p.marginMode,
+    maintenanceRate: p.maintenanceRate,
+    otherMaintenanceMargin: p.otherMaintenanceMargin,
+    unrealizedPnl: p.unrealizedPnl,
+  };
+}
+
+/**
+ * One pass over positions × events. The engine is closed-form (~0.15 ms per
+ * pair), so a 20-position book across the week's slate is a few ms of CPU.
+ */
+export function buildWalletView(account: Account, events: EventDef[], meta: { label?: string; source: Wallet["source"] }) {
+  const symbols = account.positions.map((p) => p.symbol);
+  const quotes = events.map((e) => account.positions.map((p) => computeLiqOdds(p, e)));
+  const positions = account.positions.map((p, i) => toViewPosition(p, quotes[0]?.[i]));
+  const exposures: EventExposure[] = events.map((def, ei) => {
+    const odds = account.positions
+      .map((p, pi) => toPositionOdds(quotes[ei]![pi]!, p))
+      .sort((a, b) => b.withEvent - a.withEvent);
+    const maxOdds = odds[0]?.withEvent ?? 0;
+    return { event: toSlateEvent(def, symbols), odds, maxOdds, status: positions.length ? "exposed" : "clear" };
+  });
+  const cross = account.positions.some((p) => p.marginMode === "cross");
+  const isolated = account.positions.some((p) => p.marginMode === "isolated");
+  const wallet: Wallet = {
+    address: account.authority,
+    label: meta.label,
+    equity: account.totalEquity,
+    collateral: account.totalEquity,
+    marginMode: cross && isolated ? "mixed" : cross ? "cross" : "isolated",
+    positions,
+    fetchedAt: new Date(account.fetchedAt).toISOString(),
+    source: meta.source,
+  };
+  return { wallet, exposures };
+}

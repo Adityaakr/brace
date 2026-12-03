@@ -1,11 +1,14 @@
 /**
  * The UI's only door to data. Pages call these functions; nothing else in
- * app/ imports provider code. Until the data layer lands this serves the demo
- * book and sample receipts; real wallets get an honest "unavailable" state.
+ * app/ imports provider code. Odds always come from lib/odds; positions come
+ * from the demo book until the Phoenix client lands; receipts, board and
+ * calibration are labelled samples until lib/receipts publishes.
  */
-import type { BoardStats, Calibration, EventExposure, Receipt, SlateEvent, Wallet } from "./model";
-import { DEMO_ADDRESS, DEMO_WALLET, EVENTS, demoExposures, sampleBoard, sampleCalibration, sampleReceipt } from "./mock";
 import { isAddress } from "@/lib/phoenix/address";
+import { buildWalletView } from "./adapt";
+import { EVENT_DEFS, toSlateEvent } from "./events";
+import { DEMO_ACCOUNT, DEMO_ADDRESS, emptyCalibration, sampleBoard, sampleReceipt } from "./mock";
+import type { BoardStats, Calibration, EventExposure, Receipt, SlateEvent, Wallet } from "./model";
 
 export type Result<T> = { ok: true; data: T; sample?: boolean } | { ok: false; error: WalletError };
 
@@ -19,25 +22,35 @@ export interface WalletView {
   exposures: EventExposure[];
 }
 
+/** Slate events don't change within a deploy: build once per server instance. */
+let slateCache: SlateEvent[] | null = null;
+function slate(): SlateEvent[] {
+  return (slateCache ??= EVENT_DEFS.map((d) => toSlateEvent(d)));
+}
+
 export async function getSlate(): Promise<SlateEvent[]> {
-  return EVENTS;
+  return slate();
 }
 
 /** Events still to come (or in their window), soonest first. */
-export async function getUpcoming(now = Date.now()): Promise<SlateEvent[]> {
-  const all = await getSlate();
-  return all.filter((e) => new Date(e.windowEnd).getTime() > now).sort((a, b) => a.at.localeCompare(b.at));
+export async function getUpcoming(now: number): Promise<SlateEvent[]> {
+  return slate()
+    .filter((e) => new Date(e.windowEnd).getTime() > now)
+    .sort((a, b) => a.at.localeCompare(b.at));
 }
 
 export async function getEvent(slug: string): Promise<SlateEvent | null> {
-  const all = await getSlate();
-  return all.find((e) => e.slug === slug) ?? null;
+  return slate().find((e) => e.slug === slug) ?? null;
+}
+
+/** The demo book is pure model output over fixed inputs: compute it once. */
+let demoCache: WalletView | null = null;
+export function demoView(): WalletView {
+  return (demoCache ??= buildWalletView(DEMO_ACCOUNT, EVENT_DEFS, { label: "Demo wallet", source: "demo" }));
 }
 
 export async function getWalletView(address: string): Promise<Result<WalletView>> {
-  if (address === DEMO_ADDRESS) {
-    return { ok: true, data: { wallet: DEMO_WALLET, exposures: demoExposures(DEMO_WALLET) }, sample: true };
-  }
+  if (address === DEMO_ADDRESS) return { ok: true, data: demoView(), sample: true };
   if (!isAddress(address)) {
     return { ok: false, error: { kind: "invalid-address", message: "That doesn't look like a Solana address." } };
   }
@@ -60,5 +73,5 @@ export async function getBoard(slug: string): Promise<{ data: BoardStats; sample
 }
 
 export async function getCalibration(): Promise<{ data: Calibration; sample: boolean }> {
-  return { data: sampleCalibration(), sample: true };
+  return { data: emptyCalibration(slate()), sample: true };
 }

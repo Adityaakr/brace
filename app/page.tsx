@@ -5,10 +5,9 @@ import { Countdown } from "./_components/Countdown";
 import { ModeledBadge, OddsCompare, OddsFigure } from "./_components/Odds";
 import { LiqRuler } from "./_components/Position";
 import { Slate, SlateSkeleton } from "./_components/Slate";
-import { getUpcoming } from "./_lib/data";
+import { demoView, getUpcoming } from "./_lib/data";
 import { requestNow } from "./_lib/time";
 import { fmtDayEt, fmtEt, fmtIst } from "./_lib/format";
-import { DEMO_WALLET, EVENTS, demoOdds } from "./_lib/mock";
 import s from "./page.module.css";
 
 export default function Home() {
@@ -124,9 +123,11 @@ async function UpcomingSlate() {
 
 /** The hook, rendered from the demo book so it is always in sync with the model labels. */
 function HookCard() {
-  const event = EVENTS[0]!;
-  const p = DEMO_WALLET.positions[0]!;
-  const o = demoOdds(DEMO_WALLET, event)[0]!;
+  const { wallet, exposures } = demoView();
+  const x = exposures[0]!;
+  const event = x.event;
+  const p = wallet.positions.find((q) => q.market === "SOL") ?? wallet.positions[0]!;
+  const o = x.odds.find((q) => q.market === p.market && q.side === p.side) ?? x.odds[0]!;
   return (
     <aside className={`card ${s.hook} rise rise-2`} aria-label="Example">
       <div className={s.hookTop}>
@@ -134,15 +135,15 @@ function HookCard() {
         <ModeledBadge />
       </div>
       <p className={s.hookLine}>
-        <strong>SOL long at 20x</strong> through the {event.title.replace(/^US /, "")}, {fmtDayEt(event.at)} {fmtEt(event.at)}{" "}
+        <strong>{p.market} {p.side} at {Math.round(p.leverage)}x</strong> through {event.phrase}, {fmtDayEt(event.at)} {fmtEt(event.at)}{" "}
         <span className="faint">({fmtIst(event.at)})</span>
       </p>
       <div className={s.hookFigure}>
         <OddsFigure p={o.withEvent} size="xl" label="liq odds through the event" />
         <span className={s.hookCaption}>liq odds in the 90-minute window</span>
       </div>
-      <OddsCompare withEvent={o.withEvent} quiet={o.quiet} eventLabel="jobs report" />
-      <LiqRuler position={p} jumpSd={event.jumpSd.SOL ?? 0.018} outcomes={[]} />
+      <OddsCompare withEvent={o.withEvent} quiet={o.quiet} eventLabel={event.phrase.replace(/^the /, "")} />
+      <LiqRuler position={p} jumpSd={event.jumpSd[p.market] ?? 0.018} outcomes={[]} />
       <Link href="/w/demo" className={`btn ${s.hookBtn}`}>
         Open the demo book
       </Link>

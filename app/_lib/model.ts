@@ -7,12 +7,14 @@
 
 export type Side = "long" | "short";
 export type MarginMode = "isolated" | "cross";
-export type EventKind = "jobs" | "fed" | "cpi" | "earnings" | "other";
+export type { EventKind } from "@/lib/types";
+import type { EventKind } from "@/lib/types";
 
 /** Risk band for a probability, used for colour + label (never colour alone). */
 export type Band = "calm" | "watch" | "danger" | "critical";
 
 export interface Position {
+  id: string;
   market: string; // "SOL"
   side: Side;
   size: number; // base units, signed positive
@@ -27,6 +29,8 @@ export interface Position {
   marginMode: MarginMode;
   /** Maintenance margin rate m used in the distance formula. */
   maintenanceRate: number;
+  /** Maintenance margin of other positions on the same collateral (cross), USD. */
+  otherMaintenanceMargin: number;
   unrealizedPnl: number;
 }
 
@@ -35,7 +39,7 @@ export interface Wallet {
   label?: string; // "Demo wallet"
   equity: number;
   collateral: number;
-  marginMode: MarginMode;
+  marginMode: MarginMode | "mixed";
   positions: Position[];
   fetchedAt: string; // ISO
   source: "phoenix" | "demo";
@@ -55,6 +59,8 @@ export interface SlateEvent {
   kind: EventKind;
   title: string; // "US jobs report"
   short: string; // "Jobs"
+  /** Mid-sentence name: "the jobs report", "the Fed decision". */
+  phrase: string;
   detail: string; // "November nonfarm payrolls, BLS"
   at: string; // ISO release time
   windowStart: string; // ISO
@@ -62,18 +68,20 @@ export interface SlateEvent {
   /** Secondary moment inside the window, e.g. Fed press conference. */
   also?: { label: string; at: string };
   outcomes: Outcome[];
-  /** Jump SD by asset, fraction. */
+  /** Release jump SD by asset (from config/models), fraction. */
   jumpSd: Record<string, number>;
   sourceUrl?: string;
 }
 
 export interface OddsInputs {
   vol: number; // annualised, fraction
+  volSource: "config" | "realized" | "implied";
   jumpSd: number; // fraction, 0 for quiet window
   windowMinutes: number;
   releaseOffsetMinutes: number;
   liqDistance: number;
   model: string; // "Lognormal diffusion + Gaussian jump at release, touch probability"
+  method: "closed-form" | "monte-carlo";
   paths?: number;
 }
 
@@ -82,6 +90,7 @@ export interface PositionOdds {
   side: Side;
   withEvent: number; // P(touch) through the event window
   quiet: number; // same window, no release
+  multiple: number;
   inputs: OddsInputs;
   crossLabel?: string; // "Cross margin: account equity, one price moved at a time"
 }

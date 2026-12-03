@@ -1,40 +1,45 @@
+import { equityAfterMove, liqDistance as libLiqDistance, maintenanceAfterMove, type MarginState } from "@/lib/odds";
 import type { Outcome, Position, ScenarioRow } from "./model";
 
+type MarginInput = Pick<Position, "side" | "notional" | "collateral" | "maintenanceRate"> & Partial<Pick<Position, "otherMaintenanceMargin">>;
+
+function stateOf(p: MarginInput): MarginState {
+  return {
+    side: p.side,
+    notional: p.notional,
+    equity: p.collateral,
+    maintenanceRate: p.maintenanceRate,
+    otherMaintenanceMargin: p.otherMaintenanceMargin ?? 0,
+  };
+}
+
 /**
- * Margin left after an instantaneous move x (signed fraction of mark):
- *   equity'      = C + dir·N·x
- *   maintenance' = m·N·(1 + x)
- * Liquidation is equity' <= maintenance', which reproduces the brief's
- * distance formulas: long 1 − (1 − C/N)/(1 − m), short (1 + C/N)/(1 + m) − 1.
+ * Margin left after an instantaneous move x on this position alone, using the
+ * engine's own margin math (so cross-margin books include the maintenance of
+ * the other positions sharing the collateral).
  */
-export function marginAfterMove(p: Pick<Position, "side" | "notional" | "collateral" | "maintenanceRate">, x: number) {
-  const dir = p.side === "long" ? 1 : -1;
-  const pnl = dir * p.notional * x;
-  const equity = p.collateral + pnl;
-  const maint = p.maintenanceRate * p.notional * (1 + x);
-  const bufferNow = p.collateral - p.maintenanceRate * p.notional;
+export function marginAfterMove(p: MarginInput, x: number) {
+  const s = stateOf(p);
+  const equity = equityAfterMove(s, x);
+  const maint = maintenanceAfterMove(s, x);
+  const bufferNow = s.equity - maintenanceAfterMove(s, 0);
   const left = equity - maint;
   return {
-    pnl,
+    pnl: equity - s.equity,
     marginLeft: Math.max(0, left),
     marginLeftPct: bufferNow > 0 ? Math.max(0, left) / bufferNow : 0,
     liquidated: left <= 0,
   };
 }
 
-export function liqDistance(p: Pick<Position, "side" | "notional" | "collateral" | "maintenanceRate">): number {
-  const cn = p.collateral / p.notional;
-  const m = p.maintenanceRate;
-  return p.side === "long" ? 1 - (1 - cn) / (1 - m) : (1 + cn) / (1 + m) - 1;
+export function liqDistance(p: MarginInput): number {
+  return libLiqDistance(stateOf(p));
 }
 
 /** One row per outcome, sorted worst-first for this position. */
 export function scenarioRows(p: Position, outcomes: Outcome[]): ScenarioRow[] {
   const dir = p.side === "long" ? 1 : -1;
-  const rows: ScenarioRow[] = outcomes.map((o) => {
-    const r = marginAfterMove(p, o.move);
-    return { outcome: o.label, prob: o.prob, move: o.move, ...r };
-  });
+  const rows: ScenarioRow[] = outcomes.map((o) => ({ outcome: o.label, prob: o.prob, move: o.move, ...marginAfterMove(p, o.move) }));
   rows.sort((a, b) => dir * a.move - dir * b.move);
   return rows;
 }
