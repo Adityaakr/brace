@@ -64,7 +64,11 @@ export function ScenarioTable({ position, event }: { position: Position; event: 
       </table>
       <p className={`tiny faint ${s.note}`}>
         Moves are modeled per outcome for {position.market}, assuming the price jumps straight to the move. Outcome odds
-        {event.outcomes.some((o) => o.source === "kalshi") ? " for the decision come from Kalshi's public board" : " are modeled"}.
+        {event.outcomes.some((o) => o.source === "kalshi")
+          ? " for the decision come from Kalshi's public board"
+          : event.outcomes.some((o) => o.source === "polymarket")
+            ? " for the decision come from Polymarket's public board"
+            : " are modeled"}.
       </p>
     </div>
   );

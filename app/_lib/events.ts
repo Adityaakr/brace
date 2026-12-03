@@ -14,8 +14,9 @@ export const EVENT_DEFS: EventDef[] = MACRO_EVENTS;
 
 /**
  * Outcome ladders. `move` is BTC-equivalent and scales to other assets by
- * their jump size. Kalshi-sourced odds are its public board on Dec 3
- * (read-only input, never tradable here).
+ * their jump size. Market-sourced odds are Polymarket's public board on Dec 3
+ * ("fed-decision-in-december", read-only input, never tradable here); no
+ * Kalshi prices are hard-coded, so KALSHI_PUBLIC_DISPLAY=0 hides Kalshi everywhere.
  */
 const OUTCOMES: Record<string, Outcome[]> = {
   "jobs-2026-12-04": [
@@ -24,9 +25,9 @@ const OUTCOMES: Record<string, Outcome[]> = {
     { label: "Cold: payrolls well below forecast", prob: 0.25, move: 0.011, source: "model" },
   ],
   "fed-2026-12-09": [
-    { label: "Hike above 25 bp", prob: 0.045, move: -0.03, source: "kalshi" },
-    { label: "Hike 25 bp (priced)", prob: 0.94, move: -0.002, source: "kalshi" },
-    { label: "Hold", prob: 0.015, move: 0.025, source: "kalshi" },
+    { label: "Hike above 25 bp", prob: 0.035, move: -0.03, source: "polymarket" },
+    { label: "Hike 25 bp (priced)", prob: 0.95, move: -0.002, source: "polymarket" },
+    { label: "Hold", prob: 0.012, move: 0.025, source: "polymarket" },
   ],
   "cpi-2026-12-10": [
     { label: "Hot: 0.4% or more m/m", prob: 0.25, move: -0.018, source: "model" },

@@ -287,7 +287,7 @@ function Outcomes({ e }: { e: SlateEvent }) {
               <th scope="row">
                 {o.label}{" "}
                 <span className="badge-modeled" style={{ marginLeft: 6 }}>
-                  {o.source === "kalshi" ? "Kalshi" : "Model"}
+                  {o.source === "kalshi" ? "Kalshi" : o.source === "polymarket" ? "Polymarket" : "Model"}
                 </span>
               </th>
               <td className="r num">{fmtProb(o.prob)}</td>
@@ -315,7 +315,7 @@ function Outcomes({ e }: { e: SlateEvent }) {
         </tbody>
       </table>
       <p className="tiny faint" style={{ padding: "10px 10px 0" }}>
-        Kalshi odds are read-only quotes from its public board, shown as an input, not something you can buy here. Moves per outcome are modeled
+        Market odds are read-only quotes from a public prediction-market board, shown as an input, not something you can buy here. Moves per outcome are modeled
         and scale with each asset&apos;s jump size.
       </p>
     </div>

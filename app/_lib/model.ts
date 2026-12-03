@@ -53,7 +53,8 @@ export interface Outcome {
   move: number;
   /** For generic ladders: the move in multiples of each asset's own release jump. */
   sigma?: number;
-  source: "kalshi" | "model";
+  /** Where `prob` comes from: a prediction market's board, or Brace's model. */
+  source: "kalshi" | "polymarket" | "model";
 }
 
 export interface SlateEvent {

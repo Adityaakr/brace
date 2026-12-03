@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { crowd } from "@/lib/crowd/service";
 import { errorResponse } from "@/lib/markets/http-route";
 import { eventOdds } from "@/lib/markets/service";
 import { BadRequest, parseEventKind } from "@/lib/markets/validate";
@@ -16,8 +17,10 @@ export async function GET(req: NextRequest) {
     if (!Number.isFinite(at) || at <= 0) throw new BadRequest("at must be the release time in epoch ms");
     const id = q.get("id")?.slice(0, 120) || `${kind}-${at}`;
     const odds = await eventOdds({ id, kind, releaseAt: at });
+    // With Kalshi hidden (KALSHI_PUBLIC_DISPLAY=0) or silent, answer with the crowd's best source instead.
+    const crowdOdds = odds ? [] : await crowd().forEvent({ kind, releaseAt: at });
     return Response.json(
-      { odds },
+      { odds, crowd: crowdOdds },
       { headers: { "cache-control": "public, max-age=0, s-maxage=15, stale-while-revalidate=45" } },
     );
   } catch (err) {

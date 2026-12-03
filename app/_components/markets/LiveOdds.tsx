@@ -1,3 +1,5 @@
+import { cachedEventCrowd } from "@/lib/crowd/cached";
+import { SOURCE_LABEL, type CrowdMarket } from "@/lib/crowd/types";
 import { liveEventOdds } from "@/lib/markets/cached";
 import type { EventOdds, EventOutcome } from "@/lib/markets/types";
 import type { EventKind } from "@/lib/types";
@@ -12,6 +14,9 @@ import s from "./LiveOdds.module.css";
 export async function LiveOdds({ id, kind, releaseAt }: { id: string; kind: EventKind; releaseAt: number }) {
   const odds = await liveEventOdds(id, kind, releaseAt);
   if (!odds) {
+    // Kalshi off (KALSHI_PUBLIC_DISPLAY=0) or silent: fall back to Polymarket / Hyperliquid.
+    const [crowd] = await cachedEventCrowd(kind, releaseAt, "best");
+    if (crowd) return <CrowdOdds m={crowd} />;
     return <p className="muted small">No prediction market lists this release yet. The odds below are modeled.</p>;
   }
   const rows = visibleOutcomes(odds);
@@ -42,6 +47,43 @@ export async function LiveOdds({ id, kind, releaseAt }: { id: string; kind: Even
           not purchasable through Brace, and Kalshi bars residents of 55 jurisdictions including India.
         </span>
         <a className="tiny" href={odds.url} target="_blank" rel="noreferrer">
+          Market ↗
+        </a>
+      </div>
+    </div>
+  );
+}
+
+/** A Polymarket or Hyperliquid question, labelled with its source and read time. */
+function CrowdOdds({ m }: { m: CrowdMarket }) {
+  const rows = m.shape === "categorical" ? [...m.outcomes].sort((a, b) => b.prob - a.prob) : m.outcomes.filter((o) => o.prob >= 0.005);
+  const max = Math.max(...rows.map((o) => o.prob), 0.0001);
+  const topProb = Math.max(...rows.map((o) => o.prob));
+  const at = new Date(m.asOf).toISOString().slice(11, 16);
+  return (
+    <div>
+      <div className={s.head}>
+        <span className={s.headline}>{m.headline}</span>
+        <span className="badge-modeled" title={`Read from ${SOURCE_LABEL[m.source]} at ${at} UTC`}>
+          {m.stale ? "Delayed" : "Live"} · {SOURCE_LABEL[m.source]}
+        </span>
+      </div>
+      <ul className={s.list} aria-label="Priced outcomes">
+        {rows.map((o) => (
+          <li key={o.ref} className={`${s.row} ${o.prob === topProb ? s.top : ""}`}>
+            <span className={s.label}>{o.label}</span>
+            <span className={s.prob}>{fmtProb(o.prob)}</span>
+            <span className={s.track} aria-hidden>
+              <span className={s.fill} style={{ display: "block", width: `${Math.max(1.5, (o.prob / max) * 100)}%` }} />
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className={s.foot}>
+        <span className="tiny faint">
+          The crowd&apos;s odds on {SOURCE_LABEL[m.source]}, read {at} UTC. Quotes only: not purchasable through Brace.
+        </span>
+        <a className="tiny" href={m.url} target="_blank" rel="noreferrer">
           Market ↗
         </a>
       </div>

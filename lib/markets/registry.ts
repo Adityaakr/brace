@@ -7,7 +7,11 @@
  *   WORLD_API_KEY           World API key (server-side only)
  *   WORLD_FEE_ACCOUNT       CASH token account for Brace's platform fee (optional)
  *   BRACE_KALSHI=0          switch Kalshi off (default on)
+ *   KALSHI_PUBLIC_DISPLAY=0 also switches Kalshi off here: its prices would
+ *                           otherwise reach public pages through event odds
+ *                           and Hedge/Floor quotes (lib/crowd/config.ts)
  */
+import { kalshiPublicDisplay } from "@/lib/crowd/config";
 import { DflowProvider } from "./dflow";
 import { KalshiProvider } from "./kalshi/provider";
 import type { VenueId, VenueStatus } from "./types";
@@ -25,7 +29,7 @@ export interface Registry {
 }
 
 export function createRegistry(env: Record<string, string | undefined> = process.env, fetchImpl?: typeof fetch): Registry {
-  const kalshiOn = env.BRACE_KALSHI !== "0";
+  const kalshiOn = env.BRACE_KALSHI !== "0" && kalshiPublicDisplay(env);
   const kalshi = new KalshiProvider({ fetchImpl });
   const world = new WorldProvider({
     enabled: env.BRACE_WORLD === "1",
@@ -52,7 +56,12 @@ export function createRegistry(env: Record<string, string | undefined> = process
     statuses() {
       return all.map((p) =>
         p.id === "kalshi" && !kalshiOn
-          ? { venue: "kalshi", state: "disabled", execution: "none", note: "Kalshi is switched off." }
+          ? {
+              venue: "kalshi",
+              state: "disabled",
+              execution: "none",
+              note: kalshiPublicDisplay(env) ? "Kalshi is switched off." : "Kalshi prices are not shown on public pages (KALSHI_PUBLIC_DISPLAY=0).",
+            }
           : p.status(),
       );
     },
