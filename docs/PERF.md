@@ -280,3 +280,61 @@ removed after measuring:
     calls if it passes.
   - A leg that would fail is skipped after the simulation, so it pays no fee.
   - All of these counts are asserted in `lib/timeout/keeper.test.ts`.
+
+## Markets and alerts (lib/markets, lib/alerts) — brace-markets
+
+### Design changes measured
+
+| Change | Before | After |
+|---|---|---|
+| Ladder probe for an hour that is not yet trading | `/events/KXSOLD-…?with_nested_markets=true`: about 544 KB, 300 strikes, all `initialized` | `/markets?event_ticker=…&status=open`: 27 B, with the empty answer cached until the top of the hour |
+| Fed board lookup | Naive: list the series' events, then fetch each (N+1), 18 calls, about 155 KB | Calendar-guessed ticker: 1 call, 8.9 KB. Fallback: 2 calls, 143 KB. |
+| Retained cache per hourly ladder | Raw body: 531 KB | Normalised ±25% band: 60 KB, 131 strikes. The full ladder normalised is 137 KB. |
+| Alert risk scoring, 10k subs over 2k wallets | 10,000 Phoenix account reads | 2,000 (one per wallet per event) |
+| Alert email delivery, 6,000 emails | 6,000 provider calls | 60 Resend batch calls |
+| Alert store reads per run, 10k subs | 10,001 (read every subscription) | 2 reads plus 3 list calls (incremental index); an already-sent slot costs 1 read |
+
+### Upstream calls per quote (`pnpm bench`, recorded Kalshi fixtures)
+
+| Case | Upstream calls | Cache hits | Bytes |
+|---|---|---|---|
+| Quote all kinds, Fed, cold | 7 | 0 | 28.6 KB |
+| Quote all kinds, Fed, warm (within TTL) | 2 | 5 | 0.1 KB |
+| Quote all kinds, jobs, cold | 7 | 0 | 136.9 KB |
+| Quote all kinds, jobs, warm (within TTL) | 1 | 6 | 0.0 KB |
+| 50 concurrent identical quotes | 7 in total (coalesced) | n/a | n/a |
+
+On a warm quote, only order books whose 4 s TTL has lapsed are refetched. Event and ladder metadata are cached for 60 s to 10 min.
+
+Live, from a laptop on Dec 3 2026, a SOL long at 65.5 with liq at 63.5 cost 6 upstream calls and 858 ms cold. That quote returned:
+- a payrolls hedge;
+- a KXSOLD floor;
+- a World fixture window.
+
+`GET /api/markets/status` exposes the live hit rate, stale-served count, coalesced count and bytes per host.
+
+### CPU and memory (`pnpm bench`)
+
+| case | calls | mean ms | p50 ms | p99 ms |
+|---|---|---|---|---|
+| parse full hourly ladder event (300 strikes, 531 KB) | 50 | 0.6282 | 0.6145 | 0.8046 |
+| parse not-yet-trading probe (status=open, 27 B) | 5000 | 0.0003 | 0.0002 | 0.0004 |
+| toLadder on trimmed band (monotone curve + implied sd) | 2000 | 0.0047 | 0.0045 | 0.0071 |
+| walkAsks, 20-level book, 600 contracts | 20000 | 0.0002 | 0.0001 | 0.0007 |
+
+The quote engine's CPU is negligible next to network: building every ticket takes well under a millisecond.
+
+### Alert fan-out (`lib/alerts/alerts.bench.ts`)
+
+The bench runs 10,000 confirmed subscriptions over 2,000 wallets: 60% email, 30% push, 10% Telegram. It uses an in-memory store and fake senders.
+
+| | Naive | Shipped |
+|---|---|---|
+| Store reads | 10,001 | 2 plus 3 lists |
+| Store writes | 1 | 1 (sent marker) |
+| Wallet risk computations | 10,000 | 2,000 |
+| Provider calls | 10,000 | 4,060 (60 email batches, 3,000 push, 1,000 Telegram) |
+| Dispatch wall time | n/a | 353 ms |
+| Heap growth | n/a | 19.3 MB |
+
+Web Push has no batch call; each browser endpoint is one encrypted POST, 16 in flight. Telegram runs 10 in flight, well under its 30 messages per second limit.

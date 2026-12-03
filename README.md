@@ -19,7 +19,7 @@ pnpm dev            # http://localhost:3000
 |---|---|
 | `pnpm check` | typecheck + lint + unit tests (the pre-push gate) |
 | `pnpm test` | vitest unit tests |
-| `pnpm bench` | vitest benchmarks (odds engine, parsers, receipts loop) |
+| `pnpm bench` | vitest benchmarks (odds engine, parsers, receipts loop, markets, alert fan-out) |
 | `pnpm receipts quote <event-id>` | quote the live Phoenix book for an event; `snapshot`, `settle`, `tick`, `calibration` run the loop ([docs/RECEIPTS.md](docs/RECEIPTS.md)) |
 | `pnpm build && pnpm e2e` | production build + Playwright smoke (desktop + mobile) |
 
@@ -31,6 +31,8 @@ pnpm dev            # http://localhost:3000
 | `lib/phoenix/` | Typed Phoenix REST client: trader state, markets, tiers, mark prices |
 | `lib/odds/` | Liq distance (isolated + cross) and the touch-probability engine |
 | `lib/events/` | The slate: scheduled releases, time zones, countdowns |
+| `lib/markets/` | Prediction-market odds (Kalshi live, World behind a key), Hedge/Floor quote engine, geo gate ([docs/MARKETS.md](docs/MARKETS.md)) |
+| `lib/alerts/` | Opt-in pre-event alerts by web push, email and Telegram ([docs/MARKETS.md](docs/MARKETS.md#alerts)) |
 | `lib/receipts/` | Calibration loop: whole-exchange snapshot before each release, realized path and receipt after, the tally ([docs/RECEIPTS.md](docs/RECEIPTS.md)) |
 | `app/` | Next.js App Router routes |
 | `app/api/v1/` | Public read-only JSON API for embeds ([docs/API.md](docs/API.md)) |
