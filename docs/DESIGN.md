@@ -71,7 +71,7 @@ From the pre-redesign app (brace-beta.vercel.app, Dec 3), plus the research repo
 | "How it works 01/02/03" cards, cards inside cards | landing, wallet | numbered steps, each showing a small piece of the real UI; panels with hairline rows |
 | A dashed "MODELED" badge on roughly ten elements per page | wallet | once per section, method one tap away |
 | Empty data presented as data: "$0.00 · 0 positions", "0 positions scored" over an empty chart | board, accuracy | "Snapshot pending" with a countdown; a 2026 backtest until the first live receipt |
-| A past event labelled "Upcoming" (Nov 10 CPI on Dec 3) | accuracy | states come from the clock: "Before launch", "In the window", "Scored" |
+| A past event labelled "Upcoming" (Nov 10 CPI on Dec 3) | accuracy | states come from the clock: "Upcoming", "In the window", "Scored", or "Not tracked" when no snapshot was taken |
 | The action three screens down on a phone, below a 2×2 grid ("Margin: Isolated", "Updated: sample") | wallet | one facts line; Neutralize inside the headline card |
 | CPI, jobs and the Fed only | everywhere | all 115 Phoenix markets, earnings, a Kalshi board for rates, inflation, jobs, crypto and game day |
 
@@ -175,7 +175,7 @@ This follows the research report's §8 (information architecture) and §7.2's ra
 
 **Owned elsewhere.** The odds sources and the calendar beyond the slate belong to brace-data (Polymarket, Hyperliquid and Kalshi behind one interface), as do multi-venue positions and prediction positions. The UI reads them through `app/_lib/catalog.ts` and `app/_lib/data.ts`, so swapping a source does not touch pages.
 
-**Licence.** The research report (§2.1, §10) flags that Kalshi's terms restrict public display of its data, and whether to keep it is a captain call. Every Kalshi price these pages show goes through `KALSHI_PUBLIC_DISPLAY`, the same switch brace-data uses (`app/_lib/display.ts`, a copy of its `lib/crowd` version until that lands). Set it to `0` and:
+**Licence.** The research report (§2.1, §10) flags that Kalshi's terms restrict public display of its data, and whether to keep it is a captain call. Every Kalshi price these pages show goes through `KALSHI_PUBLIC_DISPLAY`, read through brace-data's `kalshiPublicDisplay()` in `lib/crowd/config.ts`, which also gates the crowd-odds layer. Set it to `0` and:
 
 - `/markets/predictions` returns 404 and the Markets switch disappears;
 - Today drops the Fed card;
