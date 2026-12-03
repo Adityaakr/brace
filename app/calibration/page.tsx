@@ -90,7 +90,7 @@ async function Body() {
                   <td className="r num">{e.brier === null ? "—" : e.brier.toFixed(3)}</td>
                   <td className="r">
                     <span className="chip" data-band={e.state === "settled" ? "calm" : undefined}>
-                      {e.state === "settled" ? "Settled" : e.state === "live" ? "Live" : "Upcoming"}
+                      {e.state === "settled" ? "Settled" : e.state === "live" ? "Live" : e.state === "untracked" ? "Not tracked" : "Upcoming"}
                     </span>
                   </td>
                 </tr>

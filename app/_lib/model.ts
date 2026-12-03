@@ -171,7 +171,11 @@ export interface CalibrationBucket {
 }
 
 export interface Calibration {
-  events: { slug: string; title: string; at: string; positions: number; brier: number | null; state: Receipt["state"] }[];
+  /**
+   * "untracked": the event is over but Brace holds no receipt for it (it
+   * predates the receipts loop, or no snapshot was taken). Never "upcoming".
+   */
+  events: { slug: string; title: string; at: string; positions: number; brier: number | null; state: Receipt["state"] | "untracked" }[];
   buckets: CalibrationBucket[];
   totalPositions: number;
 }

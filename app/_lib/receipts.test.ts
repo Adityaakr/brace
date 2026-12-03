@@ -54,12 +54,22 @@ describe("calibrationFromTally", () => {
       informative: stats,
       usd: { expected: 0, realized: 0, total: 0 },
     };
-    const c = calibrationFromTally(tally, slate);
+    const c = calibrationFromTally(tally, slate, Date.UTC(2026, 11, 4, 15));
     expect(c.totalPositions).toBe(10);
     expect(c.buckets[0]).toMatchObject({ meanQuoted: 0.09, touchedShare: 0.1, n: 10 });
     const jobs = c.events.find((e) => e.slug === "jobs-2026-12-04")!;
     expect(jobs.state).toBe("settled");
     expect(c.events.some((e) => e.slug === "fed-2026-12-09" && e.state === "upcoming")).toBe(true);
     expect(c.events.filter((e) => e.slug === "jobs-2026-12-04")).toHaveLength(1);
+  });
+
+  it("labels a past event with no receipt 'untracked', never 'upcoming' (Nov 10 CPI on Dec 3)", () => {
+    const slate = MACRO_EVENTS.map((d) => toSlateEvent(d));
+    const stats = { n: 0, hits: 0, brier: null, logLoss: null, baseRate: 0, meanForecast: 0, brierSkill: null, expectedHits: 0, zScore: null, buckets: [] };
+    const tally = { v: 1, updatedAt: Date.UTC(2026, 10, 1), events: [], overall: stats, informative: stats, usd: { expected: 0, realized: 0, total: 0 } } as unknown as CalibrationTally;
+    const c = calibrationFromTally(tally, slate, Date.UTC(2026, 11, 3, 15));
+    expect(c.events.find((e) => e.slug === "cpi-2026-11-10")?.state).toBe("untracked");
+    expect(c.events.find((e) => e.slug === "jobs-2026-12-04")?.state).toBe("upcoming");
+    expect(c.events.filter((e) => e.state === "upcoming").every((e) => Date.parse(e.at) > Date.UTC(2026, 11, 3, 15))).toBe(true);
   });
 });

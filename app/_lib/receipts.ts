@@ -111,7 +111,7 @@ export function receiptFromReceipt(event: SlateEvent, r: EventReceipt): Receipt 
   };
 }
 
-export function calibrationFromTally(t: CalibrationTally, slate: SlateEvent[]): Calibration {
+export function calibrationFromTally(t: CalibrationTally, slate: SlateEvent[], now = Date.now()): Calibration {
   const settled = new Map(t.events.map((e) => [e.eventId, e]));
   const events: Calibration["events"] = t.events.map((e) => ({
     slug: e.eventId,
@@ -122,8 +122,13 @@ export function calibrationFromTally(t: CalibrationTally, slate: SlateEvent[]): 
     state: "settled" as const,
   }));
   for (const e of slate) {
-    if (!settled.has(e.slug) && new Date(e.windowEnd).getTime() > t.updatedAt) {
-      events.push({ slug: e.slug, title: e.title, at: e.at, positions: 0, brier: null, state: "upcoming" });
+    if (settled.has(e.slug)) continue;
+    const end = new Date(e.windowEnd).getTime();
+    // A past event with no receipt reads "Not tracked", never "Upcoming".
+    if (end <= now) {
+      events.push({ slug: e.slug, title: e.title, at: e.at, positions: 0, brier: null, state: "untracked" });
+    } else {
+      events.push({ slug: e.slug, title: e.title, at: e.at, positions: 0, brier: null, state: new Date(e.at).getTime() - 30 * 60_000 <= now ? "live" : "upcoming" });
     }
   }
   events.sort((a, b) => a.at.localeCompare(b.at));
