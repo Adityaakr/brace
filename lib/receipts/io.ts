@@ -99,12 +99,15 @@ export class HostLimiter {
 }
 
 /**
- * Measured limits (docs/PERF.md): Phoenix's public API allows ~20 requests in
- * a burst and ~2/s sustained per IP, answering 429 with Retry-After: 2.
+ * Measured limits (docs/PERF.md, docs/PHOENIX.md): Phoenix's public API is
+ * behind a CloudFront rate rule that varies with recent traffic: 12 parallel
+ * calls passed on a quiet IP (Dec 3), while a busy one got 429 after ~4 quick
+ * calls (research report), always with Retry-After: 2. Burst 6 covers a cold
+ * instance's markets + stats + trader-state calls; a 429 pauses the host.
  * Kalshi resets connections under parallel bursts.
  */
 export const HOST_LIMITS: Record<string, { ratePerSec: number; burst: number }> = {
-  "perp-api.phoenix.trade": { ratePerSec: 1.5, burst: 12 },
+  "perp-api.phoenix.trade": { ratePerSec: 1.5, burst: 6 },
   "api.elections.kalshi.com": { ratePerSec: 4, burst: 4 },
   "api.mainnet-beta.solana.com": { ratePerSec: 4, burst: 8 },
 };

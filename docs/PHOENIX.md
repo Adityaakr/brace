@@ -106,7 +106,9 @@ burst (we hit it while probing). Brace:
 
 - retries 408/429/5xx with jittered exponential backoff and honours `Retry-After`
   (`lib/receipts/io.ts#fetchJson`, shared);
-- routes every Phoenix call through a per-host token bucket; a 429 pauses
+- routes every Phoenix call through a per-host token bucket (1.5/s, burst 6:
+  the limit varies with recent traffic, from ~4 quick calls on a busy IP to
+  12 parallel calls passing on a quiet one); a 429 pauses
   the bucket for `Retry-After`, so one throttled request slows the instance
   instead of every request retrying at once;
 - caches markets for 10 minutes and each wallet for 15 seconds per server
