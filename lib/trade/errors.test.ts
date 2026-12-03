@@ -45,3 +45,10 @@ describe("trimLogs", () => {
     expect(trimLogs(null)).toEqual([]);
   });
 });
+
+describe("cluster mismatch errors", () => {
+  it("explains a validator that cannot run Phoenix", () => {
+    expect(humanizeSimulationError({ err: "InvalidProgramForExecution" })).toMatch(/SOLANA_RPC_URL/);
+    expect(humanizeSimulationError({ err: "ProgramAccountNotFound" })).toMatch(/not on this network/);
+  });
+});

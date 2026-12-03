@@ -384,7 +384,14 @@ What changed between cold and warm:
 `skipPreflight`, because the build already simulated), then a
 `getSignatureStatuses` poll every 1.5 s, rebroadcasting every second poll until
 confirmed or past `lastValidBlockHeight`. A typical 2–4 s confirmation costs
-3–5 RPC calls.
+3–5 RPC calls; on the surfpool fork a landing transaction confirmed in **2**.
+
+**Deadline-bound relay (before/after).** Each relay call used the RPC client's
+defaults: a 10 s timeout and 3 retries. A stalled rebroadcast could therefore
+overrun the relay's own deadline. On the fork, a failing transaction given an
+8 s deadline came back after **18.6 s**. Now every call is capped by the time
+left on the deadline, and polls are not retried (the next poll is the retry).
+The same case now returns in **10.2 s**, reported as `failed`.
 
 **Bundle (`pnpm build`, Next 16.5 Turbopack, gzip).**
 

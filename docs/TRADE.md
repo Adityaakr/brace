@@ -144,6 +144,8 @@ which is server-only.
 | Command | Covers |
 |---|---|
 | `pnpm test` | Book walking, slippage solve, ticket math against `lib/odds`, plans/triggers, seed, error mapping, RPC retry/backoff, orderbook retry and stale fallback, relay allowlist and the v0 message parser, cover mapping |
+| `pnpm test` (`build.fixture.test.ts`) | The whole build path offline: Phoenix REST and Solana RPC replayed from responses recorded on mainnet (`lib/trade/__fixtures__/build`). It checks the simulation, compute, fill vs cap, wire size and the program set. Re-record with `BRACE_RECORD=1`. |
+| `pnpm trade:fork` | Starts a surfpool fork of mainnet. A test key that exists only on the fork signs a transaction, and the relay's allowlist + send + confirm loop runs against the fork twice: once for a transaction that lands, and once for one that fails within its deadline. It also builds a real cut on the fork. surfpool 1.0 cannot load Phoenix's mainnet binary (`InvalidProgramForExecution`), so on-chain Phoenix execution is covered by mainnet simulation (below) and by brace-timeout's LiteSVM fork. |
 | `BRACE_LIVE=1 pnpm exec vitest run lib/trade/server/build.live.test.ts` | Builds and simulates a real reduce-only cut against a real isolated position on mainnet. Read-only. `BRACE_LIVE_TRADER` picks the wallet. |
 | `pnpm bench lib/trade/trade.bench.ts` | Ticket repricing and book walking |
 | `pnpm build && pnpm e2e` | Demo ticket on desktop and mobile: reprices locally, Hedge quotes, header wallet button |

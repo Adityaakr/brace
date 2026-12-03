@@ -17,7 +17,8 @@
     "receipts": "tsx scripts/receipts.ts",
     "timeout:keeper": "tsx scripts/timeout-keeper.ts",
     "timeout:smoke": "tsx scripts/timeout-smoke.ts",
-    "timeout:test": "bash programs/timeout/scripts/test.sh"
+    "timeout:test": "bash programs/timeout/scripts/test.sh",
+    "trade:fork": "bash scripts/trade-fork.sh"
   },
   "dependencies": {
     "@ellipsis-labs/rise": "0.12.1",

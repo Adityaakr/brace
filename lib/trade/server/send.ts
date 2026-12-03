@@ -120,25 +120,29 @@ export async function sendAndConfirm(
   const pollMs = opts.pollMs ?? 1_500;
   const timeoutMs = opts.timeoutMs ?? 45_000;
   const rebroadcastEvery = opts.rebroadcastEvery ?? 2;
-  const send = () =>
+  const start = now();
+  // Every call is bounded by what is left of the deadline, and polls are not
+  // retried (the next poll is the retry), so a stalled RPC cannot overrun it.
+  const left = () => Math.max(500, Math.min(5_000, timeoutMs - (now() - start)));
+  const send = (retries?: number) =>
     rpc.call<string>(
       "sendTransaction",
       [base64, { encoding: "base64", skipPreflight: true, maxRetries: 0 }],
       metrics,
+      { timeoutMs: left(), retries },
     );
 
   try {
-    await send();
+    await send(1);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     return { state: "failed", signature, error: humanizeSimulationError({ err: msg, logs: [msg] }) };
   }
 
-  const start = now();
   for (let tick = 1; now() - start < timeoutMs; tick++) {
     await sleep(pollMs);
     const r = await rpc
-      .call<{ value: (SigStatus | null)[] }>("getSignatureStatuses", [[signature]], metrics)
+      .call<{ value: (SigStatus | null)[] }>("getSignatureStatuses", [[signature]], metrics, { timeoutMs: left(), retries: 0 })
       .catch(() => null);
     const st = r?.value?.[0];
     if (st) {
@@ -150,9 +154,11 @@ export async function sendAndConfirm(
       }
     }
     if (tick % rebroadcastEvery === 0) {
-      const height = await rpc.call<number>("getBlockHeight", [{ commitment: "confirmed" }], metrics).catch(() => null);
+      const height = await rpc
+        .call<number>("getBlockHeight", [{ commitment: "confirmed" }], metrics, { timeoutMs: left(), retries: 0 })
+        .catch(() => null);
       if (height !== null && BigInt(height) > opts.lastValidBlockHeight) return { state: "expired", signature };
-      await send().catch(() => undefined);
+      await send(0).catch(() => undefined);
     }
   }
   return { state: "expired", signature };

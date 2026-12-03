@@ -127,7 +127,12 @@ export async function buildTransaction(req: BuildRequest, deps: BuildDeps = getD
     if (Number(lotStr) <= 0) throw new TradeError("That size rounds to zero lots on this market.");
     const size = Number(lotStr);
 
-    const book = await orderbook(config, market.symbol, phxM);
+    const book = await orderbook(config, market.symbol, phxM).catch((e: unknown) => {
+      if (e instanceof Error && /HTTP 429/.test(e.message)) {
+        throw new TradeError("Phoenix is rate-limiting requests right now. Try again in a few seconds.", 503, "upstream_busy");
+      }
+      throw e;
+    });
     fill = walkBook(book, req.side, size, slippageBps);
     if (fill.filled <= 0) {
       throw new TradeError(

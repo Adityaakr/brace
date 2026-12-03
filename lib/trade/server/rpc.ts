@@ -23,8 +23,16 @@ export class RpcError extends Error {
   }
 }
 
+/** Per-call overrides: a deadline-bound caller (the relay) caps time and skips retries. */
+export interface CallOptions {
+  /** Abort one attempt after this long (default 10 s). */
+  timeoutMs?: number;
+  /** Retries on 429/5xx/network errors (default 3). */
+  retries?: number;
+}
+
 export interface RpcClient {
-  call<T>(method: string, params: unknown[], metrics?: RpcMetrics): Promise<T>;
+  call<T>(method: string, params: unknown[], metrics?: RpcMetrics, opts?: CallOptions): Promise<T>;
   latestBlockhash(metrics?: RpcMetrics): Promise<{ blockhash: string; lastValidBlockHeight: bigint }>;
   priorityFee(accounts: string[], floor: number, ceiling: number, metrics?: RpcMetrics): Promise<number>;
 }
@@ -61,21 +69,22 @@ function memo<T>(ttlMs: number) {
 export function createRpc(url: string, fetchImpl: typeof fetch = fetch): RpcClient {
   let id = 0;
 
-  async function call<T>(method: string, params: unknown[], metrics?: RpcMetrics): Promise<T> {
+  async function call<T>(method: string, params: unknown[], metrics?: RpcMetrics, opts: CallOptions = {}): Promise<T> {
+    const retries = opts.retries ?? RETRIES;
     let lastErr: unknown;
-    for (let attempt = 0; attempt <= RETRIES; attempt++) {
+    for (let attempt = 0; attempt <= retries; attempt++) {
       if (metrics) metrics.calls++;
       try {
         const res = await fetchImpl(url, {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }),
-          signal: AbortSignal.timeout(10_000),
+          signal: AbortSignal.timeout(opts.timeoutMs ?? 10_000),
         });
         if (res.status === 429 || res.status >= 500) {
           const retryAfter = Number(res.headers.get("retry-after"));
           lastErr = new RpcError(`RPC ${method} HTTP ${res.status}`, res.status);
-          if (attempt < RETRIES) {
+          if (attempt < retries) {
             await sleep(
               Number.isFinite(retryAfter) && retryAfter > 0
                 ? Math.min(retryAfter * 1000, 5_000)
@@ -91,7 +100,7 @@ export function createRpc(url: string, fetchImpl: typeof fetch = fetch): RpcClie
       } catch (e) {
         if (e instanceof RpcError && e.code !== null && e.code !== 429 && e.code < 500) throw e;
         lastErr = e;
-        if (attempt < RETRIES) {
+        if (attempt < retries) {
           await sleep(150 * 2 ** attempt + Math.random() * 100);
           continue;
         }

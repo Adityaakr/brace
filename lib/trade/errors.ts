@@ -22,6 +22,8 @@ const BY_TX_ERROR: Record<string, string> = {
   InsufficientFundsForFee: "Not enough SOL to pay the network fee. Add about 0.01 SOL to this wallet.",
   InsufficientFundsForRent: "Not enough SOL to cover account rent for this step. Add about 0.01 SOL.",
   AlreadyProcessed: "This transaction already landed.",
+  InvalidProgramForExecution: "The network could not run the Phoenix program (wrong cluster or RPC). Check SOLANA_RPC_URL points at mainnet.",
+  ProgramAccountNotFound: "The Phoenix program is not on this network. Check SOLANA_RPC_URL points at mainnet.",
 };
 
 const BY_LOG: [RegExp, string][] = [
