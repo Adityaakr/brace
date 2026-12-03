@@ -115,7 +115,12 @@ per IP, answering 429 with `Retry-After: 2`. Concurrency alone made the run
 fast but incomplete: a quarter of the book missing is a broken receipt. The
 fix is a token bucket per host (`HostLimiter`, 1.5/s with a burst of 12 for
 Phoenix) that every request shares, and a 429 pauses the whole host for its
-`Retry-After` instead of each worker retrying on its own. Coverage went from
+`Retry-After` instead of each worker retrying on its own.
+
+**Production (Vercel Function, iad1, Dec 3 14:20 UTC):** a forced snapshot
+for the Dec 4 jobs report through `POST /api/admin/receipts` quoted 604
+positions across 85 wallets in **103.5 s with 170 calls** and one Blob write,
+inside the 300 s function budget. Coverage went from
 72% to 100% and calls fell 41-51%; the run is slower but finishes well inside
 the 300 s budget and is stored in `snapshot.perf` every time, so production
 timings are visible per event. The remaining retries come from other
