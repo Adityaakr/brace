@@ -112,3 +112,62 @@
   gap: 8px 12px;
   padding-bottom: 8px;
 }
+
+.sub {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+.paths {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 640px) {
+  .paths {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+}
+.chart {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chartHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.svg {
+  width: 100%;
+  height: auto;
+}
+.band {
+  fill: color-mix(in srgb, var(--text) 55%, transparent);
+}
+.openLine {
+  stroke: var(--text-3);
+  stroke-dasharray: 2 3;
+  stroke-width: 1;
+}
+.release {
+  stroke: var(--watch);
+  stroke-width: 1.2;
+}
+.lvl {
+  stroke: var(--critical);
+  stroke-opacity: 0.45;
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+.lvlHit {
+  stroke: var(--critical);
+  stroke-width: 1.6;
+}

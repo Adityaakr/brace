@@ -102,7 +102,7 @@ export function PositionStats({ p }: { p: Position }) {
 
 export function PositionCard({ p, odds, event, href }: { p: Position; odds?: PositionOdds; event: SlateEvent; href?: string }) {
   const jumpSd = event.jumpSd[p.market] ?? 0.012;
-  const outcomes = event.outcomes.map((o) => ({ label: o.label, move: moveFor(event, p.market, o.move) }));
+  const outcomes = event.outcomes.map((o) => ({ label: o.label, move: moveFor(event, p.market, o) }));
   return (
     <article className={`card ${s.card}`} aria-label={`${p.market} ${p.side} ${fmtLev(p.leverage)}`}>
       <PositionHead p={p} />

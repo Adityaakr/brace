@@ -1,20 +1,21 @@
 /**
- * The slate for the UI. Event definitions use the shared EventDef type so
- * they drop straight into the odds engine; the UI adds what only the screen
- * needs (outcomes table, window bounds, display phrasing).
+ * lib/events EventDef → the UI's SlateEvent. The engine and receipts use the
+ * EventDef; the screen adds window bounds, phrasing, an outcomes ladder and
+ * per-asset jump sizes (from config/models, the same numbers the engine uses).
  */
 import { classifySymbol, jumpSdFor, RELEASE_OFFSET_MINUTES, WINDOW_MINUTES } from "@/config/models";
 import { MACRO_EVENTS } from "@/lib/events";
 import type { EventDef } from "@/lib/types";
 import type { Outcome, SlateEvent } from "./model";
 
-/** Verified macro releases from lib/events (earnings are added live in data.ts). */
+export { MACRO_EVENTS };
+/** Alias kept for callers written against the pre-lib/events name. */
 export const EVENT_DEFS: EventDef[] = MACRO_EVENTS;
 
 /**
- * Outcome ladders per event. Moves are BTC-equivalent and scale to other
- * assets by their release jump size. Kalshi-sourced odds are its public board
- * as of Dec 3 (read-only input, not tradable here).
+ * Outcome ladders. `move` is BTC-equivalent and scales to other assets by
+ * their jump size. Kalshi-sourced odds are its public board on Dec 3
+ * (read-only input, never tradable here).
  */
 const OUTCOMES: Record<string, Outcome[]> = {
   "jobs-2026-12-04": [
@@ -32,7 +33,18 @@ const OUTCOMES: Record<string, Outcome[]> = {
     { label: "In line: 0.3%", prob: 0.5, move: 0.002, source: "model" },
     { label: "Cool: 0.2% or less", prob: 0.25, move: 0.016, source: "model" },
   ],
+  "cpi-2026-11-10": [
+    { label: "Printed hot: +0.4% vs 0.3%", prob: 1, move: -0.016, source: "model" },
+  ],
 };
+
+/** Any event without a ladder gets the jump distribution itself, in sigmas of each asset's own jump. */
+const SIGMA_LADDER: Outcome[] = [
+  { label: "Shock down (−2σ)", prob: 0.023, move: 0, sigma: -2, source: "model" },
+  { label: "Down (−1σ)", prob: 0.136, move: 0, sigma: -1, source: "model" },
+  { label: "Up (+1σ)", prob: 0.136, move: 0, sigma: 1, source: "model" },
+  { label: "Shock up (+2σ)", prob: 0.023, move: 0, sigma: 2, source: "model" },
+];
 
 const PHRASE: Partial<Record<EventDef["kind"], string>> = {
   jobs: "the jobs report",
@@ -43,41 +55,42 @@ const PHRASE: Partial<Record<EventDef["kind"], string>> = {
   gdp: "the GDP print",
 };
 
-const ALSO: Record<string, SlateEvent["also"]> = {
-  "fed-2026-12-09": { label: "Press conference", at: new Date(Date.UTC(2026, 11, 9, 19, 30)).toISOString() },
-};
-
-/** Assets the event page always shows, plus whatever the wallet holds. */
+/** Assets the event page shows for macro events, plus whatever the wallet holds. */
 export const HEADLINE_ASSETS = ["SOL", "ETH", "BTC"];
 
 export function jumpSdOf(def: EventDef, symbol: string): number {
   return jumpSdFor(symbol, classifySymbol(symbol), def.kind, def.symbol);
 }
 
-export function toSlateEvent(def: EventDef, symbols: string[] = HEADLINE_ASSETS): SlateEvent {
+export function toSlateEvent(def: EventDef, symbols: string[] = []): SlateEvent {
   const start = def.releaseAt - RELEASE_OFFSET_MINUTES * 60_000;
+  const base = def.kind === "earnings" && def.symbol ? [def.symbol] : HEADLINE_ASSETS;
   const jumpSd: Record<string, number> = {};
-  for (const s of new Set([...HEADLINE_ASSETS, ...symbols])) jumpSd[s] = jumpSdOf(def, s);
+  for (const s of new Set([...base, ...symbols])) {
+    const sd = jumpSdOf(def, s);
+    if (sd > 0 || base.includes(s)) jumpSd[s] = sd;
+  }
   return {
     slug: def.id,
     kind: def.kind,
     title: def.title,
     short: def.short,
-    phrase: PHRASE[def.kind] ?? def.title,
-    detail: def.note ? `${def.note}, ${def.source.name}` : def.source.name,
+    phrase: def.kind === "earnings" ? `${def.short} earnings` : (PHRASE[def.kind] ?? def.title),
+    detail: def.note ? `${def.note.replace(/\.$/, "")} · ${def.source.name}` : def.source.name,
     at: new Date(def.releaseAt).toISOString(),
     windowStart: new Date(start).toISOString(),
     windowEnd: new Date(start + WINDOW_MINUTES * 60_000).toISOString(),
-    also: ALSO[def.id],
-    outcomes: OUTCOMES[def.id] ?? [],
+    also: def.kind === "fomc" ? { label: "Press conference", at: new Date(def.releaseAt + 30 * 60_000).toISOString() } : undefined,
+    outcomes: OUTCOMES[def.id] ?? SIGMA_LADDER,
     jumpSd,
     sourceUrl: def.source.url,
   };
 }
 
-/** Scale a BTC-equivalent outcome move to `symbol` by relative jump size. */
-export function moveFor(event: SlateEvent, symbol: string, btcMove: number): number {
+/** An outcome's move for `symbol`: sigma ladders use the asset's own jump; BTC-equivalent moves scale by jump ratio. */
+export function moveFor(event: SlateEvent, symbol: string, o: Pick<Outcome, "move" | "sigma">): number {
+  const sd = event.jumpSd[symbol];
+  if (o.sigma !== undefined) return o.sigma * (sd ?? 0);
   const btc = event.jumpSd.BTC || 0.012;
-  const sd = event.jumpSd[symbol] ?? btc;
-  return btcMove * (sd / btc);
+  return o.move * ((sd ?? btc) / btc);
 }

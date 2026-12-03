@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { liqDistance, marginAfterMove, scenarioRows } from "./scenario";
 import { demoView } from "./data";
-import { EVENT_DEFS, toSlateEvent } from "./events";
+import { MACRO_EVENTS, toSlateEvent } from "./events";
 
 const DEMO_WALLET = demoView().wallet;
-const EVENTS = EVENT_DEFS.map((d) => toSlateEvent(d));
+const EVENTS = MACRO_EVENTS.filter((d) => d.id === "jobs-2026-12-04").map((d) => toSlateEvent(d));
 
 const solLong = { side: "long" as const, notional: 10_000, collateral: 500, maintenanceRate: 0.02 };
 

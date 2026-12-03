@@ -7,8 +7,8 @@ import { ModeledBadge, OddsFigure } from "../../_components/Odds";
 import { ShareButton } from "../../_components/ShareButton";
 import { phaseOf } from "../../_components/Slate";
 import { getEvent, getReceipt } from "../../_lib/data";
-import { fmtDayEt, fmtEt, fmtLev, fmtMove, fmtPct, fmtProb } from "../../_lib/format";
-import type { Receipt } from "../../_lib/model";
+import { fmtDayEt, fmtEt, fmtLev, fmtMove, fmtPrice, fmtProb, fmtUsdCompact } from "../../_lib/format";
+import type { RealizedPathView, Receipt, ReceiptLine } from "../../_lib/model";
 import { requestNow } from "../../_lib/time";
 import s from "./receipt.module.css";
 
@@ -66,6 +66,14 @@ async function ReceiptBody({ params }: Pick<PageProps<"/r/[event]">, "params">) 
           </span>
         </header>
 
+        {r.snapshotAt && !res.sample ? (
+          <p className="tiny faint num">
+            Quotes frozen {fmtDayEt(r.snapshotAt)} {fmtEt(r.snapshotAt)}
+            {r.settledAt ? ` · settled ${fmtEt(r.settledAt)}` : ""}
+            {r.summary.traders ? ` · ${r.summary.traders} wallets` : ""}
+          </p>
+        ) : null}
+
         {!settled ? (
           <div className={s.pending}>
             {phase === "upcoming" ? (
@@ -88,66 +96,24 @@ async function ReceiptBody({ params }: Pick<PageProps<"/r/[event]">, "params">) 
 
         <Summary r={r} />
 
-        <div className="table-scroll">
-          <table className={`table ${s.table}`}>
-            <caption className="sr-only">Quoted liq odds against what happened, per position</caption>
-            <thead>
-              <tr>
-                <th scope="col">Position</th>
-                <th scope="col" className="r">
-                  Quoted
-                </th>
-                <th scope="col" className="r">
-                  Quiet
-                </th>
-                <th scope="col" className="r">
-                  Liq at
-                </th>
-                <th scope="col" className="r">
-                  Worst move
-                </th>
-                <th scope="col" className="r">
-                  Touched
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {r.lines.map((l, i) => (
-                <tr key={i} data-touched={l.touched ? "" : undefined}>
-                  <th scope="row">
-                    <div className={s.pos}>
-                    <span className="row" style={{ "--gap": "7px" } as React.CSSProperties}>
-                      <strong>{l.market}</strong>
-                      <span className="side" data-side={l.side}>
-                        {l.side}
-                      </span>
-                      <span className="num faint">{fmtLev(l.leverage)}</span>
-                    </span>
-                    <span className="num tiny faint">{l.wallet}</span>
-                    </div>
-                  </th>
-                  <td className="r">
-                    <OddsFigure p={l.quoted} size="sm" />
-                  </td>
-                  <td className="r num faint">{fmtProb(l.quiet)}</td>
-                  <td className="r num">{fmtMove(l.side === "long" ? -l.liqDistance : l.liqDistance)}</td>
-                  <td className={`r num ${l.realizedMove < 0 ? "down" : "up"}`}>{fmtMove(l.realizedMove)}</td>
-                  <td className="r">
-                    {l.touched ? (
-                      <span className="chip" data-band="critical">
-                        Touched
-                      </span>
-                    ) : (
-                      <span className="chip" data-band="calm">
-                        Held
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {r.realized.length ? (
+          <div className={s.paths}>
+            {r.realized.map((path) => (
+              <PathChart key={path.market} path={path} levels={r.lines.filter((l) => l.market === path.market)} windowMinutes={90} />
+            ))}
+          </div>
+        ) : null}
+
+        <LinesTable lines={r.lines.slice(0, SHOWN)} />
+        {r.lines.length > SHOWN ? (
+          <details className="drawer">
+            <summary>
+              {r.lines.length - SHOWN} more positions
+            </summary>
+            <LinesTable lines={r.lines.slice(SHOWN, MAX_ROWS)} />
+            {r.lines.length > MAX_ROWS ? <p className="tiny faint">Showing the first {MAX_ROWS}; the full record is in the calibration data.</p> : null}
+          </details>
+        ) : null}
 
         <footer className={s.foot}>
           <ModeledBadge title="Quoted odds are modeled; the realized column is market data." />
@@ -169,34 +135,142 @@ async function ReceiptBody({ params }: Pick<PageProps<"/r/[event]">, "params">) 
 }
 
 function Summary({ r }: { r: Receipt }) {
-  const expected = r.summary.meanQuoted * r.summary.positions;
-  const touched = Math.round(r.summary.touchedShare * r.summary.positions);
+  const { summary } = r;
   return (
     <dl className={s.summary}>
       <div>
         <dt>Positions</dt>
-        <dd className="num">{r.summary.positions}</dd>
+        <dd className="num">{summary.positions}</dd>
       </div>
       <div>
-        <dt>Expected touches</dt>
-        <dd className="num">{expected.toFixed(1)}</dd>
+        <dt title="Sum of quoted liq odds: how many touches the model expected">Expected touches</dt>
+        <dd className="num">
+          {summary.expectedTouches.toFixed(1)}
+          {summary.expectedTouchesQuiet !== undefined ? <span className={s.sub}> vs {summary.expectedTouchesQuiet.toFixed(2)} quiet</span> : null}
+        </dd>
       </div>
       <div>
         <dt>Touched</dt>
-        <dd className="num">{touched}</dd>
+        <dd className="num">{summary.touched === null ? "—" : summary.touched}</dd>
       </div>
       <div>
         <dt title="Mean squared error of the quoted odds; lower is better, 0.25 is a coin flip">Brier</dt>
-        <dd className="num">{r.summary.brier === null ? "—" : r.summary.brier.toFixed(3)}</dd>
+        <dd className="num">{summary.brier === null ? "—" : summary.brier.toFixed(3)}</dd>
       </div>
-      {r.realized.map((x) => (
-        <div key={x.market}>
-          <dt>{x.market} range</dt>
-          <dd className="num">
-            {fmtPct((x.low - x.open) / x.open, 2)} / +{fmtPct((x.high - x.open) / x.open, 2)}
-          </dd>
-        </div>
-      ))}
     </dl>
+  );
+}
+
+const SHOWN = 25;
+const MAX_ROWS = 300;
+
+function LinesTable({ lines }: { lines: ReceiptLine[] }) {
+  return (
+    <div className="table-scroll">
+      <table className={`table ${s.table}`}>
+        <caption className="sr-only">Quoted liq odds against what happened, per position</caption>
+        <thead>
+          <tr>
+            <th scope="col">Position</th>
+            <th scope="col" className="r">
+              Quoted
+            </th>
+            <th scope="col" className="r">
+              Quiet
+            </th>
+            <th scope="col" className="r">
+              Liq at
+            </th>
+            <th scope="col" className="r">
+              Worst move
+            </th>
+            <th scope="col" className="r">
+              Result
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((l, i) => (
+            <tr key={i} data-touched={l.touched ? "" : undefined}>
+              <th scope="row">
+                <div className={s.pos}>
+                  <span className="row" style={{ "--gap": "7px" } as React.CSSProperties}>
+                    <strong>{l.market}</strong>
+                    <span className="side" data-side={l.side}>
+                      {l.side}
+                    </span>
+                    <span className="num faint">{fmtLev(l.leverage)}</span>
+                  </span>
+                  <span className="num tiny faint">
+                    {l.wallet}
+                    {l.notional ? ` · ${fmtUsdCompact(l.notional)}` : ""}
+                  </span>
+                </div>
+              </th>
+              <td className="r">
+                <OddsFigure p={l.quoted} size="sm" />
+              </td>
+              <td className="r num faint">{fmtProb(l.quiet)}</td>
+              <td className="r num">{fmtMove(l.side === "long" ? -l.liqDistance : l.liqDistance)}</td>
+              <td className={`r num ${l.realizedMove === null ? "faint" : l.realizedMove < 0 ? "down" : "up"}`}>
+                {l.realizedMove === null ? "—" : fmtMove(l.realizedMove)}
+              </td>
+              <td className="r">
+                {l.touched === null ? (
+                  <span className="chip">Pending</span>
+                ) : l.touched ? (
+                  <span className="chip" data-band="critical">
+                    Touched{l.firstTouchMinute != null ? ` +${l.firstTouchMinute}m` : ""}
+                  </span>
+                ) : (
+                  <span className="chip" data-band="calm">
+                    Held
+                  </span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/**
+ * The realized 1-minute mark path for one asset, with the liquidation levels
+ * of the positions quoted on it. Server-rendered SVG, one <path> for the
+ * high/low band, so even a 90-bar window is a few hundred bytes.
+ */
+function PathChart({ path, levels, windowMinutes }: { path: RealizedPathView; levels: ReceiptLine[]; windowMinutes: number }) {
+  const W = 320;
+  const H = 120;
+  const pad = 6;
+  const lvl = levels.map((l) => ({ price: path.open * (1 + (l.side === "long" ? -l.liqDistance : l.liqDistance)), touched: l.touched }));
+  const near = lvl.filter((x) => Math.abs(x.price / path.open - 1) < 0.08);
+  const lo = Math.min(path.low, ...near.map((x) => x.price)) * 0.999;
+  const hi = Math.max(path.high, ...near.map((x) => x.price)) * 1.001;
+  const x = (m: number) => pad + (m / windowMinutes) * (W - 2 * pad);
+  const y = (p: number) => pad + (1 - (p - lo) / (hi - lo || 1)) * (H - 2 * pad);
+  const top = path.bars.map(([m, , h]) => `${x(m).toFixed(1)},${y(h).toFixed(1)}`);
+  const bottom = [...path.bars].reverse().map(([m, l]) => `${x(m).toFixed(1)},${y(l).toFixed(1)}`);
+  const release = 30;
+  return (
+    <figure className={s.chart}>
+      <figcaption className={s.chartHead}>
+        <strong>{path.market}</strong>
+        <span className="num tiny muted">
+          {fmtPrice(path.open)} → {fmtPrice(path.close)} · low {fmtMove(path.low / path.open - 1)} · high {fmtMove(path.high / path.open - 1)}
+        </span>
+      </figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label={`${path.market} mark price through the window`}>
+        <line x1={x(release)} x2={x(release)} y1={0} y2={H} className={s.release} />
+        <line x1={0} x2={W} y1={y(path.open)} y2={y(path.open)} className={s.openLine} />
+        {near.map((l, i) => (
+          <line key={i} x1={0} x2={W} y1={y(l.price)} y2={y(l.price)} className={l.touched ? s.lvlHit : s.lvl} />
+        ))}
+        {path.bars.length > 1 ? <polygon points={[...top, ...bottom].join(" ")} className={s.band} /> : null}
+      </svg>
+      {path.coverage < 0.9 ? <p className="tiny faint">Price data covers {Math.round(path.coverage * 100)}% of the window.</p> : null}
+    </figure>
   );
 }

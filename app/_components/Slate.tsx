@@ -114,7 +114,7 @@ export function Slate({
               </div>
               <div className={s.right}>
                 <When e={e} now={now} />
-                {x ? (
+                {x && moved.length ? (
                   <div className={s.odds}>
                     <OddsFigure p={x.maxOdds} size="md" label="highest liq odds" />
                     <BandChip p={x.maxOdds} />

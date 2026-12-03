@@ -5,10 +5,10 @@ import { Suspense } from "react";
 import { AddressForm } from "../../_components/address-form";
 import { Countdown } from "../../_components/Countdown";
 import { EventTimeline } from "../../_components/EventTimeline";
-import { ModeledBadge } from "../../_components/Odds";
+import { ModeledBadge, OddsPair } from "../../_components/Odds";
 import { phaseOf } from "../../_components/Slate";
 import { getBoard, getEvent, getUpcoming } from "../../_lib/data";
-import { BAND_LABEL, fmtDayEt, fmtEt, fmtIst, fmtMove, fmtPct, fmtProb, fmtUsdCompact } from "../../_lib/format";
+import { BAND_LABEL, fmtDayEt, fmtEt, fmtIst, fmtLev, fmtMove, fmtPct, fmtProb, fmtUsdCompact } from "../../_lib/format";
 import { moveFor } from "../../_lib/events";
 import type { BoardStats, SlateEvent } from "../../_lib/model";
 import { requestNow } from "../../_lib/time";
@@ -93,6 +93,14 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
           <ModeledBadge />
         </div>
         {board ? <Board b={board.data} e={e} /> : <p className="muted">No tracked wallets yet.</p>}
+        {board && !board.sample ? <TopRisk b={board.data} /> : null}
+        {board?.data.takenAt ? (
+          <p className="tiny faint num">
+            Snapshot {fmtDayEt(board.data.takenAt)} {fmtEt(board.data.takenAt)} · every wallet with an open Phoenix position
+          </p>
+        ) : board?.sample ? (
+          <p className="tiny faint">Sample numbers. The live board fills in when Brace snapshots every Phoenix book before the release.</p>
+        ) : null}
       </section>
 
       <section className="card card-pad" aria-labelledby="out-h">
@@ -146,6 +154,18 @@ function Board({ b, e }: { b: BoardStats; e: SlateEvent }) {
           x.notional > 0 ? <span key={x.band} data-band={x.band} style={{ flexGrow: x.notional }} title={`${BAND_LABEL[x.band]}: ${fmtUsdCompact(x.notional)}`} /> : null,
         )}
       </div>
+      {b.expectedLiquidations !== undefined ? (
+        <p className="small muted">
+          The model expects <strong className="num">{b.expectedLiquidations.toFixed(1)}</strong> liquidations
+          {b.expectedLiqUsd ? (
+            <>
+              {" "}
+              (<span className="num">{fmtUsdCompact(b.expectedLiqUsd)}</span> of notional)
+            </>
+          ) : null}{" "}
+          through the window, against <span className="num">{(b.expectedLiquidationsQuiet ?? 0).toFixed(2)}</span> on a quiet day.
+        </p>
+      ) : null}
       <dl className={s.bands}>
         {b.bands.map((x) => (
           <div key={x.band}>
@@ -164,12 +184,58 @@ function Board({ b, e }: { b: BoardStats; e: SlateEvent }) {
   );
 }
 
+function TopRisk({ b }: { b: BoardStats }) {
+  if (!b.top?.length) return null;
+  return (
+    <div className="table-scroll">
+      <table className="table" style={{ minWidth: 480 }}>
+        <caption className="sr-only">Riskiest tracked positions</caption>
+        <thead>
+          <tr>
+            <th scope="col">Riskiest positions</th>
+            <th scope="col" className="r">
+              Notional
+            </th>
+            <th scope="col" className="r">
+              Liq at
+            </th>
+            <th scope="col" className="r">
+              Liq odds
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {b.top.slice(0, 8).map((t, i) => (
+            <tr key={i}>
+              <th scope="row">
+                <span className="row" style={{ "--gap": "7px" } as React.CSSProperties}>
+                  <strong>{t.symbol}</strong>
+                  <span className="side" data-side={t.side}>
+                    {t.side}
+                  </span>
+                  <span className="num faint">{fmtLev(t.leverage)}</span>
+                  <span className="num tiny faint">{t.wallet}</span>
+                </span>
+              </th>
+              <td className="r num">{fmtUsdCompact(t.notional)}</td>
+              <td className="r num">{fmtMove(t.side === "long" ? -t.distance : t.distance)}</td>
+              <td className="r">
+                <OddsPair withEvent={t.withEvent} quiet={t.quiet} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function bandRange(b: string) {
   return b === "calm" ? "< 1%" : b === "watch" ? "1–5%" : b === "danger" ? "5–25%" : "≥ 25%";
 }
 
 function Outcomes({ e }: { e: SlateEvent }) {
-  const assets = Object.keys(e.jumpSd);
+  const assets = Object.keys(e.jumpSd).filter((a) => (e.jumpSd[a] ?? 0) > 0);
   return (
     <div className="table-scroll">
       <table className="table" style={{ minWidth: 460 }}>
@@ -197,7 +263,7 @@ function Outcomes({ e }: { e: SlateEvent }) {
               </th>
               <td className="r num">{fmtProb(o.prob)}</td>
               {assets.map((a) => {
-                const m = moveFor(e, a, o.move);
+                const m = moveFor(e, a, o);
                 return (
                   <td key={a} className={`r num ${m < 0 ? "down" : m > 0 ? "up" : ""}`}>
                     {fmtMove(m)}

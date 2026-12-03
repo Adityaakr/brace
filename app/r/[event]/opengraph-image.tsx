@@ -28,8 +28,8 @@ export default async function Image({ params }: { params: Promise<{ event: strin
         eyebrow={res.sample ? "Receipt · sample layout" : settled ? "Receipt · settled" : "Receipt · pending"}
         footer={
           <div style={{ display: "flex" }}>
-            {r.summary.positions} positions · expected {(r.summary.meanQuoted * r.summary.positions).toFixed(1)} touches · touched{" "}
-            {Math.round(r.summary.touchedShare * r.summary.positions)}
+            {r.summary.positions} positions · expected {r.summary.expectedTouches.toFixed(1)} touches
+            {r.summary.touched === null ? " · settles after the window" : ` · touched ${r.summary.touched}`}
           </div>
         }
       >
@@ -44,7 +44,9 @@ export default async function Image({ params }: { params: Promise<{ event: strin
                 <b>{l.market}</b> <span style={{ color: C.text3 }}>{l.side} {fmtLev(l.leverage)}</span>
               </span>
               <span style={{ display: "flex", width: 200, justifyContent: "flex-end", color: bandColor(l.quoted), fontWeight: 800 }}>{fmtProb(l.quoted)}</span>
-              <span style={{ display: "flex", width: 220, justifyContent: "flex-end", marginRight: 40, color: l.realizedMove < 0 ? C.critical : C.calm }}>{fmtMove(l.realizedMove)}</span>
+              <span style={{ display: "flex", width: 220, justifyContent: "flex-end", marginRight: 40, color: (l.realizedMove ?? 0) < 0 ? C.critical : C.calm }}>
+                {l.realizedMove === null ? "—" : fmtMove(l.realizedMove)}
+              </span>
               <span
                 style={{
                   display: "flex",
@@ -52,11 +54,11 @@ export default async function Image({ params }: { params: Promise<{ event: strin
                   borderRadius: 999,
                   fontSize: 22,
                   fontWeight: 700,
-                  color: l.touched ? C.critical : C.calm,
-                  background: l.touched ? "rgba(255,61,110,0.16)" : "rgba(92,200,174,0.12)",
+                  color: l.touched ? C.critical : l.touched === null ? C.text3 : C.calm,
+                  background: l.touched ? "rgba(255,61,110,0.16)" : l.touched === null ? "rgba(255,255,255,0.05)" : "rgba(92,200,174,0.12)",
                 }}
               >
-                {l.touched ? "TOUCHED" : "HELD"}
+                {l.touched === null ? "PENDING" : l.touched ? "TOUCHED" : "HELD"}
               </span>
             </div>
           ))}

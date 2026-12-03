@@ -49,8 +49,10 @@ export interface Outcome {
   label: string; // "Beat: > 150k"
   /** Probability of this outcome (market-priced where available). */
   prob: number;
-  /** Modeled move for the asset class on this outcome, signed fraction. */
+  /** Modeled BTC-equivalent move on this outcome, signed fraction. */
   move: number;
+  /** For generic ladders: the move in multiples of each asset's own release jump. */
+  sigma?: number;
   source: "kalshi" | "model";
 }
 
@@ -119,11 +121,26 @@ export interface ReceiptLine {
   market: string;
   side: Side;
   leverage: number;
+  notional?: number;
   quoted: number; // liq odds quoted before
   quiet: number;
   liqDistance: number;
-  realizedMove: number; // worst adverse excursion in window, fraction
-  touched: boolean;
+  /** Worst adverse excursion in the window, signed fraction; null until settled. */
+  realizedMove: number | null;
+  touched: boolean | null;
+  /** Minutes into the window of the first touch. */
+  firstTouchMinute?: number | null;
+}
+
+export interface RealizedPathView {
+  market: string;
+  open: number;
+  low: number;
+  high: number;
+  close: number;
+  /** [minute, low, high] per 1m bar, for the path chart. */
+  bars: [number, number, number][];
+  coverage: number;
 }
 
 export interface Receipt {
@@ -131,11 +148,18 @@ export interface Receipt {
   state: "upcoming" | "live" | "settled";
   snapshotAt?: string;
   settledAt?: string;
-  /** Realized price path summary for headline assets. */
-  realized: { market: string; open: number; low: number; high: number; close: number }[];
+  realized: RealizedPathView[];
   lines: ReceiptLine[];
-  /** Mean quoted vs share touched across lines. */
-  summary: { positions: number; meanQuoted: number; touchedShare: number; brier: number | null };
+  summary: {
+    positions: number;
+    traders?: number;
+    expectedTouches: number;
+    expectedTouchesQuiet?: number;
+    touched: number | null;
+    brier: number | null;
+    oiUsd?: number;
+    touchedOiUsd?: number;
+  };
 }
 
 export interface CalibrationBucket {
@@ -160,4 +184,11 @@ export interface BoardStats {
   notionalAbove25: number;
   /** Positions grouped into odds bands. */
   bands: { band: Band; positions: number; notional: number }[];
+  /** Modeled count of liquidations through the window, and on a quiet day. */
+  expectedLiquidations?: number;
+  expectedLiquidationsQuiet?: number;
+  expectedLiqUsd?: number;
+  bySymbol?: { symbol: string; positions: number; oiUsd: number; atRiskUsd: number; expectedLiqUsd: number }[];
+  top?: { wallet: string; symbol: string; side: Side; leverage: number; notional: number; distance: number; withEvent: number; quiet: number }[];
+  takenAt?: string;
 }

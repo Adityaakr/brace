@@ -36,14 +36,15 @@ export default function WalletPage({ params, searchParams }: PageProps<"/w/[addr
 async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, "params" | "searchParams">) {
   const [{ address: raw }, sp] = await Promise.all([params, searchParams]);
   const address = decodeURIComponent(raw).trim();
-  const res = await getWalletView(address);
+  const now = await requestNow();
+  const res = await getWalletView(address, now);
   if (!res.ok) return <WalletErrorState address={address} error={res.error} />;
 
-  const now = await requestNow();
   const { wallet, exposures } = res.data;
   const live = exposures.filter((x) => phaseOf(x.event, now) !== "done");
   const wanted = typeof sp.e === "string" ? sp.e : undefined;
-  const selected = live.find((x) => x.event.slug === wanted) ?? live[0] ?? exposures[0];
+  const movers = live.filter((x) => x.odds.length > 0);
+  const selected = movers.find((x) => x.event.slug === wanted) ?? movers[0] ?? live[0] ?? exposures[0];
   const href = (slug: string) => `/w/${encodeURIComponent(address)}?e=${slug}#positions`;
   const title = wallet.label ?? shortAddr(wallet.address);
 
@@ -105,7 +106,7 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
                 <ModeledBadge />
               </div>
               <nav className={s.tabs} aria-label="Choose event">
-                {exposures.map((x) => (
+                {movers.map((x) => (
                   <Link
                     key={x.event.slug}
                     href={href(x.event.slug)}

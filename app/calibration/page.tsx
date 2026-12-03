@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getCalibration } from "../_lib/data";
+import { requestNow } from "../_lib/time";
 import { fmtDayEt, fmtProb } from "../_lib/format";
 import type { Calibration, CalibrationBucket } from "../_lib/model";
 import s from "./calibration.module.css";
@@ -30,6 +31,7 @@ export default function CalibrationPage() {
 }
 
 async function Body() {
+  await requestNow(); // reads the live tally: render per request, inside the static shell
   const { data, sample } = await getCalibration();
   const settled = data.events.filter((e) => e.state === "settled");
   return (

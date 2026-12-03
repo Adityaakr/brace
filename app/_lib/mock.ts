@@ -8,7 +8,6 @@
  */
 import type { Account, Position as LibPosition } from "@/lib/types";
 import type { BoardStats, Calibration, Receipt, SlateEvent } from "./model";
-import { EVENT_DEFS } from "./events";
 import { band } from "./format";
 
 export const DEMO_ADDRESS = "demo";
@@ -40,22 +39,28 @@ export const DEMO_ACCOUNT: Account = {
   ],
 };
 
-export { EVENT_DEFS };
 
 /** Sample receipt: illustrative only, labelled "sample" wherever it renders. */
 export function sampleReceipt(event: SlateEvent): Receipt {
-  return {
-    event,
-    state: "upcoming",
-    realized: [],
-    lines: [
+  const lines: Receipt["lines"] = [
       { wallet: "7xKX…9fQm", market: "SOL", side: "long", leverage: 20, quoted: 0.094, quiet: 0.0006, liqDistance: 0.0306, realizedMove: -0.021, touched: false },
       { wallet: "3pNa…Lw2e", market: "SOL", side: "long", leverage: 25, quoted: 0.27, quiet: 0.004, liqDistance: 0.0204, realizedMove: -0.021, touched: true },
       { wallet: "9dRt…uP4c", market: "ETH", side: "long", leverage: 15, quoted: 0.0092, quiet: 0.00004, liqDistance: 0.0476, realizedMove: -0.017, touched: false },
       { wallet: "Fq2m…8hVz", market: "SOL", side: "short", leverage: 20, quoted: 0.081, quiet: 0.0006, liqDistance: 0.0303, realizedMove: 0.012, touched: false },
       { wallet: "BvU1…kE7s", market: "BTC", side: "long", leverage: 30, quoted: 0.12, quiet: 0.0011, liqDistance: 0.0237, realizedMove: -0.014, touched: false },
-    ],
-    summary: { positions: 5, meanQuoted: 0.115, touchedShare: 0.2, brier: 0.15 },
+  ];
+  const brier = lines.reduce((a, l) => a + (l.quoted - (l.touched ? 1 : 0)) ** 2, 0) / lines.length;
+  return {
+    event,
+    state: "upcoming",
+    realized: [],
+    lines,
+    summary: {
+      positions: lines.length,
+      expectedTouches: lines.reduce((a, l) => a + l.quoted, 0),
+      touched: lines.filter((l) => l.touched).length,
+      brier,
+    },
   };
 }
 

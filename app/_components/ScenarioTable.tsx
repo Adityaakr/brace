@@ -6,7 +6,7 @@ import s from "./ScenarioTable.module.css";
 
 /** Outcome → move → PnL → margin left, worst first, for one position through one event. */
 export function ScenarioTable({ position, event }: { position: Position; event: SlateEvent }) {
-  const outcomes = event.outcomes.map((o) => ({ ...o, move: moveFor(event, position.market, o.move) }));
+  const outcomes = event.outcomes.map((o) => ({ ...o, move: moveFor(event, position.market, o) }));
   const rows = scenarioRows(position, outcomes);
   const liqMove = position.side === "long" ? -position.liqDistance : position.liqDistance;
   return (

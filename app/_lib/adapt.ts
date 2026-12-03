@@ -5,8 +5,8 @@
  */
 import { classifySymbol } from "@/config/models";
 import { eventMoves } from "@/lib/events";
-import { computeLiqOdds } from "@/lib/odds";
-import type { Account, EventDef, LiqOdds, Position as LibPosition } from "@/lib/types";
+import { computeLiqOdds, liqDistance, liquidationPrice, marginStateOf } from "@/lib/odds";
+import type { Account, AssetClass, EventDef, LiqOdds, Position as LibPosition } from "@/lib/types";
 import { toSlateEvent } from "./events";
 import type { EventExposure, Position, PositionOdds, Wallet } from "./model";
 
@@ -37,6 +37,7 @@ export function toPositionOdds(o: LiqOdds, p: Pick<LibPosition, "symbol" | "side
 
 /** Liquidation distance/price are the same for every event, so any one quote fixes them. */
 export function toViewPosition(p: LibPosition, quote: LiqOdds | undefined): Position {
+  const distance = quote?.distance ?? liqDistance(marginStateOf(p));
   return {
     id: p.id,
     market: p.symbol,
@@ -47,8 +48,8 @@ export function toViewPosition(p: LibPosition, quote: LiqOdds | undefined): Posi
     notional: p.notional,
     collateral: p.collateral,
     leverage: p.leverage,
-    liqPrice: quote?.liquidationPrice ?? p.phoenixLiquidationPrice ?? 0,
-    liqDistance: quote?.distance ?? 0,
+    liqPrice: quote?.liquidationPrice ?? liquidationPrice(p.markPrice, p.side, distance),
+    liqDistance: distance,
     marginMode: p.marginMode,
     maintenanceRate: p.maintenanceRate,
     otherMaintenanceMargin: p.otherMaintenanceMargin,
@@ -58,18 +59,26 @@ export function toViewPosition(p: LibPosition, quote: LiqOdds | undefined): Posi
 
 /**
  * One pass over positions × events. The engine is closed-form (~0.15 ms per
- * pair), so a 20-position book across the week's slate is a few ms of CPU.
+ * pair), so even a 14-position cross book across the slate is a few ms of
+ * CPU. Pairs an event can't move (earnings on another symbol, an asset class
+ * the release doesn't touch) are skipped, not quoted as zero.
  */
-export function buildWalletView(account: Account, events: EventDef[], meta: { label?: string; source: Wallet["source"] }) {
+export function buildWalletView(
+  account: Account,
+  events: EventDef[],
+  meta: { label?: string; source: Wallet["source"]; assetClassOf?: (symbol: string) => AssetClass },
+) {
+  const classOf = meta.assetClassOf ?? ((s: string) => classifySymbol(s));
   const symbols = account.positions.map((p) => p.symbol);
-  // Earnings rows only move their own symbol; macro rows move everything.
-  const moves = events.map((e) => account.positions.map((p) => eventMoves(e, p, classifySymbol(p.symbol))));
-  const quotes = events.map((e, ei) => account.positions.map((p, pi) => (moves[ei]![pi] ? computeLiqOdds(p, e) : null)));
-  const anyQuote = (pi: number) => quotes.find((q) => q[pi])?.[pi] ?? undefined;
-  const positions = account.positions.map((p, i) => toViewPosition(p, anyQuote(i)));
-  const exposures: EventExposure[] = events.map((def, ei) => {
+  const positions = account.positions.map((p) => {
+    // Distance and liq price don't depend on the event: quote against the first one that moves it.
+    const def = events.find((e) => eventMoves(e, p, classOf(p.symbol)));
+    return toViewPosition(p, def ? computeLiqOdds(p, def, { assetClass: classOf(p.symbol) }) : undefined);
+  });
+  const exposures: EventExposure[] = events.map((def) => {
     const odds = account.positions
-      .flatMap((p, pi) => (quotes[ei]![pi] ? [toPositionOdds(quotes[ei]![pi]!, p)] : []))
+      .filter((p) => eventMoves(def, p, classOf(p.symbol)))
+      .map((p) => toPositionOdds(computeLiqOdds(p, def, { assetClass: classOf(p.symbol) }), p))
       .sort((a, b) => b.withEvent - a.withEvent);
     const maxOdds = odds[0]?.withEvent ?? 0;
     return { event: toSlateEvent(def, symbols), odds, maxOdds, status: odds.length ? "exposed" : "clear" };

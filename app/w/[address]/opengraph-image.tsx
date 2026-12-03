@@ -12,7 +12,7 @@ export const contentType = "image/png";
 export default async function Image({ params }: { params: Promise<{ address: string }> }) {
   const { address } = await params;
   const now = await requestNow();
-  const res = await getWalletView(decodeURIComponent(address));
+  const res = await getWalletView(decodeURIComponent(address), now);
   const name = address === "demo" ? "Demo wallet" : shortAddr(decodeURIComponent(address));
   if (!res.ok || res.data.wallet.positions.length === 0) {
     return new ImageResponse(

@@ -1,21 +1,26 @@
 /**
  * The UI's only door to data. Pages call these functions; nothing else in
- * app/ imports provider code. Odds always come from lib/odds; live wallets
- * come from lib/phoenix (one upstream call per wallet, markets cached); the
- * slate is lib/events plus earnings from Phoenix market metadata; receipts,
- * board and calibration are labelled samples until lib/receipts publishes.
+ * app/ imports provider code.
+ *
+ *  - Wallets: lib/phoenix getAccount (15 s per-wallet cache, markets cached
+ *    10 min) → lib/odds for every position × event.
+ *  - Events: lib/events (macro slate + earnings for held equity perps).
+ *  - Board, receipts, calibration: lib/receipts store, read through a short
+ *    memo so a burst of page views costs one storage read. Until the first
+ *    snapshot exists, a clearly labelled sample stands in.
  */
-import { earningsEvents, upcomingEvents } from "@/lib/events";
-import { isAddress } from "@/lib/phoenix/address";
-import { getMarkets } from "@/lib/phoenix/markets";
-import { getAccount } from "@/lib/phoenix/trader";
+import { classifySymbol } from "@/config/models";
+import { earningsEvents, MACRO_EVENTS } from "@/lib/events";
+import { getAccount, getMarkets, isAddress } from "@/lib/phoenix";
 import { HttpError } from "@/lib/receipts/io";
+import type { CalibrationTally, EventReceipt, EventSnapshot } from "@/lib/receipts/model";
+import { getStore, KEYS } from "@/lib/receipts/store";
 import type { EventDef } from "@/lib/types";
 import { buildWalletView } from "./adapt";
-import { requestNow } from "./time";
-import { EVENT_DEFS, toSlateEvent } from "./events";
+import { toSlateEvent } from "./events";
 import { DEMO_ACCOUNT, DEMO_ADDRESS, emptyCalibration, sampleBoard, sampleReceipt } from "./mock";
 import type { BoardStats, Calibration, EventExposure, Receipt, SlateEvent, Wallet } from "./model";
+import { boardFromAggregate, calibrationFromTally, receiptFromReceipt, receiptFromSnapshot } from "./receipts";
 
 export type Result<T> = { ok: true; data: T; sample?: boolean } | { ok: false; error: WalletError };
 
@@ -27,116 +32,146 @@ export type WalletError =
 export interface WalletView {
   wallet: Wallet;
   exposures: EventExposure[];
+  /** Set when the pasted address was a trader account and we resolved its owner. */
+  resolvedFrom?: string;
+}
+
+/** A released event stays on a wallet's slate this long, so its receipt is one tap away. */
+const RECENT_MS = 36 * 3600_000;
+
+const macroSlate: SlateEvent[] = MACRO_EVENTS.map((d) => toSlateEvent(d));
+
+export async function getSlate(): Promise<SlateEvent[]> {
+  return macroSlate;
+}
+
+/** Macro events still to come (or in their window), soonest first. */
+export async function getUpcoming(now: number): Promise<SlateEvent[]> {
+  return macroSlate.filter((e) => new Date(e.windowEnd).getTime() > now).sort((a, b) => a.at.localeCompare(b.at));
+}
+
+/** Macro events plus earnings rows from Phoenix market metadata. */
+async function allDefs(now: number): Promise<EventDef[]> {
+  let earnings: EventDef[] = [];
+  try {
+    const markets = await getMarkets();
+    earnings = earningsEvents(markets.values(), now);
+  } catch {
+    /* markets unavailable: macro slate still renders */
+  }
+  return [...MACRO_EVENTS, ...earnings].sort((a, b) => a.releaseAt - b.releaseAt);
+}
+
+export async function getEvent(slug: string): Promise<SlateEvent | null> {
+  const macro = macroSlate.find((e) => e.slug === slug);
+  if (macro) return macro;
+  // Earnings slugs carry their date ("earnings-avgo-2026-12-09"): look them up around it.
+  const m = /^earnings-[a-z0-9]+-(\d{4}-\d{2}-\d{2})$/.exec(slug);
+  if (!m) return null;
+  try {
+    const markets = await getMarkets();
+    const def = earningsEvents(markets.values(), Date.parse(m[1]!)).find((d) => d.id === slug);
+    return def ? toSlateEvent(def) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The demo book is pure model output over fixed inputs: compute it once per instance. */
+let demoCache: WalletView | null = null;
+const DEMO_EVENTS = MACRO_EVENTS.filter((d) => d.releaseAt >= Date.UTC(2026, 11, 1));
+export function demoView(): WalletView {
+  return (demoCache ??= buildWalletView(DEMO_ACCOUNT, DEMO_EVENTS, { label: "Demo wallet", source: "demo" }));
 }
 
 /**
- * Event definitions: verified macro releases, plus earnings for equity perps
- * read from Phoenix market metadata (cached with the markets, 10 min) when a
- * request clock is supplied. Static callers (prerendered shells) get the macro
- * list only, so no page blocks on Phoenix. If Phoenix is unreachable the
- * slate degrades to the macro list.
+ * Events worth quoting for this book: upcoming or in-window, plus releases
+ * from the last 36 h (their receipt is one tap away). Earnings only for
+ * stocks the wallet holds, filtered before quoting so no CPU is spent on them.
  */
-async function eventDefs(now?: number): Promise<EventDef[]> {
-  if (now === undefined) return EVENT_DEFS;
-  try {
-    const markets = await getMarkets();
-    return [...EVENT_DEFS, ...earningsEvents(markets.values(), now)].sort((a, b) => a.releaseAt - b.releaseAt);
-  } catch {
-    return EVENT_DEFS;
-  }
+function walletEvents(defs: EventDef[], held: Set<string>, now: number): EventDef[] {
+  return defs.filter(
+    (d) => d.releaseAt + 60 * 60_000 > now - RECENT_MS && (d.kind !== "earnings" || (d.symbol !== undefined && held.has(d.symbol))),
+  );
 }
 
-/** Slate rows are pure functions of their EventDef: memoise by id. */
-const slateRows = new Map<string, SlateEvent>();
-function toRows(defs: EventDef[]): SlateEvent[] {
-  return defs.map((d) => {
-    let row = slateRows.get(d.id);
-    if (!row) slateRows.set(d.id, (row = toSlateEvent(d)));
-    return row;
-  });
-}
-
-export async function getSlate(now?: number): Promise<SlateEvent[]> {
-  return toRows(await eventDefs(now));
-}
-
-/** Events still to come (or in their window), soonest first. */
-export async function getUpcoming(now: number): Promise<SlateEvent[]> {
-  return (await getSlate(now))
-    .filter((e) => new Date(e.windowEnd).getTime() > now)
-    .sort((a, b) => a.at.localeCompare(b.at));
-}
-
-const EARNINGS_SLUG = /^earnings-[a-z0-9]+-(\d{4}-\d{2}-\d{2})$/;
-
-export async function getEvent(slug: string): Promise<SlateEvent | null> {
-  const macro = EVENT_DEFS.find((d) => d.id === slug);
-  if (macro) return toRows([macro])[0]!;
-  // Earnings slugs carry their date: look them up around it.
-  const m = EARNINGS_SLUG.exec(slug);
-  if (!m) return null;
-  const def = (await eventDefs(Date.parse(`${m[1]}T12:00:00Z`))).find((d) => d.id === slug);
-  return def ? toRows([def])[0]! : null;
-}
-
-/** The demo book is pure model output over fixed inputs: compute it once. */
-let demoCache: WalletView | null = null;
-const MACRO_ONLY = EVENT_DEFS.filter((d) => d.releaseAt >= Date.UTC(2026, 11, 1));
-export function demoView(): WalletView {
-  return (demoCache ??= buildWalletView(DEMO_ACCOUNT, MACRO_ONLY, { label: "Demo wallet", source: "demo" }));
-}
-
-export async function getWalletView(address: string, at?: number): Promise<Result<WalletView>> {
+export async function getWalletView(address: string, now: number): Promise<Result<WalletView>> {
   if (address === DEMO_ADDRESS) return { ok: true, data: demoView(), sample: true };
   if (!isAddress(address)) {
-    return { ok: false, error: { kind: "invalid-address", message: "That doesn't look like a Solana address." } };
+    return { ok: false, error: { kind: "invalid-address", message: "That doesn't look like a Solana address. Paste the wallet that owns the Phoenix account." } };
   }
   try {
-    const now = at ?? (await requestNow());
-    const [account, defs] = await Promise.all([getAccount(address), eventDefs(now)]);
+    const [account, defs, markets] = await Promise.all([getAccount(address), allDefs(now), getMarkets().catch(() => null)]);
     if (account.empty) {
-      return {
-        ok: false,
-        error: { kind: "not-found", message: "This wallet has no Phoenix trader account yet." },
-      };
+      return { ok: false, error: { kind: "not-found", message: "This wallet has no Phoenix trader account. If you trade through an embedded wallet, paste its owner address." } };
     }
-    // Upcoming and in-window events (earnings only for symbols this wallet
-    // holds), plus the most recent finished macro release so the page can
-    // link its receipt.
+    const assetClassOf = (s: string) => classifySymbol(s, markets?.get(s)?.assetClass);
     const held = new Set(account.positions.map((p) => p.symbol));
-    const relevant = defs.filter((d) => d.kind !== "earnings" || (d.symbol !== undefined && held.has(d.symbol)));
-    const live = upcomingEvents(relevant, now);
-    const done = relevant.filter((d) => d.kind !== "earnings" && !live.includes(d)).slice(-1);
-    const view = buildWalletView(account, [...done, ...live], { source: "phoenix" });
-    return { ok: true, data: view };
+    const view = buildWalletView(account, walletEvents(defs, held, now), { source: "phoenix", assetClassOf });
+    return { ok: true, data: { ...view, resolvedFrom: account.resolvedFrom } };
   } catch (err) {
     const status = err instanceof HttpError ? err.status : 0;
+    if (status === 404) {
+      return { ok: false, error: { kind: "not-found", message: "Phoenix has no trader account for this address." } };
+    }
     const retryable = status === 0 || status === 408 || status === 429 || status >= 500;
     return {
       ok: false,
       error: {
         kind: "upstream",
-        message: retryable
-          ? "Phoenix did not answer in time. Your positions are fine; try again in a moment."
-          : `Phoenix rejected the request (HTTP ${status}).`,
+        message:
+          status === 429
+            ? "Phoenix is rate-limiting us. Give it a few seconds and try again."
+            : retryable
+              ? "Phoenix didn't answer in time. Your positions are fine; we just couldn't read them."
+              : `Phoenix rejected the request (HTTP ${status}).`,
         retryable,
       },
     };
   }
 }
 
+/* ---------- receipts store (short memo: one storage read per burst) ---------- */
+
+const STORE_TTL_MS = 30_000;
+const storeMemo = new Map<string, { at: number; p: Promise<unknown> }>();
+
+async function readStore<T>(key: string): Promise<T | null> {
+  const hit = storeMemo.get(key);
+  const t = Date.now();
+  if (hit && t - hit.at < STORE_TTL_MS) return hit.p as Promise<T | null>;
+  const p = (async () => {
+    try {
+      return await getStore().getJSON<T>(key);
+    } catch {
+      return null; // storage not configured or unreachable: callers fall back to samples
+    }
+  })();
+  storeMemo.set(key, { at: t, p });
+  if (storeMemo.size > 200) storeMemo.delete(storeMemo.keys().next().value!);
+  return p;
+}
+
 export async function getReceipt(slug: string): Promise<Result<Receipt> | null> {
   const event = await getEvent(slug);
   if (!event) return null;
+  const receipt = await readStore<EventReceipt>(KEYS.receipt(slug));
+  if (receipt) return { ok: true, data: receiptFromReceipt(event, receipt) };
+  const snap = await readStore<EventSnapshot>(KEYS.snapshot(slug));
+  if (snap) return { ok: true, data: receiptFromSnapshot(event, snap) };
   return { ok: true, data: sampleReceipt(event), sample: true };
 }
 
 export async function getBoard(slug: string): Promise<{ data: BoardStats; sample: boolean } | null> {
   const event = await getEvent(slug);
   if (!event) return null;
+  const snap = await readStore<EventSnapshot>(KEYS.snapshot(slug));
+  if (snap) return { data: boardFromAggregate(snap.board, snap.takenAt), sample: false };
   return { data: sampleBoard(), sample: true };
 }
 
 export async function getCalibration(): Promise<{ data: Calibration; sample: boolean }> {
-  return { data: emptyCalibration(await getSlate()), sample: true };
+  const tally = await readStore<CalibrationTally>(KEYS.calibration());
+  if (tally) return { data: calibrationFromTally(tally, macroSlate), sample: false };
+  return { data: emptyCalibration(macroSlate), sample: true };
 }
