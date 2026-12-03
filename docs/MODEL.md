@@ -94,7 +94,54 @@ odds are monotone in distance), the collateral to add to reach it, and the
 size to cut (closed form, net of taker fees). The API's `safeLeverage` is the
 highest leverage whose odds stay under 1% and 5% through the event.
 
-## 7. Known limits
+## 7. Calibration against Phoenix's own history
+
+`scripts/calibrate-jumps.mjs` reads Phoenix 1-minute mark candles for the
+model's 90-minute window around every 2026 jobs report (11), CPI print (11)
+and Fed decision (7), and the same clock window on the 5 prior non-release
+days. Release dates come from the BLS calendar and Kalshi; every one shows a
+volatility spike in the release minute on Phoenix (1.8–14× a normal minute),
+so the dates are right. Results: `docs/calibration/`.
+
+**Vol inputs hold.** Quiet 90-minute windows imply ~61% annual vol for SOL
+(model: 70%) and ~43% for BTC (model: 45%).
+
+**Release jumps, fitted as one Gaussian** (`sqrt(E[r²_event] − E[r²_quiet])`):
+
+| | Jobs | CPI | Fed | Brief |
+|---|---|---|---|---|
+| SOL | 0.66% | 1.35% | 0.48% | 1.8% |
+| BTC | 0.76% | 0.83% | 0.43% | 1.2% |
+| ETH | 1.24% | 1.68% | 0.63% | (scaled from BTC) |
+
+Plugged in, the jobs fit would cut SOL 20x through a jobs report from 9.7%
+to 0.5%, and the CPI fit to 5.4%. Counting windows where the mark actually
+touched a given distance (each window counted once as a long, once as a
+short):
+
+| SOL, distance | Jobs + CPI windows | Quiet windows |
+|---|---|---|
+| 2.00% | 8 / 44 (18%) | 10 / 212 (4.7%) |
+| 3.06% (20x) | 2 / 44 (4.5%; 95% CI ≈ 0.6–15%) | 1 / 212 (0.5%) |
+| 5.00% | 0 / 44 | 0 / 212 |
+
+Expected touches of 3.06% in those 44 tries: **4.3 with the brief's 1.8%
+jump** (P(≤ 2) ≈ 0.2) and **1.3 with the fitted jumps** (0.12 from jobs,
+where 1 happened, p ≈ 0.11; 1.2 from CPI, where 1 happened). Both are
+consistent with the data. The brief's sizes look somewhat conservative, and
+the jobs fit looks too thin in the tail (release moves are fat-tailed: most
+prints are small, the few large ones are what liquidate). Eleven releases per
+kind cannot settle it, so Brace keeps the brief's sizes, which the
+acceptance case is written against, and shows the shock scenario (15% of
+prints at 2.5×) as the explicit fat-tail view. Switching to fitted sizes is a
+one-line change in `config/models.ts` (`EVENT_JUMP`, `JUMP_BETA`).
+
+Quiet windows also run hotter than the model's diffusion (1/212 at 3.06% vs
+0.07% modeled), so the "N× a quiet day" multiple is, if anything, high. With
+11 releases per kind the evidence is thin either way; the public receipts
+(`/calibration`) will add one data point per release.
+
+## 8. Known limits
 
 - One price moves at a time; cross books with correlated positions are
   riskier than shown (labelled).

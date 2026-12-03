@@ -1,0 +1,498 @@
+{
+  "asOf": "2026-12-03T15:05:38.657Z",
+  "since": "2026-01-01T00:00:00.000Z",
+  "events": [
+    {
+      "id": "BLS-jobs-2026-01-09",
+      "kind": "jobs",
+      "t": 1767965400000,
+      "source": "bls-calendar",
+      "at": "2026-01-09T13:30:00.000Z",
+      "spike": 6.5
+    },
+    {
+      "id": "BLS-cpi-2026-01-13",
+      "kind": "cpi",
+      "t": 1768311000000,
+      "source": "bls-calendar",
+      "at": "2026-01-13T13:30:00.000Z",
+      "spike": 5.9
+    },
+    {
+      "id": "KXFEDDECISION-26JAN",
+      "kind": "fomc",
+      "t": 1769626800000,
+      "source": "kalshi",
+      "at": "2026-01-28T19:00:00.000Z",
+      "spike": 3.4
+    },
+    {
+      "id": "BLS-jobs-2026-02-06",
+      "kind": "jobs",
+      "t": 1770384600000,
+      "source": "bls-calendar",
+      "at": "2026-02-06T13:30:00.000Z",
+      "spike": 2.1
+    },
+    {
+      "id": "BLS-cpi-2026-02-11",
+      "kind": "cpi",
+      "t": 1770816600000,
+      "source": "bls-calendar",
+      "at": "2026-02-11T13:30:00.000Z",
+      "spike": 3.9
+    },
+    {
+      "id": "BLS-jobs-2026-03-06",
+      "kind": "jobs",
+      "t": 1772803800000,
+      "source": "bls-calendar",
+      "at": "2026-03-06T13:30:00.000Z",
+      "spike": 2.6
+    },
+    {
+      "id": "BLS-cpi-2026-03-11",
+      "kind": "cpi",
+      "t": 1773232200000,
+      "source": "bls-calendar",
+      "at": "2026-03-11T12:30:00.000Z",
+      "spike": 5.6
+    },
+    {
+      "id": "KXFEDDECISION-26MAR",
+      "kind": "fomc",
+      "t": 1773856800000,
+      "source": "kalshi",
+      "at": "2026-03-18T18:00:00.000Z",
+      "spike": 5.5
+    },
+    {
+      "id": "BLS-jobs-2026-04-03",
+      "kind": "jobs",
+      "t": 1775219400000,
+      "source": "bls-calendar",
+      "at": "2026-04-03T12:30:00.000Z",
+      "spike": 5.5
+    },
+    {
+      "id": "BLS-cpi-2026-04-10",
+      "kind": "cpi",
+      "t": 1775824200000,
+      "source": "bls-calendar",
+      "at": "2026-04-10T12:30:00.000Z",
+      "spike": 8.6
+    },
+    {
+      "id": "KXFEDDECISION-26APR",
+      "kind": "fomc",
+      "t": 1777485600000,
+      "source": "kalshi",
+      "at": "2026-04-29T18:00:00.000Z",
+      "spike": 2.2
+    },
+    {
+      "id": "BLS-jobs-2026-05-08",
+      "kind": "jobs",
+      "t": 1778243400000,
+      "source": "bls-calendar",
+      "at": "2026-05-08T12:30:00.000Z",
+      "spike": 2
+    },
+    {
+      "id": "BLS-cpi-2026-05-12",
+      "kind": "cpi",
+      "t": 1778589000000,
+      "source": "bls-calendar",
+      "at": "2026-05-12T12:30:00.000Z",
+      "spike": 5
+    },
+    {
+      "id": "BLS-jobs-2026-06-05",
+      "kind": "jobs",
+      "t": 1780662600000,
+      "source": "bls-calendar",
+      "at": "2026-06-05T12:30:00.000Z",
+      "spike": 3
+    },
+    {
+      "id": "BLS-cpi-2026-06-10",
+      "kind": "cpi",
+      "t": 1781094600000,
+      "source": "bls-calendar",
+      "at": "2026-06-10T12:30:00.000Z",
+      "spike": 11.3
+    },
+    {
+      "id": "KXFEDDECISION-26JUN",
+      "kind": "fomc",
+      "t": 1781719200000,
+      "source": "kalshi",
+      "at": "2026-06-17T18:00:00.000Z",
+      "spike": 7.4
+    },
+    {
+      "id": "BLS-jobs-2026-07-02",
+      "kind": "jobs",
+      "t": 1782995400000,
+      "source": "bls-calendar",
+      "at": "2026-07-02T12:30:00.000Z",
+      "spike": 3.5
+    },
+    {
+      "id": "BLS-cpi-2026-07-14",
+      "kind": "cpi",
+      "t": 1784032200000,
+      "source": "bls-calendar",
+      "at": "2026-07-14T12:30:00.000Z",
+      "spike": 8.9
+    },
+    {
+      "id": "KXFEDDECISION-26JUL",
+      "kind": "fomc",
+      "t": 1785348000000,
+      "source": "kalshi",
+      "at": "2026-07-29T18:00:00.000Z",
+      "spike": 4.8
+    },
+    {
+      "id": "BLS-jobs-2026-08-07",
+      "kind": "jobs",
+      "t": 1786105800000,
+      "source": "bls-calendar",
+      "at": "2026-08-07T12:30:00.000Z",
+      "spike": 5
+    },
+    {
+      "id": "BLS-cpi-2026-08-12",
+      "kind": "cpi",
+      "t": 1786537800000,
+      "source": "bls-calendar",
+      "at": "2026-08-12T12:30:00.000Z",
+      "spike": 10.1
+    },
+    {
+      "id": "BLS-jobs-2026-09-04",
+      "kind": "jobs",
+      "t": 1788525000000,
+      "source": "bls-calendar",
+      "at": "2026-09-04T12:30:00.000Z",
+      "spike": 17.6
+    },
+    {
+      "id": "BLS-cpi-2026-09-11",
+      "kind": "cpi",
+      "t": 1789129800000,
+      "source": "bls-calendar",
+      "at": "2026-09-11T12:30:00.000Z",
+      "spike": 9.8
+    },
+    {
+      "id": "KXFEDDECISION-26SEP",
+      "kind": "fomc",
+      "t": 1789581600000,
+      "source": "kalshi",
+      "at": "2026-09-16T18:00:00.000Z",
+      "spike": 3.7
+    },
+    {
+      "id": "BLS-jobs-2026-10-02",
+      "kind": "jobs",
+      "t": 1790944200000,
+      "source": "bls-calendar+kalshi",
+      "at": "2026-10-02T12:30:00.000Z",
+      "spike": 5.4
+    },
+    {
+      "id": "BLS-cpi-2026-10-14",
+      "kind": "cpi",
+      "t": 1791981000000,
+      "source": "bls-calendar+kalshi",
+      "at": "2026-10-14T12:30:00.000Z",
+      "spike": 12.3
+    },
+    {
+      "id": "KXFEDDECISION-26OCT",
+      "kind": "fomc",
+      "t": 1793210400000,
+      "source": "kalshi",
+      "at": "2026-10-28T18:00:00.000Z",
+      "spike": 3.8
+    },
+    {
+      "id": "BLS-jobs-2026-11-06",
+      "kind": "jobs",
+      "t": 1793971800000,
+      "source": "bls-calendar+kalshi",
+      "at": "2026-11-06T13:30:00.000Z",
+      "spike": 5.8
+    },
+    {
+      "id": "BLS-cpi-2026-11-10",
+      "kind": "cpi",
+      "t": 1794317400000,
+      "source": "bls-calendar+kalshi",
+      "at": "2026-11-10T13:30:00.000Z",
+      "spike": 17.8
+    }
+  ],
+  "bySymbol": {
+    "SOL": {
+      "jobs": {
+        "events": 11,
+        "quietWindows": 54,
+        "eventRms": 0.0112,
+        "quietRms": 0.00901,
+        "jumpSd": 0.00665,
+        "eventMaxExcursion": 0.01475,
+        "quietMaxExcursion": 0.01074,
+        "largestEventMove": 0.02283,
+        "touched": {
+          "1.00%": {
+            "event": "8/22",
+            "quiet": "25/108"
+          },
+          "2.00%": {
+            "event": "2/22",
+            "quiet": "7/108"
+          },
+          "3.06%": {
+            "event": "1/22",
+            "quiet": "1/108"
+          },
+          "5.00%": {
+            "event": "0/22",
+            "quiet": "0/108"
+          }
+        }
+      },
+      "cpi": {
+        "events": 11,
+        "quietWindows": 52,
+        "eventRms": 0.01513,
+        "quietRms": 0.00682,
+        "jumpSd": 0.0135,
+        "eventMaxExcursion": 0.01798,
+        "quietMaxExcursion": 0.00846,
+        "largestEventMove": 0.02631,
+        "touched": {
+          "1.00%": {
+            "event": "9/22",
+            "quiet": "13/104"
+          },
+          "2.00%": {
+            "event": "6/22",
+            "quiet": "3/104"
+          },
+          "3.06%": {
+            "event": "1/22",
+            "quiet": "0/104"
+          },
+          "5.00%": {
+            "event": "0/22",
+            "quiet": "0/104"
+          }
+        }
+      },
+      "fomc": {
+        "events": 7,
+        "quietWindows": 34,
+        "eventRms": 0.00897,
+        "quietRms": 0.0076,
+        "jumpSd": 0.00475,
+        "eventMaxExcursion": 0.01611,
+        "quietMaxExcursion": 0.00859,
+        "largestEventMove": 0.01411,
+        "touched": {
+          "1.00%": {
+            "event": "6/14",
+            "quiet": "11/68"
+          },
+          "2.00%": {
+            "event": "1/14",
+            "quiet": "2/68"
+          },
+          "3.06%": {
+            "event": "0/14",
+            "quiet": "2/68"
+          },
+          "5.00%": {
+            "event": "0/14",
+            "quiet": "0/68"
+          }
+        }
+      }
+    },
+    "BTC": {
+      "jobs": {
+        "events": 11,
+        "quietWindows": 54,
+        "eventRms": 0.00943,
+        "quietRms": 0.00564,
+        "jumpSd": 0.00756,
+        "eventMaxExcursion": 0.01079,
+        "quietMaxExcursion": 0.00722,
+        "largestEventMove": 0.02208,
+        "touched": {
+          "1.00%": {
+            "event": "3/22",
+            "quiet": "12/108"
+          },
+          "2.00%": {
+            "event": "1/22",
+            "quiet": "2/108"
+          },
+          "3.06%": {
+            "event": "0/22",
+            "quiet": "0/108"
+          },
+          "5.00%": {
+            "event": "0/22",
+            "quiet": "0/108"
+          }
+        }
+      },
+      "cpi": {
+        "events": 11,
+        "quietWindows": 52,
+        "eventRms": 0.01004,
+        "quietRms": 0.00562,
+        "jumpSd": 0.00832,
+        "eventMaxExcursion": 0.01178,
+        "quietMaxExcursion": 0.006,
+        "largestEventMove": 0.01733,
+        "touched": {
+          "1.00%": {
+            "event": "8/22",
+            "quiet": "11/104"
+          },
+          "2.00%": {
+            "event": "2/22",
+            "quiet": "1/104"
+          },
+          "3.06%": {
+            "event": "0/22",
+            "quiet": "0/104"
+          },
+          "5.00%": {
+            "event": "0/22",
+            "quiet": "0/104"
+          }
+        }
+      },
+      "fomc": {
+        "events": 7,
+        "quietWindows": 34,
+        "eventRms": 0.00585,
+        "quietRms": 0.00401,
+        "jumpSd": 0.00426,
+        "eventMaxExcursion": 0.01129,
+        "quietMaxExcursion": 0.00524,
+        "largestEventMove": 0.01089,
+        "touched": {
+          "1.00%": {
+            "event": "4/14",
+            "quiet": "5/68"
+          },
+          "2.00%": {
+            "event": "0/14",
+            "quiet": "1/68"
+          },
+          "3.06%": {
+            "event": "0/14",
+            "quiet": "0/68"
+          },
+          "5.00%": {
+            "event": "0/14",
+            "quiet": "0/68"
+          }
+        }
+      }
+    },
+    "ETH": {
+      "jobs": {
+        "events": 10,
+        "quietWindows": 52,
+        "eventRms": 0.01437,
+        "quietRms": 0.0072,
+        "jumpSd": 0.01244,
+        "eventMaxExcursion": 0.01585,
+        "quietMaxExcursion": 0.0089,
+        "largestEventMove": 0.02783,
+        "touched": {
+          "1.00%": {
+            "event": "6/20",
+            "quiet": "16/104"
+          },
+          "2.00%": {
+            "event": "4/20",
+            "quiet": "3/104"
+          },
+          "3.06%": {
+            "event": "1/20",
+            "quiet": "0/104"
+          },
+          "5.00%": {
+            "event": "0/20",
+            "quiet": "0/104"
+          }
+        }
+      },
+      "cpi": {
+        "events": 11,
+        "quietWindows": 53,
+        "eventRms": 0.01781,
+        "quietRms": 0.006,
+        "jumpSd": 0.01677,
+        "eventMaxExcursion": 0.01766,
+        "quietMaxExcursion": 0.00712,
+        "largestEventMove": 0.04243,
+        "touched": {
+          "1.00%": {
+            "event": "7/22",
+            "quiet": "11/106"
+          },
+          "2.00%": {
+            "event": "4/22",
+            "quiet": "1/106"
+          },
+          "3.06%": {
+            "event": "2/22",
+            "quiet": "0/106"
+          },
+          "5.00%": {
+            "event": "0/22",
+            "quiet": "0/106"
+          }
+        }
+      },
+      "fomc": {
+        "events": 7,
+        "quietWindows": 33,
+        "eventRms": 0.00852,
+        "quietRms": 0.00575,
+        "jumpSd": 0.00629,
+        "eventMaxExcursion": 0.01514,
+        "quietMaxExcursion": 0.0077,
+        "largestEventMove": 0.01344,
+        "touched": {
+          "1.00%": {
+            "event": "5/14",
+            "quiet": "9/66"
+          },
+          "2.00%": {
+            "event": "1/14",
+            "quiet": "1/66"
+          },
+          "3.06%": {
+            "event": "0/14",
+            "quiet": "0/66"
+          },
+          "5.00%": {
+            "event": "0/14",
+            "quiet": "0/66"
+          }
+        }
+      }
+    }
+  }
+}

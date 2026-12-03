@@ -1,0 +1,425 @@
+{
+  "asOf": "2026-12-03T14:55:59.501Z",
+  "since": "2026-01-01T00:00:00.000Z",
+  "events": [
+    {
+      "id": "BLS-jobs-2026-01-09",
+      "kind": "jobs",
+      "t": 1767965400000,
+      "source": "bls-calendar",
+      "at": "2026-01-09T13:30:00.000Z",
+      "spike": 4.4
+    },
+    {
+      "id": "BLS-cpi-2026-01-13",
+      "kind": "cpi",
+      "t": 1768311000000,
+      "source": "bls-calendar",
+      "at": "2026-01-13T13:30:00.000Z",
+      "spike": 5.8
+    },
+    {
+      "id": "KXFEDDECISION-26JAN",
+      "kind": "fomc",
+      "t": 1769626800000,
+      "source": "kalshi",
+      "at": "2026-01-28T19:00:00.000Z",
+      "spike": 3.8
+    },
+    {
+      "id": "BLS-jobs-2026-02-06",
+      "kind": "jobs",
+      "t": 1770384600000,
+      "source": "bls-calendar",
+      "at": "2026-02-06T13:30:00.000Z",
+      "spike": 1.8
+    },
+    {
+      "id": "BLS-cpi-2026-02-11",
+      "kind": "cpi",
+      "t": 1770816600000,
+      "source": "bls-calendar",
+      "at": "2026-02-11T13:30:00.000Z",
+      "spike": 3.7
+    },
+    {
+      "id": "BLS-jobs-2026-03-06",
+      "kind": "jobs",
+      "t": 1772803800000,
+      "source": "bls-calendar",
+      "at": "2026-03-06T13:30:00.000Z",
+      "spike": 2.8
+    },
+    {
+      "id": "BLS-cpi-2026-03-11",
+      "kind": "cpi",
+      "t": 1773232200000,
+      "source": "bls-calendar",
+      "at": "2026-03-11T12:30:00.000Z",
+      "spike": 5.7
+    },
+    {
+      "id": "KXFEDDECISION-26MAR",
+      "kind": "fomc",
+      "t": 1773856800000,
+      "source": "kalshi",
+      "at": "2026-03-18T18:00:00.000Z",
+      "spike": 4.7
+    },
+    {
+      "id": "BLS-jobs-2026-04-03",
+      "kind": "jobs",
+      "t": 1775219400000,
+      "source": "bls-calendar",
+      "at": "2026-04-03T12:30:00.000Z",
+      "spike": 3.8
+    },
+    {
+      "id": "BLS-cpi-2026-04-10",
+      "kind": "cpi",
+      "t": 1775824200000,
+      "source": "bls-calendar",
+      "at": "2026-04-10T12:30:00.000Z",
+      "spike": 9.2
+    },
+    {
+      "id": "KXFEDDECISION-26APR",
+      "kind": "fomc",
+      "t": 1777485600000,
+      "source": "kalshi",
+      "at": "2026-04-29T18:00:00.000Z",
+      "spike": 2.7
+    },
+    {
+      "id": "BLS-jobs-2026-05-08",
+      "kind": "jobs",
+      "t": 1778243400000,
+      "source": "bls-calendar",
+      "at": "2026-05-08T12:30:00.000Z",
+      "spike": 2.1
+    },
+    {
+      "id": "BLS-cpi-2026-05-12",
+      "kind": "cpi",
+      "t": 1778589000000,
+      "source": "bls-calendar",
+      "at": "2026-05-12T12:30:00.000Z",
+      "spike": 8.2
+    },
+    {
+      "id": "BLS-jobs-2026-06-05",
+      "kind": "jobs",
+      "t": 1780662600000,
+      "source": "bls-calendar",
+      "at": "2026-06-05T12:30:00.000Z",
+      "spike": 2.7
+    },
+    {
+      "id": "BLS-cpi-2026-06-10",
+      "kind": "cpi",
+      "t": 1781094600000,
+      "source": "bls-calendar",
+      "at": "2026-06-10T12:30:00.000Z",
+      "spike": 7.7
+    },
+    {
+      "id": "KXFEDDECISION-26JUN",
+      "kind": "fomc",
+      "t": 1781719200000,
+      "source": "kalshi",
+      "at": "2026-06-17T18:00:00.000Z",
+      "spike": 7.7
+    },
+    {
+      "id": "BLS-jobs-2026-07-02",
+      "kind": "jobs",
+      "t": 1782995400000,
+      "source": "bls-calendar",
+      "at": "2026-07-02T12:30:00.000Z",
+      "spike": 5.2
+    },
+    {
+      "id": "BLS-cpi-2026-07-14",
+      "kind": "cpi",
+      "t": 1784032200000,
+      "source": "bls-calendar",
+      "at": "2026-07-14T12:30:00.000Z",
+      "spike": 12.5
+    },
+    {
+      "id": "KXFEDDECISION-26JUL",
+      "kind": "fomc",
+      "t": 1785348000000,
+      "source": "kalshi",
+      "at": "2026-07-29T18:00:00.000Z",
+      "spike": 5.3
+    },
+    {
+      "id": "BLS-jobs-2026-08-07",
+      "kind": "jobs",
+      "t": 1786105800000,
+      "source": "bls-calendar",
+      "at": "2026-08-07T12:30:00.000Z",
+      "spike": 6.2
+    },
+    {
+      "id": "BLS-cpi-2026-08-12",
+      "kind": "cpi",
+      "t": 1786537800000,
+      "source": "bls-calendar",
+      "at": "2026-08-12T12:30:00.000Z",
+      "spike": 7.7
+    },
+    {
+      "id": "BLS-jobs-2026-09-04",
+      "kind": "jobs",
+      "t": 1788525000000,
+      "source": "bls-calendar",
+      "at": "2026-09-04T12:30:00.000Z",
+      "spike": 14.1
+    },
+    {
+      "id": "BLS-cpi-2026-09-11",
+      "kind": "cpi",
+      "t": 1789129800000,
+      "source": "bls-calendar",
+      "at": "2026-09-11T12:30:00.000Z",
+      "spike": 12.8
+    },
+    {
+      "id": "KXFEDDECISION-26SEP",
+      "kind": "fomc",
+      "t": 1789581600000,
+      "source": "kalshi",
+      "at": "2026-09-16T18:00:00.000Z",
+      "spike": 3
+    },
+    {
+      "id": "BLS-jobs-2026-10-02",
+      "kind": "jobs",
+      "t": 1790944200000,
+      "source": "bls-calendar+kalshi",
+      "at": "2026-10-02T12:30:00.000Z",
+      "spike": 7.4
+    },
+    {
+      "id": "BLS-cpi-2026-10-14",
+      "kind": "cpi",
+      "t": 1791981000000,
+      "source": "bls-calendar+kalshi",
+      "at": "2026-10-14T12:30:00.000Z",
+      "spike": 14.1
+    },
+    {
+      "id": "KXFEDDECISION-26OCT",
+      "kind": "fomc",
+      "t": 1793210400000,
+      "source": "kalshi",
+      "at": "2026-10-28T18:00:00.000Z",
+      "spike": 4.5
+    },
+    {
+      "id": "BLS-jobs-2026-11-06",
+      "kind": "jobs",
+      "t": 1793971800000,
+      "source": "bls-calendar+kalshi",
+      "at": "2026-11-06T13:30:00.000Z",
+      "spike": 5.5
+    },
+    {
+      "id": "BLS-cpi-2026-11-10",
+      "kind": "cpi",
+      "t": 1794317400000,
+      "source": "bls-calendar+kalshi",
+      "at": "2026-11-10T13:30:00.000Z",
+      "spike": 12
+    }
+  ],
+  "bySymbol": {
+    "BTC": {
+      "jobs": {
+        "events": 11,
+        "quietWindows": 55,
+        "eventRms": 0.00943,
+        "quietRms": 0.00559,
+        "jumpSd": 0.0076,
+        "eventMaxExcursion": 0.01079,
+        "quietMaxExcursion": 0.00715,
+        "largestEventMove": 0.02208
+      },
+      "cpi": {
+        "events": 11,
+        "quietWindows": 54,
+        "eventRms": 0.01004,
+        "quietRms": 0.00557,
+        "jumpSd": 0.00836,
+        "eventMaxExcursion": 0.01178,
+        "quietMaxExcursion": 0.00594,
+        "largestEventMove": 0.01733
+      },
+      "fomc": {
+        "events": 7,
+        "quietWindows": 34,
+        "eventRms": 0.00585,
+        "quietRms": 0.00398,
+        "jumpSd": 0.00429,
+        "eventMaxExcursion": 0.01129,
+        "quietMaxExcursion": 0.00501,
+        "largestEventMove": 0.01089
+      }
+    },
+    "ETH": {
+      "jobs": {
+        "events": 11,
+        "quietWindows": 53,
+        "eventRms": 0.01389,
+        "quietRms": 0.00725,
+        "jumpSd": 0.01184,
+        "eventMaxExcursion": 0.01533,
+        "quietMaxExcursion": 0.00914,
+        "largestEventMove": 0.02783
+      },
+      "cpi": {
+        "events": 11,
+        "quietWindows": 53,
+        "eventRms": 0.01781,
+        "quietRms": 0.00605,
+        "jumpSd": 0.01675,
+        "eventMaxExcursion": 0.01766,
+        "quietMaxExcursion": 0.00721,
+        "largestEventMove": 0.04243
+      },
+      "fomc": {
+        "events": 7,
+        "quietWindows": 35,
+        "eventRms": 0.00852,
+        "quietRms": 0.00558,
+        "jumpSd": 0.00644,
+        "eventMaxExcursion": 0.01514,
+        "quietMaxExcursion": 0.00739,
+        "largestEventMove": 0.01344
+      }
+    },
+    "SOL": {
+      "jobs": {
+        "events": 11,
+        "quietWindows": 53,
+        "eventRms": 0.0112,
+        "quietRms": 0.00916,
+        "jumpSd": 0.00644,
+        "eventMaxExcursion": 0.01475,
+        "quietMaxExcursion": 0.01096,
+        "largestEventMove": 0.02283
+      },
+      "cpi": {
+        "events": 10,
+        "quietWindows": 53,
+        "eventRms": 0.01546,
+        "quietRms": 0.0068,
+        "jumpSd": 0.01389,
+        "eventMaxExcursion": 0.01754,
+        "quietMaxExcursion": 0.00842,
+        "largestEventMove": 0.02631
+      },
+      "fomc": {
+        "events": 7,
+        "quietWindows": 35,
+        "eventRms": 0.00897,
+        "quietRms": 0.0075,
+        "jumpSd": 0.00492,
+        "eventMaxExcursion": 0.01611,
+        "quietMaxExcursion": 0.00843,
+        "largestEventMove": 0.01411
+      }
+    },
+    "QQQ": {
+      "cpi": {
+        "events": 3,
+        "quietWindows": 11,
+        "eventRms": 0.00666,
+        "quietRms": 0.00376,
+        "jumpSd": 0.00549,
+        "eventMaxExcursion": 0.00827,
+        "quietMaxExcursion": 0.00333,
+        "largestEventMove": 0.00845
+      }
+    },
+    "SPY": {
+      "cpi": {
+        "events": 3,
+        "quietWindows": 11,
+        "eventRms": 0.0063,
+        "quietRms": 0.0024,
+        "jumpSd": 0.00582,
+        "eventMaxExcursion": 0.00712,
+        "quietMaxExcursion": 0.00197,
+        "largestEventMove": 0.00793
+      }
+    },
+    "NVDA": {
+      "jobs": {
+        "events": 5,
+        "quietWindows": 25,
+        "eventRms": 0.0079,
+        "quietRms": 0.00722,
+        "jumpSd": 0.00321,
+        "eventMaxExcursion": 0.00869,
+        "quietMaxExcursion": 0.00694,
+        "largestEventMove": 0.01523
+      },
+      "cpi": {
+        "events": 5,
+        "quietWindows": 24,
+        "eventRms": 0.01314,
+        "quietRms": 0.00789,
+        "jumpSd": 0.01051,
+        "eventMaxExcursion": 0.01282,
+        "quietMaxExcursion": 0.00593,
+        "largestEventMove": 0.02568
+      },
+      "fomc": {
+        "events": 4,
+        "quietWindows": 20,
+        "eventRms": 0.01009,
+        "quietRms": 0.0048,
+        "jumpSd": 0.00888,
+        "eventMaxExcursion": 0.01041,
+        "quietMaxExcursion": 0.00369,
+        "largestEventMove": 0.01825
+      }
+    },
+    "GOLD": {
+      "jobs": {
+        "events": 7,
+        "quietWindows": 32,
+        "eventRms": 0.00947,
+        "quietRms": 0.00414,
+        "jumpSd": 0.00852,
+        "eventMaxExcursion": 0.0125,
+        "quietMaxExcursion": 0.00472,
+        "largestEventMove": 0.01505
+      },
+      "cpi": {
+        "events": 7,
+        "quietWindows": 35,
+        "eventRms": 0.00864,
+        "quietRms": 0.00288,
+        "jumpSd": 0.00815,
+        "eventMaxExcursion": 0.01039,
+        "quietMaxExcursion": 0.00293,
+        "largestEventMove": 0.01296
+      },
+      "fomc": {
+        "events": 4,
+        "quietWindows": 18,
+        "eventRms": 0.0141,
+        "quietRms": 0.00275,
+        "jumpSd": 0.01383,
+        "eventMaxExcursion": 0.01619,
+        "quietMaxExcursion": 0.00221,
+        "largestEventMove": 0.01633
+      }
+    },
+    "EURUSD": {}
+  }
+}
