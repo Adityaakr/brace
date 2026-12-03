@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { AlertOptIn } from "../../_components/alerts/AlertOptIn";
 import { AddressForm } from "../../_components/address-form";
 import { Countdown } from "../../_components/Countdown";
 import { BandChip, ModeledBadge, OddsFigure, OddsPair } from "../../_components/Odds";
@@ -194,6 +195,12 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
           ) : null}
         </>
       )}
+
+      {!res.sample ? (
+        <section className={`card card-pad ${s.block}`} aria-label="Pre-event alerts">
+          <AlertOptIn wallet={wallet.address} />
+        </section>
+      ) : null}
 
       <section className={`${s.block} ${s.another}`} aria-label="Check another wallet">
         <span className="eyebrow">Check another wallet</span>
