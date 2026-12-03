@@ -143,12 +143,14 @@ export const JUMP_BETA: Record<string, number> = { BTC: 1, SOL: 1.5 };
 /**
  * Measured per-event, per-asset multipliers versus BTC (lib/reactions: median
  * hour excursion after 15–22 releases each of CPI, jobs, Fed, PPI and PCE,
- * Binance 1-minute klines, Jan 2025 – Nov 2026). SOL moves ~2.0× BTC on CPI,
- * ~2.2× on the Fed and ~1.7× on jobs; ETH ~1.8×.
+ * Binance 1-minute klines, Jan 2025 – Nov 2026). Pooled, SOL moves ~2.0× BTC
+ * on CPI, ~2.2× on the Fed and ~1.7× on jobs; ETH ~1.8×. Most of that excess
+ * is 2025: in 2026 SOL moves ~1.3–1.7× BTC on Binance and Phoenix alike
+ * (docs/MODEL.md, "SOL relative to BTC").
  *
- * Used for assets without an explicit JUMP_BETA. BTC and SOL keep the brief's
- * 1 and 1.5 because the acceptance case (SOL 20x long, 9.7%) is pinned to
- * them; MEASURED_SOL_BETA is the measured value for the model owner to adopt.
+ * Used for assets without an explicit JUMP_BETA. BTC and SOL keep 1 and 1.5,
+ * the current-regime value the model owner chose; MEASURED_SOL_BETA is the
+ * pooled figure, kept as the one-line switch if later prints call for it.
  */
 export const MEASURED_EVENT_BETA: Partial<Record<EventKind, Record<string, number>>> = (() => {
   const t = eventBetaTable();

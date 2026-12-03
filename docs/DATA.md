@@ -82,7 +82,7 @@ The prices are Binance spot, not Phoenix marks, and any page that shows these nu
 On the model side:
 
 - `config/models.ts` reads `MEASURED_EVENT_BETA`, the per-event multiple of BTC's move, for crypto assets without an explicit `JUMP_BETA`. ETH, for example, moves about 1.8× BTC on CPI.
-- SOL measures about 2.0× BTC (`MEASURED_SOL_BETA`). `JUMP_BETA.SOL` stays at the brief's 1.5 because the acceptance case is pinned to it. Changing it is a decision for the model owner (brace-core).
+- Pooled over Jan 2025 – Nov 2026, SOL measures about 2.0× BTC (`MEASURED_SOL_BETA`). Most of that excess is from 2025; in 2026 SOL moves about 1.3–1.7× BTC, on Binance and on Phoenix's mark. So `JUMP_BETA.SOL` stays at 1.5, which was brace-core's decision; docs/MODEL.md ("SOL relative to BTC") has both measurements.
 
 ## Positions across venues (`lib/venues`)
 

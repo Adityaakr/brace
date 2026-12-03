@@ -87,8 +87,9 @@ export function reactionSentence(kind: string, asset: string): string | null {
 
 /**
  * How much more an asset moves than BTC on a release: the ratio of median
- * hour excursions. Measured: SOL ≈ 2.0× on CPI, 2.2× on the Fed, 1.7× on jobs
- * (the brief assumed 1.5×); ETH ≈ 1.8×.
+ * hour excursions. Pooled Jan 2025 – Nov 2026: SOL ≈ 2.0× on CPI, 2.2× on the
+ * Fed, 1.7× on jobs; ETH ≈ 1.8×. 2026 alone is lower (SOL ~1.3–1.7×), which
+ * is why the model keeps 1.5× (docs/MODEL.md).
  */
 export function measuredBeta(asset: string, kinds: ReactionKind[] = ["cpi", "fomc", "jobs"]): number | null {
   const ratios = kinds
