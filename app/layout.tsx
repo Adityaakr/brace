@@ -9,9 +9,12 @@ import "./globals.css";
 // Words: one variable file covering weight and width (display sizes run condensed).
 const ui = Instrument_Sans({ variable: "--font-ui", subsets: ["latin"], display: "swap", axes: ["wdth"] });
 // The one emphasised word per headline. Italic only, so a single small file.
-const accent = Instrument_Serif({ variable: "--font-accent", subsets: ["latin"], weight: "400", style: "italic", display: "swap" });
+// Not preloaded: one word on the landing page uses it; it loads when that glyph is needed.
+const accent = Instrument_Serif({ variable: "--font-accent", subsets: ["latin"], weight: "400", style: "italic", display: "swap", preload: false });
 // Every figure: prices, odds, countdowns.
-const num = JetBrains_Mono({ variable: "--font-num", subsets: ["latin"], display: "swap" });
+// Not preloaded either: on a 1.6 Mbps phone three preloads (111 KB) competed with the streamed page and
+// pushed LCP from ~0.7 s to ~1.2 s. Figures paint in a metric-matched fallback mono, then swap (docs/PERF.md).
+const num = JetBrains_Mono({ variable: "--font-num", subsets: ["latin"], display: "swap", preload: false });
 
 const SITE =
   process.env.NEXT_PUBLIC_SITE_URL ??
