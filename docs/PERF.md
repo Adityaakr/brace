@@ -240,6 +240,69 @@ The page itself is now the bottleneck, not the math. Upstream latency to
 Phoenix (0.2–0.8 s cold) is behind Suspense: the shell and skeleton paint
 first, and the cached prerendered shell means LCP never waits on Phoenix.
 
+## Redesign (app/, design system and product shell) — brace-redesign
+
+**How measured.** This uses the same method as the Screens section above (`measure.mjs`), with two changes:
+- LCP is now the median of three cold loads;
+- font bytes get their own column.
+
+Settings:
+- Phone viewport 390×844.
+- Network at about 1.6 Mbps with 150 ms latency, and a 4× CPU throttle.
+- Bytes are as transferred, gzip.
+- Server time is the median of five warm fetches.
+
+"Before" is `origin/main` at `44504cf` (Geist, no shell). It was built and started next to the redesign on the same laptop, on Dec 3 2026.
+
+| Route | HTML gz | Client JS | CSS | Fonts | LCP |
+|---|---|---|---|---|---|
+| `/` | 9.4 → 26.3 KB | 156 → 153 KB | 13.3 → 19.1 KB | 52 → 112 KB | 616 → **600 ms** |
+| `/w/demo` | 16.7 → 19.4 KB | 156 → 160 KB | 13.3 → 20.2 KB | 52 → 96 KB | 776 → 1000 ms |
+| `/w/demo/n/SOL-1` (ticket) | 7.9 → 9.5 KB | 172 → 168 KB | 13.3 → 20.2 KB | 52 → 96 KB | 600 → **576 ms** |
+| `/e/jobs-2026-12-04` | 10.9 → 14.0 KB | 156 → 154 KB | 13.3 → 20.2 KB | 52 → 96 KB | 616 → **604 ms** |
+| `/r/cpi-2026-11-10` | 7.7 → 11.7 KB | 158 → 155 KB | 14.2 → 20.2 KB | 52 → 96 KB | 648 → 976 ms |
+| `/calibration` | 10.1 → 12.1 KB | 158 → 154 KB | 14.2 → 21.2 KB | 52 → 96 KB | 608 → 1000 ms |
+
+New routes, after only:
+
+| Route | HTML gz | Client JS | CSS | Fonts | LCP |
+|---|---|---|---|---|---|
+| `/today` | 15.0 KB | 154 KB | 20.2 KB | 96 KB | 588 ms |
+| `/events` | 13.5 KB | 154 KB | 20.2 KB | 96 KB | 580 ms |
+| `/markets` (all Phoenix markets) | 41.0 KB | 154 KB | 20.2 KB | 96 KB | 648 ms |
+| `/markets/SOL` (45 days hourly, server SVG) | 27.2 KB | 154 KB | 21.4 KB | 96 KB | 580 ms |
+| `/markets/predictions` | 13.4 KB | 154 KB | 20.2 KB | 96 KB | 580 ms |
+| `/risk` | 8.3 KB | 155 KB | 21.1 KB | 96 KB | 588 ms |
+| `/board` | 7.9 KB | 155 KB | 21.1 KB | 96 KB | 580 ms |
+| `/receipts` | 7.9 KB | 154 KB | 22.1 KB | 96 KB | 576 ms |
+| `/alerts` | 7.4 KB | 158 KB | 22.1 KB | 56 KB | 580 ms |
+
+**Reading it.**
+
+*Client JS is flat.* The shell adds small client islands (the nav, the phone "More" sheet, the market filter and the tour). Removing the old client frame, which read the pathname to pick a layout, paid for them. Charts, the stat strips, the Kalshi board and the market table are all server-rendered.
+
+*CSS grew by about 7 KB.* That is the shared component layer in `globals.css` (panels, stat strips, tables, segmented controls, chips) plus the shell. In exchange, page modules shrank.
+
+*Fonts are the real cost.* Instrument Sans ships as a single variable file with the width axis (57 KB, against 30 KB without it), because display sizes are set condensed. JetBrains Mono is 40 KB, and the serif italic is 15 KB.
+
+*Preloads.* The first build preloaded all three faces, and on this network that pushed LCP to about 1.15 s on `/w/demo`, `/r` and `/calibration`. The mono and the serif are now `preload: false`: figures paint in the size-adjusted fallback mono and then swap. That took LCP back to roughly 0.6 s on every route except three.
+
+*Those three routes.* Their largest element is a paragraph of body text. Chrome records it when Instrument Sans arrives, which is about 1.0 s on this profile. With fonts blocked, `/calibration` LCP is 472 ms, so the 0.4 s gap is the font, not the page.
+
+*The lever not pulled.* Dropping the width axis would save 27 KB, about 140 ms here. The cost would be the condensed display type, which is the main thing that separates the headlines from the default look ([DESIGN.md](DESIGN.md)). Every route stays well under the 2.5 s "good" LCP line even on this throttled phone profile.
+
+*HTML grew where pages now carry more.*
+- The landing page has a live market ticker, the demo book and the Kalshi board.
+- `/markets` is every Phoenix perp in one table: 388 KB raw, 41 KB gzip.
+
+**Other fixes made while measuring.**
+
+| Change | Before | After |
+|---|---|---|
+| Kalshi board: a series that failed on one refresh was cached as missing for 60 s, so its card read "not answering" | one series down blanks its card for a minute | `mergeMissing` carries that series from the last good board |
+| The ticket's event chips listed releases through 2028 (the upstream slate grew) | 6 chips, repeating Jobs/CPI/Fed | next 14 days, at least 3 |
+| Market chart history: Phoenix `candles_v2`, 45 days × 1 h, memoised 5 min per symbol, stale-on-error | none | one upstream call per symbol per 5 min |
+
 ## Timeout program and client (programs/timeout, lib/timeout) — brace-timeout
 
 **Hot paths.**

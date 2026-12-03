@@ -1,0 +1,185 @@
+# Brace design
+
+How Brace looks and why. This covers three things:
+
+1. The quality bar, taken from the captain's earlier products.
+2. What made the first Brace read as generated.
+3. The system the app now uses.
+
+Screens of every page are in [`docs/screens/`](screens/), and the tokens live in [`app/globals.css`](../app/globals.css).
+
+## 1. The bar: what makes the reference sites feel made
+
+These notes come from [roster.finance](https://roster.finance), [useaccord.tech](https://useaccord.tech), [fanout](https://fanout-three.vercel.app) and [adibuilds.in](https://www.adibuilds.in). They were taken from screenshots at 1440×900 and from each project's source.
+
+**Type chosen on purpose, not inherited.**
+
+| Site | Text | Numbers |
+|---|---|---|
+| Roster | Space Grotesk (display) | A mono |
+| Accord | Host Grotesk | JetBrains Mono |
+| Fanout | Host Grotesk | (none noted) |
+| Portfolio | Satoshi | (none noted) |
+
+None uses the framework's default face. Monospace appears only where a column of figures has to line up.
+
+**Two-tone headlines, no highlighted word.**
+- Accord: "The private deal room and control plane / *for agent-to-agent commerce.*"
+- Fanout: "One key for open models. / *Only hosts that pass inspection.*"
+
+In both, the second clause is set in a lighter grey; there are no gradients, underlines or coloured words. Roster's hero is a single plain sentence.
+
+**The product is the hero.** Each site shows its real product near the top:
+
+| Site | What sits near the top |
+|---|---|
+| Roster | Its live markets table, directly under the fold: real marks, a depth bar per row, a search box |
+| Accord | A screenshot of the actual deal room, with a link to a real testnet agreement |
+| Fanout | An inspection table, labelled "Example, not real results" |
+
+**Restraint in colour.**
+- The interface is monochrome, and the primary button is ink (light on dark).
+- A single accent marks state: Fanout's periwinkle dot, Accord's NEAR green used only as the partner mark.
+- Green and red appear only for change (Roster).
+
+**Rows and hairlines, not cards.**
+- Dense tables with 44–64px rows and sentence-case column heads.
+- A thin bar in the cell when magnitude matters (Roster's depth).
+- One divider between sections.
+
+**Honesty in place.** The caveat sits next to the claim it qualifies, in plain words:
+
+| Site | Caveat |
+|---|---|
+| Roster | "Contracts can expire worthless. Maximum loss is the premium plus fees." |
+| Accord | "Accord builds on these networks and services; it does not claim a partnership." |
+| Fanout | "Fanout is not live yet. This page describes it as it will work at launch." |
+
+**Narrative navigation.** The header anchors follow the story (The problem · How it works · …), with one "Open the app" button on the right. The portfolio goes further still: a single column, coloured links, and dates aligned right.
+
+## 2. What made the first Brace look generated
+
+From the pre-redesign app (brace-beta.vercel.app, Dec 3), plus the research report's UX pass (§7.4):
+
+| Pattern | Where | Fixed by |
+|---|---|---|
+| Geist and Geist Mono, the framework's defaults | everywhere | Instrument Sans, Instrument Serif italic (one word), JetBrains Mono (figures only) |
+| Lime CTA with a hot-pink underline on one headline word | landing | ink primary button; two-tone grey headline |
+| Six saturated colours (`#C8FF3D`, `#FF3D6E`, `#FF7A45`, `#5CC8AE`, `#F2C14E`, `#FF5C7A`) | wallet, landing | graphite neutrals, one violet accent; the heat ramp only on liq odds |
+| Faint grid background, radial glows, a pulsing pill | landing | removed; motion only where data changes |
+| Uppercase, letter-spaced mono eyebrow on every section and stat | all pages | sentence-case labels; one small accent rule |
+| "How it works 01/02/03" cards, cards inside cards | landing, wallet | numbered steps, each showing a small piece of the real UI; panels with hairline rows |
+| A dashed "MODELED" badge on roughly ten elements per page | wallet | once per section, method one tap away |
+| Empty data presented as data: "$0.00 · 0 positions", "0 positions scored" over an empty chart | board, accuracy | "Snapshot pending" with a countdown; a 2026 backtest until the first live receipt |
+| A past event labelled "Upcoming" (Nov 10 CPI on Dec 3) | accuracy | states come from the clock: "Before launch", "In the window", "Scored" |
+| The action three screens down on a phone, below a 2×2 grid ("Margin: Isolated", "Updated: sample") | wallet | one facts line; Neutralize inside the headline card |
+| CPI, jobs and the Fed only | everywhere | all 115 Phoenix markets, earnings, a Kalshi board for rates, inflation, jobs, crypto and game day |
+
+The "before" screenshots are in the redesign scratch folder. The current pages are in `docs/screens/`.
+
+## 3. Direction: an event desk, quiet until something is about to print
+
+Brace is a calendar for leveraged traders. Most of the time nothing is happening, and the UI should stay out of the way. Then a release approaches, and the one number that matters should be the loudest thing on screen. So the system is graphite and ink, with colour reserved for risk.
+
+### Colour
+
+| Token | Dark | Light | Use |
+|---|---|---|---|
+| `--bg` / `--surface` / `--surface-2` | `#0a0a0b` / `#121214` / `#18181b` | `#f6f6f3` / white / `#efefeb` | Page, panels, hovered rows |
+| `--line` / `--line-strong` | 7.5% / 13% white | 8% / 14% black | Hairlines, panel borders |
+| `--text` / `-2` / `-3` | `#f1f1ee` / `#a3a3a8` / `#707077` | ink / grey / grey | Three tones; a headline's second clause uses `-2`'s family |
+| `--brand` | ink | ink | Primary buttons only |
+| `--accent` | `#9d93ff` | `#5446e0` | Live state, focus, "now" lines, the active nav item, the logo's level line |
+| `--calm` `--watch` `--danger` `--critical` | `#5bbf8e` `#e6b54a` `#f5803e` `#f0545c` | darker equivalents | Liq odds bands only, always next to a word or number |
+| `--up` / `--down` | calm / critical | | Price change and PnL |
+
+### Type
+
+- **Instrument Sans** for all text. It has a width axis, and display sizes run at `font-stretch` 90–95% with tight tracking.
+- **Instrument Serif italic** for at most one word on a page.
+- **JetBrains Mono** for figures, times and tickers, so columns align and countdowns don't jitter.
+
+The scale is fluid (`--t-h1` 40→84px, `--t-h2` 26→40px on marketing sections, 20→26px in the app, body 15px, small 13.5px).
+
+### Components
+
+All of these are in `globals.css` and are shared by every page:
+
+- `.page-head`: eyebrow, a two-tone h1, and a lede.
+- `.panel` with `.panel-head`: a product frame with a hairline header.
+- `.stats` / `.stat`: a stat strip, one row of facts.
+- `.seg`: segmented control, active via `aria-current`.
+- `.table`: dense rows, numbers right-aligned in mono.
+- `.chip` with `data-band` / `data-tone`.
+- `.btn`, `.btn-primary`, `.btn-lg` and `.btn .arrow`.
+- `.filter`, `.live-dot` and `.eyebrow`.
+
+Product-specific pieces:
+- `Brand`: braces with a level line.
+- `Icon`: a 1.5px line set.
+- `MarketLogo`.
+- `BoardCard`: Kalshi ladders and outcomes.
+- `EventChart`: hourly mark with release markers and liq lines; server SVG, no client JS.
+- `DemoTour`: a spotlight on the real elements.
+
+### Shell
+
+| Area | What it holds |
+|---|---|
+| Header | Brand · next-print pill with countdown · alerts · wallet · theme |
+| Sidebar, ≥1024px | Today · Events · Markets · My risk, then Board · Receipts · Accuracy · Alerts |
+| Phone | A bottom tab bar with the four primary sections and a "More" sheet |
+
+The landing page has its own narrative header and hides the product chrome with `:has()`. As a result, no route needs the pathname to choose a layout, and every shell is prerendered.
+
+### Motion
+
+Motion is used only where data changes:
+- countdowns;
+- the live ticker, which stops under `prefers-reduced-motion`;
+- the tour's spotlight moving between stops;
+- a single `rise` on load.
+
+### Rules this app holds itself to
+
+These are the research report's §7.3 rules, as applied. The one departure is the accent. The report suggests Ramp's lime or Phoenix's orange, but lime was the old Brace's CTA and orange sits inside the risk ramp (`--danger`). Violet is the one hue that can't be read as a risk level.
+
+1. The hero shows real data. The next release and its countdown, the demo book's odds, and a ticker of all Phoenix markets come from live sources.
+2. One accent. The heat ramp appears only on liq odds; green and red only on change.
+3. Short headlines with two tones of grey, and no highlighted word.
+4. At most one small label above a heading; section titles in sentence case.
+5. No boxes inside boxes and no numbered cards. Rows, hairlines and columns at a row height of 44px or more.
+6. Every modeled number says how it was made, once per section, with the inputs one tap away.
+7. Never present an empty state as data. A pending snapshot says when it will land; an unscored release says why.
+8. The action that removes the risk is on the first phone screen.
+9. Sources are named under every table, with the endpoint.
+10. Pages work without client JavaScript wherever they can. Charts are server SVG; the only client islands are the filter, countdowns, nav, tour, wallet, theme and the ticket.
+
+## 4. Information architecture
+
+This follows the research report's §8 (information architecture) and §7.2's ranked engagement features. Built here: the Today feed, a Neutralize action on every risky row, the who's-exposed board, receipts, crowd odds per event, event history on each market's chart, a guided demo, and a calibration page that shows the 2026 backtest until live entries exist. Screens for each row are in `docs/screens/`, named `<page>-<desktop|phone>-<dark|light>.jpg`.
+
+| Section | Route | What it answers | Data |
+|---|---|---|---|
+| Landing | `/` | Why this exists, with live proof | Phoenix stats, Kalshi board, slate, demo book |
+| Today | `/today` | What prints next and what it does to a book | Slate, board, Kalshi Fed odds, Phoenix movers |
+| Events | `/events`, `/e/[id]` | Every release in the next 60 days, by day, with the crowd's odds | Slate + Phoenix earnings metadata, Kalshi |
+| Markets | `/markets`, `/markets/[symbol]` | All 115 perps: price, OI, funding, safe leverage, next release; a chart with releases marked | Phoenix stats + candles, Brace's odds model |
+| Prediction markets | `/markets/predictions` | Rates path, inflation, jobs, crypto, game day | Kalshi (see licence note) |
+| My risk | `/risk`, `/w/[address]` | My positions' liq odds through each release, and the ticket to take it off | Phoenix trader state |
+| Neutralize | `/w/[address]/n/[pos]` | Timeout, Shield, Hedge and Floor, priced | Phoenix, the Timeout program, quotes |
+| Board | `/board` | How much Phoenix OI is one print from liquidation | Pre-print snapshot (Blob) |
+| Receipts | `/receipts`, `/r/[id]` | What was quoted, and what happened | Receipts pipeline |
+| Accuracy | `/calibration` | Does 10% mean 10%? | Live tally; the 2026 backtest until then |
+| Alerts | `/alerts` | A heads-up before the print | Web push, email, Telegram |
+
+**Owned elsewhere.** The odds sources and the calendar beyond the slate belong to brace-data (Polymarket, Hyperliquid and Kalshi behind one interface), as do multi-venue positions and prediction positions. The UI reads them through `app/_lib/catalog.ts` and `app/_lib/data.ts`, so swapping a source does not touch pages.
+
+**Licence.** The research report (§2.1, §10) flags that Kalshi's terms restrict public display of its data, and whether to keep it is a captain call. Every Kalshi price these pages show goes through `KALSHI_PUBLIC_DISPLAY`, the same switch brace-data uses (`app/_lib/display.ts`, a copy of its `lib/crowd` version until that lands). Set it to `0` and:
+
+- `/markets/predictions` returns 404 and the Markets switch disappears;
+- Today drops the Fed card;
+- Events drops the "Priced on Kalshi" view and column;
+- the landing's Fed card becomes the next Phoenix earnings print, and the coverage cards lose their Kalshi lines.
+
+No Kalshi request is made when the switch is off. It is read when a page is prerendered, so a change takes a redeploy.

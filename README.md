@@ -8,7 +8,23 @@ Game day for your whole book. Brace is an event risk screen for leveraged perp t
 - Positions, collateral and margin mode come from Phoenix's public API.
 - Liq odds = probability that price **touches** the liquidation level in a 90-minute window around the release, from a diffusion + release-jump model whose inputs are shown next to every number.
 
-Product brief: [docs/brief.md](docs/brief.md).
+Product brief: [docs/brief.md](docs/brief.md). Design system and its reasons: [docs/DESIGN.md](docs/DESIGN.md), with screens of every page in [docs/screens/](docs/screens/).
+
+## Pages
+
+| Route | What it is |
+|---|---|
+| `/` | Landing: the next print with its countdown, the demo book's odds, and every Phoenix market, all live |
+| `/today` | The next print, what it does to the demo book, the week's slate, Phoenix movers |
+| `/events`, `/e/[id]` | Every release in the next 60 days (macro and earnings), and one event with the crowd's odds |
+| `/markets`, `/markets/[symbol]` | All Phoenix perps with OI, funding, safe leverage and the next release; a market's hourly chart with releases and liq lines marked; `?c=earnings` for upcoming earnings |
+| `/markets/predictions` | The Kalshi board: rates path, inflation, jobs, crypto, game day |
+| `/risk`, `/w/[address]` | Paste a wallet (or open the demo book); liq odds per position through each release. `/w/demo?tour=1` starts the guided tour |
+| `/w/[address]/n/[pos]` | The Neutralize ticket: Timeout, Shield, Hedge, Floor |
+| `/board` | How much Phoenix OI sits one print from liquidation (pre-print snapshot) |
+| `/receipts`, `/r/[id]` | What was quoted before each release and what happened |
+| `/calibration` | Accuracy: the live tally, and the 2026 backtest until it has data |
+| `/alerts` | Opt in to a heads-up before the print |
 
 ## Quick start
 
@@ -37,6 +53,6 @@ pnpm dev            # http://localhost:3000
 | `lib/alerts/` | Opt-in pre-event alerts by web push, email and Telegram ([docs/MARKETS.md](docs/MARKETS.md#alerts)) |
 | `lib/receipts/` | Calibration loop: whole-exchange snapshot before each release, realized path and receipt after, the tally ([docs/RECEIPTS.md](docs/RECEIPTS.md)) |
 | `lib/trade/`, `lib/wallet/` | Neutralize plays (Timeout, Shield, Hedge, Floor), simulate-first Phoenix transactions, Wallet Standard connect ([docs/TRADE.md](docs/TRADE.md)) |
-| `app/` | Next.js App Router routes |
+| `app/` | Next.js App Router routes; shared shell: header in `app/_components/SiteHeader.tsx`, sidebar and phone tab bar in `app/_components/shell/`, tokens and components in `app/globals.css` |
 | `app/api/v1/` | Public read-only JSON API for embeds ([docs/API.md](docs/API.md)) |
 | `docs/` | Brief, Phoenix API notes ([PHOENIX.md](docs/PHOENIX.md)), performance log ([PERF.md](docs/PERF.md)) |
