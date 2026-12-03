@@ -206,3 +206,77 @@ and it pauses when the tab is hidden.
 The page itself is now the bottleneck, not the math. Upstream latency to
 Phoenix (0.2–0.8 s cold) is behind Suspense: the shell and skeleton paint
 first, and the cached prerendered shell means LCP never waits on Phoenix.
+
+## Timeout program and client (programs/timeout, lib/timeout) — brace-timeout
+
+**Hot paths.**
+- **On-chain:** each keeper crank, a cut or a restore, every play.
+- **Client:**
+  - deriving play, delegate and permission addresses on every ticket render and keeper round;
+  - encoding instructions;
+  - decoding plays on every keeper scan;
+  - the Timeout ticket on every position × event.
+
+**On-chain compute.** Measured on the real mainnet Phoenix binary in LiteSVM
+(`cargo test --test fork -- --nocapture`, `PERF` lines). Each row is a whole
+transaction.
+
+| Transaction | CU | Notes |
+|---|---|---|
+| arm (Timeout arm + Phoenix CreatePermission + SetPermission) | 25,067 | Signed once by the trader. |
+| cut (keeper, delegated reduce-only, 15 SOL) | 60,098 | |
+| restore (keeper, delegated, 15 SOL) | 56,860 | |
+| baseline: the same cut signed by the trader directly | 42,164 | No Brace. |
+
+Where the cut's 60.1k CU goes, from `sol_log_compute_units` probes that were
+removed after measuring:
+
+| Part | CU |
+|---|---|
+| Brace's own checks: accounts, clock, window, position read before and after, state write, tip, event | ~2,300 |
+| CPI hop: the runtime serializes Phoenix's orderbook, spline and arena accounts into the call | ~13,600 |
+| Phoenix's delegated order: matching plus the permission check | 44,225 |
+
+**Before/after:**
+- **Position reads.** These were already zero-copy (bytemuck plus Phoenix's
+  borrowed `Trader` view, about 270 CU per read), so there was nothing to
+  redesign in-program. The remaining overhead is the runtime's CPI account
+  copy, which every program that CPIs Phoenix pays, Flight included.
+- **Compute-unit limits.** Before: the 200k default per instruction. After:
+  explicit limits from these measurements (`COMPUTE_UNIT_LIMITS`: arm 40k,
+  crank 100k, close 10k). That halves the priority fee per crank at any CU
+  price (100k vs 200k × price) and lets blocks pack more cranks.
+
+**Program size.** 43,288-byte SBF binary. At `--max-len 65000` it locks about
+0.45 SOL of rent.
+
+**Client.** `BENCH=1 pnpm vitest run lib/timeout/timeout.bench.ts`:
+
+| Case | mean ms | p99 ms |
+|---|---|---|
+| play + delegate + permission PDAs, uncached (before) | 0.569 | 1.376 |
+| play + delegate + permission PDAs, memoised (after) | 0.014 | 0.051 |
+| `isOnCurve` (one ed25519 decompression check) | 0.073 | 0.115 |
+| encode arm data | 0.0005 | 0.0013 |
+| encode Phoenix market-order data | 0.0003 | 0.0007 |
+| decode a play account (320 B) | 0.012 | 0.018 |
+| Timeout ticket: sizing, fees, bounds, liq odds before and after | 0.273 | 0.696 |
+
+- **PDA derivation:** memoising it (PDAs are pure functions of their seeds;
+  the cache is an LRU of 4096 entries) makes repeat derivations **40× faster**.
+  That repeat case is the common one: every ticket re-render and every keeper
+  round re-derives the same plays.
+- **Bundle size:**
+  - Before, building transactions through the Rise SDK: 976 KB minified,
+    244 KB gzip.
+  - After, `lib/timeout` (`instructions` + `account`): 10.8 KB minified,
+    **4.2 KB gzip, 57× smaller**.
+  - Measured with `bun build --minify --target=browser`.
+- **IO, keeper:**
+  - An idle round costs **1 RPC call**: one `getProgramAccounts`, filtered
+    server-side by `dataSize` 320 and a memcmp on the `brcplay1`
+    discriminator.
+  - Each due leg adds 1 `simulateTransaction`, plus 2–6 send and status
+    calls if it passes.
+  - A leg that would fail is skipped after the simulation, so it pays no fee.
+  - All of these counts are asserted in `lib/timeout/keeper.test.ts`.
