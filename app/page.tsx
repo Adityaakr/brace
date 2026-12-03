@@ -1,17 +1,151 @@
+import Link from "next/link";
+import { Suspense } from "react";
 import { AddressForm } from "./_components/address-form";
+import { Countdown } from "./_components/Countdown";
+import { ModeledBadge, OddsCompare, OddsFigure } from "./_components/Odds";
+import { LiqRuler } from "./_components/Position";
+import { Slate, SlateSkeleton } from "./_components/Slate";
+import { getUpcoming } from "./_lib/data";
+import { requestNow } from "./_lib/time";
+import { fmtDayEt, fmtEt, fmtIst } from "./_lib/format";
+import { DEMO_WALLET, EVENTS, demoOdds } from "./_lib/mock";
+import s from "./page.module.css";
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-8 px-5 py-16">
-      <div className="flex flex-col gap-3">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">Game day for your whole book</p>
-        <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">Brace</h1>
-        <p className="text-lg text-muted">
-          The jobs report, the Fed and CPI move your perps in minutes. Brace shows the modeled odds that each
-          event liquidates each of your Phoenix positions, next to the same window on a quiet day.
-        </p>
+    <>
+      <section className={s.hero}>
+        <div className={`page ${s.heroGrid}`}>
+          <div className={`stack ${s.heroCopy}`} style={{ "--gap": "22px" } as React.CSSProperties}>
+            <Suspense fallback={<NextPill />}>
+              <NextEventPill />
+            </Suspense>
+            <h1 className={s.h1}>
+              <span className="sr-only">Brace: </span>
+              Know the odds the print <em>liquidates</em> you.
+            </h1>
+            <p className={s.lede}>
+              The jobs report, the Fed and CPI move leveraged perps in minutes. Brace puts every scheduled event on one slate and shows the modeled
+              odds each one liquidates each of your Phoenix positions, next to the same window on a quiet day.
+            </p>
+            <AddressForm />
+          </div>
+          <HookCard />
+        </div>
+      </section>
+
+      <section className={`page section ${s.slateSection}`} aria-labelledby="slate-h">
+        <div className="section-head">
+          <div className="stack" style={{ "--gap": "4px" } as React.CSSProperties}>
+            <span className="eyebrow">This week&apos;s slate</span>
+            <h2 id="slate-h" className="h2">
+              Scheduled moments that move your book
+            </h2>
+          </div>
+          <Link href="/calibration" className="small link">
+            Track record
+          </Link>
+        </div>
+        <Suspense fallback={<SlateSkeleton rows={3} />}>
+          <UpcomingSlate />
+        </Suspense>
+      </section>
+
+      <section className="page section" aria-labelledby="how-h">
+        <div className="section-head">
+          <div className="stack" style={{ "--gap": "4px" } as React.CSSProperties}>
+            <span className="eyebrow">How it works</span>
+            <h2 id="how-h" className="h2">
+              One number, honestly built
+            </h2>
+          </div>
+        </div>
+        <ol className={s.steps}>
+          <li className="card card-pad">
+            <span className={s.stepNum}>01</span>
+            <h3>Paste any wallet</h3>
+            <p className="muted small">
+              Brace reads the wallet&apos;s Phoenix positions from the public API: size, collateral, margin mode and the market&apos;s leverage tiers.
+              No connection, no signature.
+            </p>
+          </li>
+          <li className="card card-pad">
+            <span className={s.stepNum}>02</span>
+            <h3>See liq odds per event</h3>
+            <p className="muted small">
+              For each release, the chance price <strong>touches</strong> your liquidation level in the 90 minutes around it, against the same
+              window on a quiet day. Every input is one tap away.
+            </p>
+          </li>
+          <li className="card card-pad">
+            <span className={s.stepNum}>03</span>
+            <h3>Check the receipt</h3>
+            <p className="muted small">
+              Before each print Brace snapshots its quotes; after, it publishes how far price moved and which levels were touched. The calibration
+              record is public.
+            </p>
+          </li>
+        </ol>
+      </section>
+    </>
+  );
+}
+
+function NextPill({ children }: { children?: React.ReactNode }) {
+  return (
+    <span className={s.pill}>
+      <span className="live-dot" aria-hidden="true" />
+      {children ?? <span className="faint">Loading the slate…</span>}
+    </span>
+  );
+}
+
+async function NextEventPill() {
+  const now = await requestNow();
+  const [next] = await getUpcoming(now);
+  if (!next) return <NextPill>Game day for your whole book</NextPill>;
+  return (
+    <NextPill>
+      <Link href={`/e/${next.slug}`} className={s.pillLink}>
+        <span>{next.title}</span>
+        <span className="faint">in</span>
+        <Countdown to={next.at} serverNow={now} className="num" />
+      </Link>
+    </NextPill>
+  );
+}
+
+async function UpcomingSlate() {
+  const now = await requestNow();
+  const events = await getUpcoming(now);
+  if (!events.length) return <p className="muted">No scheduled events in the next two weeks.</p>;
+  return <Slate events={events} now={now} hrefFor={(e) => `/e/${e.slug}`} />;
+}
+
+/** The hook, rendered from the demo book so it is always in sync with the model labels. */
+function HookCard() {
+  const event = EVENTS[0]!;
+  const p = DEMO_WALLET.positions[0]!;
+  const o = demoOdds(DEMO_WALLET, event)[0]!;
+  return (
+    <aside className={`card ${s.hook} rise rise-2`} aria-label="Example">
+      <div className={s.hookTop}>
+        <span className="eyebrow">Example · demo wallet</span>
+        <ModeledBadge />
       </div>
-      <AddressForm />
-    </main>
+      <p className={s.hookLine}>
+        <strong>SOL long at 20x</strong> through the {event.title.replace(/^US /, "")}, {fmtDayEt(event.at)} {fmtEt(event.at)}{" "}
+        <span className="faint">({fmtIst(event.at)})</span>
+      </p>
+      <div className={s.hookFigure}>
+        <OddsFigure p={o.withEvent} size="xl" label="liq odds through the event" />
+        <span className={s.hookCaption}>liq odds in the 90-minute window</span>
+      </div>
+      <OddsCompare withEvent={o.withEvent} quiet={o.quiet} eventLabel="jobs report" />
+      <LiqRuler position={p} jumpSd={event.jumpSd.SOL ?? 0.018} outcomes={[]} />
+      <Link href="/w/demo" className={`btn ${s.hookBtn}`}>
+        Open the demo book
+      </Link>
+    </aside>
   );
 }

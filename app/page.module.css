@@ -1,0 +1,132 @@
+.hero {
+  position: relative;
+  padding-block: clamp(28px, 6vw, 72px) clamp(16px, 3vw, 32px);
+  overflow: hidden;
+}
+.hero::before {
+  /* faint grid, like a terminal chart pane */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 70% 60% at 30% 10%, #000 20%, transparent 75%);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.heroGrid {
+  position: relative;
+  display: grid;
+  gap: clamp(28px, 5vw, 56px);
+  align-items: center;
+}
+@media (min-width: 960px) {
+  .heroGrid {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  }
+}
+.heroCopy {
+  min-width: 0;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 4px 12px 4px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 13px;
+}
+.pillLink {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  font-weight: 500;
+}
+.pillLink:hover {
+  color: var(--brand-ink);
+}
+
+.h1 {
+  font-size: clamp(36px, 7.2vw, 68px);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+.h1 em {
+  font-style: normal;
+  color: var(--critical);
+  text-decoration: underline;
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.12em;
+}
+
+.lede {
+  font-size: clamp(16px, 1.9vw, 19px);
+  color: var(--text-2);
+  max-width: 600px;
+}
+
+.hook {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: clamp(16px, 3vw, 24px);
+  background: linear-gradient(180deg, var(--surface), var(--bg-raise));
+}
+.hookTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.hookLine {
+  font-size: 15px;
+  color: var(--text-2);
+}
+.hookLine strong {
+  color: var(--text);
+}
+.hookFigure {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hookCaption {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.hookBtn {
+  align-self: flex-start;
+}
+
+.slateSection {
+  padding-top: 24px;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 820px) {
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.steps h3 {
+  font-size: 17px;
+  margin: 10px 0 6px;
+}
+.stepNum {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--brand-ink);
+}

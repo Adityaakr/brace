@@ -1,24 +1,258 @@
-import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
-import { parseAddress, shortAddress } from "@/lib/phoenix/address";
+import { AddressForm } from "../../_components/address-form";
+import { Countdown } from "../../_components/Countdown";
+import { BandChip, ModeledBadge, OddsFigure } from "../../_components/Odds";
+import { PositionCard } from "../../_components/Position";
+import { ScenarioTable } from "../../_components/ScenarioTable";
+import { ShareButton } from "../../_components/ShareButton";
+import { Slate, SlateSkeleton, phaseOf } from "../../_components/Slate";
+import { getWalletView, type WalletError } from "../../_lib/data";
+import { requestNow } from "../../_lib/time";
+import { fmtAgo, fmtDayEt, fmtEt, fmtLev, fmtMultiple, fmtProb, fmtUsd, shortAddr } from "../../_lib/format";
+import type { EventExposure } from "../../_lib/model";
+import s from "./wallet.module.css";
 
-export default function WalletPage({ params }: PageProps<"/w/[address]">) {
+export async function generateMetadata({ params }: PageProps<"/w/[address]">): Promise<Metadata> {
+  const { address } = await params;
+  const name = address === "demo" ? "Demo wallet" : shortAddr(decodeURIComponent(address));
+  return {
+    title: `${name}: liq odds this week`,
+    description: "Modeled odds that this week's jobs report, Fed decision and CPI liquidate each Phoenix position in this wallet.",
+  };
+}
+
+export default function WalletPage({ params, searchParams }: PageProps<"/w/[address]">) {
   return (
-    <main className="mx-auto w-full max-w-5xl px-5 py-8">
-      <Suspense fallback={<p className="text-muted">Loading wallet…</p>}>
-        <Wallet params={params} />
+    <div className="page">
+      <Suspense fallback={<WalletSkeleton />}>
+        <Wallet params={params} searchParams={searchParams} />
       </Suspense>
-    </main>
+    </div>
   );
 }
 
-async function Wallet({ params }: { params: PageProps<"/w/[address]">["params"] }) {
-  const { address: raw } = await params;
-  const address = parseAddress(decodeURIComponent(raw));
-  if (!address) notFound();
+async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, "params" | "searchParams">) {
+  const [{ address: raw }, sp] = await Promise.all([params, searchParams]);
+  const address = decodeURIComponent(raw).trim();
+  const res = await getWalletView(address);
+  if (!res.ok) return <WalletErrorState address={address} error={res.error} />;
+
+  const now = await requestNow();
+  const { wallet, exposures } = res.data;
+  const live = exposures.filter((x) => phaseOf(x.event, now) !== "done");
+  const wanted = typeof sp.e === "string" ? sp.e : undefined;
+  const selected = live.find((x) => x.event.slug === wanted) ?? live[0] ?? exposures[0];
+  const href = (slug: string) => `/w/${encodeURIComponent(address)}?e=${slug}#positions`;
+  const title = wallet.label ?? shortAddr(wallet.address);
+
   return (
-    <h1 className="font-mono text-xl">
-      {shortAddress(address)} <span className="text-muted">— positions loading soon</span>
-    </h1>
+    <div className={s.wrap}>
+      <header className={`${s.head} rise`}>
+        <div className="stack" style={{ "--gap": "6px" } as React.CSSProperties}>
+          <span className="eyebrow">{res.sample ? "Demo book · sample numbers" : "Phoenix wallet"}</span>
+          <h1 className={s.title}>
+            <span className={wallet.label ? undefined : "num"}>{title}</span>
+          </h1>
+          {!wallet.label ? <p className={`num tiny faint ${s.full}`}>{wallet.address}</p> : null}
+        </div>
+        <div className={s.headActions}>
+          <ShareButton title={`${title} on Brace`} text="Liq odds for this week's prints" />
+        </div>
+        <dl className={s.stats}>
+          <div>
+            <dt>Equity</dt>
+            <dd className="num">{fmtUsd(wallet.equity)}</dd>
+          </div>
+          <div>
+            <dt>Positions</dt>
+            <dd className="num">{wallet.positions.length}</dd>
+          </div>
+          <div>
+            <dt>Margin</dt>
+            <dd>{wallet.marginMode === "cross" ? "Cross" : "Isolated"}</dd>
+          </div>
+          <div>
+            <dt>Updated</dt>
+            <dd className="num">{res.sample ? "sample" : fmtAgo(wallet.fetchedAt, now)}</dd>
+          </div>
+        </dl>
+      </header>
+
+      {wallet.positions.length === 0 ? (
+        <EmptyBook />
+      ) : (
+        <>
+          {selected ? <Headline x={selected} now={now} /> : null}
+
+          <section aria-labelledby="slate-h" className={s.block}>
+            <div className="section-head">
+              <h2 id="slate-h" className="h2">
+                The slate
+              </h2>
+              <span className="tiny faint">Highest liq odds per event</span>
+            </div>
+            <Slate events={exposures.map((x) => x.event)} exposures={exposures} now={now} hrefFor={(e) => href(e.slug)} />
+          </section>
+
+          {selected ? (
+            <section id="positions" aria-labelledby="pos-h" className={s.block}>
+              <div className="section-head">
+                <h2 id="pos-h" className="h2">
+                  Your positions through the {selected.event.short === "Fed" ? "Fed" : selected.event.short.toLowerCase()} window
+                </h2>
+                <ModeledBadge />
+              </div>
+              <nav className={s.tabs} aria-label="Choose event">
+                {exposures.map((x) => (
+                  <Link
+                    key={x.event.slug}
+                    href={href(x.event.slug)}
+                    className={s.tab}
+                    aria-current={x.event.slug === selected.event.slug ? "page" : undefined}
+                    scroll={false}
+                  >
+                    <span>{x.event.short}</span>
+                    <span className="num tiny">{fmtProb(x.maxOdds)}</span>
+                  </Link>
+                ))}
+              </nav>
+              <div className={s.grid}>
+                {wallet.positions.map((p) => (
+                  <PositionCard
+                    key={`${p.market}-${p.side}`}
+                    p={p}
+                    event={selected.event}
+                    odds={selected.odds.find((o) => o.market === p.market && o.side === p.side)}
+                  />
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {selected ? (
+            <section aria-labelledby="scn-h" className={s.block}>
+              <div className="section-head">
+                <h2 id="scn-h" className="h2">
+                  Scenarios: {selected.event.title}
+                </h2>
+                <Link href={`/e/${selected.event.slug}`} className="small link">
+                  Event page
+                </Link>
+              </div>
+              <div className="stack" style={{ "--gap": "10px" } as React.CSSProperties}>
+                {wallet.positions.map((p, i) => (
+                  <details key={`${p.market}-${p.side}`} className={`card ${s.scn}`} open={i === 0}>
+                    <summary className={s.scnSum}>
+                      <span className="row" style={{ "--gap": "8px" } as React.CSSProperties}>
+                        <strong>{p.market}</strong>
+                        <span className="side" data-side={p.side}>
+                          {p.side}
+                        </span>
+                        <span className="num faint">{fmtLev(p.leverage)}</span>
+                      </span>
+                      <span className="num small muted">{fmtUsd(p.notional)} notional</span>
+                    </summary>
+                    <ScenarioTable position={p} event={selected.event} />
+                  </details>
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </>
+      )}
+
+      <section className={`${s.block} ${s.another}`} aria-label="Check another wallet">
+        <span className="eyebrow">Check another wallet</span>
+        <AddressForm compact />
+      </section>
+    </div>
+  );
+}
+
+/** The one sentence a trader should read: riskiest position, next event, vs quiet. */
+function Headline({ x, now }: { x: EventExposure; now: number }) {
+  const top = x.odds[0];
+  if (!top) return null;
+  const mult = fmtMultiple(top.withEvent, top.quiet);
+  const live = phaseOf(x.event, now) === "live";
+  return (
+    <section className={`card ${s.headline} rise rise-2`} data-band={undefined} aria-label="Next event">
+      <div className={s.hlLeft}>
+        <span className="eyebrow">
+          {live ? "In the window now" : "Next up"} · {x.event.title}
+        </span>
+        <p className={s.hlText}>
+          Your <strong>{top.market} {top.side}</strong> has <OddsFigure p={top.withEvent} size="md" /> liq odds through the {x.event.short === "Fed" ? "Fed decision" : x.event.title.replace(/^US /, "")}
+          , against <span className="num">{fmtProb(top.quiet)}</span> in the same window on a quiet day{mult ? <> ({mult} the risk)</> : null}.
+        </p>
+      </div>
+      <div className={s.hlRight}>
+        <span className="tiny faint">
+          {fmtDayEt(x.event.at)} · {fmtEt(x.event.at)}
+        </span>
+        <Countdown to={x.event.at} serverNow={now} className={`num ${s.hlCd}`} />
+        <BandChip p={top.withEvent} />
+      </div>
+    </section>
+  );
+}
+
+function EmptyBook() {
+  return (
+    <section className={`card card-pad ${s.empty}`}>
+      <h2 className="h2">No open Phoenix positions</h2>
+      <p className="muted">
+        This wallet has nothing on Phoenix right now, so no event can liquidate it. Brace reads the owner wallet; if you trade through an embedded
+        wallet, paste the owner address instead.
+      </p>
+      <div className="row wrap">
+        <Link href="/w/demo" className="btn btn-primary">
+          See the demo book
+        </Link>
+        <Link href="/e/next" className="btn">
+          Next event
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+function WalletErrorState({ address, error }: { address: string; error: WalletError }) {
+  const title =
+    error.kind === "invalid-address" ? "That isn't a wallet address" : error.kind === "not-found" ? "No Phoenix account found" : "Couldn't load this wallet";
+  return (
+    <section className={`card card-pad ${s.empty}`} role="alert">
+      <span className="eyebrow num">{shortAddr(address)}</span>
+      <h1 className="h2">{title}</h1>
+      <p className="muted">{error.message}</p>
+      <div className="row wrap">
+        {error.kind === "upstream" && error.retryable ? (
+          <Link href={`/w/${encodeURIComponent(address)}`} className="btn btn-primary" prefetch={false}>
+            Try again
+          </Link>
+        ) : null}
+        <Link href="/w/demo" className="btn">
+          Open the demo book
+        </Link>
+      </div>
+      <AddressForm compact />
+    </section>
+  );
+}
+
+function WalletSkeleton() {
+  return (
+    <div className={s.wrap} aria-busy="true">
+      <div className={s.head}>
+        <div className="stack" style={{ "--gap": "8px" } as React.CSSProperties}>
+          <span className="eyebrow">Phoenix wallet</span>
+          <span className={s.skelTitle} />
+        </div>
+      </div>
+      <div className={`card ${s.headline}`} style={{ minHeight: 110 }} />
+      <SlateSkeleton rows={3} />
+    </div>
   );
 }
