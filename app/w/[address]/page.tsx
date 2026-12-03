@@ -69,6 +69,14 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
             <span className={wallet.label ? undefined : "num"}>{title}</span>
           </h1>
           {!wallet.label ? <p className={`num tiny faint ${s.full}`}>{wallet.address}</p> : null}
+          {res.data.resolvedFrom ? (
+            <p className="tiny muted">
+              You pasted Phoenix trader account <span className="num">{shortAddr(res.data.resolvedFrom)}</span>; this is the wallet that owns it.{" "}
+              <Link href={`/w/${wallet.address}`} className="link" prefetch={false}>
+                Link to the owner
+              </Link>
+            </p>
+          ) : null}
         </div>
         <div className={s.headActions}>
           <ShareButton title={`${title} on Brace`} text="Liq odds for this week's prints" />
