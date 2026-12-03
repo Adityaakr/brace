@@ -46,7 +46,7 @@ describe("marginAfterMove", () => {
 describe("scenarioRows", () => {
   it("sorts worst outcome first for longs and shorts", () => {
     const [long, , short] = DEMO_WALLET.positions;
-    const event = EVENTS[0]!;
+    const event = EVENTS.find((e) => e.outcomes.length > 0)!;
     const lr = scenarioRows(long!, event.outcomes);
     expect(lr[0]!.move).toBeLessThan(lr[lr.length - 1]!.move);
     const sr = scenarioRows(short!, event.outcomes);

@@ -2,51 +2,14 @@
  * The slate for the UI. Event definitions use the shared EventDef type so
  * they drop straight into the odds engine; the UI adds what only the screen
  * needs (outcomes table, window bounds, display phrasing).
- *
- * When lib/events lands, EVENT_DEFS is replaced by its list and the rest of
- * this file stays.
  */
 import { classifySymbol, jumpSdFor, RELEASE_OFFSET_MINUTES, WINDOW_MINUTES } from "@/config/models";
+import { MACRO_EVENTS } from "@/lib/events";
 import type { EventDef } from "@/lib/types";
 import type { Outcome, SlateEvent } from "./model";
 
-const ET = "America/New_York";
-
-export const EVENT_DEFS: EventDef[] = [
-  {
-    id: "jobs-2026-12-04",
-    kind: "jobs",
-    title: "US jobs report",
-    short: "Jobs",
-    releaseAt: Date.UTC(2026, 11, 4, 13, 30),
-    sourceZone: ET,
-    source: { name: "BLS", url: "https://www.bls.gov/schedule/news_release/empsit.htm" },
-    moves: ["crypto", "equities", "commodities", "fx"],
-    note: "November nonfarm payrolls and unemployment",
-  },
-  {
-    id: "fed-2026-12-09",
-    kind: "fomc",
-    title: "Fed decision",
-    short: "Fed",
-    releaseAt: Date.UTC(2026, 11, 9, 19, 0),
-    sourceZone: ET,
-    source: { name: "Federal Reserve", url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" },
-    moves: ["crypto", "equities", "commodities", "fx"],
-    note: "FOMC rate decision, then the 2:30pm press conference",
-  },
-  {
-    id: "cpi-2026-12-10",
-    kind: "cpi",
-    title: "US CPI",
-    short: "CPI",
-    releaseAt: Date.UTC(2026, 11, 10, 13, 30),
-    sourceZone: ET,
-    source: { name: "BLS", url: "https://www.bls.gov/schedule/news_release/cpi.htm" },
-    moves: ["crypto", "equities", "commodities", "fx"],
-    note: "November consumer prices",
-  },
-];
+/** Verified macro releases from lib/events (earnings are added live in data.ts). */
+export const EVENT_DEFS: EventDef[] = MACRO_EVENTS;
 
 /**
  * Outcome ladders per event. Moves are BTC-equivalent and scale to other

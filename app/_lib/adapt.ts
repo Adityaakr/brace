@@ -3,6 +3,8 @@
  * engine (lib/odds), so the demo book, live wallets and OG images all show
  * the same numbers the receipts will later score.
  */
+import { classifySymbol } from "@/config/models";
+import { eventMoves } from "@/lib/events";
 import { computeLiqOdds } from "@/lib/odds";
 import type { Account, EventDef, LiqOdds, Position as LibPosition } from "@/lib/types";
 import { toSlateEvent } from "./events";
@@ -60,14 +62,17 @@ export function toViewPosition(p: LibPosition, quote: LiqOdds | undefined): Posi
  */
 export function buildWalletView(account: Account, events: EventDef[], meta: { label?: string; source: Wallet["source"] }) {
   const symbols = account.positions.map((p) => p.symbol);
-  const quotes = events.map((e) => account.positions.map((p) => computeLiqOdds(p, e)));
-  const positions = account.positions.map((p, i) => toViewPosition(p, quotes[0]?.[i]));
+  // Earnings rows only move their own symbol; macro rows move everything.
+  const moves = events.map((e) => account.positions.map((p) => eventMoves(e, p, classifySymbol(p.symbol))));
+  const quotes = events.map((e, ei) => account.positions.map((p, pi) => (moves[ei]![pi] ? computeLiqOdds(p, e) : null)));
+  const anyQuote = (pi: number) => quotes.find((q) => q[pi])?.[pi] ?? undefined;
+  const positions = account.positions.map((p, i) => toViewPosition(p, anyQuote(i)));
   const exposures: EventExposure[] = events.map((def, ei) => {
     const odds = account.positions
-      .map((p, pi) => toPositionOdds(quotes[ei]![pi]!, p))
+      .flatMap((p, pi) => (quotes[ei]![pi] ? [toPositionOdds(quotes[ei]![pi]!, p)] : []))
       .sort((a, b) => b.withEvent - a.withEvent);
     const maxOdds = odds[0]?.withEvent ?? 0;
-    return { event: toSlateEvent(def, symbols), odds, maxOdds, status: positions.length ? "exposed" : "clear" };
+    return { event: toSlateEvent(def, symbols), odds, maxOdds, status: odds.length ? "exposed" : "clear" };
   });
   const cross = account.positions.some((p) => p.marginMode === "cross");
   const isolated = account.positions.some((p) => p.marginMode === "isolated");
