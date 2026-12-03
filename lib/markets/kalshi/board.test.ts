@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fed from "./__fixtures__/board-fed.json";
 import payrolls from "./__fixtures__/board-payrolls.json";
-import { priceOf, summarize } from "./board";
+import { mergeMissing, priceOf, summarize, type BoardEvent } from "./board";
 
 type Ev = Parameters<typeof summarize>[0];
 
@@ -48,5 +48,20 @@ describe("prediction board", () => {
 
   it("returns null when nothing is priced", () => {
     expect(summarize({ event_ticker: "Y", series_ticker: "Y", title: "t", mutually_exclusive: true, markets: [{ ticker: "a" }] }, { series: "Y", group: "sports", take: 1 })).toBeNull();
+  });
+});
+
+describe("mergeMissing", () => {
+  const ev = (series: string) => ({ series, ticker: series }) as BoardEvent;
+  it("carries a series that failed this time from the last good board", () => {
+    const prev = { at: 1, events: [ev("KXFEDDECISION"), ev("KXCPI")], missing: [] };
+    const next = { at: 2, events: [ev("KXCPI")], missing: ["KXFEDDECISION", "KXU3"] };
+    const out = mergeMissing(next, prev);
+    expect(out.events.map((e) => e.series).sort()).toEqual(["KXCPI", "KXFEDDECISION"]);
+    expect(out.missing).toEqual(["KXU3"]);
+  });
+  it("is the new board when nothing is missing or there is no previous one", () => {
+    const next = { at: 2, events: [ev("KXCPI")], missing: [] };
+    expect(mergeMissing(next, undefined)).toBe(next);
   });
 });

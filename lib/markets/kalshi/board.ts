@@ -189,7 +189,15 @@ export async function loadBoard(series: BoardSeries[] = BOARD_SERIES): Promise<P
   return { at: Date.now(), events, missing };
 }
 
-const boardMemo = memo(() => loadBoard(), 60_000);
+/** Fill series that failed this time from the last good board, so one slow series doesn't blank its card for a minute. Pure. */
+export function mergeMissing(next: PredictionBoard, prev: PredictionBoard | undefined): PredictionBoard {
+  if (!prev || !next.missing.length) return next;
+  const carried = prev.events.filter((e) => next.missing.includes(e.series));
+  const still = next.missing.filter((sr) => !carried.some((e) => e.series === sr));
+  return { ...next, events: [...next.events, ...carried], missing: still };
+}
+
+const boardMemo = memo(async (): Promise<PredictionBoard> => mergeMissing(await loadBoard(), boardMemo.peek()), 60_000);
 
 /** The board, cached 60 s; the last good copy on failure; null if Kalshi never answered. Never throws. */
 export async function getPredictionBoard(): Promise<PredictionBoard | null> {
