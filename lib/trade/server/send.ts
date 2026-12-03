@@ -7,7 +7,7 @@
  * action can cost: at most ~2 per 1.5 s tick for up to 45 s.
  */
 import { getBase58Decoder, getBase64Encoder, getTransactionDecoder } from "@solana/kit";
-import type { TxStatus } from "../types";
+import type { RelayStatus } from "../types";
 import { humanizeSimulationError } from "../errors";
 import { TradeError } from "./build";
 import type { RpcClient, RpcMetrics } from "./rpc";
@@ -114,7 +114,7 @@ export async function sendAndConfirm(
   signature: string,
   opts: SendOptions,
   metrics: RpcMetrics = { calls: 0 },
-): Promise<TxStatus> {
+): Promise<RelayStatus> {
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const now = opts.now ?? Date.now;
   const pollMs = opts.pollMs ?? 1_500;

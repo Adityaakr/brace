@@ -181,6 +181,9 @@ export type TxStatus =
   | { state: "failed"; signature: string | null; error: string }
   | { state: "expired"; signature: string };
 
+/** What Brace's relay reports: it confirms or gives up, never just "sent". */
+export type RelayStatus = Exclude<TxStatus, { state: "sent" }>;
+
 /** A side for an order that reduces a position on `side`. */
 export function reducingOrderSide(side: Side): "buy" | "sell" {
   return side === "long" ? "sell" : "buy";
