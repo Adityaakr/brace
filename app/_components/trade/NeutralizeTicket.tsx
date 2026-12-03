@@ -407,9 +407,10 @@ export function NeutralizeTicket({
           ) : !t.executable ? (
             <p className="small muted">{t.blockedReason}</p>
           ) : seed.demo ? (
-            <p className="small muted">
+            // A div, not a p: WalletMenu renders a div, and a div inside a p breaks hydration (React #418).
+            <div className="small muted">
               Demo book: the ticket prices live, but there is nothing to sign. <WalletMenu compact label="Connect your wallet" /> to open your own book.
-            </p>
+            </div>
           ) : wallet.status !== "connected" ? (
             <div className="row wrap">
               <WalletMenu label="Connect wallet to act" />

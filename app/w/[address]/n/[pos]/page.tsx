@@ -92,7 +92,9 @@ async function Ticket({ params, searchParams }: Pick<Props, "params" | "searchPa
     solUsd,
     demo,
   });
+  // Two weeks ahead, never fewer than three, as on the book page (the slate runs to 2028).
   const upcoming = upcomingEvents(events, now)
+    .filter((e, i) => i < 3 || e.releaseAt <= now + 14 * 86_400_000)
     .slice(0, 6)
     .map((e) => ({ id: e.id, short: e.short, releaseAt: e.releaseAt }));
 
