@@ -37,5 +37,12 @@
       "path": "/api/cron/alerts",
       "schedule": "48 18 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "app/api/v1/predictions/[address]/route.ts": {
+      "regions": [
+        "fra1"
+      ]
+    }
+  }
 }
