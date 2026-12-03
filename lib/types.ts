@@ -59,6 +59,65 @@ export interface Market {
   earningsDates?: { date: string; time?: string }[];
 }
 
+/**
+ * Live market stats from Phoenix (`GET /v1/markets/stats/latest`). Funding
+ * rates are fractions (Phoenix quotes percent; 0.0001 = 0.01%), positive =
+ * longs pay shorts. Open interest is in base units; `openInterestUsd` at mark.
+ */
+export interface MarketStats {
+  symbol: string;
+  markPrice: number;
+  oraclePrice: number | null;
+  prevDayMarkPrice: number | null;
+  /** (mark − prevDayMark) / prevDayMark. */
+  change24h: number | null;
+  openInterest: number;
+  openInterestUsd: number;
+  volume24hUsd: number;
+  volume24hBase: number;
+  fundingRateHourly: number;
+  fundingRate8h: number;
+  fundingRateAnnual: number;
+  marketCap: number | null;
+  /** Epoch ms of Phoenix's snapshot. */
+  at: number;
+}
+
+/** Brace's liq odds for an isolated position at one leverage through an event. */
+export interface LeverageOdds {
+  leverage: number;
+  long: number;
+  short: number;
+}
+
+/** One row of the Markets section: a Phoenix market, live stats and its event risk. */
+export interface MarketBoardRow {
+  symbol: string;
+  name: string;
+  assetClass: AssetClass;
+  logoUri?: string;
+  displayColor?: string;
+  maxLeverage: number;
+  /** Maintenance rate at small size (first tier IM × maintenance factor). */
+  maintenanceRate: number;
+  takerFee: number;
+  makerFee: number;
+  isolatedOnly: boolean;
+  /** Annual vol the odds model uses for this market. */
+  annualVol: number;
+  stats: MarketStats | null;
+  /** Next scheduled release that moves this market (macro, or its own earnings). */
+  nextEvent: { id: string; kind: EventKind; title: string; releaseAt: number } | null;
+  /** Liq odds through `nextEvent` for isolated positions; null when no event. */
+  eventRisk: {
+    eventId: string;
+    jumpSd: number;
+    odds: LeverageOdds[];
+    /** Highest isolated leverage with liq odds ≤ 1% through the event (capped at max). */
+    safeLeverage: { long: number; short: number };
+  } | null;
+}
+
 /** A live price for a market. */
 export interface MarkPrice {
   symbol: string;

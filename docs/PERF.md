@@ -91,6 +91,21 @@ on `/odds` costs one closed-form quote plus 2 × `distanceForOdds` bisections
 list. Per-IP rate limits (60/min wallet, 120/min odds) protect Phoenix from an
 embed that forgets to cache.
 
+**Market board** (`/api/v1/markets`, `lib/phoenix/board.ts`): one Phoenix call
+for all stats (44 KB, 15 s cache) plus the cached markets list. Event risk for
+115 markets × (4 leverages × 2 sides + two 1%-leverage searches):
+
+| | Engine calls / market | Cold build |
+|---|---|---|
+| Plain bisection for the 1% leverage (to 1e-7) | ~58 | 828 ms |
+| Illinois search on log-odds, warm-started from the 8 tabulated points | ~18 | 324–380 ms |
+| Warm (cached per market × event × tiers) | 0 | **0.27 ms** p50 |
+
+The cold build runs in ≤ 8 ms slices that yield to the event loop, and
+happens once per instance per change of a market's next event. Solver
+accuracy vs exact bisection: worst 2.2e-4 relative in distance over 240
+vol × jump × target cases, never above target.
+
 ## Receipts loop (lib/receipts, /api/cron/receipts) — brace-receipts
 
 **Hot path:** the pre-event snapshot. One run quotes every open position on

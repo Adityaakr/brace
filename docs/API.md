@@ -61,7 +61,46 @@ the event stay at or below `target` (capped at the market's max).
 
 Errors: `400 invalid_*`, `404 unknown_market | unknown_event`, `429 rate_limited` (120/min per IP).
 
-## `GET /api/v1/events[?all=1]`
+## `GET /api/v1/markets[?symbol=SOL][&class=crypto]`
 
-The slate: upcoming macro releases (jobs, Fed, CPI) plus equity-perp earnings
-from Phoenix market metadata. `all=1` includes past events. Cache: 1 min.
+Every Phoenix market (115 today), most traded first: leverage tiers, fees,
+the model's annual vol, live stats, the next scheduled release that moves it,
+and Brace's liq odds for an **isolated** position at 5x, 10x, 20x and the
+market's max leverage through that release, plus the highest leverage that
+keeps the odds ≤ 1%. Cache: 15 s (5 s when Phoenix stats are unavailable;
+rows then carry `stats: null` and `statsAvailable` is false).
+
+```json
+{
+  "asOf": "2026-12-03T15:09:00.531Z", "statsAt": "2026-12-03T15:09:00.000Z", "statsAvailable": true, "count": 115,
+  "markets": [{
+    "symbol": "SOL", "name": "Solana", "assetClass": "crypto", "displayColor": "#9945FF", "logoUri": "https://phoenixcdn.trade/logos/SOL/….svg",
+    "maxLeverage": 25, "maintenanceRate": 0.02, "takerFee": 0.00035, "makerFee": 0.00005, "isolatedOnly": false, "annualVol": 0.7,
+    "stats": { "markPrice": 66.23, "oraclePrice": 66.27, "prevDayMarkPrice": 72.01, "change24h": -0.08026663,
+               "openInterest": 37086.71, "openInterestUsd": 2456252.8, "volume24hUsd": 10665493.58, "volume24hBase": 160164.84,
+               "fundingRateHourly": 0.0000069455, "fundingRate8h": 0.0000555639, "fundingRateAnnual": 0.0608425,
+               "marketCap": 38920161508.77, "at": "2026-12-03T15:09:00.000Z" },
+    "nextEvent": { "id": "jobs-2026-12-04", "kind": "jobs", "title": "US jobs report (November)", "releaseAt": "2026-12-04T13:30:00.000Z" },
+    "eventRisk": { "eventId": "jobs-2026-12-04", "jumpSd": 0.018,
+      "odds": [{ "leverage": 5, "long": 0, "short": 0 }, { "leverage": 10, "long": 0.00002403, "short": 0.00017332 },
+               { "leverage": 20, "long": 0.0969331, "short": 0.11625892 }, { "leverage": 25, "long": 0.2239771, "short": 0.24209134 }],
+      "safeLeverage": { "long": 14.54, "short": 13.63 } }
+  }]
+}
+```
+
+Units: funding rates are **fractions** (Phoenix quotes percent; Brace divides
+by 100), positive = longs pay shorts; `openInterest` is in base units,
+`openInterestUsd` at mark; `change24h` is a fraction.
+
+## `GET /api/v1/events`
+
+| Query | Returns |
+|---|---|
+| (none) | upcoming: the macro slate plus equity earnings in the next 14 days |
+| `all=1` | the full calendar: every 2026 jobs, CPI and Fed release (dates confirmed by a release-minute spike on Phoenix's mark), scheduled releases ahead (Fed decisions into 2028, the next jobs, CPI and GDP prints), and every earnings date Phoenix lists |
+| `from`, `to` | range, ISO date/time or epoch ms, inclusive |
+| `kind` | comma list: `jobs,cpi,fomc,gdp,pce,earnings,…` |
+
+Each event carries `phase` (`upcoming` / `live` / `done`), its 90-minute
+window and its source. Cache: 1 min.

@@ -5,6 +5,7 @@
 import { classifySymbol, jumpMixture, RELEASE_OFFSET_MINUTES, WINDOW_MINUTES } from "@/config/models";
 import { eventMoves, eventWindow } from "@/lib/events";
 import { computeLiqOdds, distanceForOdds, isolatedDistance, liquidationPrice, maintenanceRateFor, modelFor } from "@/lib/odds";
+import { leverageForDistance } from "@/lib/odds/solve";
 import type { Account, EventDef, LiqOdds, Market, ModelInputs, Position, Side } from "@/lib/types";
 import { r } from "./http";
 
@@ -84,11 +85,6 @@ export interface WhatIf {
   notional?: number;
 }
 
-/** Leverage at which an isolated position's distance equals `d`. */
-export function leverageForDistance(d: number, side: Side, m: number): number {
-  const cOverN = side === "long" ? d * (1 - m) + m : d * (1 + m) + m;
-  return 1 / cOverN;
-}
 
 /**
  * Odds for a hypothetical isolated position: no wallet needed. Also answers
@@ -146,3 +142,5 @@ export function quoteWhatIf(q: WhatIf, market: Pick<Market, "tiers" | "maintenan
     inputs: wireInputs(odds.inputs),
   };
 }
+
+export { leverageForDistance };

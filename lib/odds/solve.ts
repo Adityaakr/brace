@@ -9,19 +9,57 @@ import { eventTouch, type PathModel, type Window } from "./touch";
 
 /**
  * Smallest liquidation distance at which the window's touch probability is at
- * most `target`. Touch odds fall monotonically with distance, so bisection on
- * [0, 0.95] converges; 40 iterations gives ~1e-12 precision.
+ * most `target`. Odds fall monotonically with distance and their log is
+ * smooth, so a bracketed false-position search on log-odds (Illinois variant,
+ * bisection when an odds value underflows) converges in ~6–10 engine calls
+ * instead of ~25 for plain bisection. The returned distance always has odds
+ * ≤ target, within 0.1% (relative) of it or a 1e-7 bracket.
  */
-export function distanceForOdds(target: number, side: Side, model: PathModel, window: Window): number {
+export function distanceForOdds(
+  target: number,
+  side: Side,
+  model: PathModel,
+  window: Window,
+  /** Already-computed (distance, odds) points for this model, to start from a tight bracket. */
+  known: ReadonlyArray<readonly [distance: number, odds: number]> = [],
+): number {
   if (target >= 1) return 0;
+  const logT = Math.log(target);
+  const lg = (p: number) => (p > 0 ? Math.log(p) - logT : -Infinity);
+  const g = (d: number) => lg(eventTouch(d, side, model, window));
   let lo = 0;
   let hi = 0.95;
-  if (eventTouch(hi, side, model, window) > target) return hi;
-  for (let i = 0; i < 40; i++) {
-    const mid = 0.5 * (lo + hi);
-    if (eventTouch(mid, side, model, window) > target) lo = mid;
-    else hi = mid;
-    if (hi - lo < 1e-7) break;
+  let gLo = -logT; // odds(0) = 1
+  let gHi = NaN;
+  for (const [d, p] of known) {
+    if (p > target && d > lo && d < hi) [lo, gLo] = [d, lg(p)];
+    else if (p <= target && d < hi && d > lo) [hi, gHi] = [d, lg(p)];
+  }
+  if (Number.isNaN(gHi)) gHi = g(hi);
+  if (gHi > 0) return hi;
+  let trueHi = gHi; // gHi may be halved (Illinois); stop on the real value
+  let side_ = 0;
+  for (let i = 0; i < 60 && hi - lo > 1e-7 && trueHi < -1e-3; i++) {
+    let mid: number;
+    if (Number.isFinite(gLo) && Number.isFinite(gHi)) {
+      mid = (lo * gHi - hi * gLo) / (gHi - gLo);
+      if (!(mid > lo && mid < hi)) mid = 0.5 * (lo + hi);
+    } else {
+      mid = 0.5 * (lo + hi);
+    }
+    const gm = g(mid);
+    if (gm > 0) {
+      lo = mid;
+      gLo = gm;
+      if (side_ === 1) gHi /= 2; // Illinois: stop the stale end dominating
+      side_ = 1;
+    } else {
+      hi = mid;
+      gHi = gm;
+      trueHi = gm;
+      if (side_ === -1) gLo /= 2;
+      side_ = -1;
+    }
   }
   return hi;
 }
@@ -72,4 +110,10 @@ export function sizeToCut(position: Position, targetDistance: number, takerFee =
     fee,
     restoreFee: cut * takerFee,
   };
+}
+
+/** Isolated leverage whose liquidation sits `d` away (inverse of isolatedDistance). */
+export function leverageForDistance(d: number, side: Side, m: number): number {
+  const cOverN = side === "long" ? d * (1 - m) + m : d * (1 + m) + m;
+  return 1 / cOverN;
 }

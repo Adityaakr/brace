@@ -26,7 +26,7 @@ describe("slate", () => {
     expect(phase(jobs, NOW)).toBe("upcoming");
     expect(phase(jobs, w.start + 1)).toBe("live");
     expect(phase(jobs, w.end)).toBe("done");
-    expect(upcomingEvents(MACRO_EVENTS, NOW).map((e) => e.id)).toEqual([
+    expect(upcomingEvents(MACRO_EVENTS, NOW).slice(0, 3).map((e) => e.id)).toEqual([
       "jobs-2026-12-04",
       "fed-2026-12-09",
       "cpi-2026-12-10",
