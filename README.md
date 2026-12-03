@@ -32,4 +32,5 @@ pnpm dev            # http://localhost:3000
 | `lib/events/` | The slate: scheduled releases, time zones, countdowns |
 | `lib/receipts/` | Quote snapshots before events, realized path after |
 | `app/` | Next.js App Router routes |
-| `docs/` | Brief, Phoenix API notes, performance log |
+| `app/api/v1/` | Public read-only JSON API for embeds ([docs/API.md](docs/API.md)) |
+| `docs/` | Brief, Phoenix API notes ([PHOENIX.md](docs/PHOENIX.md)), performance log ([PERF.md](docs/PERF.md)) |
