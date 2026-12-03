@@ -141,6 +141,29 @@ Quiet windows also run hotter than the model's diffusion (1/212 at 3.06% vs
 11 releases per kind the evidence is thin either way; the public receipts
 (`/calibration`) will add one data point per release.
 
+### SOL relative to BTC (JUMP_BETA.SOL = 1.5)
+
+Two measurements, Dec 3 2026. brace-data's (lib/reactions, on the
+`fm/brace-data` branch): Binance spot 1-minute klines, largest move in the
+hour after each release, Jan 2025 – Nov 2026. Brace-core's: Phoenix mark,
+90-minute window, 2026 only. SOL ÷ BTC, median of per-release ratios on
+Binance, mean window excursion on Phoenix:
+
+| | Jobs | CPI | Fed | PPI | PCE |
+|---|---|---|---|---|---|
+| Binance, 2025 (n 8–11) | 1.57 | 2.30 | 1.85 | 1.52 | 2.18 |
+| Binance, 2026 (n 7–12) | 1.27 | 1.66 | 1.39 | 1.53 | 1.43 |
+| Binance, pooled (median of medians, the "≈2×") | 1.67 | 2.04 | 2.18 | 1.78 | 2.60 |
+| **Phoenix mark, 2026** (n 7–11) | **1.37** | **1.49** | **1.43** | — | — |
+| Quiet windows, Phoenix 2026 | 1.53 | | | | |
+
+The ≈2× comes from 2025, when SOL swung harder against BTC. In 2026, on
+both venues, SOL moves about 1.3–1.7× BTC on a print, and its 30-day
+realized vol is 1.2× BTC's. Liquidations happen on Phoenix's mark in the
+current regime, so Brace keeps the brief's 1.5× (SOL jump 1.8% on jobs and
+CPI). Revisit as 2027 prints arrive; `MEASURED_SOL_BETA` on brace-data's
+branch is the one-line switch.
+
 ## 8. Known limits
 
 - One price moves at a time; cross books with correlated positions are
