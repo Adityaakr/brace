@@ -1,0 +1,127 @@
+# Data layer (brace-data)
+
+This covers four things: the crowd odds behind the event pages and the Odds board; the market calendar; how markets usually react to each release; and the wallet's positions on every Solana venue and in prediction markets.
+
+Every module lives in `lib/`. Each has a typed interface, recorded fixtures and tests. Pages and API routes only call the functions listed under each heading.
+
+| Module | What it answers | Entry points | Route |
+|---|---|---|---|
+| `lib/crowd` | Market odds for an event or question: Polymarket and Hyperliquid, plus Kalshi when enabled | `crowd().forEvent()`, `.forKey()`, `.board()`, `.touchLadders()`, `cachedEventCrowd()`, `cachedCrowdBoard()` | `GET /api/v1/crowd` |
+| `lib/calendar` | What is scheduled, how much it matters, which markets it moves, and the source | `calendar(q)`, `liveCalendar(q)`, `cachedCalendar()`, `byDay()`, `nextRowFor()` | `GET /api/v1/calendar` |
+| `lib/reactions` | How BTC, ETH and SOL usually move in the hour after a release | `reaction(kind, asset)`, `lastPrints()`, `reactionSentence()`, `measuredBeta()` | (static JSON) |
+| `lib/venues` | A wallet's perp positions on Phoenix, Jupiter Perps, Pacifica, BULK and Bullet | `portfolio(address)`, `venues().read(venue, address)` | `GET /api/v1/positions/{address}` |
+| `lib/venues/prediction` | A wallet's Jupiter prediction-market positions | `predictionSource().positions(address)` | `GET /api/v1/predictions/{address}` |
+
+## Crowd odds (`lib/crowd`)
+
+`CrowdMarket` is one question from one source. Its fields:
+
+- `outcomes[]`: each with `label`, `prob`, `bid`, `ask` and `ref`.
+- `headline`: one line, e.g. "Hold 95%" or "Most likely 0.3% (41%), median 0.3%".
+- `source`, `asOf` (when Brace read it) and `stale` (a failing source served from cache).
+- `url`, `volumeUsd`, `closesAt`, and `calendarKind`, which links the question to a slate event.
+
+Sources:
+
+- **Polymarket Gamma.** `/events?series_id=…&closed=false&order=endDate&ascending=true` returns the next open event of each recurring series (Fed 35, CPI 10007, jobs 10028, and so on; the full list is in `catalog.ts`). NFL games come from `/markets?sports_market_types=moneyline&tag_id=450`, because event payloads are about 1 MB per game. Price history comes from CLOB `/prices-history`.
+- **Hyperliquid HIP-4.** POST `/info` with `outcomeMeta`, cached 5 minutes, and with `allMids`, cached for the TTL. It covers the Fed decision (question 545), BTC price touches and NFL winners.
+- **Kalshi.** This is the existing `lib/markets` provider. It is only used when `KALSHI_PUBLIC_DISPLAY` is not `0`.
+
+Environment variables:
+
+| Variable | Default | Effect |
+|---|---|---|
+| `KALSHI_PUBLIC_DISPLAY` | on | Set it to `0`, `false`, `no` or `off` to hide Kalshi everywhere, including the registry used by `liveEventOdds`. |
+| `CROWD_SOURCES` | `polymarket,hyperliquid,kalshi` | Sets the order of preference for `pick: "best"`. |
+| `CROWD_TTL_SECONDS` | 60 | Server cache lifetime, clamped to 5–600. |
+
+On an event page, `LiveOdds` shows Kalshi when it has the event. Otherwise it falls back to `cachedEventCrowd(kind, releaseAt, "best")`. Either way the odds are labelled with their source and read time.
+
+## Calendar (`lib/calendar`)
+
+`CalendarRow` fields:
+
+- `id`, `kind`, `category`, `title`, `short`
+- `at`, `timeKnown`, `impact` (high, medium or low)
+- `moves: { classes, symbols }`: the Phoenix markets the event moves; `rowMoves(row, symbol)` checks one market
+- `source: { name, url }` and `verified` (official, data, secondary or rule)
+- `consensus` and `prior` (this week only), `crowdKey`
+
+The ten categories are rates, inflation, jobs-growth, supply, earnings, crypto, hours, commodities, politics and sports.
+
+Where the rows come from:
+
+- **`data/2026-12.ts`.** Every row has been checked against its publisher. These cover the Fed, BoC, SNB, ECB, BoE, BoJ and FOMC minutes; BLS and BEA releases; ISM, UMich and JOLTS; the 3-, 10- and 30-year auctions (TreasuryDirect); token unlocks (DefiLlama, Phoenix-listed tokens only); the Deribit quarterly expiry; holiday hours (NYSE); the Dec 12 funding deadline; and the NFL (ESPN).
+- **`rules.ts`.** Generates the EIA crude report (Wednesdays 10:30 ET) and jobless claims (Thursdays 8:30 ET), including the holiday shifts.
+- **Earnings.** Come from Phoenix market metadata. `lib/events/earnings-overrides.ts` corrects them where the company has announced a different date. Phoenix lists Micron (MU) on Dec 23, but Micron reports on Dec 17.
+- **The macro slate.** `MACRO_CALENDAR` extends the rows into 2028.
+- **Consensus and prior.** Overlaid from Forex Factory's weekly JSON, read at most once an hour. If that feed is unavailable the overlay is skipped and the dates still show, because dates never come from it.
+
+### Refresh path
+
+`pnpm calendar:check [--from YYYY-MM-DD --to YYYY-MM-DD]` re-reads BLS, BEA, TreasuryDirect, Phoenix, DefiLlama and Deribit. It reports each release as ok, missing or mismatched, and exits 1 on drift. It never edits the data files: a person adds the row, with its source, to `lib/calendar/data/`. Run it when you add a month and weekly through December. It found the Jan 7 trade release on its first run.
+
+## How it usually moves (`lib/reactions`)
+
+`pnpm reactions` regenerates `lib/reactions/reactions.json`. It takes about 27 s and makes 618 calls to Binance's public 1-minute klines.
+
+For each release, the study measures the largest move either way in the hour after it, and compares that with the same clock hour a week earlier. It covers 22 CPI, 22 jobs, 15 Fed, 22 PPI and 22 PCE releases from Jan 2025 to Nov 2026, for BTC, ETH and SOL. Release dates come from BLS `bls.ics`, BEA `release_dates.json` and Kalshi `KXFEDDECISION`.
+
+Median hour move, and the median for a quiet hour:
+
+| | BTC | ETH | SOL | SOL quiet |
+|---|---|---|---|---|
+| CPI | 1.02% | 1.85% | 2.08% | 0.85% |
+| Jobs | 0.92% | 1.26% | 1.54% | 1.04% |
+| Fed | 0.90% | 1.67% | 1.96% | 0.90% |
+| PPI | 0.63% | 1.08% | 1.13% | 0.99% |
+| PCE | 0.61% | 1.26% | 1.57% | 0.86% |
+
+The prices are Binance spot, not Phoenix marks, and any page that shows these numbers should say so.
+
+On the model side:
+
+- `config/models.ts` reads `MEASURED_EVENT_BETA`, the per-event multiple of BTC's move, for crypto assets without an explicit `JUMP_BETA`. ETH, for example, moves about 1.8× BTC on CPI.
+- SOL measures about 2.0× BTC (`MEASURED_SOL_BETA`). `JUMP_BETA.SOL` stays at the brief's 1.5 because the acceptance case is pinned to it. Changing it is a decision for the model owner (brace-core).
+
+## Positions across venues (`lib/venues`)
+
+`VenuePosition` fields: `venue`, `symbol`, `side`, `sizeUsd`, `size`, `entry`, `mark`, `liq` (null when the venue reports none, with `liqNote` saying why), `leverage` (effective: notional ÷ the collateral backing it), `marginMode`, `collateralUsd` and `unrealizedPnl`.
+
+| Venue | Endpoint | Notes |
+|---|---|---|
+| Phoenix | `lib/phoenix` `getAccount` | Liquidation −1 maps to null. Uses Phoenix's own 429 backoff. |
+| Jupiter Perps | `GET perps-api.jup.ag/v1/positions?walletAddress=` | Isolated only. `size` is USD. Custody mints are mapped to SOL, ETH and BTC. |
+| Pacifica | `GET api.pacifica.fi/api/v1/positions?account=`, `/account`, `/info/prices` | `bid` means long and `ask` means short. A negative liquidation price means none. Marks are one shared read every 10 s. |
+| BULK | `POST mainnet-api1.bulk.trade/api/v1/account {type:"fullAccount",user}` | `size` is signed. `fairPrice` is the mark. `iso` marks isolated rows. 404 means no account. The fixture is built from the docs, because no public account with positions could be found. |
+| Bullet | `GET tradingapi.bullet.xyz/fapi/v3/account?address=` | Binance FAPI shape. The OpenAPI spec is at `/docs/rest/openapi.json`. `leverage` is the user's maximum setting, so Brace computes effective leverage itself. Liquidation price `0` is flagged as "not proof of safety". 404 means no account. |
+
+Caching and failure handling:
+
+- Each venue has its own `HttpClient`: a 15 s fresh cache, up to 5 minutes stale-on-error, coalescing, retries and a breaker.
+- A 404 ("no account here") is remembered for 60 s, so a warm page asks nothing of the venues a wallet does not use.
+- A venue that fails reports `error` in its snapshot. The other venues still answer.
+
+## Prediction positions (`lib/venues/prediction`)
+
+The source is `GET api.jup.ag/prediction/v1/positions?ownerPubkey=`, which needs no key. Prices and USD amounts are micro-USD strings.
+
+Each position has:
+
+- the event and outcome;
+- `side`, `contracts`, `avgPrice`, `mark` and `valueUsd`;
+- `payoutUsd`, which is $1 per contract;
+- `status` (open, closed or settled) and `claimable`;
+- `calendarKind` (fomc, cpi or jobs) when the event is on Brace's calendar.
+
+Jupiter blocks US and South Korean IPs. Because of that, `vercel.json` pins `app/api/v1/predictions/[address]/route.ts` to `fra1` (Next 16.5 deprecates `preferredRegion`). A 403 or 451 response comes back as `geoBlocked`.
+
+## Fixtures
+
+All fixtures were recorded live on Dec 3 2026 and trimmed to the fields Brace reads:
+
+- `lib/crowd/__fixtures__`: Gamma series, NFL moneylines, Hyperliquid `outcomeMeta` and `allMids`
+- `lib/calendar/__fixtures__/ff-thisweek.json`
+- `lib/venues/__fixtures__`: Jupiter Perps, Pacifica, Bullet, the docs-shaped BULK account, and Jupiter prediction
+
+To re-record, fetch the URLs above and trim the output.

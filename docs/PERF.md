@@ -448,3 +448,60 @@ The same case now returns in **10.2 s**, reported as `failed`.
 | Wallet Standard discovery (`@wallet-standard/app`) | lazy, on first wallet use | 0.95 KB |
 | Wallet store + menu + armed-play badge (header) | every page | 7.9 KB |
 | Ticket, review panel, cover panel, armed plays | `/w/[address]/n/[pos]` only | 13.7 KB |
+
+## Crowd odds, calendar, reactions and venues (lib/crowd, lib/calendar, lib/reactions, lib/venues) — brace-data
+
+### Design changes measured
+
+| Change | Before | After |
+|---|---|---|
+| NFL game odds (Polymarket) | `/events` per game: about 1 MB each, 20 MB for the week | `/markets?sports_market_types=moneyline&tag_id=450`: one call for 16 games |
+| Hyperliquid outcome metadata | `outcomeMeta` (~100 KB) on every read | Cached 5 min; only `allMids` refreshes on the 60 s TTL |
+| Polymarket recurring questions | List a series, then fetch each event (N+1) | `series_id=…&closed=false&order=endDate&limit=4`: 1 call per question |
+| My risk, venues where the wallet has no account | 3 upstream calls on every warm read (404s were not cached) | 0: "no account" is remembered for 60 s |
+| Pacifica marks | One `/info/prices` per wallet | One shared read every 10 s for all wallets |
+| Calendar consensus (Forex Factory, ~2 requests per 5 min allowed) | n/a | At most 1 read an hour per instance, 24 h stale-on-error; dates never depend on it |
+
+### Upstream calls per page read (`pnpm bench`, `lib/venues/data.bench.ts`, recorded fixtures)
+
+| Read | Upstream calls | Cache hits | Bytes |
+|---|---|---|---|
+| Odds board, cold (30 questions, 9 topics, Kalshi off) | 23 | 4 | n/a |
+| Odds board, warm (within 60 s) | 0 | 27 | n/a |
+| My risk, 4 non-Phoenix venues, cold | 6 | 0 | 6.9 KB |
+| My risk, 4 non-Phoenix venues, warm | 0 | 6 | 0 |
+| My risk, 20 concurrent identical reads | 6 in total (coalesced) | 114 | n/a |
+| Prediction positions, cold | 1 | 0 | 17.1 KB |
+| Prediction positions, warm | 0 | 1 | 0 |
+
+Cache hit rate by host across the bench run:
+
+| Host | Hit rate |
+|---|---|
+| perps-api.jup.ag | 91% |
+| api.pacifica.fi | 91% |
+| mainnet-api1.bulk.trade | 90% |
+| tradingapi.bullet.xyz | 91% |
+| api.hyperliquid.xyz | 83% |
+| gamma-api.polymarket.com | 50% |
+| api.jup.ag | 50% |
+
+Live, from a laptop on Dec 3 2026:
+
+- **The full Odds board** with Kalshi on: 32 upstream calls and about 2.4 s cold; 0 calls and about 1 ms warm. A cold board moved about 1.9 MB from Gamma, 126 KB from Hyperliquid and 77 KB from Kalshi. Live hit rates were Gamma 0.49, Hyperliquid 0.83 and Kalshi 0.27. Gamma resets about 1 connection in 3 from India, and the 3 retries absorb it.
+- **My risk** on three real wallets (Jupiter, Pacifica, Bullet): 5–6 calls and 200–870 ms cold; 0 calls warm.
+- **`pnpm reactions`:** 618 Binance klines calls in 27 s, offline, committed as JSON.
+- **`pnpm calendar:check`:** 24 checks against 6 sources in about 10 s.
+
+### CPU (`pnpm bench`)
+
+| case | calls | mean ms | p50 ms | p99 ms |
+|---|---|---|---|---|
+| calendar(): Dec 1 – Mar 1, all categories | 500 | 0.0338 | 0.0315 | 0.0966 |
+| calendar(): one symbol, high impact | 500 | 0.0271 | 0.0257 | 0.0855 |
+| reaction() + lastPrints() | 20000 | 0.0004 | 0.0002 | 0.0015 |
+| parseJupiterPerps (2 positions) | 20000 | 0.0009 | 0.0007 | 0.0019 |
+| parseBullet (3 positions) | 20000 | 0.0019 | 0.0018 | 0.0024 |
+| parsePredictionPositions (10 positions) | 20000 | 0.0032 | 0.0030 | 0.0055 |
+
+All of these are pure, so network time dominates. The calendar query is cheap enough to run per request. `cachedCalendar` still caches it for 300 s, together with its Phoenix earnings input.

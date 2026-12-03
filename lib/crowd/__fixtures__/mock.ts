@@ -1,7 +1,7 @@
 /**
  * Serves the recorded crowd fixtures (live responses from 2026-12-03,
  * trimmed to the fields Brace reads) by URL, counting calls per host.
- * Re-record with `pnpm crowd:record`.
+ * To re-record, fetch the same URLs (docs/DATA.md lists them) and trim.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
