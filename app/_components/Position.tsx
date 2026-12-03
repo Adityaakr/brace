@@ -143,7 +143,13 @@ export function PositionCard({
         </div>
       ) : null}
       {neutralizeHref ? (
-        <Link className={`btn btn-primary ${s.neutralize}`} href={neutralizeHref} prefetch={false}>
+        // One loud action per screen region: primary only where the event can
+        // plausibly liquidate the position (High or Severe), quiet otherwise.
+        <Link
+          className={`btn ${odds && odds.withEvent >= 0.05 ? "btn-primary" : ""} ${s.neutralize}`}
+          href={neutralizeHref}
+          prefetch={false}
+        >
           Neutralize for {event.short}
         </Link>
       ) : null}
