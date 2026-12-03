@@ -15,6 +15,7 @@ import type { RpcClient, RpcMetrics } from "./rpc";
 /** Programs a relayed transaction may touch; anything else is refused. */
 export const ALLOWED_PROGRAMS = new Set([
   "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih", // Phoenix Eternal (perps)
+  "tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82", // Brace Timeout (arm/cancel; programs/timeout)
   "ComputeBudget111111111111111111111111111111",
 ]);
 /** Flight (builder routing) is allowed once configured; checked by prefix-free id. */

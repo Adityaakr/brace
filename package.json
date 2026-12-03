@@ -14,7 +14,9 @@
     "bench": "BENCH=1 vitest run --silent=false",
     "e2e": "playwright test",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
-    "receipts": "tsx scripts/receipts.ts"
+    "receipts": "tsx scripts/receipts.ts",
+    "timeout:keeper": "tsx scripts/timeout-keeper.ts",
+    "timeout:test": "bash programs/timeout/scripts/test.sh"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",
