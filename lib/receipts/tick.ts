@@ -1,0 +1,125 @@
+/**
+ * The calibration loop's scheduler. One idempotent `tick(now)` decides, for
+ * every event on the slate, whether to take the pre-event snapshot or settle
+ * the receipt. Any trigger can call it any number of times: Vercel cron,
+ * the GitHub Actions backup schedule, the admin button, or a page visit.
+ *
+ * Rules (times relative to the release T; the window is T-30 to T+60 by
+ * default):
+ * - Snapshot: allowed from T-120 until the window opens. The first run in
+ *   that span takes it. A later run between T-65 and the window start
+ *   refreshes a snapshot that is older than T-75, so the stored quote sits as
+ *   close to T-60 as the trigger cadence allows. Quotes are never taken once
+ *   the window has opened.
+ * - Receipt: once the window has closed (plus a 3-minute grace for the last
+ *   candle to finalise), if a snapshot exists and no receipt does. Then the
+ *   calibration tally is recomputed from all receipts.
+ */
+import type { EventDef } from "@/lib/types";
+
+import type { EventReceipt, EventSnapshot } from "./model";
+import { recomputeCalibration, type SettleDeps, settleReceipt } from "./receipt";
+import { type SnapshotDeps, takeSnapshot, windowFor } from "./snapshot";
+import { KEYS } from "./store";
+
+export const SNAPSHOT_EARLIEST_MIN = 120;
+export const SNAPSHOT_REFRESH_FROM_MIN = 65;
+export const SNAPSHOT_STALE_LEAD_MIN = 75;
+export const SETTLE_GRACE_MS = 3 * 60_000;
+
+export type TickAction =
+  | { eventId: string; action: "snapshot"; positions: number; leadMinutes: number; runtimeMs: number; calls: number }
+  | { eventId: string; action: "receipt"; positions: number; touched: number; runtimeMs: number; calls: number }
+  | { eventId: string; action: "calibration"; events: number; predictions: number }
+  | { eventId: string; action: "error"; step: "snapshot" | "receipt"; message: string };
+
+export type TickDeps = SnapshotDeps & SettleDeps & { events: () => EventDef[] };
+
+export type Phase = "early" | "snapshot" | "window" | "settle" | "done";
+
+/** Where an event is in the loop at `now`. Pure. */
+export function phaseOf(event: EventDef, now: number): Phase {
+  const w = windowFor(event);
+  if (now < event.releaseAt - SNAPSHOT_EARLIEST_MIN * 60_000) return "early";
+  if (now < w.start) return "snapshot";
+  if (now < w.end + SETTLE_GRACE_MS) return "window";
+  return "settle";
+}
+
+export function shouldSnapshot(event: EventDef, now: number, existing: Pick<EventSnapshot, "leadMinutes"> | null): boolean {
+  if (phaseOf(event, now) !== "snapshot") return false;
+  if (!existing) return true;
+  const refreshOpen = now >= event.releaseAt - SNAPSHOT_REFRESH_FROM_MIN * 60_000;
+  return refreshOpen && existing.leadMinutes > SNAPSHOT_STALE_LEAD_MIN;
+}
+
+export interface TickOptions {
+  /** Only consider this event. */
+  eventId?: string;
+  /** Admin override: take a snapshot now even outside the normal span (never after the window opens). */
+  forceSnapshot?: boolean;
+  /** Admin override: re-settle an existing receipt. */
+  forceReceipt?: boolean;
+  /** Skip events whose release is more than this far in the past. */
+  lookbackMs?: number;
+}
+
+export async function tick(now: number, deps: TickDeps, opts: TickOptions = {}): Promise<TickAction[]> {
+  const actions: TickAction[] = [];
+  const lookback = opts.lookbackMs ?? 3 * 24 * 3600_000;
+  let settled = false;
+  for (const event of deps.events()) {
+    if (opts.eventId && event.id !== opts.eventId) continue;
+    if (event.releaseAt < now - lookback && !opts.eventId) continue;
+    const phase = phaseOf(event, now);
+    try {
+      if (phase === "snapshot" || (opts.forceSnapshot && now < windowFor(event).start)) {
+        const existing = await deps.store.getJSON<EventSnapshot>(KEYS.snapshot(event.id));
+        if (opts.forceSnapshot || shouldSnapshot(event, now, existing)) {
+          const s = await takeSnapshot(event, deps);
+          actions.push({
+            eventId: event.id,
+            action: "snapshot",
+            positions: s.lines.length,
+            leadMinutes: s.leadMinutes,
+            runtimeMs: s.perf.runtimeMs,
+            calls: s.perf.io.calls,
+          });
+        }
+      }
+    } catch (err) {
+      actions.push({ eventId: event.id, action: "error", step: "snapshot", message: errMsg(err) });
+    }
+    try {
+      if (phase === "settle") {
+        const [snap, receipt] = await Promise.all([
+          deps.store.getJSON<EventSnapshot>(KEYS.snapshot(event.id)),
+          opts.forceReceipt ? Promise.resolve(null) : deps.store.getJSON<EventReceipt>(KEYS.receipt(event.id)),
+        ]);
+        if (snap && !receipt) {
+          const r = await settleReceipt(snap, deps);
+          settled = true;
+          actions.push({
+            eventId: event.id,
+            action: "receipt",
+            positions: r.summary.positions,
+            touched: r.summary.touched,
+            runtimeMs: r.perf.runtimeMs,
+            calls: r.perf.io.calls,
+          });
+        }
+      }
+    } catch (err) {
+      actions.push({ eventId: event.id, action: "error", step: "receipt", message: errMsg(err) });
+    }
+  }
+  if (settled) {
+    const t = await recomputeCalibration(deps.store, now);
+    actions.push({ eventId: "*", action: "calibration", events: t.events.length, predictions: t.overall.n });
+  }
+  return actions;
+}
+
+function errMsg(err: unknown) {
+  return err instanceof Error ? err.message : String(err);
+}
