@@ -1,11 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { SiteFooter, SiteHeader } from "./_components/SiteHeader";
+import { Instrument_Sans, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { AppHeader, MarketingHeader, SiteFooter } from "./_components/SiteHeader";
+import { Frame } from "./_components/shell/Frame";
+import { SideNav } from "./_components/shell/SideNav";
 import { THEME_SCRIPT } from "./_components/ThemeToggle";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"], display: "swap" });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"], display: "swap" });
+// Words: one variable file covering weight and width (display sizes run condensed).
+const ui = Instrument_Sans({ variable: "--font-ui", subsets: ["latin"], display: "swap", axes: ["wdth"] });
+// The one emphasised word per headline. Italic only, so a single small file.
+const accent = Instrument_Serif({ variable: "--font-accent", subsets: ["latin"], weight: "400", style: "italic", display: "swap" });
+// Every figure: prices, odds, countdowns.
+const num = JetBrains_Mono({ variable: "--font-num", subsets: ["latin"], display: "swap" });
 
 const SITE =
   process.env.NEXT_PUBLIC_SITE_URL ??
@@ -13,9 +19,9 @@ const SITE =
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: "Brace: liq odds for every event", template: "%s · Brace" },
+  title: { default: "Brace: the event desk for leveraged traders", template: "%s · Brace" },
   description:
-    "Game day for your whole book. Paste a Solana wallet and see the modeled odds that the jobs report, the Fed or CPI liquidates each Phoenix perp position.",
+    "Every scheduled print that can move your book, the modeled odds it liquidates each Phoenix perp position, and one button to take that risk off.",
   applicationName: "Brace",
   openGraph: { type: "website", siteName: "Brace" },
   twitter: { card: "summary_large_image" },
@@ -26,14 +32,14 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#07090c" },
-    { media: "(prefers-color-scheme: light)", color: "#f5f6f8" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0b" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f6f3" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-theme="dark" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
+    <html lang="en" data-theme="dark" className={`${ui.variable} ${accent.variable} ${num.variable}`} suppressHydrationWarning>
       <head>
         {/* Applies a saved light/dark choice before first paint; pages stay static. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
@@ -42,9 +48,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main" className="skip">
           Skip to content
         </a>
-        <SiteHeader />
-        <main id="main">{children}</main>
-        <SiteFooter />
+        <Frame marketing={<MarketingHeader />} app={<AppHeader />} nav={<SideNav />} footer={<SiteFooter />}>
+          {children}
+        </Frame>
       </body>
     </html>
   );

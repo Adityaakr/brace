@@ -1,10 +1,10 @@
 .header {
   position: sticky;
   top: 0;
-  z-index: 20;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: saturate(1.4) blur(12px);
-  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  z-index: 30;
+  background: color-mix(in srgb, var(--bg) 84%, transparent);
+  backdrop-filter: saturate(1.3) blur(14px);
+  -webkit-backdrop-filter: saturate(1.3) blur(14px);
   border-bottom: 1px solid var(--line);
 }
 
@@ -12,61 +12,148 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 58px;
-  gap: 12px;
+  height: 64px;
+  gap: 16px;
 }
 
 .brand {
   display: inline-flex;
   border-radius: 8px;
+  color: var(--text);
 }
 
-.nav {
-  display: flex;
+.anchors {
+  display: none;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
+}
+@media (min-width: 980px) {
+  .anchors {
+    display: flex;
+  }
 }
 
 .link {
-  padding: 7px 10px;
+  padding: 7px 11px;
   border-radius: 8px;
   font-size: 14px;
   font-weight: 500;
   color: var(--text-2);
-  transition: background 150ms, color 150ms;
+  transition: color 150ms;
 }
 .link:hover {
-  background: var(--surface-2);
+  color: var(--text);
 }
 
-@media (max-width: 420px) {
-  .link {
-    padding: 7px 7px;
-    font-size: 13px;
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- App bar ---------- */
+
+.appHeader {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 56px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: saturate(1.3) blur(14px);
+  -webkit-backdrop-filter: saturate(1.3) blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.appInner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 0 clamp(12px, 2vw, 20px);
+}
+@media (min-width: 1024px) {
+  .appInner {
+    grid-template-columns: 216px minmax(0, 1fr) auto;
   }
 }
 
-.footer {
-  margin-top: 48px;
-  border-top: 1px solid var(--line);
-  padding-block: 28px 40px;
+.nextPrint {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 11px 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--text-2);
+  transition: border-color 150ms, color 150ms;
 }
-.footInner {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-width: 760px;
+.nextPrint:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
 }
-
-/* Phones: the wallet button needs the room. Keep the mark, drop the word;
-   on the narrowest phones Calibration stays reachable from the footer and board. */
-@media (max-width: 460px) {
-  .brand :global(.row) > span {
+.nextLabel {
+  color: var(--text);
+  font-weight: 550;
+}
+.nextArrow {
+  color: var(--text-3);
+}
+@media (max-width: 520px) {
+  .nextPrint .nextArrow,
+  .nextPrint :global(.faint) {
     display: none;
   }
 }
 @media (max-width: 400px) {
-  .wideOnly {
+  .nextPrint {
+    display: none;
+  }
+}
+
+/* ---------- Footer ---------- */
+
+.footer {
+  margin-top: clamp(48px, 8vw, 96px);
+  border-top: 1px solid var(--line);
+  padding-block: 40px 48px;
+}
+.footInner {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.footCols {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 32px;
+}
+.footNav {
+  display: flex;
+  gap: clamp(32px, 6vw, 72px);
+  font-size: 14px;
+  color: var(--text-2);
+}
+.footNav a:hover {
+  color: var(--text);
+}
+.footLegal {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  max-width: 880px;
+}
+
+/* Phones: the wallet button needs the room. Keep the mark, drop the word. */
+@media (max-width: 460px) {
+  .appHeader .brand :global(.row) > span {
     display: none;
   }
 }
