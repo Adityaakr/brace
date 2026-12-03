@@ -86,6 +86,15 @@ export async function playAddresses(owner: Address, playId: bigint): Promise<Pla
   return { play, playBump, delegate, delegateBump, permission };
 }
 
+/** Phoenix trader account PDA: `["trader", authority, [pdaIndex, subaccountIndex]]`. */
+export async function traderAccountAddress(authority: Address, subaccountIndex = 0, pdaIndex = 0): Promise<Address> {
+  const [trader] = await findProgramAddress(
+    ["trader", pubkeyBytes(authority), Uint8Array.of(pdaIndex, subaccountIndex)],
+    PHOENIX_PROGRAM_ID,
+  );
+  return trader;
+}
+
 /** A random 64-bit play id; random so a squatter cannot pre-fund the PDA. */
 export function newPlayId(): bigint {
   const b = new Uint8Array(8);
@@ -404,5 +413,61 @@ export function createNonceAccountIxs(fundingAccount: Address, nonceAccount: Add
       accounts: [rw(nonceAccount), ro(SYSVAR_RECENT_BLOCKHASHES), ro(SYSVAR_RENT)],
       data: new Writer(36).u32(6).raw(pubkeyBytes(authority)).done(),
     },
+  ];
+}
+
+// ------------------------------------------------------------------ Path B: pre-signed reduce
+
+export interface PresignedReduceParams {
+  trader: Address;
+  traderAccount: Address;
+  exchange: PhoenixExchangeKeys;
+  market: Pick<PhoenixMarketKeys, "orderbook" | "spline" | "assetId">;
+  /** Position the order was signed for. */
+  side: "long" | "short";
+  positionBaseLots: bigint;
+  /** Base lots to remove. */
+  reduceBaseLots: bigint;
+  /** Worst price, in ticks (floor for a long's sell, cap for a short's buy). */
+  limitTicks: bigint;
+  /** Unix seconds the order may land between. */
+  notBefore: bigint;
+  notAfter: bigint;
+  nonceAccount: Address;
+  /** Tolerance on the position, in base lots, before the guard refuses. */
+  positionSlackBaseLots?: bigint;
+}
+
+/**
+ * Path B, nothing delegated: the trader signs this bundle ahead of time over
+ * a durable nonce, and anyone can submit it in the window. The guard fails
+ * the whole transaction outside the window or if the position is no longer
+ * the one it was signed for; the order itself is reduce-only and price-capped.
+ * The nonce makes it single-use. Instruction order matters: nonce first.
+ */
+export function presignedReduceInstructions(p: PresignedReduceParams): TxInstruction[] {
+  const slack = p.positionSlackBaseLots ?? 0n;
+  const min = p.positionBaseLots > slack ? p.positionBaseLots - slack : 1n;
+  return [
+    advanceNonceIx(p.nonceAccount, p.trader),
+    buildGuardInstruction({
+      traderAccount: p.traderAccount,
+      notBefore: p.notBefore,
+      notAfter: p.notAfter,
+      minAbsBaseLots: min,
+      maxAbsBaseLots: p.positionBaseLots + slack,
+      assetId: p.market.assetId,
+      side: p.side,
+    }),
+    placeMarketOrderIx({
+      trader: p.trader,
+      traderAccount: p.traderAccount,
+      exchange: p.exchange,
+      market: p.market,
+      side: p.side === "long" ? "ask" : "bid",
+      priceInTicks: p.limitTicks,
+      numBaseLots: p.reduceBaseLots,
+      reduceOnly: true,
+    }),
   ];
 }

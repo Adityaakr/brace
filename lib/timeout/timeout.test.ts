@@ -15,7 +15,9 @@ import {
   encodeSetPermissionData,
   placeMarketOrderIx,
   playAddresses,
+  presignedReduceInstructions,
   revokePermissionIx,
+  traderAccountAddress,
   toLegacyKeys,
   type PhoenixMarketKeys,
 } from "./instructions";
@@ -43,6 +45,13 @@ describe("PDAs match the Rust derivation", () => {
     expect(a.delegate).toBe(golden.delegate);
     expect(a.delegateBump).toBe(golden.delegateBump);
     expect(a.permission).toBe(golden.permission);
+  });
+
+  it("derives a Phoenix trader account PDA off the curve, per subaccount", async () => {
+    const a = await traderAccountAddress(golden.owner, 0);
+    const b = await traderAccountAddress(golden.owner, 1);
+    expect(a).not.toBe(b);
+    expect(isOnCurve(base58Decode(a))).toBe(false);
   });
 
   it("tells wallet keys (on curve) from PDAs (off curve)", () => {
@@ -168,6 +177,31 @@ describe("instruction bytes match the Rust encoders", () => {
       attester: golden.attester,
     });
     expect(attested.accounts[3]).toEqual({ address: golden.attester, role: AccountRole.READONLY_SIGNER });
+  });
+});
+
+describe("path B pre-signed reduce", () => {
+  it("is nonce, then guard, then a reduce-only capped order", () => {
+    const ixs = presignedReduceInstructions({
+      trader: golden.owner,
+      traderAccount: key(3),
+      exchange: { globalConfig: key(1), perpAssetMap: key(4), globalTraderIndex: [key(7)], activeTraderBuffer: [key(8)] },
+      market: { orderbook: key(5), spline: key(6), assetId: 2 },
+      side: "short",
+      positionBaseLots: 2_250n,
+      reduceBaseLots: 1_500n,
+      limitTicks: 160_000n,
+      notBefore: 1_796_380_200n,
+      notAfter: 1_796_385_600n,
+      nonceAccount: key(12),
+      positionSlackBaseLots: 250n,
+    });
+    expect(ixs.map((i) => i.programAddress)).toEqual(["11111111111111111111111111111111", TIMEOUT_PROGRAM_ID, PHOENIX_PROGRAM_ID]);
+    expect(Array.from(ixs[0].data)).toEqual([4, 0, 0, 0]);
+    // Same guard bytes the Rust side produces for a 2000..2500 short window.
+    expect(toHex(ixs[1].data)).toBe(golden.guardData);
+    expect(ixs[2].data[9]).toBe(0); // bid: buying back a short
+    expect(ixs[2].data[ixs[2].data.length - 2]).toBe(128); // ReduceOnly
   });
 });
 

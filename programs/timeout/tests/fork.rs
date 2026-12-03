@@ -682,3 +682,17 @@ fn nonce_blockhash(data: &[u8]) -> solana_hash::Hash {
     );
     solana_hash::Hash::new_from_array(data[40..72].try_into().unwrap())
 }
+
+/// Baseline for docs/PERF.md: the same 15 SOL reduce-only cut, signed by the
+/// trader directly (no Brace). The difference to the delegated cut is what
+/// Brace's checks, the permission hop and the tip cost on-chain.
+#[test]
+fn baseline_user_signed_reduce_order_compute_units() {
+    let Some(mut h) = harness() else { return };
+    h.open_long();
+    let ix = h.user_market_order(Side::Ask, CUT_LOTS, OrderFlags::ReduceOnly);
+    let seed = h.owner.seed.clone();
+    let (_, cu) = h.send(vec![ix], &seed).expect("user reduce order");
+    assert_eq!(h.position(), (SOL_ASSET_LOTS - CUT_LOTS) as i64);
+    println!("PERF compute units: user-signed reduce-only order={cu}");
+}

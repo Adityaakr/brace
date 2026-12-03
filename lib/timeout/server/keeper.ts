@@ -9,25 +9,13 @@
  * Cost per round: 1 getProgramAccounts + 1 blockhash + per action
  * (1 simulate, and if it passes ~2-6 send/status calls).
  */
-import {
-  address,
-  appendTransactionMessageInstructions,
-  createTransactionMessage,
-  getBase64EncodedWireTransaction,
-  getSignatureFromTransaction,
-  pipe,
-  setTransactionMessageFeePayerSigner,
-  setTransactionMessageLifetimeUsingBlockhash,
-  signTransactionMessageWithSigners,
-  type Instruction,
-  type KeyPairSigner,
-} from "@solana/kit";
+import type { KeyPairSigner } from "@solana/kit";
 import type { RpcClient, RpcMetrics } from "@/lib/trade/server/rpc";
-import { sendAndConfirm, type SendOptions } from "@/lib/trade/server/send";
+import type { SendOptions } from "@/lib/trade/server/send";
 import type { Address } from "@/lib/types";
 import { decodePlay, type PlayAccount } from "../account";
 import { base58Encode, base64Decode } from "../bytes";
-import { PLAY_ACCOUNT_LEN, PLAY_DISCRIMINATOR, TIMEOUT_PROGRAM_ID, timeoutError } from "../constants";
+import { COMPUTE_UNIT_LIMITS, PLAY_ACCOUNT_LEN, PLAY_DISCRIMINATOR, TIMEOUT_PROGRAM_ID } from "../constants";
 import {
   buildCloseInstruction,
   buildCrankInstruction,
@@ -35,10 +23,9 @@ import {
   type TxInstruction,
 } from "../instructions";
 import { planKeeperRound, type KeeperAction } from "../keeper";
+import { simulateThenSend } from "./tx";
 
-const COMPUTE_BUDGET = address("ComputeBudget111111111111111111111111111111");
-/** Measured on the mainnet-fork test: cut 60k, restore 57k CU. ×1.6 headroom. */
-const CU_LIMIT = { cut: 100_000, restore: 100_000, close: 10_000 } as const;
+export { describeSimError } from "./tx";
 
 export interface PhoenixMarketRef {
   orderbook: Address;
@@ -104,46 +91,6 @@ export async function fetchPlays(rpc: RpcClient, metrics?: RpcMetrics): Promise<
   return out;
 }
 
-function toKitInstruction(ix: TxInstruction): Instruction {
-  return {
-    programAddress: address(ix.programAddress),
-    accounts: ix.accounts.map((a) => ({ address: address(a.address), role: a.role })),
-    data: ix.data,
-  };
-}
-
-function computeBudget(units: number, microLamports: number): Instruction[] {
-  const limit = new Uint8Array(5);
-  limit[0] = 2;
-  new DataView(limit.buffer).setUint32(1, units, true);
-  const price = new Uint8Array(9);
-  price[0] = 3;
-  new DataView(price.buffer).setBigUint64(1, BigInt(microLamports), true);
-  return [
-    { programAddress: COMPUTE_BUDGET, data: limit },
-    { programAddress: COMPUTE_BUDGET, data: price },
-  ];
-}
-
-interface SimValue {
-  err: unknown;
-  logs: string[] | null;
-  unitsConsumed?: number;
-}
-
-/** `{InstructionError:[i,{Custom:n}]}` -> our error copy, else a short string. */
-export function describeSimError(err: unknown, logs: readonly string[] | null): string {
-  const ie = (err as { InstructionError?: [number, unknown] } | null)?.InstructionError;
-  const custom = ie && typeof ie[1] === "object" && ie[1] !== null ? (ie[1] as { Custom?: number }).Custom : undefined;
-  if (typeof custom === "number") {
-    const ours = timeoutError(custom);
-    if (ours) return `${ours.name}: ${ours.message}`;
-    return `program error ${custom}`;
-  }
-  const last = logs?.filter((l) => /failed|error/i.test(l)).at(-1);
-  return last ?? JSON.stringify(err);
-}
-
 async function instructionsFor(action: KeeperAction, deps: KeeperDeps): Promise<TxInstruction | string> {
   const { account } = action;
   if (action.kind === "close") return buildCloseInstruction(deps.keeper.address, action.play, account.owner);
@@ -189,47 +136,33 @@ export async function runKeeperRound(deps: KeeperDeps): Promise<KeeperRound> {
       outcomes.push({ ...base, state: "skipped", reason: ix });
       continue;
     }
-    const extra = action.kind !== "close" && action.attester ? signers.get(action.attester) : undefined;
-    const message = pipe(
-      createTransactionMessage({ version: 0 }),
-      (m) => setTransactionMessageFeePayerSigner(deps.keeper, m),
-      (m) => setTransactionMessageLifetimeUsingBlockhash({ blockhash: blockhash as never, lastValidBlockHeight }, m),
-      (m) => appendTransactionMessageInstructions([...computeBudget(CU_LIMIT[action.kind], fee), toKitInstruction(ix)], m),
-    );
-    // Attester signer: attach to its account meta so kit collects its signature.
-    const withSigner = extra
-      ? {
-          ...message,
-          instructions: message.instructions.map((i) => ({
-            ...i,
-            accounts: i.accounts?.map((a) => (a.address === extra.address ? { ...a, signer: extra } : a)),
-          })),
-        }
-      : message;
-    const signed = await signTransactionMessageWithSigners(withSigner as typeof message);
-    const wire = getBase64EncodedWireTransaction(signed);
-    const signature = getSignatureFromTransaction(signed);
-
-    const sim = await deps.rpc
-      .call<{ value: SimValue }>("simulateTransaction", [wire, { encoding: "base64", sigVerify: true, commitment: "confirmed" }], metrics)
-      .catch((e: unknown) => ({ value: { err: e instanceof Error ? e.message : String(e), logs: null } as SimValue }));
-    if (sim.value.err) {
-      const reason = describeSimError(sim.value.err, sim.value.logs);
-      log(`skip ${action.kind} ${action.play}: ${reason}`);
-      outcomes.push({ ...base, state: "skipped", reason });
-      continue;
-    }
-    if (dryRun) {
-      outcomes.push({ ...base, state: "simulated", unitsConsumed: sim.value.unitsConsumed ?? null });
-      continue;
-    }
-    const status = await sendAndConfirm(deps.rpc, wire, signature, { ...deps.send, lastValidBlockHeight }, metrics);
-    if (status.state === "confirmed") {
-      log(`${action.kind} ${action.play} confirmed ${signature}`);
-      outcomes.push({ ...base, state: "confirmed", signature });
-    } else {
-      const reason = status.state === "failed" ? status.error : "blockhash expired before confirmation";
-      outcomes.push({ ...base, state: status.state === "failed" ? "failed" : "expired", signature, reason });
+    const attester = action.kind !== "close" && action.attester ? signers.get(action.attester) : undefined;
+    const result = await simulateThenSend({
+      rpc: deps.rpc,
+      payer: deps.keeper,
+      signers: attester ? [attester] : [],
+      instructions: [ix],
+      computeUnits: COMPUTE_UNIT_LIMITS[action.kind],
+      priorityFeeMicroLamports: fee,
+      blockhash: { blockhash, lastValidBlockHeight },
+      dryRun,
+      send: deps.send,
+      metrics,
+    });
+    switch (result.state) {
+      case "rejected":
+        log(`skip ${action.kind} ${action.play}: ${result.reason}`);
+        outcomes.push({ ...base, state: "skipped", reason: result.reason });
+        break;
+      case "simulated":
+        outcomes.push({ ...base, state: "simulated", unitsConsumed: result.unitsConsumed });
+        break;
+      case "confirmed":
+        log(`${action.kind} ${action.play} confirmed ${result.signature}`);
+        outcomes.push({ ...base, state: "confirmed", signature: result.signature });
+        break;
+      default:
+        outcomes.push({ ...base, state: result.state, signature: result.signature, reason: result.reason });
     }
   }
 

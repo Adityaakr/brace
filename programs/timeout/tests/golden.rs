@@ -129,7 +129,14 @@ fn golden_fixtures_match() {
     let order_accounts: Vec<String> = order
         .accounts
         .iter()
-        .map(|m| format!("{}:{}{}", m.pubkey, u8::from(m.is_signer), u8::from(m.is_writable)))
+        .map(|m| {
+            format!(
+                "{}:{}{}",
+                m.pubkey,
+                u8::from(m.is_signer),
+                u8::from(m.is_writable)
+            )
+        })
         .collect();
 
     let mut account = Play::zeroed();

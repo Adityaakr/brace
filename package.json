@@ -16,6 +16,7 @@
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "receipts": "tsx scripts/receipts.ts",
     "timeout:keeper": "tsx scripts/timeout-keeper.ts",
+    "timeout:smoke": "tsx scripts/timeout-smoke.ts",
     "timeout:test": "bash programs/timeout/scripts/test.sh"
   },
   "dependencies": {

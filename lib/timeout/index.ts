@@ -15,4 +15,5 @@ export * from "./constants";
 export * from "./instructions";
 export * from "./ticket";
 export { findProgramAddress, createProgramAddress, isOnCurve } from "./pda";
-export { base58Decode, base58Encode } from "./bytes";
+export { base58Decode, base58Encode, base64Decode } from "./bytes";
+export * from "./keeper";
