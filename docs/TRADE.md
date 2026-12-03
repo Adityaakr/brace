@@ -1,0 +1,149 @@
+# Trading and Neutralize plays
+
+Brace stays read-only until a trader chooses to act. Neutralize turns a liq-odds
+number into a ticket for one position through one event. Every transaction is
+built and simulated on the server, shown to the trader, and signed in their own
+wallet. Brace holds no keys and sends nothing on its own.
+
+```
+/w/<addr>  ──"Neutralize for Jobs"──▶  /w/<addr>/n/<SYMBOL>-<sub>?e=<event>
+                                          │  server: account, market, live book, model → TicketSeed (~2 KB)
+                                          ▼
+                       browser reprices every control change locally (~0.3 ms)
+                                          │  "Review cut"
+                                          ▼
+POST /api/trade/build ─▶ Rise SDK packet + ix ─▶ compile v0 ─▶ simulateTransaction ─▶ BuildResult
+                                          │  review panel: fill vs cap, fees, compute, logs
+                                          ▼
+wallet `solana:signTransaction` ─▶ POST /api/trade/send (allowlist, rebroadcast, confirm)
+                                          │
+                                          ▼
+                     Plan stored in the browser; restore leg armed with its trigger
+```
+
+## Plays
+
+| Play | What it does | Executes |
+|---|---|---|
+| **Timeout** | Reduce-only market cut to a target leverage before the print, and a buy-back after the window. | Yes. The cut is one tap. The restore is armed in the browser and is bounded by what the cut actually filled. |
+| **Shield** | Moves free cross margin into an isolated position for the window, then moves it back. No trading fees. | Yes. Both are Phoenix collateral transfers. It is blocked for cross positions or when no cross margin is free. |
+| **Hedge** | Buys the event outcome that hurts the position, on Kalshi or World. | Through brace-markets: an in-app wallet signature, or a venue deep link. It is quote-only where the jurisdiction gate says no. |
+| **Floor** | Buys a price ladder or touch contract that pays near liquidation. | Same as Hedge. Falls back to a touch contract when no ladder trades. |
+
+Each ticket shows:
+- **Cost:** Phoenix taker fees, the builder fee, price impact from the live book, network fees, and the premium.
+- **What you keep.**
+- **Worst case:** a 3σ move through the window plus the play's cost, next to the same figure without the play.
+- **Liq odds after:** computed by the same `lib/odds` engine as the wallet page.
+- **Liq price after.**
+- **Each step and its trigger.**
+
+### Triggers and armed plays
+
+- **Clock triggers:** `now`, *5 or 15 min before the print*, *window end*, *+30 min*, *+2 h*, or *I'll restore myself*.
+- **Outcome and odds triggers:** `outcome` (a market resolves a given way) and `odds` (a probability crosses a level) are part of the `Trigger` type and are evaluated by `lib/trade/plans.ts` `triggerReady`.
+
+How armed plays run:
+- They live in `localStorage` (`brace.plans.v1`) and stay in sync across tabs.
+- The page wakes exactly when the next leg falls due. There is no polling.
+- If the tab is in the background, the page raises a system notification.
+- The header badge changes to **Sign now** on any page.
+- Legs run strictly in order. A failed leg can be retried; any leg can be skipped.
+- Finished plans are kept for 24 h.
+
+Because each leg is user-signed, the trader must be online when it fires. The
+on-chain Timeout program (brace-timeout, [TIMEOUT.md](TIMEOUT.md)) removes that
+limit: the trader signs once and a keeper runs both legs. The program is built and
+fork-tested but **not deployed**. Once it is, the Timeout ticket should offer
+*Sign once* by building `lib/timeout`'s arm instructions through
+`/api/trade/build`, with `TIMEOUT_PROGRAM_ID` added to the relay allowlist.
+
+## Safety
+
+- **Simulate first.**
+  - Every transaction is simulated against mainnet before the wallet sees it.
+  - If compute use exceeds 90% of the limit, the limit is raised by 30% and the transaction is re-simulated.
+  - The Sign button is disabled unless the simulation passed.
+  - A review older than 45 s is rebuilt before signing, because the blockhash has gone stale.
+- **Slippage caps.**
+  - The limit price is `mid × (1 ± cap)`.
+  - The default cap is 50 bp and the hard ceiling is `BRACE_MAX_SLIPPAGE_BPS`.
+  - If the visible book cannot fill the size inside the cap, the review says so before signing.
+- **Reduce-only.** Timeout cuts are reduce-only. The restore is capped at the size that was actually filled (`boundRestore`).
+- **Relay allowlist.**
+  - `/api/trade/send` only relays signed transactions of at most 1232 bytes.
+  - Every program they invoke must be on the allowlist: Phoenix, Compute Budget, and Flight when it is enabled.
+  - It is rate-limited to 15 per minute per client. Build is limited to 40 per minute.
+- **Errors in words.** Phoenix program errors, transaction errors and log patterns are mapped to plain sentences (`lib/trade/errors.ts`). Raw logs stay one click away.
+- **No agent wallet.** Nothing in Brace signs. Tests simulate only (`sigVerify: false`).
+
+## Wallets
+
+`lib/wallet/store.ts` is a provider-free external store over Wallet Standard:
+- It works with Phantom, Solflare, Backpack, and any other compliant wallet.
+- Discovery (`@wallet-standard/app`) is imported lazily on first use, as a 0.95 KB gzip chunk.
+- It reconnects silently to the last wallet.
+- It follows account changes.
+- Pasting an address still works with no wallet at all.
+
+Phones have no extension wallets. On a phone, the menu opens the current page
+inside Phantom, Solflare or Backpack through their browse universal links
+(`lib/wallet/deeplinks.ts`). Wallets that can only sign-and-send are supported:
+the leg reports *sent* rather than *confirmed*.
+
+## Configuration
+
+All are optional. The defaults work against public mainnet.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SOLANA_RPC_URL` | public mainnet | RPC for build, simulate, send. Use a private RPC in production. |
+| `PHOENIX_API_URL` | `https://perp-api.phoenix.trade` | Orderbook, markets, SOL price. |
+| `BRACE_BUILDER_AUTHORITY` | unset | Turns on Flight builder routing. |
+| `BRACE_BUILDER_FEE_BPS` | `0` | Builder fee, 0–10 bp (Flight's cap). Forced to 0 without an authority. |
+| `BRACE_BUILDER_PDA_INDEX`, `BRACE_BUILDER_SUBACCOUNT_INDEX` | `0` | Builder trader account. |
+| `BRACE_DEFAULT_SLIPPAGE_BPS` | `50` | Default cap on tickets. |
+| `BRACE_MAX_SLIPPAGE_BPS` | `300` | Hard ceiling accepted by `/api/trade/build`. |
+| `BRACE_PRIORITY_FEE_MICROLAMPORTS` | `20000` | Priority fee floor. The p75 of recent fees is used when higher. |
+| `BRACE_MAX_PRIORITY_FEE_MICROLAMPORTS` | `2000000` | Priority fee ceiling. |
+
+## API
+
+`POST /api/trade/build` returns a `BuildResult` (`lib/trade/types.ts`). The request body is one of:
+
+```jsonc
+{ "action": "order", "authority": "<base58>", "symbol": "SOL", "subaccountIndex": 1,
+  "side": "sell", "size": 1.5, "reduceOnly": true, "slippageBps": 50 }
+{ "action": "transfer", "authority": "<base58>", "fromSubaccount": 0, "toSubaccount": 1, "amount": 250 }
+```
+
+The `BuildResult` contains:
+- the unsigned base64 v0 transaction and `lastValidBlockHeight`;
+- the simulation (ok, CU, humanized error, logs);
+- a one-line summary;
+- the fill estimate;
+- fees;
+- Flight routing;
+- metrics (`buildMs`, `rpcCalls`, `phoenixCalls`).
+
+`POST /api/trade/send` takes `{ transaction, lastValidBlockHeight }` and returns
+one of `{ state: "confirmed" | "failed" | "expired", signature, … }`.
+
+Hedge and Floor use brace-markets' routes:
+- `POST /api/markets/quote` with `kinds: ["hedge"]` or `["floor", "touch"]`;
+- `POST /api/markets/execute`, which re-quotes, re-gates and checks the price;
+- `POST /api/markets/submit` for wallet-signed World transactions;
+- `POST /api/markets/attest` for a residence statement.
+
+The client maps a markets `Ticket` to `CoverQuote` in
+`app/_components/trade/useCover.ts`. That mapping mirrors `lib/markets/cover.ts`,
+which is server-only.
+
+## Tests
+
+| Command | Covers |
+|---|---|
+| `pnpm test` | Book walking, slippage solve, ticket math against `lib/odds`, plans/triggers, seed, error mapping, RPC retry/backoff, orderbook retry and stale fallback, relay allowlist and the v0 message parser, cover mapping |
+| `BRACE_LIVE=1 pnpm exec vitest run lib/trade/server/build.live.test.ts` | Builds and simulates a real reduce-only cut against a real isolated position on mainnet. Read-only. `BRACE_LIVE_TRADER` picks the wallet. |
+| `pnpm bench lib/trade/trade.bench.ts` | Ticket repricing and book walking |
+| `pnpm build && pnpm e2e` | Demo ticket on desktop and mobile: reprices locally, Hedge quotes, header wallet button |

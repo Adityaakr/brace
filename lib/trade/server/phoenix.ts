@@ -79,33 +79,74 @@ export async function marketFor(s: State, symbol: string, metrics?: PhoenixMetri
 }
 
 const books = new Map<string, { at: number; book: Promise<Orderbook> }>();
+/** Last book that loaded, per symbol: served when Phoenix rate-limits or errors. */
+const lastGood = new Map<string, Orderbook>();
+/** How old a fallback book may be. Orders still simulate and carry a limit price. */
+export const STALE_BOOK_MS = 10_000;
+const RETRIES = 2;
 
-/** L2 book for one market, cached 1.5 s and shared by concurrent requests. */
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function retryAfterMs(res: Response, attempt: number): number {
+  const ra = Number(res.headers.get("retry-after"));
+  return Math.min(2_000, Number.isFinite(ra) && ra > 0 ? ra * 1000 : 250 * 2 ** attempt);
+}
+
+/**
+ * L2 book for one market, cached 1.5 s and shared by concurrent requests.
+ * 429 and 5xx are retried with bounded backoff; if Phoenix still refuses, the
+ * last good book (under 10 s old) is returned instead of failing the ticket.
+ */
 export function orderbook(
   config: TradeConfig,
   symbol: string,
   metrics?: PhoenixMetrics,
   fetchImpl: typeof fetch = fetch,
+  sleep: (ms: number) => Promise<unknown> = pause,
 ): Promise<Orderbook> {
   const hit = books.get(symbol);
   if (hit && Date.now() - hit.at < BOOK_TTL_MS) return hit.book;
-  if (metrics) metrics.calls++;
+  const url = `${config.phoenixApiUrl}/v1/view/orderbook/${encodeURIComponent(symbol)}`;
   const book = (async () => {
-    const res = await fetchImpl(`${config.phoenixApiUrl}/v1/view/orderbook/${encodeURIComponent(symbol)}`, {
-      signal: AbortSignal.timeout(5_000),
-      headers: { accept: "application/json" },
-    });
-    if (!res.ok) throw new Error(`Phoenix orderbook ${symbol}: HTTP ${res.status}`);
-    const j = (await res.json()) as { bids?: [number, number][]; asks?: [number, number][] };
-    const bids = (j.bids ?? []).filter(([p, q]) => p > 0 && q > 0);
-    const asks = (j.asks ?? []).filter(([p, q]) => p > 0 && q > 0);
-    const mid = bids.length && asks.length ? (bids[0][0] + asks[0][0]) / 2 : null;
-    return { symbol, bids, asks, mid, asOf: Date.now() };
+    let err: Error | null = null;
+    for (let attempt = 0; attempt <= RETRIES; attempt++) {
+      if (metrics) metrics.calls++;
+      let res: Response;
+      try {
+        res = await fetchImpl(url, { signal: AbortSignal.timeout(5_000), headers: { accept: "application/json" } });
+      } catch (e) {
+        err = e instanceof Error ? e : new Error(String(e));
+        if (attempt < RETRIES) await sleep(250 * 2 ** attempt);
+        continue;
+      }
+      if (res.ok) {
+        const j = (await res.json()) as { bids?: [number, number][]; asks?: [number, number][] };
+        const bids = (j.bids ?? []).filter(([p, q]) => p > 0 && q > 0);
+        const asks = (j.asks ?? []).filter(([p, q]) => p > 0 && q > 0);
+        const mid = bids.length && asks.length ? (bids[0][0] + asks[0][0]) / 2 : null;
+        const b: Orderbook = { symbol, bids, asks, mid, asOf: Date.now() };
+        lastGood.set(symbol, b);
+        if (lastGood.size > 128) lastGood.delete(lastGood.keys().next().value as string);
+        return b;
+      }
+      err = new Error(`Phoenix orderbook ${symbol}: HTTP ${res.status}`);
+      if (res.status !== 429 && res.status < 500) break;
+      if (attempt < RETRIES) await sleep(retryAfterMs(res, attempt));
+    }
+    const stale = lastGood.get(symbol);
+    if (stale && Date.now() - stale.asOf <= STALE_BOOK_MS) return stale;
+    throw err ?? new Error(`Phoenix orderbook ${symbol}: unavailable`);
   })();
   books.set(symbol, { at: Date.now(), book });
   book.catch(() => books.delete(symbol));
   if (books.size > 128) books.delete(books.keys().next().value as string);
   return book;
+}
+
+/** Test hook: forget cached and last-good books. */
+export function resetBooks() {
+  books.clear();
+  lastGood.clear();
 }
 
 let sol: { at: number; price: Promise<number> } | null = null;

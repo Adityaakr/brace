@@ -54,7 +54,7 @@ export function readTradeConfig(env: Record<string, string | undefined> = proces
   };
 }
 
-/** Flight routing is on only with a valid builder authority and a fee. */
+/** Flight routing is on whenever a builder authority is set (the fee may be 0). */
 export function flightEnabled(c: TradeConfig): boolean {
   return c.builderAuthority !== null;
 }

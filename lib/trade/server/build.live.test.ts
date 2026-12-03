@@ -19,7 +19,13 @@ interface StatePos {
 }
 
 async function firstIsolatedPosition() {
-  const res = await fetch(`https://perp-api.phoenix.trade/v1/trader/state/${TRADER}`);
+  // The public API rate-limits bursts; back off rather than fail the probe.
+  let res = await fetch(`https://perp-api.phoenix.trade/v1/trader/state/${TRADER}`);
+  for (let i = 0; res.status === 429 && i < 5; i++) {
+    await new Promise((r) => setTimeout(r, 1000 * 2 ** i));
+    res = await fetch(`https://perp-api.phoenix.trade/v1/trader/state/${TRADER}`);
+  }
+  if (!res.ok) throw new Error(`trader state ${res.status}`);
   const j = (await res.json()) as { snapshot: { subaccounts: { subaccountIndex: number; positions?: StatePos[] }[] } };
   for (const s of j.snapshot.subaccounts) {
     if (s.subaccountIndex === 0) continue;

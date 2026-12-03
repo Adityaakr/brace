@@ -338,3 +338,60 @@ The bench runs 10,000 confirmed subscriptions over 2,000 wallets: 60% email, 30%
 | Heap growth | n/a | 19.3 MB |
 
 Web Push has no batch call; each browser endpoint is one encrypted POST, 16 in flight. Telegram runs 10 in flight, well under its 30 messages per second limit.
+
+## Trading and Neutralize (lib/trade, lib/wallet, /api/trade, /w/[address]/n) — brace-trade
+
+**Hot paths.**
+- **Repricing:** the ticket recomputes on every slider tick and toggle.
+- **Building a transaction:** packet, instruction, blockhash, priority fee, compile, simulate.
+- **Relaying a transaction:** send, confirm, rebroadcast.
+- **Wallet code:** it would otherwise ship on every page.
+
+**Ticket repricing (`pnpm bench lib/trade/trade.bench.ts`).** The redesign moved
+the work off the network:
+- The server sends a `TicketSeed` once: position, market fee, model inputs, and 40 book levels a side, about 1.9 KB of JSON.
+- The browser reprices every change locally with the same `lib/odds` engine.
+
+| Case | Before (server-priced per change) | After (local) |
+|---|---|---|
+| Timeout ticket, one slider tick | one round trip, ≥200 ms (the warm build path below) | **0.29 ms p50**, 0.42 ms p99 |
+| Shield ticket | same | 0.32 ms p50 |
+| `walkBook`, 40 levels | — | 0.1 µs p50 |
+| `minSlippageToFill` | — | 0.5 µs p50 |
+
+**Transaction build (`POST /api/trade/build`).** Measured live on mainnet with
+`build.live.test.ts`, Dec 3 2026: a reduce-only ZEC cut on a real isolated
+position, simulated only.
+
+| | Cold (first build on an instance) | Warm (redesigned path) |
+|---|---|---|
+| Wall time | 1,436 ms | **203 ms** |
+| Solana RPC calls | 3 (blockhash, priority fees, simulate) | **1** (simulate) |
+| Phoenix API calls | 2 (exchange snapshot, orderbook) | **0** |
+| Compute used / limit | 136,420 / 200,000 CU | same |
+| Transaction size | 502 B wire, 740 base64 chars | same |
+
+What changed between cold and warm:
+- **Exchange snapshot** (markets, lot sizes, fees): fetched once per instance and cached for 10 minutes.
+- **Orderbook:** cached for 1.5 s and shared by concurrent requests.
+- **Blockhash and priority-fee sample:** memoized for 10 s, with in-flight requests de-duplicated. Both are fetched in parallel.
+- **Compute limit:** fixed per action (200k order, 260k Flight-wrapped order, 120k transfer) instead of a probe simulation. A second simulation runs only when usage exceeds 90%.
+- **Resilience:**
+  - RPC 429s and 5xx are retried 3 times with backoff and `Retry-After`.
+  - Phoenix orderbook 429s and 5xx are retried twice. After that the last good book is served if it is under 10 s old. Orders still simulate and carry a limit.
+
+**Relay (`POST /api/trade/send`).** One `sendTransaction` (with
+`skipPreflight`, because the build already simulated), then a
+`getSignatureStatuses` poll every 1.5 s, rebroadcasting every second poll until
+confirmed or past `lastValidBlockHeight`. A typical 2–4 s confirmation costs
+3–5 RPC calls.
+
+**Bundle (`pnpm build`, Next 16.5 Turbopack, gzip).**
+
+| Code | Where it loads | Size |
+|---|---|---|
+| Rise SDK (`@ellipsis-labs/rise`, 1.27 MB raw) | server only | **0 B client** |
+| `@solana/kit` | server only (the browser handles bytes with ~40 lines of base64/base58) | **0 B client** |
+| Wallet Standard discovery (`@wallet-standard/app`) | lazy, on first wallet use | 0.95 KB |
+| Wallet store + menu + armed-play badge (header) | every page | 7.9 KB |
+| Ticket, review panel, cover panel, armed plays | `/w/[address]/n/[pos]` only | 13.7 KB |
