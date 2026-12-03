@@ -1,3 +1,35 @@
 # Brace
 
-Event risk screen for leveraged perp traders on Solana: every scheduled event that can move your positions, the odds it liquidates you, and one button to take that risk off.
+Game day for your whole book. Brace is an event risk screen for leveraged perp traders on Solana: every scheduled event that can move your positions (jobs report, Fed, CPI), the **modeled liq odds** that it liquidates each Phoenix position, and the same window on a quiet day for comparison.
+
+- Paste any Solana wallet (no login, no wallet connect) → `/w/<address>`.
+- Positions, collateral and margin mode come from Phoenix's public API.
+- Liq odds = probability that price **touches** the liquidation level in a 90-minute window around the release, from a diffusion + release-jump model whose inputs are shown next to every number.
+
+Product brief: [docs/brief.md](docs/brief.md).
+
+## Quick start
+
+```bash
+pnpm install
+pnpm dev            # http://localhost:3000
+```
+
+| Command | What it does |
+|---|---|
+| `pnpm check` | typecheck + lint + unit tests (the pre-push gate) |
+| `pnpm test` | vitest unit tests |
+| `pnpm bench` | vitest benchmarks (odds engine, parsers) |
+| `pnpm build && pnpm e2e` | production build + Playwright smoke (desktop + mobile) |
+
+## Layout
+
+| Path | Owns |
+|---|---|
+| `lib/types.ts` | Shared domain types (Position, Market, Tier, EventDef, LiqOdds, Receipt) |
+| `lib/phoenix/` | Typed Phoenix REST client: trader state, markets, tiers, mark prices |
+| `lib/odds/` | Liq distance (isolated + cross) and the touch-probability engine |
+| `lib/events/` | The slate: scheduled releases, time zones, countdowns |
+| `lib/receipts/` | Quote snapshots before events, realized path after |
+| `app/` | Next.js App Router routes |
+| `docs/` | Brief, Phoenix API notes, performance log |
