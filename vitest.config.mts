@@ -1,13 +1,15 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
+const bench = process.env.BENCH === "1";
+
 export default defineConfig({
   resolve: {
     alias: { "@": fileURLToPath(new URL("./", import.meta.url)) },
   },
   test: {
-    include: ["lib/**/*.test.ts", "app/**/*.test.ts"],
+    include: bench ? ["lib/**/*.bench.ts"] : ["lib/**/*.test.ts", "app/**/*.test.ts"],
     environment: "node",
-    benchmark: { include: ["lib/**/*.bench.ts"] },
+    testTimeout: bench ? 120_000 : 20_000,
   },
 });

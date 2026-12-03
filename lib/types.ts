@@ -93,6 +93,12 @@ export interface Position {
   unrealizedPnl: number;
   /** Maintenance margin rate m = tier IM rate * maintenance factor. */
   maintenanceRate: number;
+  /**
+   * Maintenance margin of the *other* positions sharing this collateral, USD.
+   * 0 for isolated positions; for cross positions, the cross account's total
+   * maintenance margin minus this position's own.
+   */
+  otherMaintenanceMargin: number;
   /** Phoenix's own liquidation price estimate, null when Phoenix reports none. */
   phoenixLiquidationPrice: number | null;
   /** Effective leverage notional / collateral (for cross: notional / account equity). */
