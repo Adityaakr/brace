@@ -399,6 +399,15 @@ export function advanceNonceIx(nonceAccount: Address, nonceAuthority: Address): 
   };
 }
 
+/** `SystemProgram::WithdrawNonceAccount`: recover a nonce account's lamports. */
+export function withdrawNonceIx(nonceAccount: Address, authority: Address, recipient: Address, lamports: bigint): TxInstruction {
+  return {
+    programAddress: SYSTEM_PROGRAM_ID,
+    accounts: [rw(nonceAccount), rw(recipient), ro(SYSVAR_RECENT_BLOCKHASHES), ro(SYSVAR_RENT), signer(authority)],
+    data: new Writer(12).u32(5).u64(lamports).done(),
+  };
+}
+
 /** `SystemProgram::CreateAccount` + `InitializeNonceAccount` for a fresh nonce keypair. */
 export function createNonceAccountIxs(fundingAccount: Address, nonceAccount: Address, authority: Address, lamports: bigint): TxInstruction[] {
   const NONCE_LEN = 80n;

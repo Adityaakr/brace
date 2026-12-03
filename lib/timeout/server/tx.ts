@@ -12,6 +12,7 @@ import {
   pipe,
   setTransactionMessageFeePayerSigner,
   setTransactionMessageLifetimeUsingBlockhash,
+  setTransactionMessageLifetimeUsingDurableNonce,
   signTransactionMessageWithSigners,
   type Instruction,
   type KeyPairSigner,
@@ -86,32 +87,60 @@ interface SimValue {
   unitsConsumed?: number;
 }
 
-export async function simulateThenSend(p: SendPlan): Promise<SendResult> {
+export type Lifetime =
+  | { blockhash: string; lastValidBlockHeight: bigint }
+  | { nonce: string; nonceAccount: string; nonceAuthority: string };
+
+/**
+ * Sign a v0 transaction. With a durable-nonce lifetime kit prepends
+ * `AdvanceNonceAccount` itself, so pass the instructions without it.
+ */
+export async function signTransaction(p: {
+  payer: KeyPairSigner;
+  signers?: readonly KeyPairSigner[];
+  instructions: readonly TxInstruction[];
+  computeUnits: number;
+  priorityFeeMicroLamports: number;
+  lifetime: Lifetime;
+}): Promise<{ wire: string; signature: string }> {
   const signers = [p.payer, ...(p.signers ?? [])];
-  const message = pipe(
-    createTransactionMessage({ version: 0 }),
-    (m) => setTransactionMessageFeePayerSigner(p.payer, m),
-    (m) => setTransactionMessageLifetimeUsingBlockhash({ blockhash: p.blockhash.blockhash as never, lastValidBlockHeight: p.blockhash.lastValidBlockHeight }, m),
-    (m) =>
-      appendTransactionMessageInstructions(
-        [...computeBudget(p.computeUnits, p.priorityFeeMicroLamports), ...p.instructions.map((ix) => toKitInstruction(ix, signers))],
-        m,
-      ),
+  const base = pipe(createTransactionMessage({ version: 0 }), (m) => setTransactionMessageFeePayerSigner(p.payer, m));
+  const lt = p.lifetime;
+  const timed =
+    "nonce" in lt
+      ? setTransactionMessageLifetimeUsingDurableNonce(
+          { nonce: lt.nonce as never, nonceAccountAddress: address(lt.nonceAccount), nonceAuthorityAddress: address(lt.nonceAuthority) },
+          base,
+        )
+      : setTransactionMessageLifetimeUsingBlockhash({ blockhash: lt.blockhash as never, lastValidBlockHeight: lt.lastValidBlockHeight }, base);
+  const message = appendTransactionMessageInstructions(
+    [...computeBudget(p.computeUnits, p.priorityFeeMicroLamports), ...p.instructions.map((ix) => toKitInstruction(ix, signers))],
+    timed,
   );
   const signed = await signTransactionMessageWithSigners(message);
-  const wire = getBase64EncodedWireTransaction(signed);
-  const signature = getSignatureFromTransaction(signed);
+  return { wire: getBase64EncodedWireTransaction(signed), signature: getSignatureFromTransaction(signed) };
+}
 
-  const sim = await p.rpc
-    .call<{ value: SimValue }>("simulateTransaction", [wire, { encoding: "base64", sigVerify: true, commitment: "confirmed" }], p.metrics)
+/** Simulate signed bytes; `null` error means it would land. */
+export async function simulateWire(rpc: RpcClient, wire: string, metrics?: RpcMetrics): Promise<{ error: string | null; unitsConsumed: number | null; logs: string[] }> {
+  const sim = await rpc
+    .call<{ value: SimValue }>("simulateTransaction", [wire, { encoding: "base64", sigVerify: true, commitment: "confirmed" }], metrics)
     .catch((e: unknown) => ({ value: { err: e instanceof Error ? e.message : String(e), logs: null } as SimValue }));
-  const logs = sim.value.logs ?? [];
-  if (sim.value.err) return { state: "rejected", reason: describeSimError(sim.value.err, sim.value.logs), logs };
-  const units = sim.value.unitsConsumed ?? null;
-  if (p.dryRun) return { state: "simulated", signature, unitsConsumed: units, logs };
+  return {
+    error: sim.value.err ? describeSimError(sim.value.err, sim.value.logs) : null,
+    unitsConsumed: sim.value.unitsConsumed ?? null,
+    logs: sim.value.logs ?? [],
+  };
+}
+
+export async function simulateThenSend(p: SendPlan): Promise<SendResult> {
+  const { wire, signature } = await signTransaction({ ...p, lifetime: p.blockhash });
+  const sim = await simulateWire(p.rpc, wire, p.metrics);
+  if (sim.error) return { state: "rejected", reason: sim.error, logs: sim.logs };
+  if (p.dryRun) return { state: "simulated", signature, unitsConsumed: sim.unitsConsumed, logs: sim.logs };
 
   const status = await sendAndConfirm(p.rpc, wire, signature, { ...p.send, lastValidBlockHeight: p.blockhash.lastValidBlockHeight }, p.metrics);
-  if (status.state === "confirmed") return { state: "confirmed", signature, unitsConsumed: units, logs };
+  if (status.state === "confirmed") return { state: "confirmed", signature, unitsConsumed: sim.unitsConsumed, logs: sim.logs };
   return {
     state: status.state,
     signature,

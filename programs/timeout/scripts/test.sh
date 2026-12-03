@@ -12,7 +12,7 @@ cd "$here"
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test --lib
-cargo build-sbf
+cargo build-sbf --arch v3
 ls -l target/deploy/brace_timeout.so
 
 if [[ "${SKIP_FORK:-0}" != "1" ]]; then

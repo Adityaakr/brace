@@ -47,3 +47,4 @@ next-env.d.ts
 
 # Local receipts store (lib/receipts fsStore)
 /.data/
+/.fork/

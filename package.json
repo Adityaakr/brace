@@ -17,6 +17,7 @@
     "receipts": "tsx scripts/receipts.ts",
     "timeout:keeper": "tsx scripts/timeout-keeper.ts",
     "timeout:smoke": "tsx scripts/timeout-smoke.ts",
+    "timeout:fork": "bash scripts/timeout-fork.sh",
     "timeout:test": "bash programs/timeout/scripts/test.sh",
     "trade:fork": "bash scripts/trade-fork.sh"
   },

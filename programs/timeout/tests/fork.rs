@@ -696,3 +696,123 @@ fn baseline_user_signed_reduce_order_compute_units() {
     assert_eq!(h.position(), (SOL_ASSET_LOTS - CUT_LOTS) as i64);
     println!("PERF compute units: user-signed reduce-only order={cu}");
 }
+
+/// Fork rehearsal export (opt-in: `BRACE_FORK_EXPORT_DIR=<dir>`).
+///
+/// Builds the same Phoenix exchange the tests above use, on the real mainnet
+/// binary, opens the owner's 20 SOL long, then writes every non-program
+/// account as `solana-test-validator --account-dir` JSON, the fixture keypairs,
+/// and a venue manifest the TS rehearsal reads. `scripts/timeout-fork.sh`
+/// starts a validator from it with the mainnet Phoenix binary loaded.
+#[test]
+fn export_fork_rehearsal_state() {
+    use base64::Engine as _;
+    use solana_account::ReadableAccount;
+
+    let Ok(dir) = std::env::var("BRACE_FORK_EXPORT_DIR") else {
+        return;
+    };
+    let Some(mut h) = harness() else { return };
+    // Stamp the clock with wall time so the exported state matches the
+    // validator's clock, then open the position the play will act on.
+    let wall = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    h.set_time(wall);
+    h.open_long();
+
+    let dir = PathBuf::from(dir);
+    let accounts_dir = dir.join("accounts");
+    let keys_dir = dir.join("keys");
+    std::fs::create_dir_all(&accounts_dir).unwrap();
+    std::fs::create_dir_all(&keys_dir).unwrap();
+
+    let skip_owners: Vec<Pubkey> = [
+        "Sysvar1111111111111111111111111111111111111",
+        "NativeLoader1111111111111111111111111111111",
+        "BPFLoaderUpgradeab1e11111111111111111111111",
+        "BPFLoader2111111111111111111111111111111111",
+        "BPFLoader1111111111111111111111111111111111",
+        "LoaderV411111111111111111111111111111111111",
+        // The validator brings its own feature set and stake config.
+        "Feature111111111111111111111111111111111111",
+        "Config1111111111111111111111111111111111111",
+    ]
+    .iter()
+    .map(|s| Pubkey::from_str_const(s))
+    .collect();
+    let b64 = base64::engine::general_purpose::STANDARD;
+    let mut written = 0usize;
+    for (address, account) in &h.ctx.svm.accounts_db().inner {
+        let owner = Pubkey::new_from_array(account.owner().to_bytes());
+        if account.executable() || skip_owners.contains(&owner) {
+            continue;
+        }
+        let address = Pubkey::new_from_array(address.to_bytes());
+        let json = serde_json::json!({
+            "pubkey": address.to_string(),
+            "account": {
+                "lamports": account.lamports(),
+                "data": [b64.encode(account.data()), "base64"],
+                "owner": owner.to_string(),
+                "executable": false,
+                "rentEpoch": 0,
+                "space": account.data().len(),
+            }
+        });
+        std::fs::write(
+            accounts_dir.join(format!("{address}.json")),
+            serde_json::to_vec(&json).unwrap(),
+        )
+        .unwrap();
+        written += 1;
+    }
+
+    let key_file = |name: &str, kp: &Keypair| {
+        std::fs::write(
+            keys_dir.join(format!("{name}.json")),
+            serde_json::to_vec(&kp.to_bytes().to_vec()).unwrap(),
+        )
+        .unwrap();
+        kp.pubkey().to_string()
+    };
+    let owner = key_file("owner", &h.keypair(&h.owner));
+    let keeper = key_file("keeper", &h.keypair(&h.keeper));
+    let attester = key_file("attester", &h.keypair(&h.attester));
+
+    let a = &h.ctx.fixture.addresses;
+    let manifest = serde_json::json!({
+        "name": "brace-timeout-fork",
+        "exportedAt": wall,
+        "phoenixProgramId": PHOENIX_PROGRAM_ID.to_string(),
+        "exchange": {
+            "globalConfig": a.global_config,
+            "perpAssetMap": a.perp_asset_map,
+            "globalTraderIndex": a.global_trader_index,
+            "activeTraderBuffer": a.active_trader_buffer,
+        },
+        "market": {
+            "symbol": "SOL",
+            "assetId": 2,
+            "orderbook": h.market.orderbook,
+            "spline": h.market.spline,
+            "tickSize": h.market.tick_size_in_quote_lots_per_base_lot,
+            "baseLotsDecimals": h.market.base_lot_decimals,
+            "takerFee": f64::from(h.market.default_taker_fee_micro) / 1e6,
+        },
+        "owner": owner,
+        "keeper": keeper,
+        "attester": attester,
+        "traderAccount": h.owner.trader_account,
+        "subaccountIndex": h.owner.subaccount_index,
+        "position": { "side": "long", "baseLots": h.position(), "markPrice": 150.0 },
+        "accounts": written,
+    });
+    std::fs::write(
+        dir.join("venue.json"),
+        serde_json::to_vec_pretty(&manifest).unwrap(),
+    )
+    .unwrap();
+    println!("exported {written} accounts to {}", dir.display());
+}
