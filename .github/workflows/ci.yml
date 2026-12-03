@@ -5,9 +5,11 @@ on:
     branches: [main]
   pull_request:
 
+# Several workers push to main in parallel: every push to main must finish
+# its run (a cancelled run proves nothing), so only PR runs cancel older ones.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || 'pr' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
