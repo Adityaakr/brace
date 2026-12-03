@@ -157,7 +157,9 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
                   />
                 ))}
               </div>
-              {ranked.length > CARD_LIMIT ? <RestOfBook rows={ranked.slice(CARD_LIMIT)} /> : null}
+              {ranked.length > CARD_LIMIT ? (
+                <RestOfBook rows={ranked.slice(CARD_LIMIT)} ticketHref={(id) => neutralizeHref(address, id, selected.event.slug)} />
+              ) : null}
             </section>
           ) : null}
 
@@ -213,7 +215,13 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
 const CARD_LIMIT = 6;
 const SCENARIO_LIMIT = 3;
 
-function RestOfBook({ rows }: { rows: { p: Position; o?: PositionOdds }[] }) {
+function RestOfBook({
+  rows,
+  ticketHref,
+}: {
+  rows: { p: Position; o?: PositionOdds }[];
+  ticketHref: (positionId: string) => string | undefined;
+}) {
   return (
     <div className={`card ${s.rest}`}>
       <div className="table-scroll">
@@ -234,23 +242,32 @@ function RestOfBook({ rows }: { rows: { p: Position; o?: PositionOdds }[] }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ p, o }) => (
-              <tr key={p.id}>
-                <th scope="row">
-                  <span className="row" style={{ "--gap": "7px" } as React.CSSProperties}>
-                    <strong>{p.market}</strong>
-                    <span className="side" data-side={p.side}>
-                      {p.side}
+            {rows.map(({ p, o }) => {
+              const href = ticketHref(p.id);
+              return (
+                <tr key={p.id}>
+                  <th scope="row">
+                    <span className="row" style={{ "--gap": "7px" } as React.CSSProperties}>
+                      {href ? (
+                        <Link href={href} prefetch={false} className="link" aria-label={`Neutralize ${p.market} ${p.side}`}>
+                          <strong>{p.market}</strong>
+                        </Link>
+                      ) : (
+                        <strong>{p.market}</strong>
+                      )}
+                      <span className="side" data-side={p.side}>
+                        {p.side}
+                      </span>
+                      <span className="num faint">{fmtLev(p.leverage)}</span>
+                      {p.marginMode === "cross" ? <span className="tiny faint">cross</span> : null}
                     </span>
-                    <span className="num faint">{fmtLev(p.leverage)}</span>
-                    {p.marginMode === "cross" ? <span className="tiny faint">cross</span> : null}
-                  </span>
-                </th>
-                <td className="r num">{fmtUsd(p.notional)}</td>
-                <td className="r num">{fmtLiqMove(p.side, p.liqDistance)}</td>
-                <td className="r">{o ? <OddsPair withEvent={o.withEvent} quiet={o.quiet} /> : <span className="faint">not moved</span>}</td>
-              </tr>
-            ))}
+                  </th>
+                  <td className="r num">{fmtUsd(p.notional)}</td>
+                  <td className="r num">{fmtLiqMove(p.side, p.liqDistance)}</td>
+                  <td className="r">{o ? <OddsPair withEvent={o.withEvent} quiet={o.quiet} /> : <span className="faint">not moved</span>}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

@@ -59,7 +59,10 @@ export function buildMessage(sub: Subscription, event: EventDef, minutesLeft: nu
   const title = `${top.symbol} ${top.side} ${lev}: ${pct(top.withEvent)} liq odds into ${name} in ${mins}`;
   const others = worst.length > 1 ? ` ${worst.length - 1} more position${worst.length > 2 ? "s" : ""} at risk.` : "";
   const body = `Your ${top.symbol} ${top.side} at ${lev} has ${pct(top.withEvent)} modeled liq odds through ${event.title}, against ${pct(top.quiet)} on a quiet day.${others} Cut, hedge or ride it: your ticket is ready.`;
-  const url = `${baseUrl}/w/${encodeURIComponent(sub.wallet)}?e=${encodeURIComponent(event.id)}&utm_source=alert&utm_medium=${sub.channel}#positions`;
+  // Straight to the riskiest position's Neutralize ticket when we know it; else the wallet's positions.
+  const wallet = `${baseUrl}/w/${encodeURIComponent(sub.wallet)}`;
+  const q = `?e=${encodeURIComponent(event.id)}&utm_source=alert&utm_medium=${sub.channel}`;
+  const url = top.ticketKey ? `${wallet}/n/${encodeURIComponent(top.ticketKey)}${q}` : `${wallet}${q}#positions`;
   return { subId: sub.id, channel: sub.channel, eventId: event.id, title, body, url, lines: worst };
 }
 

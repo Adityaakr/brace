@@ -109,6 +109,11 @@ describe("message", () => {
     expect(m.body).toContain("1 more position at risk");
     expect(m.url).toBe(`${BASE}/w/${WALLET}?e=jobs-2026-12-04&utm_source=alert&utm_medium=email#positions`);
   });
+
+  it("deep-links the riskiest position's Neutralize ticket when its key is known", () => {
+    const m = buildMessage(sub(1), JOBS, 61, [{ ...LINE, ticketKey: "SOL-1" }, { ...LINE, symbol: "BTC", withEvent: 0.03, ticketKey: "BTC-0" }], BASE);
+    expect(m.url).toBe(`${BASE}/w/${WALLET}/n/SOL-1?e=jobs-2026-12-04&utm_source=alert&utm_medium=email`);
+  });
 });
 
 describe("dispatch", () => {

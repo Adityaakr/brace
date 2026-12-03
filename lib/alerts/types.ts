@@ -43,6 +43,8 @@ export interface AlertLine {
   leverage: number;
   withEvent: number;
   quiet: number;
+  /** Neutralize ticket route key, `${symbol}-${subaccountIndex}` (lib/trade/seed positionKey). */
+  ticketKey?: string;
 }
 
 export interface AlertMessage {
