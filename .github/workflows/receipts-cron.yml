@@ -1,0 +1,32 @@
+# Backup trigger for the receipts loop. Vercel Hobby crons fire once a day
+# somewhere inside their hour; this pings the same idempotent endpoint every
+# 10 minutes so pre-event snapshots land close to T-60. It does nothing until
+# the repository variable BRACE_URL and secret CRON_SECRET are set.
+name: Receipts tick
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: receipts-tick
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Tick
+        env:
+          BRACE_URL: ${{ vars.BRACE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$BRACE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "BRACE_URL or CRON_SECRET not configured; skipping."
+            exit 0
+          fi
+          curl -sS --fail-with-body --max-time 320 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$BRACE_URL/api/cron/receipts"

@@ -50,13 +50,15 @@ export function memoryStore(): Store {
   };
 }
 
-export function fsStore(root = path.join(process.cwd(), ".data")): Store {
-  const file = (key: string) => path.join(root, safeKey(key));
+// Dev-only store. The turbopackIgnore hints keep the bundler from tracing the
+// whole project into the serverless function because of the dynamic paths.
+export function fsStore(root = path.join(/*turbopackIgnore: true*/ process.cwd(), ".data")): Store {
+  const file = (key: string) => path.join(/*turbopackIgnore: true*/ root, safeKey(key));
   return {
     kind: "fs",
     async getJSON<T>(key: string) {
       try {
-        return JSON.parse(await readFile(file(key), "utf8")) as T;
+        return JSON.parse(await readFile(/*turbopackIgnore: true*/ file(key), "utf8")) as T;
       } catch (err) {
         if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
         throw err;
@@ -64,25 +66,25 @@ export function fsStore(root = path.join(process.cwd(), ".data")): Store {
     },
     async putJSON(key, value) {
       const f = file(key);
-      await mkdir(path.dirname(f), { recursive: true });
+      await mkdir(/*turbopackIgnore: true*/ path.dirname(f), { recursive: true });
       // Write-then-rename so a crashed write never leaves half a document.
       const tmp = `${f}.${process.pid}.tmp`;
-      await writeFile(tmp, JSON.stringify(value));
-      await rename(tmp, f);
+      await writeFile(/*turbopackIgnore: true*/ tmp, JSON.stringify(value));
+      await rename(/*turbopackIgnore: true*/ tmp, f);
     },
     async list(prefix) {
       const out: string[] = [];
       async function walk(dir: string) {
         let entries;
         try {
-          entries = await readdir(dir, { withFileTypes: true });
+          entries = await readdir(/*turbopackIgnore: true*/ dir, { withFileTypes: true });
         } catch {
           return;
         }
         for (const e of entries) {
-          const p = path.join(dir, e.name);
+          const p = path.join(/*turbopackIgnore: true*/ dir, e.name);
           if (e.isDirectory()) await walk(p);
-          else if (!e.name.endsWith(".tmp")) out.push(path.relative(root, p).split(path.sep).join("/"));
+          else if (!e.name.endsWith(".tmp")) out.push(path.relative(/*turbopackIgnore: true*/ root, p).split(path.sep).join("/"));
         }
       }
       await walk(root);

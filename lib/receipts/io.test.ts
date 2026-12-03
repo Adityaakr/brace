@@ -60,3 +60,40 @@ describe("mapLimit", () => {
     expect(res.map((r) => (r.ok ? r.value : "err"))).toEqual([10, 20, 30, "err", 50, 60, 70]);
   });
 });
+
+describe("HostLimiter", () => {
+  it("allows a burst, then paces to the rate, and honours pauses", async () => {
+    let now = 0;
+    const waits: number[] = [];
+    const sleep = async (ms: number) => {
+      waits.push(ms);
+      now += ms;
+    };
+    const { HostLimiter } = await import("./io");
+    const l = new HostLimiter(2, 3, sleep, () => now);
+    for (let i = 0; i < 3; i++) await l.acquire();
+    expect(waits).toEqual([]);
+    await l.acquire();
+    expect(now).toBe(500);
+    l.pause(2000);
+    await l.acquire();
+    expect(now).toBe(2500);
+  });
+
+  it("pauses the host on 429 instead of sleeping per caller", async () => {
+    const { HostLimiter } = await import("./io");
+    let now = 0;
+    const sleep = async (ms: number) => {
+      now += ms;
+    };
+    const limiter = new HostLimiter(100, 100, sleep, () => now);
+    let n = 0;
+    const fetchImpl = (async () => {
+      n++;
+      return n === 1 ? new Response("slow down", { status: 429, headers: { "retry-after": "2" } }) : new Response("{}");
+    }) as unknown as typeof fetch;
+    await fetchJson("https://p.test/x", { fetchImpl, limiter, sleep });
+    expect(now).toBeGreaterThanOrEqual(2000);
+    expect(n).toBe(2);
+  });
+});

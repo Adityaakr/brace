@@ -54,6 +54,72 @@ export interface FetchJsonOptions {
   fetchImpl?: typeof fetch;
   /** Injected for tests so retries do not really sleep. */
   sleep?: (ms: number) => Promise<void>;
+  /** Rate limiter shared by every call to this host; defaults per host. null disables. */
+  limiter?: HostLimiter | null;
+}
+
+/**
+ * Token bucket shared by every request to one host. On a 429 the whole host
+ * is paused for the server's Retry-After, so concurrent workers wait together
+ * instead of each burning its retries.
+ */
+export class HostLimiter {
+  private tokens: number;
+  private last: number;
+  private pausedUntil = 0;
+  constructor(
+    readonly ratePerSec: number,
+    readonly burst: number,
+    private readonly sleep: (ms: number) => Promise<void> = realSleep,
+    private readonly clock: () => number = Date.now,
+  ) {
+    this.tokens = burst;
+    this.last = clock();
+  }
+  async acquire(): Promise<void> {
+    for (;;) {
+      const now = this.clock();
+      if (now < this.pausedUntil) {
+        await this.sleep(this.pausedUntil - now);
+        continue;
+      }
+      this.tokens = Math.min(this.burst, this.tokens + ((now - this.last) / 1000) * this.ratePerSec);
+      this.last = now;
+      if (this.tokens >= 1) {
+        this.tokens -= 1;
+        return;
+      }
+      await this.sleep(Math.ceil(((1 - this.tokens) / this.ratePerSec) * 1000));
+    }
+  }
+  pause(ms: number) {
+    this.pausedUntil = Math.max(this.pausedUntil, this.clock() + ms);
+    this.tokens = 0;
+  }
+}
+
+/**
+ * Measured limits (docs/PERF.md): Phoenix's public API allows ~20 requests in
+ * a burst and ~2/s sustained per IP, answering 429 with Retry-After: 2.
+ * Kalshi resets connections under parallel bursts.
+ */
+export const HOST_LIMITS: Record<string, { ratePerSec: number; burst: number }> = {
+  "perp-api.phoenix.trade": { ratePerSec: 1.5, burst: 12 },
+  "api.elections.kalshi.com": { ratePerSec: 4, burst: 4 },
+  "api.mainnet-beta.solana.com": { ratePerSec: 4, burst: 8 },
+};
+
+const limiters = new Map<string, HostLimiter>();
+
+export function limiterFor(host: string): HostLimiter | null {
+  const cfg = HOST_LIMITS[host];
+  if (!cfg) return null;
+  let l = limiters.get(host);
+  if (!l) {
+    l = new HostLimiter(cfg.ratePerSec, cfg.burst);
+    limiters.set(host, l);
+  }
+  return l;
 }
 
 const RETRYABLE = new Set([408, 425, 429, 500, 502, 503, 504]);
@@ -64,7 +130,7 @@ export const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, 
 export async function fetchJson<T>(url: string, opts: FetchJsonOptions = {}): Promise<T> {
   const {
     timeoutMs = 8_000,
-    retries = 3,
+    retries = 4,
     backoffMs = 250,
     init,
     stats,
@@ -72,6 +138,7 @@ export async function fetchJson<T>(url: string, opts: FetchJsonOptions = {}): Pr
     sleep = realSleep,
   } = opts;
   const host = safeHost(url);
+  const limiter = opts.limiter === undefined ? (opts.fetchImpl ? null : limiterFor(host)) : opts.limiter;
   let lastErr: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
     if (attempt > 0 && stats) stats.retries++;
@@ -81,6 +148,7 @@ export async function fetchJson<T>(url: string, opts: FetchJsonOptions = {}): Pr
       stats.byHost[host] = (stats.byHost[host] ?? 0) + 1;
     }
     let retryAfterMs = 0;
+    if (limiter) await limiter.acquire();
     try {
       const res = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
       const text = await res.text();
@@ -92,6 +160,7 @@ export async function fetchJson<T>(url: string, opts: FetchJsonOptions = {}): Pr
       lastErr = new HttpError(url, res.status, text);
       if (!RETRYABLE.has(res.status)) break;
       retryAfterMs = parseRetryAfter(res.headers.get("retry-after"));
+      if (res.status === 429 && limiter) limiter.pause(retryAfterMs || 2_000);
     } catch (err) {
       if (stats) stats.ms += performance.now() - started;
       if (err instanceof SyntaxError) {
@@ -100,7 +169,8 @@ export async function fetchJson<T>(url: string, opts: FetchJsonOptions = {}): Pr
       }
       lastErr = err;
     }
-    if (attempt < retries) {
+    // A paused limiter already makes the next attempt wait for Retry-After.
+    if (attempt < retries && !(limiter && lastErr instanceof HttpError && lastErr.status === 429)) {
       const backoff = backoffMs * 2 ** attempt;
       await sleep(Math.max(retryAfterMs, backoff + Math.random() * backoff * 0.5));
     }
