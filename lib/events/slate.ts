@@ -6,6 +6,7 @@
  * so equity perps get their own rows without a hand-kept list.
  */
 import type { AssetClass, EventDef, EventKind, Position } from "@/lib/types";
+import { applyEarningsOverride } from "./earnings-overrides";
 
 const ALL: AssetClass[] = ["crypto", "equities", "commodities", "fx", "other"];
 const BLS_JOBS = { name: "BLS", url: "https://www.bls.gov/schedule/news_release/empsit.htm" };
@@ -147,8 +148,9 @@ function earningsTime(date: string, time?: string): number | null {
 export function earningsBetween(markets: Iterable<EarningsSource>, from: number, to: number): EventDef[] {
   const out: EventDef[] = [];
   for (const m of markets) {
-    for (const e of m.earningsDates ?? []) {
-      const at = earningsTime(e.date, e.time);
+    // Phoenix's metadata can be stale (MU said Dec 23; Micron reports Dec 17): overrides win.
+    for (const e of applyEarningsOverride(m.symbol, m.earningsDates ?? [])) {
+      const at = earningsTime(e.date, e.time ?? undefined);
       if (at === null || at < from || at > to) continue;
       out.push({
         id: `earnings-${m.symbol.toLowerCase()}-${e.date}`,
@@ -157,10 +159,12 @@ export function earningsBetween(markets: Iterable<EarningsSource>, from: number,
         short: m.symbol,
         releaseAt: at,
         sourceZone: "America/New_York",
-        source: { name: "Phoenix market data", url: `https://app.phoenix.trade/perps/${m.symbol}` },
+        source: e.override?.source ?? { name: "Phoenix market data", url: `https://app.phoenix.trade/perps/${m.symbol}` },
         moves: ["equities"],
         symbol: m.symbol,
-        note: e.time === "bmo" ? "Before the open." : "After the close.",
+        note:
+          (e.time === "bmo" ? "Before the open." : "After the close.") +
+          (e.override ? ` Date from the company; Phoenix's metadata says ${e.override.phoenixSaid}.` : ""),
       });
     }
   }
