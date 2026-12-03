@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { liqDistance, marginAfterMove, scenarioRows } from "./scenario";
+import { DEMO_WALLET, EVENTS } from "./mock";
+
+const solLong = { side: "long" as const, notional: 10_000, collateral: 500, maintenanceRate: 0.02 };
+
+describe("liqDistance", () => {
+  it("matches the spec's SOL 20x long acceptance figure (3.06%)", () => {
+    expect(liqDistance(solLong)).toBeCloseTo(0.030612, 5);
+  });
+  it("matches the brief's 10x figure (8.16%)", () => {
+    expect(liqDistance({ ...solLong, collateral: 1000 })).toBeCloseTo(0.081633, 5);
+  });
+  it("uses the short formula (1 + C/N)/(1 + m) − 1", () => {
+    expect(liqDistance({ ...solLong, side: "short" })).toBeCloseTo(1.05 / 1.02 - 1, 10);
+  });
+  it("agrees with the demo book's stored distances", () => {
+    for (const p of DEMO_WALLET.positions) expect(liqDistance(p)).toBeCloseTo(p.liqDistance, 4);
+  });
+});
+
+describe("marginAfterMove", () => {
+  it("leaves the full buffer at zero move", () => {
+    const r = marginAfterMove(solLong, 0);
+    expect(r.pnl).toBe(0);
+    expect(r.marginLeft).toBeCloseTo(300, 8);
+    expect(r.marginLeftPct).toBeCloseTo(1, 8);
+    expect(r.liquidated).toBe(false);
+  });
+  it("liquidates exactly at the liquidation distance", () => {
+    const d = liqDistance(solLong);
+    expect(marginAfterMove(solLong, -d + 1e-6).liquidated).toBe(false);
+    expect(marginAfterMove(solLong, -d - 1e-6).liquidated).toBe(true);
+  });
+  it("is symmetric in direction for shorts", () => {
+    const short = { ...solLong, side: "short" as const };
+    expect(marginAfterMove(short, 0.01).pnl).toBeCloseTo(-100, 8);
+    expect(marginAfterMove(short, -0.01).pnl).toBeCloseTo(100, 8);
+  });
+});
+
+describe("scenarioRows", () => {
+  it("sorts worst outcome first for longs and shorts", () => {
+    const [long, , short] = DEMO_WALLET.positions;
+    const event = EVENTS[0]!;
+    const lr = scenarioRows(long!, event.outcomes);
+    expect(lr[0]!.move).toBeLessThan(lr[lr.length - 1]!.move);
+    const sr = scenarioRows(short!, event.outcomes);
+    expect(sr[0]!.move).toBeGreaterThan(sr[sr.length - 1]!.move);
+  });
+});

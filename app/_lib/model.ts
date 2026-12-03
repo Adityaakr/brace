@@ -1,0 +1,154 @@
+/**
+ * UI view model. Pages render only these shapes; `app/_lib/data.ts` adapts
+ * whatever the data layer (lib/) returns into them. Keeping the UI on its own
+ * small contract means the screens, OG images and tests never reach into
+ * provider payloads, and the adapter is the one place to change when lib/ moves.
+ */
+
+export type Side = "long" | "short";
+export type MarginMode = "isolated" | "cross";
+export type EventKind = "jobs" | "fed" | "cpi" | "earnings" | "other";
+
+/** Risk band for a probability, used for colour + label (never colour alone). */
+export type Band = "calm" | "watch" | "danger" | "critical";
+
+export interface Position {
+  market: string; // "SOL"
+  side: Side;
+  size: number; // base units, signed positive
+  entryPrice: number;
+  markPrice: number;
+  notional: number; // USD at mark
+  collateral: number; // USD backing this position (isolated) or share of equity (cross)
+  leverage: number; // notional / collateral
+  liqPrice: number;
+  /** Fractional distance from mark to liquidation, e.g. 0.0306 */
+  liqDistance: number;
+  marginMode: MarginMode;
+  /** Maintenance margin rate m used in the distance formula. */
+  maintenanceRate: number;
+  unrealizedPnl: number;
+}
+
+export interface Wallet {
+  address: string;
+  label?: string; // "Demo wallet"
+  equity: number;
+  collateral: number;
+  marginMode: MarginMode;
+  positions: Position[];
+  fetchedAt: string; // ISO
+  source: "phoenix" | "demo";
+}
+
+export interface Outcome {
+  label: string; // "Beat: > 150k"
+  /** Probability of this outcome (market-priced where available). */
+  prob: number;
+  /** Modeled move for the asset class on this outcome, signed fraction. */
+  move: number;
+  source: "kalshi" | "model";
+}
+
+export interface SlateEvent {
+  slug: string; // "jobs-2026-12-04"
+  kind: EventKind;
+  title: string; // "US jobs report"
+  short: string; // "Jobs"
+  detail: string; // "November nonfarm payrolls, BLS"
+  at: string; // ISO release time
+  windowStart: string; // ISO
+  windowEnd: string; // ISO
+  /** Secondary moment inside the window, e.g. Fed press conference. */
+  also?: { label: string; at: string };
+  outcomes: Outcome[];
+  /** Jump SD by asset, fraction. */
+  jumpSd: Record<string, number>;
+  sourceUrl?: string;
+}
+
+export interface OddsInputs {
+  vol: number; // annualised, fraction
+  jumpSd: number; // fraction, 0 for quiet window
+  windowMinutes: number;
+  releaseOffsetMinutes: number;
+  liqDistance: number;
+  model: string; // "Lognormal diffusion + Gaussian jump at release, touch probability"
+  paths?: number;
+}
+
+export interface PositionOdds {
+  market: string;
+  side: Side;
+  withEvent: number; // P(touch) through the event window
+  quiet: number; // same window, no release
+  inputs: OddsInputs;
+  crossLabel?: string; // "Cross margin: account equity, one price moved at a time"
+}
+
+export interface ScenarioRow {
+  outcome: string;
+  prob: number;
+  move: number; // signed price move fraction
+  pnl: number; // USD
+  marginLeft: number; // USD remaining above maintenance
+  marginLeftPct: number; // fraction of current margin buffer left
+  liquidated: boolean;
+}
+
+export type PositionStatus = "exposed" | "clear" | "timeout" | "hedged";
+
+export interface EventExposure {
+  event: SlateEvent;
+  odds: PositionOdds[]; // one per position it moves
+  maxOdds: number;
+  status: PositionStatus;
+}
+
+export interface ReceiptLine {
+  wallet: string; // shortened or label
+  market: string;
+  side: Side;
+  leverage: number;
+  quoted: number; // liq odds quoted before
+  quiet: number;
+  liqDistance: number;
+  realizedMove: number; // worst adverse excursion in window, fraction
+  touched: boolean;
+}
+
+export interface Receipt {
+  event: SlateEvent;
+  state: "upcoming" | "live" | "settled";
+  snapshotAt?: string;
+  settledAt?: string;
+  /** Realized price path summary for headline assets. */
+  realized: { market: string; open: number; low: number; high: number; close: number }[];
+  lines: ReceiptLine[];
+  /** Mean quoted vs share touched across lines. */
+  summary: { positions: number; meanQuoted: number; touchedShare: number; brier: number | null };
+}
+
+export interface CalibrationBucket {
+  lo: number;
+  hi: number;
+  n: number;
+  meanQuoted: number;
+  touchedShare: number;
+}
+
+export interface Calibration {
+  events: { slug: string; title: string; at: string; positions: number; brier: number | null; state: Receipt["state"] }[];
+  buckets: CalibrationBucket[];
+  totalPositions: number;
+}
+
+export interface BoardStats {
+  wallets: number;
+  positions: number;
+  notional: number;
+  /** Notional carrying liq odds above 25% into the print. */
+  notionalAbove25: number;
+  /** Positions grouped into odds bands. */
+  bands: { band: Band; positions: number; notional: number }[];
+}

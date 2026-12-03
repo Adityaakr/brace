@@ -1,0 +1,47 @@
+.table {
+  min-width: 520px;
+}
+.outcome {
+  font-weight: 500;
+  text-align: left;
+  font-size: 14px;
+  max-width: 240px;
+}
+.table tr[data-liq] td,
+.table tr[data-liq] th {
+  background: var(--critical-bg);
+}
+.liqRow th,
+.liqRow td {
+  border-top: 1px dashed var(--line-strong);
+  color: var(--text-2);
+}
+.margin {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.meter {
+  display: inline-block;
+  width: 44px;
+  height: 6px;
+  border-radius: 9px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.meter span {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--calm);
+}
+.meter span[data-band="watch"] {
+  background: var(--watch);
+}
+.meter span[data-band="danger"] {
+  background: var(--danger);
+}
+.note {
+  padding: 10px 10px 0;
+}

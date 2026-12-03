@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { band, extractAddress, fmtCountdown, fmtMove, fmtMultiple, fmtProb, fmtUsd } from "./format";
+
+const ADDR = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";
+
+describe("fmtProb", () => {
+  it.each([
+    [0, "0%"],
+    [0.094, "9.4%"],
+    [0.0006, "0.06%"],
+    [0.0092, "0.92%"],
+    [0.00004, "<0.01%"],
+    [0.27, "27%"],
+    [0.999, ">99%"],
+    [1, "100%"],
+  ])("%s → %s", (p, out) => expect(fmtProb(p)).toBe(out));
+});
+
+describe("fmtMultiple", () => {
+  it("shows how much riskier the event window is", () => expect(fmtMultiple(0.094, 0.0006)).toBe("157×"));
+  it("hides the multiple when both sides print as <0.01%", () => expect(fmtMultiple(0.00002, 0.0000001)).toBeNull());
+  it("hides near-equal windows", () => expect(fmtMultiple(0.44, 0.4)).toBeNull());
+});
+
+describe("band", () => {
+  it("never relies on one cut", () => {
+    expect(band(0.005)).toBe("calm");
+    expect(band(0.02)).toBe("watch");
+    expect(band(0.094)).toBe("danger");
+    expect(band(0.3)).toBe("critical");
+  });
+});
+
+describe("extractAddress", () => {
+  it("accepts a bare key", () => expect(extractAddress(`  ${ADDR}\n`)).toBe(ADDR));
+  it("pulls the key out of an explorer link", () => expect(extractAddress(`https://solscan.io/account/${ADDR}?cluster=mainnet`)).toBe(ADDR));
+  it("rejects junk", () => expect(extractAddress("hello world")).toBeNull());
+});
+
+describe("misc", () => {
+  it("formats signed moves and money", () => {
+    expect(fmtMove(-0.0306)).toBe("−3.06%");
+    expect(fmtMove(0.018)).toBe("+1.8%");
+    expect(fmtUsd(-306)).toBe("−$306");
+    expect(fmtUsd(81, { sign: true, cents: true })).toBe("+$81.00");
+  });
+  it("formats countdowns", () => {
+    expect(fmtCountdown(((1 * 24 + 2) * 3600 + 3 * 60 + 4) * 1000)).toBe("1d 02:03:04");
+    expect(fmtCountdown(-65_000)).toBe("+00:01:05");
+  });
+});

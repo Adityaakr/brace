@@ -1,0 +1,107 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow);
+  transition: border-color 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+.field:focus-within {
+  border-color: var(--brand-ink);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 18%, transparent);
+}
+.field[data-invalid] {
+  border-color: var(--critical);
+}
+
+.icon {
+  flex: none;
+  color: var(--text-3);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 15px;
+  text-overflow: ellipsis;
+}
+.input::placeholder {
+  color: var(--text-3);
+  font-family: var(--font-sans);
+}
+.input:focus-visible {
+  box-shadow: none;
+}
+
+.go {
+  flex: none;
+  min-width: 112px;
+}
+
+@media (max-width: 460px) {
+  .field {
+    flex-wrap: wrap;
+    padding: 6px;
+  }
+  .icon {
+    display: none;
+  }
+  .input {
+    flex-basis: 100%;
+    padding: 0 10px;
+  }
+  .go {
+    flex: 1;
+  }
+}
+
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding-inline: 4px;
+}
+.error {
+  font-size: 13px;
+  color: var(--critical);
+  font-weight: 500;
+}
+.demo {
+  color: var(--brand-ink);
+  font-weight: 500;
+}
+.demo:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--brand-ink);
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 700ms linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
