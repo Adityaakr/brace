@@ -304,8 +304,11 @@ select {
 .h1 {
   font-size: var(--t-h1);
 }
+/* In-app section headings; marketing sections set their own display size. */
 .h2 {
-  font-size: var(--t-h2);
+  font-size: clamp(20px, 1rem + 0.7vw, 26px);
+  font-stretch: 92%;
+  letter-spacing: -0.03em;
 }
 .h3 {
   font-size: var(--t-h3);
@@ -903,4 +906,13 @@ select {
 .stat-sub {
   font-size: 12.5px;
   color: var(--text-3);
+}
+
+/* The landing page carries its own marketing header: hide the product chrome there. */
+body:has([data-marketing]) .app-header,
+body:has([data-marketing]) .app-nav {
+  display: none;
+}
+body:has([data-marketing]) .app-main {
+  padding-bottom: 0;
 }

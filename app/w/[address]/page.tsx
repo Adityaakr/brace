@@ -8,6 +8,8 @@ import { BandChip, ModeledBadge, OddsFigure, OddsPair } from "../../_components/
 import { PositionCard } from "../../_components/Position";
 import { ScenarioTable } from "../../_components/ScenarioTable";
 import { ShareButton } from "../../_components/ShareButton";
+import { RememberBook } from "../../_components/shell/SideNav";
+import { DemoTour, TourButton } from "../../_components/tour/DemoTour";
 import { Slate, SlateSkeleton, phaseOf } from "../../_components/Slate";
 import { getWalletView, type WalletError } from "../../_lib/data";
 import { requestNow } from "../../_lib/time";
@@ -73,6 +75,7 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
 
   return (
     <div className={s.wrap}>
+      {res.sample ? <DemoTour start={sp.tour === "1"} /> : null}
       <header className={`${s.head} rise`}>
         <div className="stack" style={{ "--gap": "6px" } as React.CSSProperties}>
           <span className="eyebrow">{res.sample ? "Demo book · sample numbers" : "Phoenix wallet"}</span>
@@ -90,6 +93,7 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
           ) : null}
         </div>
         <div className={s.headActions}>
+          {res.sample ? <TourButton /> : <RememberBook address={wallet.address} />}
           <ShareButton title={`${title} on Brace`} text="Liq odds for this week's prints" />
         </div>
         <dl className={s.stats}>
@@ -116,9 +120,13 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
         <EmptyBook />
       ) : (
         <>
-          {selected ? <Headline x={selected} now={now} /> : null}
+          {selected ? (
+            <div data-tour="next">
+              <Headline x={selected} now={now} />
+            </div>
+          ) : null}
 
-          <section aria-labelledby="slate-h" className={s.block}>
+          <section aria-labelledby="slate-h" className={s.block} data-tour="slate">
             <div className="section-head">
               <h2 id="slate-h" className="h2">
                 The slate
@@ -150,7 +158,7 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
                   </Link>
                 ))}
               </nav>
-              <div className={s.grid}>
+              <div className={s.grid} data-tour="odds">
                 {ranked.slice(0, cards).map(({ p, o }) => (
                   <PositionCard
                     key={p.id}
@@ -168,7 +176,7 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
           ) : null}
 
           {selected ? (
-            <section aria-labelledby="scn-h" className={s.block}>
+            <section aria-labelledby="scn-h" className={s.block} data-tour="scenarios">
               <div className="section-head">
                 <h2 id="scn-h" className="h2">
                   Scenarios: {selected.event.title}

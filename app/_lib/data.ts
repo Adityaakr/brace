@@ -176,3 +176,13 @@ export async function getCalibration(): Promise<{ data: Calibration; sample: boo
   if (tally) return { data: calibrationFromTally(tally, macroSlate), sample: false };
   return { data: emptyCalibration(macroSlate), sample: true };
 }
+
+/**
+ * The calendar: every macro release and every Phoenix equity perp's earnings
+ * from a day ago to two weeks out, soonest first. Earnings come from Phoenix
+ * market metadata (cached 10 min, bundled snapshot as fallback).
+ */
+export async function getCalendar(now: number): Promise<SlateEvent[]> {
+  const defs = await allDefs(now);
+  return defs.filter((d) => d.releaseAt + 60 * 60_000 > now - 24 * 3600_000).map((d) => toSlateEvent(d));
+}

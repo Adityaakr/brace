@@ -21,7 +21,7 @@ const MARKETING_NAV = [
 /** Landing page header: section anchors and one way into the product. */
 export function MarketingHeader() {
   return (
-    <header className={s.header}>
+    <header className={`marketing-header ${s.header}`}>
       <div className={`page ${s.inner}`}>
         <Link href="/" className={s.brand} aria-label="Brace home">
           <Wordmark />
@@ -47,7 +47,7 @@ export function MarketingHeader() {
 /** Product app bar: brand, the next print counting down, plays, wallet, theme. */
 export function AppHeader() {
   return (
-    <header className={s.appHeader}>
+    <header className={`app-header ${s.appHeader}`}>
       <div className={s.appInner}>
         <Link href="/" className={s.brand} aria-label="Brace home">
           <Wordmark />

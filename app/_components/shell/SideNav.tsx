@@ -25,15 +25,34 @@ function readBook(): string | null {
   }
 }
 
+/** The last book opened on this device (null on the server and before any). */
+export function useLastBook(): string | null {
+  return useSyncExternalStore(subscribeBook, readBook, () => null);
+}
+
 /** "My risk" opens the last book viewed on this device, else the paste screen. */
 function useRiskHref() {
-  const last = useSyncExternalStore(subscribeBook, readBook, () => null);
+  const last = useLastBook();
   return last ? `/w/${encodeURIComponent(last)}` : "/risk";
 }
 
-export function SideNav({ footer }: { footer?: React.ReactNode }) {
+/**
+ * Section nav: a sidebar on desktop, a tab bar plus "More" sheet on phones.
+ * Reads the pathname for the active item, so the layout renders it inside
+ * <Suspense> with <SideNavStatic> (same markup, nothing active) as the
+ * prerendered fallback.
+ */
+export function SideNav() {
   const path = usePathname() ?? "";
   const riskHref = useRiskHref();
+  return <NavMarkup path={path} riskHref={riskHref} />;
+}
+
+export function SideNavStatic() {
+  return <NavMarkup path="" riskHref="/risk" />;
+}
+
+function NavMarkup({ path, riskHref }: { path: string; riskHref: string }) {
   // The sheet is open only on the page it was opened from, so navigating closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
   const moreOpen = openOn === path;
@@ -43,7 +62,7 @@ export function SideNav({ footer }: { footer?: React.ReactNode }) {
 
   return (
     <>
-      <nav className={s.side} aria-label="Sections">
+      <nav className={`app-nav ${s.side}`} aria-label="Sections">
         <ul className={s.sideList}>
           {NAV.map((n) => {
             const active = n.match(path);
@@ -57,10 +76,9 @@ export function SideNav({ footer }: { footer?: React.ReactNode }) {
             );
           })}
         </ul>
-        {footer ? <div className={s.sideFoot}>{footer}</div> : null}
       </nav>
 
-      <nav className={s.tabs} aria-label="Sections">
+      <nav className={`app-nav ${s.tabs}`} aria-label="Sections">
         {NAV.filter((n) => n.primary).map((n) => (
           <Link key={n.href} href={hrefOf(n.href)} className={s.tab} aria-current={n.match(path) ? "page" : undefined}>
             <Icon name={n.icon} size={20} />

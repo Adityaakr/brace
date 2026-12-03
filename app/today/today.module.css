@@ -1,0 +1,123 @@
+.grid {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 1080px) {
+  .grid {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.next {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.nextTop {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 22px 22px 18px;
+}
+.nextTitle {
+  font-size: clamp(24px, 1rem + 1.4vw, 32px);
+}
+.clock {
+  margin-top: 10px;
+  font-size: clamp(40px, 1.6rem + 3vw, 64px);
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+.nextStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.nextStats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 22px;
+  min-width: 0;
+}
+.nextStats > div + div {
+  border-left: 1px solid var(--line);
+}
+.nextStats dt {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.nextStats dd {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+@media (max-width: 640px) {
+  .nextStats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nextStats > div + div {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+.nextFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.fed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.section {
+  margin-top: clamp(32px, 5vw, 52px);
+}
+.h2 {
+  font-size: 22px;
+  font-stretch: 92%;
+}
+
+.movers {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 900px) {
+  .movers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.moverCard {
+  padding: 18px;
+}
+.moverTitle {
+  font-size: 14px;
+  font-weight: 540;
+  color: var(--text-2);
+  margin-bottom: 10px;
+}
+.moverList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.moverList li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto 64px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.moverList li > :last-child {
+  text-align: right;
+}
+.moverSym {
+  font-weight: 560;
+}

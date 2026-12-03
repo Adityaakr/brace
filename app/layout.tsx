@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Sans, Instrument_Serif, JetBrains_Mono } from "next/font/google";
-import { AppHeader, MarketingHeader, SiteFooter } from "./_components/SiteHeader";
-import { Frame } from "./_components/shell/Frame";
-import { SideNav } from "./_components/shell/SideNav";
+import { Suspense } from "react";
+import { AppHeader, SiteFooter } from "./_components/SiteHeader";
+import { SideNav, SideNavStatic } from "./_components/shell/SideNav";
 import { THEME_SCRIPT } from "./_components/ThemeToggle";
 import "./globals.css";
 
@@ -48,9 +48,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main" className="skip">
           Skip to content
         </a>
-        <Frame marketing={<MarketingHeader />} app={<AppHeader />} nav={<SideNav />} footer={<SiteFooter />}>
-          {children}
-        </Frame>
+        {/* Product chrome on every route. The landing page brings its own
+            marketing header and hides this chrome with CSS (:has), so no route
+            needs the pathname to choose a layout and every shell prerenders. */}
+        <AppHeader />
+        <div className="app-body">
+          <Suspense fallback={<SideNavStatic />}>
+            <SideNav />
+          </Suspense>
+          <div className="app-main">
+            <main id="main">{children}</main>
+            <SiteFooter />
+          </div>
+        </div>
       </body>
     </html>
   );

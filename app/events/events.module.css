@@ -1,0 +1,118 @@
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dayHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 560;
+  font-stretch: 100%;
+  letter-spacing: -0.01em;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.item[data-phase="done"] {
+  opacity: 0.62;
+}
+.row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  transition: border-color 150ms, background 150ms;
+}
+.row:hover {
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--surface-2) 70%, var(--surface));
+}
+.time {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 15px;
+}
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.title {
+  font-weight: 560;
+  font-size: 16px;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tag {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 560;
+  padding: 2px 7px;
+  border-radius: 5px;
+  color: var(--brand-ink);
+  background: var(--accent-bg);
+}
+.tag[data-kind="earnings"] {
+  color: var(--text-2);
+  background: var(--surface-3);
+}
+.market {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin-top: 4px;
+  color: var(--text-2);
+}
+.when {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-2);
+}
+.arrow {
+  color: var(--text-3);
+  transition: transform 150ms var(--ease);
+}
+.row:hover .arrow {
+  transform: translateX(2px);
+  color: var(--text);
+}
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 14px;
+  }
+  .time {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    gap: 8px;
+  }
+  .arrow {
+    display: none;
+  }
+}
