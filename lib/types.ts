@@ -124,6 +124,13 @@ export interface Account {
   totalEquity: number;
   /** True when the wallet has no Phoenix trader account at all. */
   empty: boolean;
+  /**
+   * Set when the pasted address was a Phoenix trader account (PDA) rather
+   * than its owner wallet: the address the user pasted. `authority` is the owner.
+   */
+  resolvedFrom?: Address;
+  /** Subaccounts whose margin Brace had to recompute (Phoenix margin unavailable). */
+  degraded?: number[];
 }
 
 /** Kinds of scheduled events; each has its own jump-size default. */
