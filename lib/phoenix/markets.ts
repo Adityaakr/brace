@@ -61,12 +61,41 @@ const marketsMemo = memo(async () => {
   return parseMarkets(raws);
 }, MARKETS_TTL_MS);
 
-/** All Phoenix markets, cached per instance for 10 minutes (stale on error). */
+/** After a failed markets fetch with nothing cached, wait this long before asking Phoenix again. */
+export const MARKETS_RETRY_COOLDOWN_MS = 30_000;
+let failedUntil = 0;
+let snapshot: Promise<Map<string, MarketInfo>> | null = null;
+
+/**
+ * The bundled markets snapshot (scripts/snapshot-markets.mjs): tiers,
+ * maintenance and lot decimals change rarely, so a cold instance can still
+ * price wallets while Phoenix rate-limits the 245 KB markets call. Loaded
+ * lazily, only on that path.
+ */
+export function snapshotMarkets(): Promise<Map<string, MarketInfo>> {
+  return (snapshot ??= import("./markets-snapshot.json").then((m) =>
+    parseMarkets((m.default as unknown as { markets: RawMarket[] }).markets),
+  ));
+}
+
+/**
+ * All Phoenix markets, cached per instance for 10 minutes. On failure: the
+ * last good list if this instance has one, else the bundled snapshot, with a
+ * 30 s cooldown so a throttled Phoenix isn't hammered by every request.
+ * Never throws.
+ */
 export async function getMarkets(stats?: IoStats): Promise<Map<string, MarketInfo>> {
   lastStats = stats;
-  return marketsMemo.get();
+  if (Date.now() < failedUntil) return marketsMemo.peek() ?? snapshotMarkets();
+  try {
+    return await marketsMemo.get();
+  } catch {
+    failedUntil = Date.now() + MARKETS_RETRY_COOLDOWN_MS;
+    return snapshotMarkets();
+  }
 }
 
 export function clearMarketsCache() {
   marketsMemo.clear();
+  failedUntil = 0;
 }

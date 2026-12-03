@@ -131,6 +131,8 @@ export interface Account {
   resolvedFrom?: Address;
   /** Subaccounts whose margin Brace had to recompute (Phoenix margin unavailable). */
   degraded?: number[];
+  /** Served from cache because Phoenix was throttling or down; `fetchedAt` is the real age. */
+  stale?: boolean;
 }
 
 /** Kinds of scheduled events; each has its own jump-size default. */

@@ -32,6 +32,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/v1/wallet/[a
         resolvedFrom: account.resolvedFrom ?? null,
         slot: account.slot,
         fetchedAt: new Date(account.fetchedAt).toISOString(),
+        stale: account.stale ?? false,
         hasTraderAccount: !account.empty,
         totalEquity: r(account.totalEquity, 2),
         cross: account.cross,
@@ -40,7 +41,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/v1/wallet/[a
         odds: quoteAccount(account, events),
         model: "modeled: lognormal diffusion + one jump at the release; probability of touching the liquidation level",
       },
-      { headers: cacheHeaders(15, 60) },
+      { headers: account.stale ? cacheHeaders(5, 15) : cacheHeaders(15, 60) },
     );
   } catch (err) {
     const status = err instanceof HttpError ? err.status : 0;

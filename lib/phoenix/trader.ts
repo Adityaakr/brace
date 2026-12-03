@@ -194,12 +194,26 @@ async function loadAccount(address: Address, opts: AccountOptions = {}): Promise
 
 /** Per-wallet cache: 15 s, so reloads and concurrent renders share one call. */
 export const ACCOUNT_TTL_MS = 15_000;
-const accounts = memoByKey((a) => loadAccount(a as Address), ACCOUNT_TTL_MS, 1000);
+/** When Phoenix throttles or fails, serve a wallet loaded up to 5 min ago, flagged stale. */
+export const ACCOUNT_MAX_STALE_MS = 5 * 60_000;
+
+/** Timeouts, network errors, 408/425/429 and 5xx: worth retrying, so worth serving stale over. */
+export function isTransient(err: unknown): boolean {
+  if (!(err instanceof HttpError)) return !(err instanceof SyntaxError);
+  return err.status === 408 || err.status === 425 || err.status === 429 || err.status >= 500;
+}
+
+const accounts = memoByKey((a) => loadAccount(a as Address), ACCOUNT_TTL_MS, 1000, Date.now, {
+  staleOnError: isTransient,
+  maxStaleMs: ACCOUNT_MAX_STALE_MS,
+  markStale: (a) => ({ ...a, stale: true }),
+});
 
 /**
  * Load a wallet's Phoenix book. Accepts the owner wallet or a trader account
  * address. Cached for 15 s per instance unless `stats` is passed (cron runs
- * want fresh, accounted calls).
+ * want fresh, accounted calls). If Phoenix is throttling, a copy loaded in the
+ * last 5 minutes is returned with `stale: true` (its `fetchedAt` says when).
  */
 export async function getAccount(address: Address, opts: AccountOptions = {}): Promise<Account> {
   if (opts.stats || opts.noResolve) return loadAccount(address, opts);

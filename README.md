@@ -1,5 +1,7 @@
 # Brace
 
+**Live:** https://brace-beta.vercel.app · demo book: https://brace-beta.vercel.app/w/demo · API: https://brace-beta.vercel.app/api/v1/events ([docs](docs/API.md))
+
 Game day for your whole book. Brace is an event risk screen for leveraged perp traders on Solana: every scheduled event that can move your positions (jobs report, Fed, CPI), the **modeled liq odds** that it liquidates each Phoenix position, and the same window on a quiet day for comparison.
 
 - Paste any Solana wallet (no login) → `/w/<address>`. Connect a wallet only to act.

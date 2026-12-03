@@ -12,7 +12,9 @@ numbers are **modeled**, not market prices.
 
 A Phoenix wallet's positions and liq odds through every upcoming event it is
 exposed to. `address` is the owner wallet or a Phoenix trader account (it is
-resolved to the owner; `resolvedFrom` says so). Cache: 15 s.
+resolved to the owner; `resolvedFrom` says so). Cache: 15 s. If Phoenix is
+throttling, a copy up to 5 minutes old is returned with `"stale": true`
+(`fetchedAt` is its real time) and a 5 s cache.
 
 ```json
 {

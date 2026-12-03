@@ -106,8 +106,21 @@ burst (we hit it while probing). Brace:
 
 - retries 408/429/5xx with jittered exponential backoff and honours `Retry-After`
   (`lib/receipts/io.ts#fetchJson`, shared);
+- routes every Phoenix call through a per-host token bucket; a 429 pauses
+  the bucket for `Retry-After`, so one throttled request slows the instance
+  instead of every request retrying at once;
 - caches markets for 10 minutes and each wallet for 15 seconds per server
-  instance, with in-flight de-duplication, and serves stale markets on error;
+  instance, with in-flight de-duplication (50 concurrent renders of one wallet
+  = 1 upstream call, tested);
+- **wallets:** if Phoenix times out, returns 408/425/429 or 5xx, a copy loaded
+  in the last 5 minutes is served with `stale: true` (its `fetchedAt` is the
+  real age) instead of an error page; 404s and never-loaded wallets still error;
+- **markets:** on failure, the last good list; on a cold instance with
+  nothing cached, the bundled snapshot `lib/phoenix/markets-snapshot.json`
+  (115 markets' tiers, maintenance, lot decimals; refresh with
+  `node scripts/snapshot-markets.mjs`), then a 30 s cooldown before Phoenix is
+  asked again. `getMarkets()` never throws, so a cold instance needs only the
+  one trader-state call to price a wallet;
 - keeps prerendered shells independent of Phoenix (earnings rows are
   request-scoped), so an outage degrades the slate to macro events instead of
   failing pages.
