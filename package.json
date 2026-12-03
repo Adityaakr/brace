@@ -16,6 +16,7 @@
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "receipts": "tsx scripts/receipts.ts",
     "calendar:check": "tsx scripts/calendar-check.mts",
+    "reactions": "tsx scripts/reactions.mts",
     "timeout:keeper": "tsx scripts/timeout-keeper.ts",
     "timeout:smoke": "tsx scripts/timeout-smoke.ts",
     "timeout:fork": "bash scripts/timeout-fork.sh",

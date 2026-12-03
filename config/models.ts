@@ -8,6 +8,7 @@
  */
 import type { AssetClass, EventKind } from "@/lib/types";
 import type { JumpComponent } from "@/lib/odds/touch";
+import { eventBetaTable, measuredBeta } from "@/lib/reactions";
 
 /** Brief defaults; the acceptance test is pinned to these. */
 export const SOL_VOL = 0.7;
@@ -139,6 +140,22 @@ export const CLASS_REF_VOL: Record<AssetClass, number> = {
  */
 export const JUMP_BETA: Record<string, number> = { BTC: 1, SOL: 1.5 };
 
+/**
+ * Measured per-event, per-asset multipliers versus BTC (lib/reactions: median
+ * hour excursion after 15–22 releases each of CPI, jobs, Fed, PPI and PCE,
+ * Binance 1-minute klines, Jan 2025 – Nov 2026). SOL moves ~2.0× BTC on CPI,
+ * ~2.2× on the Fed and ~1.7× on jobs; ETH ~1.8×.
+ *
+ * Used for assets without an explicit JUMP_BETA. BTC and SOL keep the brief's
+ * 1 and 1.5 because the acceptance case (SOL 20x long, 9.7%) is pinned to
+ * them; MEASURED_SOL_BETA is the measured value for the model owner to adopt.
+ */
+export const MEASURED_EVENT_BETA: Partial<Record<EventKind, Record<string, number>>> = (() => {
+  const t = eventBetaTable();
+  return { cpi: t.cpi, jobs: t.jobs, fomc: t.fomc, "fomc-presser": t.fomc, pce: t.pce };
+})();
+export const MEASURED_SOL_BETA = measuredBeta("SOL") ?? 1.5;
+
 /** Cap on how far a jump can scale above its class reference (meme coins). */
 export const MAX_JUMP_SCALE = 2.5;
 
@@ -198,7 +215,9 @@ export function jumpSdFor(symbol: string, assetClass: AssetClass, kind: EventKin
   if (kind === "earnings") return eventSymbol === symbol ? EVENT_JUMP.earnings.equities : 0;
   const base = EVENT_JUMP[kind][assetClass];
   const scale =
-    JUMP_BETA[symbol] ?? Math.min(MAX_JUMP_SCALE, volFor(symbol, assetClass) / CLASS_REF_VOL[assetClass]);
+    JUMP_BETA[symbol] ??
+    (assetClass === "crypto" ? MEASURED_EVENT_BETA[kind]?.[symbol] : undefined) ??
+    Math.min(MAX_JUMP_SCALE, volFor(symbol, assetClass) / CLASS_REF_VOL[assetClass]);
   return base * scale;
 }
 

@@ -71,10 +71,12 @@ describe("market board", () => {
   });
 
   it("an equity's own earnings beat a later macro release as its next event", () => {
+    // MU: the fixture's Phoenix metadata says Dec 23, Micron reports Dec 17 (lib/events/earnings-overrides.ts).
     const eq = [...M.values()].find((m) => m.earningsDates?.some((e) => e.date === "2026-12-23"))!;
-    const ev = nextEventFor(eq, Date.UTC(2026, 11, 21));
+    const ev = nextEventFor(eq, Date.UTC(2026, 11, 16));
     expect(ev?.kind).toBe("earnings");
     expect(ev?.symbol).toBe(eq.symbol);
+    expect(ev?.id).toBe(`earnings-${eq.symbol.toLowerCase()}-2026-12-17`);
     // Earnings move only their own stock: a much larger jump than a macro print.
     expect(eventRiskFor(eq, ev!).jumpSd).toBeGreaterThan(eventRiskFor(eq, nextEventFor(eq, DEC3)!).jumpSd);
   });
