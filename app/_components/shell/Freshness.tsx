@@ -1,20 +1,30 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { HIDDEN_MAX_AGE_MS, HISTORY_MAX_AGE_MS, isCachedHistoryLoad, isEditing, isStale } from "../../_lib/freshness";
 
+/** The slice of the Navigation API used here (not in every TS lib.dom yet). */
+interface NavigateEventLike extends Event {
+  navigationType: "push" | "replace" | "reload" | "traverse";
+  hashChange: boolean;
+  destination: { url: string };
+}
+
 /*
- * One record per document, at module level: the component can remount on a
- * navigation, and what it knows has to outlive that.
+ * One record per document, at module level, so a remount loses nothing. The
+ * URL is read from `location` in event handlers, never through router hooks:
+ * a root-layout component that read the URL while rendering would make every
+ * route's prerendered shell depend on it.
  */
 /** When each URL's data was last read from the server in this document (epoch ms). */
 const readAt = new Map<string, number>();
-/** The last Back/Forward: where it went, and when. */
-let popped: { href: string; at: number } | null = null;
 let documentChecked = false;
 
-const here = () => location.pathname + location.search;
+const pathOf = (url: string) => {
+  const u = new URL(url, location.href);
+  return u.pathname + u.search;
+};
 
 /**
  * Keeps a page on screen from showing an earlier render after Back/Forward or
@@ -23,25 +33,40 @@ const here = () => location.pathname + location.search;
  */
 export function Freshness() {
   const router = useRouter();
-  const pathname = usePathname();
-  const search = useSearchParams().toString();
-  const href = search ? `${pathname}?${search}` : pathname;
 
   useEffect(() => {
     const refresh = () => {
       if (isEditing(document.activeElement)) return;
-      readAt.set(here(), Date.now());
+      readAt.set(pathOf(location.href), Date.now());
       router.refresh();
     };
 
-    // 2. A Back/Forward document from the HTTP cache carries the earlier visit's data.
     if (!documentChecked) {
       documentChecked = true;
+      // 2. A Back/Forward document from the HTTP cache carries the earlier visit's data.
       if (isCachedHistoryLoad(performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined)) refresh();
+      else readAt.set(pathOf(location.href), Date.now());
     }
 
+    // A link or redirect fetches the new URL's data now. Where the Navigation API
+    // is missing, every URL reached by Back counts as stale: one extra refresh.
+    const nav = (window as { navigation?: EventTarget }).navigation;
+    const onNavigate = (e: Event) => {
+      const n = e as NavigateEventLike;
+      if (n.hashChange) return;
+      const to = pathOf(n.destination.url);
+      // Next also replaces the current entry after restoring it on Back: same
+      // URL, no new data. A replace counts only when it changes the URL (a redirect).
+      if (n.navigationType === "push" || (n.navigationType === "replace" && to !== pathOf(location.href))) readAt.set(to, Date.now());
+    };
+    // 1. Back/Forward inside the app: Next restores its cached render of the URL
+    // in its own popstate listener, which may run after this one, so decide once
+    // the event has been dispatched.
     const onPop = () => {
-      popped = { href: here(), at: Date.now() };
+      const href = pathOf(location.href);
+      setTimeout(() => {
+        if (pathOf(location.href) === href && isStale(readAt.get(href), Date.now(), HISTORY_MAX_AGE_MS)) refresh();
+      }, 0);
     };
     // 2. Restored from the browser's back-forward cache after time away.
     let leftAt = 0;
@@ -62,37 +87,19 @@ export function Freshness() {
       hiddenAt = 0;
     };
 
+    nav?.addEventListener("navigate", onNavigate);
     window.addEventListener("popstate", onPop);
     window.addEventListener("pagehide", onPageHide);
     window.addEventListener("pageshow", onPageShow);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      nav?.removeEventListener("navigate", onNavigate);
       window.removeEventListener("popstate", onPop);
       window.removeEventListener("pagehide", onPageHide);
       window.removeEventListener("pageshow", onPageShow);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [router]);
-
-  useEffect(() => {
-    // Next commits a Back/Forward inside its own popstate listener, which can
-    // run before or after ours: decide once the event has been dispatched.
-    const t = setTimeout(() => {
-      const now = Date.now();
-      if (popped && popped.href === href && now - popped.at < 2_000) {
-        // 1. Back/Forward inside the app: Next restored its cached render of this URL.
-        popped = null;
-        if (isStale(readAt.get(href), now, HISTORY_MAX_AGE_MS) && !isEditing(document.activeElement)) {
-          readAt.set(href, now);
-          router.refresh();
-        }
-        return;
-      }
-      // A link, a redirect or the first load: this URL's data was read just now.
-      readAt.set(href, now);
-    }, 0);
-    return () => clearTimeout(t);
-  }, [href, router]);
 
   return null;
 }

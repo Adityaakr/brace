@@ -61,9 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Suspense>
         <AuthIsland />
         {/* Re-reads the server when a page comes back from history or a background tab. */}
-        <Suspense fallback={null}>
-          <Freshness />
-        </Suspense>
+        <Freshness />
       </body>
     </html>
   );

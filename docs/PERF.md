@@ -889,7 +889,7 @@ Screens: [landing-built-on-desktop.jpg](screens/landing-built-on-desktop.jpg), [
 
 Measured on live `/markets` (Playwright Chromium, `backfwd.mjs`). Load ("0s ago"), go to `/events` through the app, wait 40 s, press Back: the same document comes back still reading "0s ago", while its data is 42 s old. From another site and Back: "0s ago" again, the first visit's HTML. Reload: "12s ago", a new render.
 
-**Fix.** `Freshness` is mounted once in the root layout and renders nothing. It calls `router.refresh()` when a page comes back from history with data at least 30 s old (cases 1 and 2), or when a tab returns after at least 60 s hidden (case 3). It waits while a form field has focus. A refresh is one RSC request that replaces the data in place and keeps client state. If a deploy went live meanwhile, that response carries the new build id and Next loads the new deploy in full. The rules are pure functions in `app/_lib/freshness.ts`, with tests.
+**Fix.** `Freshness` is mounted once in the root layout and renders nothing. It calls `router.refresh()` when a page comes back from history with data at least 30 s old (cases 1 and 2), or when a tab returns after at least 60 s hidden (case 3). It waits while a form field has focus. It reads the URL from `location` inside event handlers and tracks link navigations through the Navigation API (`navigate` events: a push, or a replace that changes the URL), never through `usePathname`/`useSearchParams`. The first version used those hooks under a root-layout Suspense, and on a cold server the CI e2e "market picker searches and switches markets" then left `/trade/BTC` with an empty `<main>` past its 30 s budget (4 of 4 runs; 4 of 4 passed without the component). Without the hooks it passes 4 of 4, and the full suite passes under `CI=1`. A refresh is one RSC request that replaces the data in place and keeps client state. If a deploy went live meanwhile, that response carries the new build id and Next loads the new deploy in full. The rules are pure functions in `app/_lib/freshness.ts`, with tests.
 
 | Return | Before | After (local `next build && next start`) |
 |---|---|---|
@@ -898,8 +898,10 @@ Measured on live `/markets` (Playwright Chromium, `backfwd.mjs`). Load ("0s ago"
 | Tab hidden 61 s | earlier render kept | 1 RSC request, content re-read |
 | Back/Forward HTML from the HTTP cache | first visit's data | 1 RSC request on mount |
 
+On live after the deploy (`2L5TmniRVHL9hhGDOLYoA`): in-app Back after 35 s went from "11s ago" to "0s ago" in the same document; `/app` hidden 61 s sent one refresh; the e2e test below passes against production and fails against the build before it. Without a Navigation API (older Firefox), every Back counts as stale: one extra refresh, never a stale page.
+
 **Cost.**
-- **Client JS:** under 1.5 KB gzipped, in the root layout's chunk (the compiled region measured 3.1 KB minified / 1.4 KB gzipped, neighbouring code included). No timers or polling: four event listeners and one `setTimeout(0)` per navigation.
+- **Client JS:** under 1.5 KB gzipped, in the root layout's chunk (the compiled region measured 3.1 KB minified / 1.4 KB gzipped, neighbouring code included). No timers or polling: five event listeners, and one `setTimeout(0)` per Back/Forward.
 - **Network, only on a stale return:** one RSC request (live: `/markets` 16 KB br, `/app` 17 KB br, streamed). A refresh also clears the router's prefetch cache, so in-view links fetch their App Shells again: 9 small requests on `/markets`, served from the CDN.
 - **No change to first loads.** Shells still come from the CDN: TTFB 93–145 ms cold and 31–33 ms on reload across `/`, `/app`, `/markets`, `/events`, `/markets/predictions` and `/trade`; LCP 208–284 ms cold, 52–76 ms on reload. Server render and upstream calls are unchanged.
 
