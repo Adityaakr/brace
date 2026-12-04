@@ -1694,6 +1694,72 @@
   box-shadow: 0 0 8px rgb(64 241 240 / 0.6);
 }
 
+/* "Built on" logo row under the trust line: official marks at one 18px
+ * height, names in the body face. Fixed-size marks, so no layout shift. */
+.builtOn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 18px;
+  margin-top: 6px;
+  max-width: 100%;
+}
+.builtOnLabel {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 18px;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.builtOnList {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 20px;
+  margin: 0;
+  padding: 0;
+}
+.builtOnList li {
+  display: flex;
+}
+.builtOnItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 18px;
+  color: var(--text-2);
+  text-decoration: none;
+  border-radius: 6px;
+  transition: color 0.15s ease;
+}
+.builtOnItem:hover,
+.builtOnItem:focus-visible {
+  color: var(--text);
+}
+.builtOnMark {
+  flex: none;
+  display: block;
+  object-fit: contain;
+}
+.builtOnTile {
+  border-radius: 4px;
+}
+@media (max-width: 640px) {
+  .builtOn {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .builtOnList {
+    gap: 12px 16px;
+    max-width: 360px;
+  }
+}
+
 /* ---------- Ticker ---------- */
 
 .tickerWrap {

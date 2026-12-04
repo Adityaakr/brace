@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { BraceMark, Wordmark } from "./_components/Brand";
 import { Spark } from "./_components/charts/Spark";
 import { Countdown } from "./_components/Countdown";
+import { BuiltOn } from "./_components/landing/BuiltOn";
 import { Icon } from "./_components/Icon";
 import { HeroChart } from "./_components/landing/HeroChart";
 import { LeverageExplainer } from "./_components/landing/LeverageExplainer";
@@ -151,6 +152,7 @@ function Hero() {
           <li>Your keys, your wallet</li>
           <li>Every transaction simulated before you sign</li>
         </ul>
+        <BuiltOn kalshi={kalshiShown()} />
       </div>
       <div className={`page ${s.dashWrap}`}>
         <div className={s.dashLine} aria-hidden="true">

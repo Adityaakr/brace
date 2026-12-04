@@ -854,3 +854,21 @@ Three sections join the landing: **The next events, priced** (after Events), **I
 - **Layout.** At 390, 900 and 1440 there is no horizontal overflow (`scrollWidth − innerWidth = 0`). From 760 to 1099, a lone third card spans the row, so no grid cell sits empty. The new liq odds table has its own class, so the phone rule that turns event tables into cards does not touch it.
 
 Screens: [landing-priced-desktop.jpg](screens/landing-priced-desktop.jpg), [landing-priced-phone.jpg](screens/landing-priced-phone.jpg), [landing-tour-desktop.jpg](screens/landing-tour-desktop.jpg), [landing-tour-phone.jpg](screens/landing-tour-phone.jpg), [landing-venue-desktop.jpg](screens/landing-venue-desktop.jpg), [landing-venue-phone.jpg](screens/landing-venue-phone.jpg); the whole page at [home-desktop.jpg](screens/home-desktop.jpg) and [home-phone.jpg](screens/home-phone.jpg).
+
+## Landing: "Built on" logo row (`/` hero) — brace-built-on
+
+A "Built on" row under the hero trust line: Solana, Phoenix, World, Privy, Polymarket, Hyperliquid and Kalshi (Kalshi only while `KALSHI_PUBLIC_DISPLAY` is on), each with its official mark, linked to its site. Same rig: local `next build && next start`, `node scripts/measure-ui.mjs <base> /`, Dec 4 2026, baseline `f151d8e` built in the same session and measured interleaved, two runs each.
+
+| `/` | HTML gz | Server p50 | Client JS | CSS | LCP |
+|---|---|---|---|---|---|
+| Before (`f151d8e`) | 65.3–71.2 KB | 25–32 ms | 170.9 KB | 38.8 KB | 920–1016 ms |
+| First cut, marks as inline SVG | 71.6–72.0 KB | 26–35 ms | 170.9 KB | 38.9 KB | 1028–1044 ms |
+| After, marks as files | 62.5–67.9 KB | 25–28 ms | 170.9 KB | 38.9 KB | 1008–1024 ms |
+
+**Reading it.**
+- **HTML gz moves with live data**, by ±4 KB between runs of the same build, so measure the row itself: 2.0 KB raw, 0.4 KB gz of markup. The first cut inlined the vector marks, which put 6.9 KB raw (2.6 KB gz) into the HTML and the same again into the RSC payload, ahead of the hero's LCP. On the throttled phone that cost about 70 ms of LCP in four of four runs, so the marks moved to `public/brands/`.
+- **Seven marks, 7.9 KB in all**, as immutable static files that cache across visits: five SVGs (0.4–2.4 KB) and two WebPs, World 2.5 KB and Kalshi 0.6 KB, because both brands publish raster icons only. No new client JS. The CSS grows by 0.1 KB.
+- **No layout shift.** Every `<img>` has a fixed 18 px box (`object-fit: contain`). CLS is 0 at 1440, 390 and 320 px, and there is no horizontal overflow at any width (`scrollWidth − innerWidth = 0`).
+- **LCP.** The LCP element is still the hero paragraph. The files version sits inside the baseline's run-to-run range.
+
+Screens: [landing-built-on-desktop.jpg](screens/landing-built-on-desktop.jpg), [landing-built-on-phone.jpg](screens/landing-built-on-phone.jpg); the whole page at [home-desktop.jpg](screens/home-desktop.jpg) and [home-phone.jpg](screens/home-phone.jpg).
