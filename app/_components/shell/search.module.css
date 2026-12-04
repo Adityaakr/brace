@@ -81,6 +81,10 @@
   border-bottom: 1px solid var(--line);
   color: var(--text-3);
 }
+/* The input draws no ring of its own (one focus state per field): the row's rule lights instead. */
+.inputRow:focus-within {
+  border-bottom-color: rgb(64 241 240 / 0.5);
+}
 .inputRow input {
   flex: 1;
   min-width: 0;

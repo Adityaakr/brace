@@ -45,4 +45,11 @@ test("text fields focus their box, never a ring inside it", async ({ page, isMob
   const filter = page.getByRole("searchbox", { name: "Filter markets" });
   await filter.click();
   expect(await filter.evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none");
+
+  // The search palette: no ring on its input, its row's rule lights instead.
+  await page.getByTestId("search").first().click();
+  const query = page.getByRole("dialog", { name: "Search" }).getByRole("combobox");
+  await expect(query).toBeFocused();
+  expect(await query.evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none");
+  expect(await query.evaluate((el) => getComputedStyle(el.parentElement!).borderBottomColor)).toBe("rgba(64, 241, 240, 0.5)");
 });
