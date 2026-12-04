@@ -138,3 +138,20 @@ test("terms and privacy are one page with a privacy anchor", async ({ page }) =>
   await expect(page.locator("#privacy").getByRole("heading", { name: "Privacy" })).toBeVisible();
   await expect(page.getByText(/never holds a private key/)).toBeVisible();
 });
+
+// Back restores Next's cached render, however old: past 30 s the page re-reads the server
+// (app/_components/shell/Freshness.tsx), without a reload.
+test("Back to a page left over 30 s ago re-reads its data in place", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the section links are in the desktop header");
+  await page.clock.install();
+  await page.goto("/markets");
+  await page.evaluate(() => ((window as { __doc?: number }).__doc = 1));
+  await page.getByRole("navigation", { name: "Sections" }).first().getByRole("link", { name: "Events" }).click();
+  await expect(page).toHaveURL(/\/events$/);
+  await page.clock.fastForward(31_000);
+  const refresh = page.waitForRequest((r) => r.url().includes("/markets?_rsc=") && !!r.headers()["rsc"] && !r.headers()["next-router-prefetch"]);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/markets$/);
+  await refresh;
+  expect(await page.evaluate(() => (window as { __doc?: number }).__doc)).toBe(1);
+});

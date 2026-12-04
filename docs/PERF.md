@@ -872,3 +872,37 @@ A "Built on" row under the hero trust line: Solana, Phoenix, World, Privy, Polym
 - **LCP.** The LCP element is still the hero paragraph. The files version sits inside the baseline's run-to-run range.
 
 Screens: [landing-built-on-desktop.jpg](screens/landing-built-on-desktop.jpg), [landing-built-on-phone.jpg](screens/landing-built-on-phone.jpg); the whole page at [home-desktop.jpg](screens/home-desktop.jpg) and [home-phone.jpg](screens/home-phone.jpg).
+
+## Fresh pages on every return (app/_components/shell/Freshness.tsx) — brace-fresh-pages
+
+**Report.** "When the page loads I see the old one; after a refresh I see the new one" (`/app`, Dec 4 2026).
+
+**What was ruled out, on the live site.**
+- **The prerendered shells are not stale.** Every page route is `◐` Partial Prerender with `initialRevalidateSeconds: false`. Each shell holds only static chrome and skeletons: every data read sits behind `requestNow()` (`connection()`) inside Suspense. A build-id watcher polled `/` and `/app` every 10 s through the `8d0d940` deploy. It got the old build (CDN age ~1,900 s) until the alias moved. From the first request after, it got the new build (`x-vercel-cache: PRERENDER`, age 0), and never the old one again.
+- **The data is not stale on a first load.** `/markets` after 150 s with no traffic: the first load's stats were 4 s old, and two back-to-back loads matched. On a cold load of `/app`, the hero, Breaking moves, Most at risk, the ticker and the week ahead all arrive within ~630 ms of the request. Production `use cache` here is Next's in-memory handler, which treats entries past `revalidate` as missing; it does not serve stale-while-revalidate. Phoenix stats use a blocking TTL memo.
+- **No deploy pinning.** No deployment id is embedded, so Skew Protection is off. A client navigation that meets a new build id becomes a full load (Next's `fetchServerResponse`).
+
+**What was stale: arriving without asking the server.**
+1. *Back/Forward inside the app.* Next restores its cached render and ignores the stale time (`segment-cache/bfcache.js`: "A back/forward navigation will disregard the stale time"). No `staleTimes` value changes this.
+2. *Back/Forward from another site.* Chrome reuses the document from its back-forward cache or its HTTP cache: history loads skip revalidation even with `max-age=0, must-revalidate`. That document carries the data from the first visit.
+3. *A tab left open,* including the address bar's "switch to tab". It is as old as its last load, possibly from an older deploy.
+
+Measured on live `/markets` (Playwright Chromium, `backfwd.mjs`). Load ("0s ago"), go to `/events` through the app, wait 40 s, press Back: the same document comes back still reading "0s ago", while its data is 42 s old. From another site and Back: "0s ago" again, the first visit's HTML. Reload: "12s ago", a new render.
+
+**Fix.** `Freshness` is mounted once in the root layout and renders nothing. It calls `router.refresh()` when a page comes back from history with data at least 30 s old (cases 1 and 2), or when a tab returns after at least 60 s hidden (case 3). It waits while a form field has focus. A refresh is one RSC request that replaces the data in place and keeps client state. If a deploy went live meanwhile, that response carries the new build id and Next loads the new deploy in full. The rules are pure functions in `app/_lib/freshness.ts`, with tests.
+
+| Return | Before | After (local `next build && next start`) |
+|---|---|---|
+| In-app Back after 35 s | earlier render kept (no request) | 1 RSC request; "12s ago" → "0s ago", content re-read |
+| Tab hidden 5 s | — | no request (alt-tab costs nothing) |
+| Tab hidden 61 s | earlier render kept | 1 RSC request, content re-read |
+| Back/Forward HTML from the HTTP cache | first visit's data | 1 RSC request on mount |
+
+**Cost.**
+- **Client JS:** under 1.5 KB gzipped, in the root layout's chunk (the compiled region measured 3.1 KB minified / 1.4 KB gzipped, neighbouring code included). No timers or polling: four event listeners and one `setTimeout(0)` per navigation.
+- **Network, only on a stale return:** one RSC request (live: `/markets` 16 KB br, `/app` 17 KB br, streamed). A refresh also clears the router's prefetch cache, so in-view links fetch their App Shells again: 9 small requests on `/markets`, served from the CDN.
+- **No change to first loads.** Shells still come from the CDN: TTFB 93–145 ms cold and 31–33 ms on reload across `/`, `/app`, `/markets`, `/events`, `/markets/predictions` and `/trade`; LCP 208–284 ms cold, 52–76 ms on reload. Server render and upstream calls are unchanged.
+
+**Not changed, on purpose.** `staleTimes` stays at its defaults: dynamic 0 s, static 5 min. Within one deploy the shells it keeps hold no data, and across deploys Next already reloads on the build id change. Lowering it would only add prefetches. Rendering modes and `cacheLife` profiles are also unchanged, because the measurements above show first loads are current.
+
+**Also seen while verifying (fixed separately in `8d0d940`).** After a client navigation from `/` into `/app`, the app header stayed at 0 px. Next keeps the landing mounted but hidden (React Activity, `display: none` on its root), so `body:has([data-marketing]) .app-header { display: none }` kept matching until a refresh.
