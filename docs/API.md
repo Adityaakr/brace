@@ -12,7 +12,9 @@ numbers are **modeled**, not market prices.
 
 A Phoenix wallet's positions and liq odds through every upcoming event it is
 exposed to. `address` is the owner wallet or a Phoenix trader account (it is
-resolved to the owner; `resolvedFrom` says so). Cache: 15 s. If Phoenix is
+resolved to the owner; `resolvedFrom` says so). Events: the near-term slate
+(next 21 days, at least three); `?events=all` quotes every scheduled release
+(into 2028). Cache: 15 s. If Phoenix is
 throttling, a copy up to 5 minutes old is returned with `"stale": true`
 (`fetchedAt` is its real time) and a 5 s cache.
 
@@ -92,6 +94,33 @@ rows then carry `stats: null` and `statsAvailable` is false).
 Units: funding rates are **fractions** (Phoenix quotes percent; Brace divides
 by 100), positive = longs pay shorts; `openInterest` is in base units,
 `openInterestUsd` at mark; `change24h` is a fraction.
+
+## Market data: `/api/v1/markets/{symbol}/…`
+
+For the trading terminal. Phoenix REST underneath, coalesced and cached per
+instance, rate-limited per host, stale-served on transient errors.
+
+| Route | Query | Returns | Cache |
+|---|---|---|---|
+| `candles` | `timeframe` = `1s 5s 1m 5m 15m 30m 1h 4h 1d` (default `1h`), `limit` ≤ 10,000 (default 500), `from`, `to` (ISO or ms) | `{ t, o, h, l, c, markO, markH, markL, markC, v, vq, trades, final }` oldest first; trade **and** mark OHLC (Phoenix liquidates on mark); the forming bar has `final: false` | 1–60 s by timeframe |
+| `trades` | `limit` ≤ 1,000 (default 100) | `{ at, price, size, notional, side, signature, type }` newest first; `side` is the taker's | 2 s |
+| `orderbook` | `depth` ≤ 500 (default 50) | `{ bids, asks, mid, spread, asOf }`, levels `[price, size]` best first | 1.5 s; last good book ≤ 10 s old if Phoenix throttles |
+
+## `GET /api/v1/venue/risk`
+
+Venue-wide event risk: every active trader in Phoenix's on-chain Global
+Trader Index, every open position, quoted through each near-term release.
+Per event: `oiUsd`, `atRiskUsd` / `atRiskPositions` / `atRiskTraders` (liq
+odds above 5%), `expectedLiqUsd` (Σ notional × odds) and its quiet-day
+counterpart, odds `bands`, `bySymbol` and the riskiest positions (`top`,
+wallets shortened). `coverage` says how many wallets were read and sets the
+scan's position notional beside Phoenix's own OI (`venueOiUsd`): liquidity
+provider inventory is not in the trader index.
+
+A scan reads ~130 wallets in ~2 minutes, so it never runs inside a request:
+the route serves the last stored scan (`scannedAt`, `ageSeconds`) and, when it
+is older than 15 minutes, refreshes it after responding. The first call on a
+new deployment answers `202 {"status":"warming"}`. Cache: 60 s.
 
 ## `GET /api/v1/events`
 

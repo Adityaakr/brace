@@ -106,6 +106,18 @@ happens once per instance per change of a market's next event. Solver
 accuracy vs exact bisection: worst 2.2e-4 relative in distance over 240
 vol × jump × target cases, never above target.
 
+**Venue risk scan** (`/api/v1/venue/risk`, local `next start`, live mainnet,
+Dec 4 05:00 UTC): 128 owner wallets from the Global Trader Index, 614
+positions, 3 events quoted, **113.9 s**, 168 Phoenix calls (35 retried after
+429s; none failed). Runs after the response (`after()`), at most once per 15
+minutes, one scan at a time across instances (write-then-verify store lock).
+Request cost: one store read plus the cached stats call.
+
+**Terminal market data:** candles cached per timeframe (1 s for 1s/5s bars up
+to 60 s for 1h+) with open-ended windows aligned to the cache period, so N
+viewers of "the last 500 1m bars" cost one upstream call per 10 s; trades 2 s;
+book 1.5 s.
+
 ## Receipts loop (lib/receipts, /api/cron/receipts) — brace-receipts
 
 **Hot path:** the pre-event snapshot. One run quotes every open position on
