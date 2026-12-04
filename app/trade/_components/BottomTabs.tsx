@@ -55,7 +55,7 @@ export function BottomTabs() {
       {viewer && !authority ? (
         <div className={g.readonly}>
           <span>
-            Viewing {viewer.slice(0, 4)}…{viewer.slice(-4)} read-only. Sign in with this wallet to close, reduce or neutralize.
+            Viewing {viewer.slice(0, 4)}…{viewer.slice(-4)}. Close, reduce and TP/SL are simulated first; connect this wallet to sign them.
           </span>
           <SignInCta className="btn btn-sm btn-primary" label="Sign in" />
         </div>
@@ -82,7 +82,9 @@ export function BottomTabs() {
 // ---------------- positions ----------------
 
 function Positions({ rows, acct }: { rows: Position[]; acct: TerminalAccount | null }) {
-  const { data, events, market, symbol, transact, neutralize, authority } = useTerminal();
+  const { data, events, market, symbol, specs, transact, neutralize, authority: signer, viewer } = useTerminal();
+  // Actions are built for the account's owner; the review asks for its wallet when it is not the one connected.
+  const authority = signer ?? viewer;
   const liveMark = useSlice(market.tick, (x) => x.mark);
   const now = useNow(60_000);
   const [tpsl, setTpsl] = useState<Position | null>(null);
@@ -127,7 +129,9 @@ function Positions({ rows, acct }: { rows: Position[]; acct: TerminalAccount | n
         const mark = p.symbol === symbol && liveMark ? liveMark : p.markPrice;
         const dp = priceDecimals(mark);
         const pnl = (p.side === "long" ? 1 : -1) * p.size * (mark - p.entryPrice);
-        const margin = p.marginMode === "isolated" ? p.collateral : p.notional / Math.max(1, p.leverage);
+        // Cross: the initial margin this position ties up (maintenance / factor), the same figure the portfolio shows.
+        const factor = specs.get(p.symbol)?.maintenanceFactor ?? 0.5;
+        const margin = p.marginMode === "isolated" ? p.collateral : p.maintenanceRate > 0 ? (p.maintenanceRate * p.notional) / factor : p.notional / Math.max(1, p.leverage);
         const roe = margin > 0 ? pnl / margin : null;
         const tr = acct?.triggers[`${p.symbol}:${p.subaccountIndex}`];
         const cls: AssetClass = classes[p.symbol] ?? "crypto";
@@ -197,7 +201,8 @@ function Positions({ rows, acct }: { rows: Position[]; acct: TerminalAccount | n
 }
 
 function TpslDialog({ p, onClose, current }: { p: Position; onClose: () => void; current: { takeProfit: number | null; stopLoss: number | null } | null }) {
-  const { authority, transact } = useTerminal();
+  const { authority: signer, viewer, transact } = useTerminal();
+  const authority = signer ?? viewer;
   const dp = priceDecimals(p.markPrice);
   const [tp, setTp] = useState(current?.takeProfit ? String(current.takeProfit.toFixed(dp)) : "");
   const [sl, setSl] = useState(current?.stopLoss ? String(current.stopLoss.toFixed(dp)) : "");
@@ -247,7 +252,8 @@ function TpslDialog({ p, onClose, current }: { p: Position; onClose: () => void;
 // ---------------- open orders ----------------
 
 function Orders({ rows }: { rows: OpenOrder[] }) {
-  const { authority, transact, symbol } = useTerminal();
+  const { authority: signer, viewer, transact, symbol } = useTerminal();
+  const authority = signer ?? viewer;
   if (!rows.length) return <p className={t.empty}>No resting orders.</p>;
   const cancel = (os: OpenOrder[], title: string) => {
     if (!authority || !os.length) return;

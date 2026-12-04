@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { fundWallet, useAuth } from "@/lib/auth/store";
+import { SignerGate } from "../../_components/trade/SignerGate";
 import { walletBalance, type WalletBalance } from "@/lib/terminal/account";
 import { usd } from "@/lib/terminal/format";
 import { useSlice } from "@/lib/terminal/store";
@@ -12,7 +13,9 @@ const MIN_SOL = 0.003;
 
 /** Move USDC between the wallet and Phoenix. The amount then goes through the same simulate → review → sign flow as an order. */
 export function FundsDialog({ kind, onClose }: { kind: "deposit" | "withdraw"; onClose: () => void }) {
-  const { authority, account, transact } = useTerminal();
+  const { authority: signer, viewer, account, transact } = useTerminal();
+  // The account's owner: the signed-in wallet, else the account on screen (the review then asks for its wallet).
+  const authority = signer ?? viewer;
   const status = useSlice(account.status);
   const acct = status.phase === "ready" ? status.data : null;
   const [bal, setBal] = useState<WalletBalance | null>(null);
@@ -62,6 +65,7 @@ export function FundsDialog({ kind, onClose }: { kind: "deposit" | "withdraw"; o
           </div>
         </dl>
         {lowSol ? <p className={d.warn}>Your wallet needs a little SOL (about 0.003) to pay Solana network fees. Send some to {authority?.slice(0, 4)}…{authority?.slice(-4)} first.</p> : null}
+        {authority && !signer ? <SignerGate owner={authority} action={kind} /> : null}
         {kind === "deposit" && bal && bal.usdc === 0 ? (
           <p className={d.warn}>No USDC in this wallet yet. Send USDC on Solana to your address, then deposit it here.</p>
         ) : null}

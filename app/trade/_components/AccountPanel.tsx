@@ -20,6 +20,7 @@ interface ChainPlay {
 /** Margin summary, funds, and every Neutralize play the wallet has armed with its next step. */
 export function AccountPanel() {
   const { account, authority, viewer, funds, transact } = useTerminal();
+  const owner = authority ?? viewer;
   const status = useSlice(account.status);
   const acct = status.phase === "ready" ? status.data : status.phase === "error" ? status.last : null;
   const plans = usePlans().filter((p) => p.authority === viewer);
@@ -47,7 +48,7 @@ export function AccountPanel() {
       </div>
     );
   }
-  if ((acct.state === "missing" || acct.state === "uninitialized") && authority) {
+  if ((acct.state === "missing" || acct.state === "uninitialized") && owner) {
     return (
       <div className={a.panel}>
         <h2 className={a.title}>Activate trading</h2>
@@ -57,7 +58,7 @@ export function AccountPanel() {
         <button
           type="button"
           className={a.primary}
-          onClick={() => transact({ req: { action: "activate", authority }, title: "Activate your Phoenix account", signLabel: "Sign and activate" })}
+          onClick={() => transact({ req: { action: "activate", authority: owner }, title: "Activate your Phoenix account", signLabel: "Sign and activate" })}
         >
           Activate Phoenix account
         </button>
@@ -108,21 +109,26 @@ export function AccountPanel() {
         </div>
         <span>{(usage * 100).toFixed(0)}% margin used</span>
       </div>
-      {authority ? (
-        <div className={a.buttons}>
-          <button type="button" className={a.primary} onClick={() => funds("deposit")}>
-            Deposit
-          </button>
-          <button type="button" className={a.secondary} onClick={() => funds("withdraw")} disabled={acct.withdrawable < 0.01}>
-            Withdraw
-          </button>
-        </div>
-      ) : (
-        <>
-          <p className={a.fine}>Read-only view of your saved book. Sign in with this wallet to trade, deposit or withdraw.</p>
-          <SignInCta className={a.primary} />
-        </>
-      )}
+      <div className={a.buttons}>
+        <button type="button" className={a.primary} onClick={() => funds("deposit")} data-testid="terminal-deposit">
+          Deposit
+        </button>
+        <button
+          type="button"
+          className={a.secondary}
+          onClick={() => funds("withdraw")}
+          disabled={acct.withdrawable < 0.01}
+          title={acct.withdrawable < 0.01 ? "Nothing withdrawable: open positions use all the margin." : `Up to ${usd(acct.withdrawable)} to your wallet`}
+          data-testid="terminal-withdraw"
+        >
+          Withdraw
+        </button>
+      </div>
+      {!authority ? (
+        <p className={a.fine}>
+          Viewing {viewer.slice(0, 4)}…{viewer.slice(-4)}. Deposit, withdraw and every order are simulated first; connect this wallet when it is time to sign.
+        </p>
+      ) : null}
 
       <div className={a.plays}>
         <h3>

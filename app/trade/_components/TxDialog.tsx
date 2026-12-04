@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { SignerGate, useSigner } from "../../_components/trade/SignerGate";
 import { TxReview } from "../../_components/trade/TxReview";
 import { useLeg } from "../../_components/trade/useLeg";
 import type { TxIntent } from "./context";
@@ -15,6 +16,8 @@ export function TxDialog({ intent, onClose, onDone }: { intent: TxIntent; onClos
   const leg = useLeg(() => onDone());
   const ref = useRef<HTMLDialogElement>(null);
   const { review, reset } = leg;
+  const signer = useSigner(intent.req.authority);
+  const blocked = leg.state.phase === "review" && signer.state !== "ready" ? "Connect the account's wallet to sign." : null;
 
   useEffect(() => {
     ref.current?.showModal();
@@ -47,7 +50,9 @@ export function TxDialog({ intent, onClose, onDone }: { intent: TxIntent; onClos
         onCancel={onClose}
         onRetry={() => void review(intent.req)}
         signLabel={intent.signLabel ?? "Sign in wallet"}
+        blocked={blocked}
       />
+      {blocked ? <SignerGate owner={intent.req.authority} action="sign this" /> : null}
       {build?.notes?.length ? (
         <ul className={d.notes}>
           {build.notes.map((n) => (
