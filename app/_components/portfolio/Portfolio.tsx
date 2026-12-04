@@ -10,10 +10,9 @@ import type { EventExposure, Position } from "../../_lib/model";
 import { getFills, getFunding, getOrders, getSummary, getTransfers, RANGES, volumeSince, type Range } from "../../_lib/portfolio";
 import { RiskMatrix } from "../book/RiskMatrix";
 import { PnlChart } from "../charts/PnlChart";
-import { AccountCard, PnlEmpty, type WindowStats } from "./AccountCard";
+import type { WindowStats } from "./AccountCard";
+import { AccountCard, LiveAccount, PnlEmpty, PositionCards, PositionCount } from "./client";
 import type { FundsMode } from "./figures";
-import { LiveAccount, PositionCount } from "./live";
-import { PositionCards } from "./PositionCards";
 import s from "./portfolio.module.css";
 
 export const TABS = [

@@ -7,60 +7,17 @@ import { fmtUsd } from "../../_lib/format";
 import { SignerGate, useSigner } from "../trade/SignerGate";
 import { TxReview } from "../trade/TxReview";
 import { useLeg } from "../trade/useLeg";
-import { fundsBlocked, MIN_SOL, type FundsMode, type Sub } from "./figures";
+import { MIN_SOL, type FundsMode, type Sub } from "./figures";
 import { useLive } from "./live";
 import s from "./portfolio.module.css";
 
-export type { FundsMode, Sub } from "./figures";
 
 /**
- * Deposit, withdraw and move USDC between Phoenix subaccounts. The buttons
- * always show; a button that cannot act says why. Every action is built and
- * simulated on mainnet first (lib/trade), reviewed with its fees, and signed
- * by the owner's own wallet; the account re-reads once it confirms.
+ * The funds dialog itself (loaded on demand by FundsButtons): amount with Max,
+ * withdrawable and wallet balances, the SOL check, then build → simulate →
+ * review → the owner's wallet signs → success and a re-read.
  */
-export function FundsButtons({
-  owner,
-  wallet,
-  withdrawable,
-  subs,
-  active,
-  loading,
-  initial,
-}: {
-  owner: string;
-  wallet: { usdc: number | null; sol: number | null } | null;
-  withdrawable: number | null;
-  subs: Sub[];
-  active: boolean;
-  loading: boolean;
-  initial?: FundsMode | null;
-}) {
-  const [mode, setMode] = useState<FundsMode | null>(initial ?? null);
-  const why = (m: FundsMode) => fundsBlocked(m, { active, loading, withdrawable, subs: subs.length });
-  const transferWhy = why("transfer");
-  return (
-    <>
-      <div className={s.fundBtns}>
-        <button type="button" className="btn btn-primary btn-sm" onClick={() => setMode("deposit")} data-testid="deposit">
-          Deposit
-        </button>
-        <button type="button" className="btn btn-sm" onClick={() => setMode("withdraw")} disabled={Boolean(why("withdraw")) && !loading} title={why("withdraw") ?? undefined} data-testid="withdraw">
-          Withdraw
-        </button>
-        <button type="button" className="btn btn-sm" onClick={() => setMode("transfer")} disabled={Boolean(transferWhy)} title={transferWhy ?? undefined}>
-          Transfer
-        </button>
-      </div>
-      {transferWhy && active && !loading ? <p className={`tiny faint ${s.fundNote}`}>{transferWhy}</p> : null}
-      {mode ? (
-        <FundsDialog key={mode} owner={owner} mode={mode} wallet={wallet} withdrawable={withdrawable ?? 0} subs={subs} active={active} onClose={() => setMode(null)} />
-      ) : null}
-    </>
-  );
-}
-
-function FundsDialog({
+export function FundsDialog({
   owner,
   mode,
   wallet,

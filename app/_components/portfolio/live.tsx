@@ -61,6 +61,18 @@ export function LiveAccount({ data, readOnly, children }: { data: LiveData; read
     router.refresh();
   }, [handle, router]);
 
+  // A market the server did not send specs for (opened since the page loaded): re-render the page once with it.
+  const status = useSlice(handle.status);
+  const live = status.phase === "ready" ? status.data : null;
+  const unknown = live?.account.positions.filter((p) => !specs.has(p.symbol)).map((p) => p.symbol).sort().join(",") ?? "";
+  useEffect(() => {
+    if (!unknown) return;
+    router.refresh();
+    // The server's own read is cached for 15 s; keep asking until it sees the new market.
+    const t = setInterval(() => router.refresh(), 15_000);
+    return () => clearInterval(t);
+  }, [unknown, router]);
+
   const ctx = useMemo<Ctx>(
     () => ({ owner: data.owner, handle, specs, classes: data.classes, events: data.events, now: data.now, readOnly, transact: setTx, refresh }),
     [data.owner, handle, specs, data.classes, data.events, data.now, readOnly, refresh],

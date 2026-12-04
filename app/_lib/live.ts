@@ -7,6 +7,7 @@
 import { calendarEvents } from "@/lib/events";
 import { getAccount } from "@/lib/phoenix";
 import { getMarkets, type MarketInfo } from "@/lib/phoenix/markets";
+import { eventsFor } from "@/lib/terminal/risk";
 import { seedFromAccount } from "@/lib/terminal/seed";
 import type { AssetClass, EventKind } from "@/lib/types";
 import type { SpecRow } from "../trade/_lib/wire";
@@ -54,21 +55,37 @@ export function liveEvents(now: number, markets: Iterable<MarketInfo>, { back = 
   }));
 }
 
+/** Releases the cards price per market: the next three that move it. */
+const EVENTS_PER_MARKET = 3;
+
 /**
  * Everything <LiveAccount> needs for one owner: the server's own read as the
  * seed (null when Phoenix did not answer; the browser then reads it), market
  * specs and the upcoming releases. Shares lib/phoenix's 15 s per-wallet cache,
  * so a page that already read the account pays no second Phoenix call.
+ *
+ * When the server read the account, only the held markets' specs and their
+ * next releases are sent (a few hundred bytes instead of ~115 markets and the
+ * whole calendar); a market opened later makes the browser refresh the page.
+ * When Phoenix did not answer, everything upcoming is sent.
  */
 export async function liveDataFor(address: string, now: number) {
   const [account, markets] = await Promise.all([getAccount(address).catch(() => null), getMarkets()]);
-  const { specs, classes } = specRows(markets.values());
+  const held = account ? new Set(account.positions.map((p) => p.symbol)) : null;
+  const { specs, classes } = specRows(markets.values(), held ?? undefined);
+  const upcoming = liveEvents(now, markets.values(), { back: 1 / 24, ahead: 30 });
+  let events = upcoming;
+  if (held) {
+    const keep = new Set<string>();
+    for (const sym of held) for (const e of eventsFor(sym, classes[sym] ?? "crypto", upcoming, now).slice(0, EVENTS_PER_MARKET)) keep.add(e.id);
+    events = upcoming.filter((e) => keep.has(e.id));
+  }
   return {
     owner: account?.authority ?? address,
     seed: account ? seedFromAccount(account) : null,
     specs,
     classes,
-    events: liveEvents(now, markets.values(), { back: 1 / 24, ahead: 30 }),
+    events,
     now,
   };
 }

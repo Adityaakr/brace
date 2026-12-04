@@ -7,12 +7,12 @@
  * its frames schedule a re-read (debounced, at most one per 1.5 s), so the
  * terminal never has to merge deltas and can never drift from Phoenix.
  */
-import { parseTraderState } from "@/lib/phoenix/trader";
+import { parseTraderState } from "@/lib/phoenix/parse";
 import type { MarketInfo } from "@/lib/phoenix/markets";
 import type { RawTraderState } from "@/lib/phoenix/api";
 import type { Account, Position } from "@/lib/types";
 import { feed, type Feed } from "./feed";
-import { PHOENIX_API } from "./market";
+import { PHOENIX_API } from "@/lib/phoenix/api";
 import { slice, type Slice } from "./store";
 
 /** What the terminal needs per market to read trader state (sent once by the server). */

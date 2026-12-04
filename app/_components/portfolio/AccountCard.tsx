@@ -2,7 +2,7 @@
 
 import { signedUsd, usd } from "@/lib/terminal/format";
 import { figuresOf, subsOf, type FundsMode, type WindowStats } from "./figures";
-import { FundsButtons } from "./FundsDialog";
+import { FundsButtons } from "./FundsButtons";
 import { useLive, useLiveAccount } from "./live";
 import s from "./portfolio.module.css";
 

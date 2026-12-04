@@ -46,7 +46,9 @@ export function PositionCards({ limit, compact = false, emptyHint }: { limit?: n
       </div>
     );
   }
-  const shown = limit ? rows.slice(0, limit) : rows;
+  // A position in a market whose spec has not arrived yet would be mis-sized: wait for the refresh LiveAccount asks for.
+  const known = rows.filter((p) => specs.has(p.symbol));
+  const shown = limit ? known.slice(0, limit) : known;
   return (
     <div className={s.list} data-compact={compact ? "" : undefined}>
       {status.phase === "error" ? (
@@ -59,6 +61,11 @@ export function PositionCards({ limit, compact = false, emptyHint }: { limit?: n
         const v = positionView(p, acct, spec?.maintenanceFactor ?? 0.5, oddsByEvent(p, classes[p.symbol] ?? "crypto", events, now, compact ? 2 : 3));
         return <Card key={p.id} v={v} owner={owner} readOnly={readOnly} compact={compact} tpslOpen={tpsl === p.id} onTpsl={(o) => setTpsl(o ? p.id : null)} />;
       })}
+      {known.length < rows.length ? (
+        <p className={s.stale} role="status">
+          Loading {rows.length - known.length} new position{rows.length - known.length === 1 ? "" : "s"}…
+        </p>
+      ) : null}
       {limit && rows.length > limit ? (
         <Link href="/portfolio" className="link small" prefetch={false}>
           All {rows.length} positions ›

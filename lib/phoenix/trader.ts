@@ -9,121 +9,14 @@
  * cached separately).
  */
 import { fetchJson, HttpError, type IoStats } from "@/lib/receipts/io";
-import type { Account, Address, MarginMode, Position } from "@/lib/types";
-import { maintenanceRateFor } from "@/lib/odds/distance";
-import { num, PHOENIX_API, type RawTraderState, type RawTraderView } from "./api";
+import type { Account, Address } from "@/lib/types";
+import { PHOENIX_API, type RawTraderState, type RawTraderView } from "./api";
 import { memoByKey } from "./cache";
-import { getMarkets, type MarketInfo } from "./markets";
+import { getMarkets } from "./markets";
+import { parseTraderState } from "./parse";
 
-export interface ParseOptions {
-  fetchedAt?: number;
-  /** Mark prices for symbols whose subaccount has no Phoenix margin block. */
-  marks?: Record<string, number>;
-}
-
-function lotsToBase(lots: string, decimals: number): number {
-  const n = Number(lots);
-  return Number.isFinite(n) ? n / 10 ** decimals : 0;
-}
-
-/** Normalise one trader-state snapshot. Pure; safe to call on fixtures. */
-export function parseTraderState(raw: RawTraderState, markets: Map<string, MarketInfo>, opts: ParseOptions = {}): Account {
-  const authority = raw.authority as Address;
-  const fetchedAt = opts.fetchedAt ?? Date.now();
-  const positions: Position[] = [];
-  const degraded: number[] = [];
-  let cross: Account["cross"] = null;
-  let totalEquity = 0;
-  const subs = raw.snapshot?.subaccounts ?? [];
-
-  for (const sub of subs) {
-    const mode: MarginMode = sub.subaccountIndex === 0 ? "cross" : "isolated";
-    const rows = (sub.positions ?? []).filter((r) => Number(r.basePositionLots) !== 0);
-    const margin = sub.margin ?? null;
-    let equity: number;
-    let totalMM: number;
-    const perPos: { row: (typeof rows)[number]; market: MarketInfo | undefined; size: number; mark: number; mm: number; liq: number | null }[] = [];
-
-    if (margin) {
-      equity = num(margin.effectiveCollateral);
-      totalMM = num(margin.maintenanceMargin);
-      for (const row of rows) {
-        const market = markets.get(row.symbol);
-        const pm = margin.positions?.[row.symbol];
-        const size = Math.abs(lotsToBase(row.basePositionLots, market?.baseLotsDecimals ?? 0));
-        const value = Math.abs(num(pm?.positionValue));
-        const mark = size > 0 && value > 0 ? value / size : Number(row.entryPriceUsd);
-        const liqRaw = pm ? num(pm.liquidationPrice) : -1;
-        perPos.push({ row, market, size, mark, mm: num(pm?.maintenanceMargin), liq: liqRaw > 0 ? liqRaw : null });
-      }
-    } else {
-      // Phoenix could not compute margin (marginError): rebuild it from
-      // collateral, marks and tiers so the wallet still prices.
-      if (rows.length) degraded.push(sub.subaccountIndex);
-      const cash = Number(sub.collateral) / 1e6;
-      equity = Number.isFinite(cash) ? cash : 0;
-      totalMM = 0;
-      for (const row of rows) {
-        const market = markets.get(row.symbol);
-        const signed = lotsToBase(row.basePositionLots, market?.baseLotsDecimals ?? 0);
-        const size = Math.abs(signed);
-        const entry = Number(row.entryPriceUsd);
-        const mark = opts.marks?.[row.symbol] ?? entry;
-        equity += signed * (mark - entry);
-        const m = market ? maintenanceRateFor(market, size) : 0.02;
-        const mm = m * size * mark;
-        totalMM += mm;
-        perPos.push({ row, market, size, mark, mm, liq: null });
-      }
-    }
-
-    totalEquity += equity;
-    if (mode === "cross" && (rows.length > 0 || equity > 0)) {
-      cross = {
-        equity,
-        maintenanceMargin: totalMM,
-        initialMargin: margin ? num(margin.initialMargin) : 0,
-        riskTier: margin?.riskTier ?? "unknown",
-      };
-    }
-
-    for (const p of perPos) {
-      const notional = p.size * p.mark;
-      if (!(notional > 0)) continue;
-      const side = Number(p.row.basePositionLots) > 0 ? "long" : "short";
-      const entry = Number(p.row.entryPriceUsd);
-      positions.push({
-        id: `${authority}:${raw.traderPdaIndex ?? 0}:${sub.subaccountIndex}:${p.row.symbol}`,
-        symbol: p.row.symbol,
-        side,
-        size: p.size,
-        entryPrice: entry,
-        markPrice: p.mark,
-        notional,
-        marginMode: mode,
-        subaccountIndex: sub.subaccountIndex,
-        collateral: equity,
-        unrealizedPnl: (side === "long" ? 1 : -1) * p.size * (p.mark - entry),
-        maintenanceRate: p.mm / notional,
-        otherMaintenanceMargin: Math.max(0, totalMM - p.mm),
-        phoenixLiquidationPrice: p.liq,
-        leverage: equity > 0 ? notional / equity : Infinity,
-      });
-    }
-  }
-
-  positions.sort((a, b) => b.notional - a.notional);
-  return {
-    authority,
-    slot: raw.slot ?? 0,
-    fetchedAt,
-    positions,
-    cross,
-    totalEquity,
-    empty: subs.length === 0,
-    ...(degraded.length ? { degraded } : {}),
-  };
-}
+// The parser lives in ./parse (no I/O, no market loader) so the browser can use it alone.
+export { parseTraderState, type ParseOptions } from "./parse";
 
 export interface AccountOptions {
   stats?: IoStats;
