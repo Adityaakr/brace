@@ -23,7 +23,7 @@ import { getMarkets, type MarketInfo } from "@/lib/phoenix";
 import type { AssetClass, EventDef } from "@/lib/types";
 import { defForRow, riskThrough } from "../../_lib/eventrisk";
 import { eventHref } from "../../_lib/links";
-import { outcomesOf, rankVenues, type PredOutcome } from "../../_lib/predictions";
+import { closeGap, outcomesOf, rankVenues, RESOLVE_WINDOW, type PredOutcome } from "../../_lib/predictions";
 
 const DAY = 86_400_000;
 /** Two weeks of events: far enough to see the next Fed and CPI, short enough to stay one glance. */
@@ -127,7 +127,11 @@ export function buildDeck({ symbol, info, rows, board, mark, now }: DeckInputs):
   const events: DeckEvent[] = picked.map((row) => {
     const def = defForRow(row);
     const risk = riskThrough(row, { ...info, assetClass });
-    const crowd = row.crowdKey ? crowdOf((byKey.get(row.crowdKey) ?? []).filter((m) => m.closesAt === null || m.closesAt > now - LIVE_AFTER)) : null;
+    // Only questions that resolve on this release: a venue's "fed" series rolls to the next meeting
+    // once this one closes, and a rule-made GDP row must not show the next quarter's question.
+    const crowd = row.crowdKey
+      ? crowdOf((byKey.get(row.crowdKey) ?? []).filter((m) => (m.closesAt === null || m.closesAt > now - LIVE_AFTER) && closeGap(row, m.closesAt) <= RESOLVE_WINDOW))
+      : null;
     return {
       id: row.id,
       href: eventHref(row),
@@ -168,9 +172,20 @@ export function buildDeck({ symbol, info, rows, board, mark, now }: DeckInputs):
     assetClass,
     events,
     touch: ladder && levels.length ? { title: ladder.title, source: ladder.source, url: ladder.url, closesAt: ladder.closesAt, volumeUsd: ladder.volumeUsd, levels } : null,
-    crowdAt: board?.asOf ?? null,
+    // The board keeps its timestamp when every venue fails; with no market at all, nothing answered.
+    crowdAt: board && board.sections.some((s) => s.markets.length) ? board.asOf : null,
     now,
   };
+}
+
+/** The deck, or null if building it throws: the deck is extra, and must never take the terminal down with it. */
+export function deckOrNull(inputs: DeckInputs): Deck | null {
+  try {
+    return buildDeck(inputs);
+  } catch (err) {
+    console.error("[deck] build failed", inputs.symbol, err);
+    return null;
+  }
 }
 
 export type DeckSources = Omit<DeckInputs, "mark">;

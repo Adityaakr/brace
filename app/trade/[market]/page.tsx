@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { savedBookAddress } from "../../_lib/book";
 import { requestNow } from "../../_lib/time";
 import { getTerminalData } from "../_lib/data";
-import { buildDeck, loadDeck, type DeckSources } from "../_lib/deck";
+import { deckOrNull, loadDeck, type Deck as DeckView, type DeckSources } from "../_lib/deck";
 import { DeckSkeleton } from "../_components/DeckSkeleton";
 import { EventDeck } from "../_components/EventDeck";
 import { Terminal } from "../_components/Terminal";
@@ -42,13 +42,14 @@ async function Body({ params }: Pick<PageProps<"/trade/[market]">, "params">) {
   if (!data) notFound();
   const mark = data.row.mark;
   const ready = await within(sources, DECK_WAIT_MS);
+  const built: DeckView | null = ready !== PENDING && ready ? deckOrNull({ ...ready, mark }) : null;
   const deck =
     ready === PENDING ? (
       <Suspense fallback={<DeckSkeleton />}>
         <Deck sources={sources} mark={mark} />
       </Suspense>
-    ) : ready ? (
-      <EventDeck deck={buildDeck({ ...ready, mark })} />
+    ) : built ? (
+      <EventDeck deck={built} />
     ) : null;
   return <Terminal data={data} book={book} deck={deck} />;
 }
@@ -66,5 +67,6 @@ function within<T>(p: Promise<T>, ms: number): Promise<T | typeof PENDING> {
 
 async function Deck({ sources, mark }: { sources: Promise<DeckSources | null>; mark: number | null }) {
   const src = await sources;
-  return src ? <EventDeck deck={buildDeck({ ...src, mark })} /> : null;
+  const built = src ? deckOrNull({ ...src, mark }) : null;
+  return built ? <EventDeck deck={built} /> : null;
 }

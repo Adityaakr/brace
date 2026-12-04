@@ -19,8 +19,10 @@ export function PredictionCard({ c, now, lead = false }: { c: PredCard; now: num
   const max = Math.max(...c.outcomes.map((o) => o.prob), 0.0001);
   const top = Math.max(...c.outcomes.map((o) => o.prob), 0);
   const ordered = c.shape === "categorical" || c.shape === "binary" || c.shape === "matchup";
+  // The lead card repeats in its section below, so its heading needs its own id.
+  const hid = `q-${lead ? "lead-" : ""}${c.id}`;
   return (
-    <article className={`box ${s.card}`} data-lead={lead ? "" : undefined} aria-labelledby={`q-${c.id}`}>
+    <article className={`box ${s.card}`} data-lead={lead ? "" : undefined} aria-labelledby={hid}>
       <header className={s.cardHead}>
         <span className={s.venue} title={c.lead.stale ? "The venue is not answering; this is its last good price" : undefined}>
           <span className={s.venueDot} data-stale={c.lead.stale ? "" : undefined} aria-hidden="true" />
@@ -36,7 +38,7 @@ export function PredictionCard({ c, now, lead = false }: { c: PredCard; now: num
         ) : null}
       </header>
 
-      <h3 id={`q-${c.id}`} className={s.title}>
+      <h3 id={hid} className={s.title}>
         {c.title}
       </h3>
       <p className={s.headline}>{c.lead.headline}</p>

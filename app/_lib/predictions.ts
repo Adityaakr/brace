@@ -131,6 +131,35 @@ export function rankVenues<T extends Pick<CrowdMarket, "shape" | "outcomes" | "v
   return [...list].sort((a, b) => Number(isLadder(a)) - Number(isLadder(b)) || (b.volumeUsd ?? -1) - (a.volumeUsd ?? -1));
 }
 
+/**
+ * How far a question's close sits from a calendar row's release window, in ms: 0 inside a
+ * multi-day row (an NFL week), else the gap to its nearest edge. A question with no close date
+ * resolves on whichever row it is joined to.
+ */
+export function closeGap(row: Pick<CalendarRow, "at" | "endAt">, closesAt: number | null): number {
+  if (closesAt === null) return 0;
+  const end = row.endAt ?? row.at;
+  return closesAt < row.at ? row.at - closesAt : closesAt > end ? closesAt - end : 0;
+}
+
+/** A question resolves on a release when it closes within three days of it. */
+export const RESOLVE_WINDOW = 3 * DAY;
+
+/** The row among `rows` passing `match` whose release window is nearest the question's close, if within three days. */
+export function nearestRow(rows: readonly CalendarRow[], closesAt: number | null, match: (r: CalendarRow) => boolean): CalendarRow | null {
+  let best: CalendarRow | null = null;
+  let gap = Infinity;
+  for (const r of rows) {
+    if (!match(r)) continue;
+    const g = closeGap(r, closesAt);
+    if (g <= RESOLVE_WINDOW && g < gap) {
+      best = r;
+      gap = g;
+    }
+  }
+  return best;
+}
+
 const venue = (m: CrowdMarket): PredVenue => ({ source: m.source, headline: m.headline, url: m.url, volumeUsd: m.volumeUsd, stale: !!m.stale });
 
 /** Same question across venues: by catalog key, and by matchup title for sports (one card per game). */
@@ -149,17 +178,16 @@ export interface PredictionInputs {
 /** The view from its inputs. Pure: no I/O, so the joins are unit-tested on fixtures. */
 export function buildPredictions({ board, rows, markets, info, now }: PredictionInputs): PredictionsView {
   const bySymbol = new Map(markets.map((m) => [m.symbol, m]));
-  // The calendar row a question resolves on: the row carrying its crowd key, else the next row of
-  // its calendar kind (core CPI resolves on the CPI print). Either way the question must close
-  // within three days of the release, so "GDP, next quarter" never lands on this month's revision.
-  const live = rows.filter((r) => r.at >= now - 2 * 3600_000);
-  const near = (r: CalendarRow, closesAt: number | null) => closesAt === null || Math.abs(closesAt - r.at) <= 3 * DAY;
+  // The calendar row a question resolves on: the row carrying its crowd key, else a row of its
+  // calendar kind (core CPI resolves on the CPI print). Either way it is the row whose release is
+  // nearest the question's close, within three days, so "GDP, next quarter" never lands on this
+  // month's revision and Monday night's game stays in its own NFL week.
+  const live = rows.filter((r) => (r.endAt ?? r.at) >= now - 2 * 3600_000);
   const rowFor = (m: CrowdMarket): CalendarRow | null =>
-    live.find((r) => r.crowdKey === m.key && near(r, m.closesAt)) ??
+    nearestRow(live, m.closesAt, (r) => r.crowdKey === m.key) ??
     (m.calendarKind
-      ? live.find((r) => r.kind === m.calendarKind && (r.kind !== "earnings" || (!!m.underlying && r.moves.symbols.includes(m.underlying))) && near(r, m.closesAt))
-      : undefined) ??
-    null;
+      ? nearestRow(live, m.closesAt, (r) => r.kind === m.calendarKind && (r.kind !== "earnings" || (!!m.underlying && r.moves.symbols.includes(m.underlying))))
+      : null);
 
   const moved = (row: CalendarRow): { list: PredMarket[]; count: number } => {
     const all = movedMarkets(row, markets);
@@ -184,8 +212,6 @@ export function buildPredictions({ board, rows, markets, info, now }: Prediction
     return { list, count: all.length };
   };
 
-  let volumeUsd = 0;
-  const venues = new Set<CrowdSource>();
   const sections: PredSection[] = [];
   for (const sec of board.sections) {
     const groups = new Map<string, CrowdMarket[]>();
@@ -201,12 +227,9 @@ export function buildPredictions({ board, rows, markets, info, now }: Prediction
       const row = rowFor(lead);
       const u = lead.underlying ? bySymbol.get(lead.underlying) ?? null : null;
       const mv = row ? moved(row) : null;
-      for (const m of sorted) {
-        venues.add(m.source);
-        volumeUsd += m.volumeUsd ?? 0;
-      }
       cards.push({
-        id: k,
+        // An element id: sports group keys carry the matchup title.
+        id: k.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
         key: lead.key,
         topic: sec.topic,
         title: lead.title,
@@ -228,6 +251,14 @@ export function buildPredictions({ board, rows, markets, info, now }: Prediction
   }
 
   const all = sections.flatMap((s) => s.cards);
+  // Totals over the questions shown (sports trimmed to the next dozen).
+  let volumeUsd = 0;
+  const venues = new Set<CrowdSource>();
+  for (const c of all)
+    for (const v of [c.lead, ...c.others]) {
+      venues.add(v.source);
+      volumeUsd += v.volumeUsd ?? 0;
+    }
   const next =
     all
       .filter((c) => c.event && c.event.impact === "high" && c.event.at > now - 30 * 60_000)

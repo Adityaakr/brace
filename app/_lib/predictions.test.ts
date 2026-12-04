@@ -8,7 +8,7 @@ import { parseMarkets } from "@/lib/phoenix/markets";
 import marketsJson from "@/lib/phoenix/__fixtures__/markets.json";
 import { buildDeck } from "../trade/_lib/deck";
 import type { MarketRow } from "./catalog";
-import { buildPredictions, isLadder, outcomesOf, rankVenues } from "./predictions";
+import { buildPredictions, closeGap, isLadder, outcomesOf, rankVenues } from "./predictions";
 
 const H = 3600_000;
 const info = parseMarkets(marketsJson as unknown as RawMarket[]);
@@ -138,6 +138,40 @@ describe("buildPredictions (recorded crowd board)", () => {
     expect(far.sections.flatMap((s) => s.cards).find((c) => c.key === "cpi")!.event).toBeNull();
   });
 
+  it("joins a question to the release nearest its close, multi-day rows by their window", () => {
+    const D = 24 * H;
+    const t0 = RECORDED_AT;
+    expect(closeGap({ at: t0 }, null)).toBe(0);
+    expect(closeGap({ at: t0, endAt: t0 + 4 * D }, t0 + 2 * D)).toBe(0);
+    expect(closeGap({ at: t0, endAt: t0 + 4 * D }, t0 + 5 * D)).toBe(D);
+    expect(closeGap({ at: t0 }, t0 - H)).toBe(H);
+    // NFL weeks run Thursday to Monday. Monday night's game (3 days before next Thursday) is this week's;
+    // this week's row started yesterday, and still counts until its window ends.
+    const wk13 = row({ id: "nfl-13", kind: "sports", category: "sports", impact: "low", at: t0 - D, endAt: t0 + 3 * D, crowdKey: "nfl" });
+    const wk14 = row({ id: "nfl-14", kind: "sports", category: "sports", impact: "low", at: t0 + 6 * D, endAt: t0 + 10 * D, crowdKey: "nfl" });
+    const game = (title: string, closesAt: number) => m({ key: "nfl", topic: "sports", shape: "matchup", title, closesAt, volumeUsd: 1000, outcomes: [o("A", 0.6), o("B", 0.4)] });
+    const b: CrowdBoard = {
+      asOf: t0,
+      sources: [],
+      sections: [{ topic: "sports", label: "Sports", markets: [game("Bears vs. Packers", t0 + 3 * D), game("Jets at Bills!", t0 + 7 * D)] }],
+    } as unknown as CrowdBoard;
+    const cards = buildPredictions({ board: b, rows: [wk13, wk14], markets, info, now: t0 }).sections[0]!.cards;
+    expect(cards.map((c) => c.event?.title)).toEqual(["nfl-13", "nfl-14"]);
+    // Ids are element ids: no spaces or pipes from the matchup title.
+    for (const c of cards) expect(c.id).toMatch(/^[a-z0-9-]+$/);
+    expect(new Set(cards.map((c) => c.id)).size).toBe(2);
+  });
+
+  it("totals count only the questions shown (sports trimmed to a dozen)", () => {
+    const t0 = RECORDED_AT;
+    const games = Array.from({ length: 15 }, (_, i) => m({ key: "nba", topic: "sports", shape: "matchup", title: `Team ${i} vs Team ${i + 20}`, closesAt: t0 + (i + 1) * H, volumeUsd: 100, outcomes: [o("A", 0.5), o("B", 0.5)] }));
+    const b = { asOf: t0, sources: [], sections: [{ topic: "sports", label: "Sports", markets: games }] } as unknown as CrowdBoard;
+    const view = buildPredictions({ board: b, rows: [], markets, info, now: t0 });
+    expect(view.totals.questions).toBe(12);
+    expect(view.totals.volumeUsd).toBe(1200);
+    expect(view.totals.venues).toBe(1);
+  });
+
   it("drops questions that closed over an hour ago", async () => {
     const b = await board();
     const late = Math.max(...b.sections.flatMap((s) => s.markets).map((x) => x.closesAt ?? 0)) + 2 * H;
@@ -171,6 +205,22 @@ describe("buildDeck (terminal event deck)", () => {
     expect(e.crowd!.others.length).toBeLessThanOrEqual(2);
   });
 
+  it("shows only the crowd question that resolves on the event's own release", async () => {
+    const b = await board();
+    const fed = find(b, "fed")[0]!;
+    const close = fed.closesAt ?? RECORDED_AT + 5 * 24 * H;
+    const sol = info.get("SOL")!;
+    // A meeting a month before the venue's current "fed" question (its series rolled to the next one):
+    // just held, still on the deck for an hour, and no crowd shown for it.
+    const held = row({ id: "fomc-held", kind: "fomc", at: RECORDED_AT - 10 * 60_000, crowdKey: "fed" });
+    const now = RECORDED_AT;
+    const rolled = { ...b, sections: b.sections.map((x) => ({ ...x, markets: x.markets.map((y) => (y.key === "fed" ? { ...y, closesAt: now + 30 * 24 * H } : y)) })) };
+    expect(buildDeck({ symbol: "SOL", info: sol, rows: [held], board: rolled, mark: 66, now }).events[0]!.crowd).toBeNull();
+    // The release it does resolve on still gets it.
+    const own = row({ id: "fomc", kind: "fomc", at: close - H, crowdKey: "fed" });
+    expect(buildDeck({ symbol: "SOL", info: sol, rows: [own], board: b, mark: 66, now }).events[0]!.crowd).not.toBeNull();
+  });
+
   it("carries the crowd's price-target ladder for the underlying, nearest strikes, highest first", async () => {
     const b = await board();
     const deck = buildDeck({ symbol: "SOL", info: info.get("SOL")!, rows: [], board: b, mark: 66, now: RECORDED_AT });
@@ -184,6 +234,10 @@ describe("buildDeck (terminal event deck)", () => {
         expect(l.prob).toBeLessThanOrEqual(0.99);
       }
     }
+    // A board that kept its timestamp but has no market (every venue failed) reads as "did not answer".
+    const empty = { ...b, sections: b.sections.map((x) => ({ ...x, markets: [] })) };
+    expect(buildDeck({ symbol: "SOL", info: info.get("SOL")!, rows: [], board: empty, mark: 66, now: RECORDED_AT }).crowdAt).toBeNull();
+    expect(deck.crowdAt).toBe(b.asOf);
     // No board: the deck still answers, with no crowd anywhere.
     const bare = buildDeck({ symbol: "SOL", info: info.get("SOL")!, rows: [row({ id: "fomc", kind: "fomc", at: RECORDED_AT + H, crowdKey: "fed" })], board: null, mark: null, now: RECORDED_AT });
     expect(bare.events[0]!.crowd).toBeNull();
