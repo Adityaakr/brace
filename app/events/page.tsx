@@ -1,198 +1,227 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { CATEGORY_LABEL, type CalendarRow } from "@/lib/calendar";
+import { SOURCE_LABEL } from "@/lib/crowd";
 import { Countdown } from "../_components/Countdown";
-import { Icon } from "../_components/Icon";
-import { getMarketsView, getPredictionsView, kalshiShown, SERIES_FOR, type BoardEvent, type MarketRow } from "../_lib/catalog";
-import { getCalendar } from "../_lib/data";
-import { band, fmtDayEt, fmtEt, fmtIst, fmtMove, fmtPct, fmtPrice, fmtProb } from "../_lib/format";
-import { getSavedBook } from "../_lib/book";
-import { Impact, typicalMove } from "../_components/Impact";
-import type { EventExposure, SlateEvent } from "../_lib/model";
-import { phaseOf } from "../_lib/phase";
+import { savedBookAddress } from "../_lib/book";
+import { filterOf, getHub, HUB_FILTERS, type HubRow } from "../_lib/eventshub";
+import { band, fmtDayEt, fmtEt, fmtPct, fmtProb } from "../_lib/format";
+import { eventHref, tradeHref } from "../_lib/links";
 import { requestNow } from "../_lib/time";
 import s from "./events.module.css";
 
 export const metadata: Metadata = {
   title: "Events",
-  description: "Every scheduled event that moves a Phoenix perp: jobs, CPI, the Fed and its press conference, earnings on equity perps, and what Kalshi prices for each.",
+  description:
+    "Every scheduled event that moves a Phoenix perp: central banks, inflation and jobs, Treasury supply, earnings, token unlocks, commodities, politics and sports, with the crowd's odds and the liq odds each carries.",
 };
-
-const FILTERS = [
-  { k: "all", label: "All" },
-  { k: "macro", label: "Macro" },
-  { k: "earnings", label: "Earnings" },
-  { k: "markets", label: "Priced on Kalshi" },
-] as const;
-type FilterKey = (typeof FILTERS)[number]["k"];
-
 
 export default function EventsPage({ searchParams }: PageProps<"/events">) {
   return (
-    <div className="page">
-      <header className="page-head">
+    <div className="screen">
+      <header className="screen-head">
         <div>
-          <span className="eyebrow">Events</span>
-          <h1>
-            The fixture list. <span className="dim">Every print that moves a perp.</span>
-          </h1>
-          <p>
-            Macro releases from the BLS and the Fed, earnings on every Phoenix equity perp, and what prediction markets price for each. Times in ET and
-            IST. Open an event for its board and what it does to a book.
-          </p>
+          <h1>The fixture list: every event that moves a perp</h1>
+          <p>Central banks, prints, auctions, earnings, unlocks, commodities, politics and sports for the next 60 days, each with what the crowd prices and what it does to Phoenix.</p>
         </div>
       </header>
-      <Suspense fallback={<div className="card" style={{ minHeight: 560 }} aria-busy="true" />}>
+      <Suspense fallback={<div className="box" style={{ minHeight: 720 }} aria-busy="true" />}>
         <Body searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Body({ searchParams }: { searchParams: PageProps<"/events">["searchParams"] }) {
-  const [now, sp] = await Promise.all([requestNow(), searchParams]);
-  // With Kalshi hidden (KALSHI_PUBLIC_DISPLAY=0) the "Priced on Kalshi" view and column go away.
-  const kalshi = kalshiShown();
-  const filters = FILTERS.filter((f) => kalshi || f.k !== "markets");
-  const k: FilterKey = filters.some((f) => f.k === sp.k) ? (sp.k as FilterKey) : "all";
-  const [events, markets, preds, saved] = await Promise.all([getCalendar(now), getMarketsView(now), getPredictionsView(), getSavedBook(now)]);
-  // Events that move the book saved on this device, with its worst liq odds: the calendar becomes personal.
-  const book = new Map<string, EventExposure>();
-  if (saved?.res.ok) for (const x of saved.res.data.exposures) if (x.odds.length) book.set(x.event.slug, x);
-  const bySeries = new Map<string, BoardEvent>();
-  for (const g of preds?.groups ?? []) for (const e of g.events) if (!bySeries.has(e.series)) bySeries.set(e.series, e);
-  const bySymbol = new Map(markets.rows.map((r) => [r.symbol, r]));
-  const priced = (e: SlateEvent) => (SERIES_FOR[e.kind] ? bySeries.get(SERIES_FOR[e.kind]!) : undefined);
+const DAY = 86_400_000;
 
-  const shown = events.filter((e) =>
-    k === "all" ? true : k === "macro" ? e.kind !== "earnings" : k === "earnings" ? e.kind === "earnings" : Boolean(priced(e)),
-  );
-  const days = new Map<string, SlateEvent[]>();
-  for (const e of shown) {
-    const d = fmtDayEt(e.at);
-    days.set(d, [...(days.get(d) ?? []), e]);
+async function Body({ searchParams }: { searchParams: PageProps<"/events">["searchParams"] }) {
+  const [now, sp, book] = await Promise.all([requestNow(), searchParams, savedBookAddress()]);
+  const k = filterOf(typeof sp.cat === "string" ? sp.cat : typeof sp.k === "string" ? sp.k : undefined);
+  const high = sp.imp === "high";
+  const hub = await getHub(now, book);
+  const f = HUB_FILTERS.find((x) => x.k === k)!;
+  const shown = hub.rows.filter((h) => (!f.cats || (f.cats as readonly string[]).includes(h.row.category)) && (!high || h.row.impact === "high"));
+  const days: { day: string; rows: HubRow[] }[] = [];
+  for (const h of shown) {
+    const d = fmtDayEt(new Date(h.row.at).toISOString());
+    const last = days.at(-1);
+    if (last?.day === d) last.rows.push(h);
+    else days.push({ day: d, rows: [h] });
   }
-  const counts = {
-    all: events.length,
-    macro: events.filter((e) => e.kind !== "earnings").length,
-    earnings: events.filter((e) => e.kind === "earnings").length,
-    markets: events.filter((e) => priced(e)).length,
+  const next = hub.rows.find((h) => h.row.impact === "high" && h.row.at > now);
+  const href = (cat: string, imp = high) => {
+    const q = new URLSearchParams();
+    if (cat !== "all") q.set("cat", cat);
+    if (imp) q.set("imp", "high");
+    const qs = q.toString();
+    return qs ? `/events?${qs}` : "/events";
   };
 
   return (
-    <div className="stack" style={{ "--gap": "24px" } as React.CSSProperties}>
-      <nav className="seg" aria-label="Event type">
-        {filters.map((f) => (
-          <Link key={f.k} href={f.k === "all" ? "/events" : `/events?k=${f.k}`} aria-current={k === f.k ? "page" : undefined} scroll={false}>
-            {f.label} <span className="num faint">{counts[f.k]}</span>
+    <>
+      <dl className={s.strip}>
+        <div>
+          <dt>Next high impact</dt>
+          <dd>
+            {next ? (
+              <Link href={eventHref(next.row)}>
+                {next.row.short} · <Countdown to={new Date(next.row.at).toISOString()} serverNow={now} className="num" />
+              </Link>
+            ) : (
+              "—"
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt>High impact, next 7 days</dt>
+          <dd className="num">{hub.highThisWeek}</dd>
+        </div>
+        <div>
+          <dt>On the calendar</dt>
+          <dd className="num">{hub.rows.filter((h) => h.row.at > now).length}</dd>
+        </div>
+        <div>
+          <dt>Touching your book</dt>
+          <dd className="num">{book ? hub.touchingBook : <span className="faint">sign in</span>}</dd>
+        </div>
+      </dl>
+
+      <div className="box">
+        <div className={s.toolbar}>
+          <nav className="pills" aria-label="Event categories">
+            {HUB_FILTERS.map((x) =>
+              hub.counts[x.k] || x.k === "all" ? (
+                <Link key={x.k} href={href(x.k)} aria-current={k === x.k ? "page" : undefined} scroll={false}>
+                  {x.label} <span className="n">{hub.counts[x.k]}</span>
+                </Link>
+              ) : null,
+            )}
+          </nav>
+          <Link href={href(k, !high)} className={s.toggle} aria-pressed={high} scroll={false}>
+            <span className="imp" data-imp="high" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            High impact only
           </Link>
-        ))}
-      </nav>
+        </div>
 
-      {shown.length === 0 ? <p className="muted">Nothing scheduled in this view for the next two weeks.</p> : null}
-
-      {[...days.entries()].map(([day, list]) => (
-        <section key={day} className={s.day} aria-label={day}>
-          <h2 className={s.dayHead}>
-            <span>{day}</span>
-            <span className="faint num tiny">{list.length === 1 ? "1 event" : `${list.length} events`}</span>
-          </h2>
-          <ol className={s.list}>
-            {list.map((e) => (
-              <EventRow
-                key={e.slug}
-                e={e}
-                now={now}
-                market={priced(e)}
-                perp={e.kind === "earnings" ? bySymbol.get(e.short) : undefined}
-                mine={book.get(e.slug)}
-              />
+        {days.length === 0 ? (
+          <div className="empty">
+            <strong>Nothing scheduled in this view for the next 60 days.</strong>
+            <p>
+              <Link href="/events" className="link">
+                Show every event
+              </Link>
+            </p>
+          </div>
+        ) : (
+          <div className={s.days}>
+            {days.map((d) => (
+              <section key={d.day} aria-label={d.day} className={s.day}>
+                <h2 className={s.dayHead}>
+                  <span>{d.day}</span>
+                  <span className="tiny faint num">{d.rows.length === 1 ? "1 event" : `${d.rows.length} events`}</span>
+                </h2>
+                <ol className={s.list}>
+                  {d.rows.map((h) => (
+                    <Row key={h.row.id} h={h} now={now} />
+                  ))}
+                </ol>
+              </section>
             ))}
-          </ol>
-        </section>
-      ))}
-
+          </div>
+        )}
+      </div>
       <p className="tiny faint">
-        Sources: BLS and Federal Reserve calendars (linked on each event), earnings dates from Phoenix market metadata
-        {kalshi ? ", odds from Kalshi's public market data" : ""}. Times are the scheduled release; the liq-odds window opens 30 minutes before.
+        Sources on each event: the Fed, BLS, BEA, Treasury, central banks, company and Phoenix metadata, DefiLlama unlocks, EIA, league schedules. Crowd odds from
+        Polymarket and Hyperliquid. Liq odds are modeled: isolated, 20x or the market max, worst side, through the release window. Times in ET.
       </p>
-    </div>
+    </>
   );
 }
 
-const KIND_TAG: Record<SlateEvent["kind"], string> = {
-  jobs: "Jobs",
-  cpi: "Inflation",
-  fomc: "Rates",
-  "fomc-presser": "Rates",
-  pce: "Inflation",
-  gdp: "Growth",
-  earnings: "Earnings",
-  other: "Event",
-};
-
-function EventRow({ e, now, market, perp, mine }: { e: SlateEvent; now: number; market?: BoardEvent; perp?: MarketRow; mine?: EventExposure }) {
-  const phase = phaseOf(e, now);
-  const move = typicalMove(e);
+function Row({ h, now }: { h: HubRow; now: number }) {
+  const r: CalendarRow = h.row;
+  const at = new Date(r.at).toISOString();
+  const done = (r.endAt ?? r.at) + 3600_000 < now;
+  const live = !done && r.at - 30 * 60_000 <= now;
   return (
-    <li className={s.item} data-phase={phase}>
-      <Link href={`/e/${e.slug}`} className={s.row}>
-        <span className={s.time}>
-          <span className="num">{fmtEt(e.at)}</span>
-          <span className="num tiny faint">{fmtIst(e.at)}</span>
+    <li className={s.item} data-done={done ? "" : undefined}>
+      <span className={s.time}>
+        <span className="num">{r.timeKnown ? fmtEt(at).replace(" ET", "") : "All day"}</span>
+        <span className="imp" data-imp={r.impact} aria-label={`${r.impact} impact`}>
+          <i />
+          <i />
+          <i />
         </span>
-        <span className={s.main}>
-          <span className={s.titleRow}>
-            <Impact kind={e.kind} />
-            <span className={s.tag} data-kind={e.kind === "earnings" ? "earnings" : "macro"}>
-              {KIND_TAG[e.kind]}
+      </span>
+      <span className={s.main}>
+        <span className={s.titleRow}>
+          <Link href={eventHref(r)} className={s.title} prefetch={false}>
+            {r.title}
+          </Link>
+          <span className="tag">{CATEGORY_LABEL[r.category]}</span>
+          {h.mine ? (
+            <span className="tag" data-tone={band(h.mine.odds) === "calm" ? "accent" : "danger"} title="Worst modeled liq odds among your positions through it">
+              Your book {fmtProb(h.mine.odds)}
             </span>
-            <span className={s.title}>{e.title}</span>
-            {mine ? (
-              <span className="chip chip-dot" data-band={band(mine.maxOdds)} title={`Worst liq odds in your book through ${e.phrase}`}>
-                Your book {fmtProb(mine.maxOdds)}
+          ) : null}
+        </span>
+        <span className={s.sub}>
+          {r.consensus ? (
+            <span>
+              Consensus <span className="num">{r.consensus}</span>
+              {r.prior ? (
+                <>
+                  {" "}
+                  · prior <span className="num">{r.prior}</span>
+                </>
+              ) : null}
+            </span>
+          ) : r.note ? (
+            <span>{r.note}</span>
+          ) : null}
+          {h.crowd ? (
+            <span className={s.crowd}>
+              {SOURCE_LABEL[h.crowd.source as keyof typeof SOURCE_LABEL] ?? h.crowd.source} <strong>{h.crowd.headline}</strong>
+            </span>
+          ) : null}
+        </span>
+      </span>
+      <span className={s.lead}>
+        {h.lead ? (
+          <>
+            <Link href={tradeHref(h.lead.symbol)} prefetch={false} className={s.leadSym}>
+              {h.lead.symbol}
+            </Link>
+            <span className="num tiny">±{fmtPct(h.lead.move, 1)}</span>
+            {h.lead.odds20 !== null ? (
+              <span className="num tiny" data-band-text={band(h.lead.odds20)} title="Isolated liq odds at 20x (or max), worst side">
+                {fmtProb(h.lead.odds20)} liq
               </span>
             ) : null}
+            {h.marketsMoved > 1 ? <span className="tiny faint">+{h.marketsMoved - 1} more</span> : null}
+          </>
+        ) : (
+          <span className="tiny faint">No Phoenix market</span>
+        )}
+      </span>
+      <span className={s.when}>
+        {done ? (
+          <span className="tiny faint">Released</span>
+        ) : live ? (
+          <span className="tag" data-tone="danger">
+            Live
           </span>
-          <span className="small faint">
-            {e.kind === "earnings" ? `${e.short} perp on Phoenix${perp?.mark ? ` · ${fmtPrice(perp.mark)}` : ""}${perp?.change24h != null ? ` (${fmtMove(perp.change24h, 1)} 24h)` : ""}` : e.detail}
-            {e.also ? ` · ${e.also.label} ${fmtEt(e.also.at)}` : ""}
-          </span>
-          {move ? (
-            <span className="tiny faint num">
-              Typical move {move[0]} ±{fmtPct(move[1], 1)} in the hour after
-            </span>
-          ) : null}
-          {market ? (
-            <span className={s.market}>
-              <span className="tiny faint">Kalshi</span>
-              {market.kind === "ladder" && market.median ? (
-                <span className="small">
-                  median <span className="num">{market.median}</span>
-                </span>
-              ) : (
-                market.lines.slice(0, 2).map((l) => (
-                  <span key={l.label} className="small">
-                    {l.label} <span className="num">{Math.round(l.p * 100)}%</span>
-                  </span>
-                ))
-              )}
-            </span>
-          ) : null}
-        </span>
-        <span className={s.when}>
-          {phase === "live" ? (
-            <span className="chip" data-band="critical">
-              In window
-            </span>
-          ) : phase === "done" ? (
-            <span className="small faint">Released</span>
-          ) : (
-            <Countdown to={e.at} serverNow={now} className="num small" />
-          )}
-          <Icon name="arrow" size={16} className={s.arrow} />
-        </span>
-      </Link>
+        ) : r.at - now < 7 * DAY ? (
+          <Countdown to={at} serverNow={now} className="num small" />
+        ) : (
+          <span className="tiny faint num">{Math.round((r.at - now) / DAY)}d</span>
+        )}
+      </span>
     </li>
   );
 }

@@ -107,3 +107,15 @@ test("a market page charts the releases that move it and prices the next one", a
   await page.goto("/markets/NOPE");
   await expect(page.getByRole("heading", { name: /nothing on the slate here/i })).toBeVisible();
 });
+
+test("the events hub filters by category and every event opens its own page", async ({ page }) => {
+  await page.goto("/events");
+  await page.getByRole("navigation", { name: "Event categories" }).getByRole("link", { name: /^Rates/ }).click();
+  await expect(page).toHaveURL(/cat=rates/);
+  const first = page.locator("main ol li a").first();
+  const title = (await first.textContent())!.trim();
+  await first.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+  await expect(page.getByRole("heading", { name: "How it moves Phoenix markets" })).toBeVisible();
+  await expect(page.getByText(/sample/i)).toHaveCount(0);
+});

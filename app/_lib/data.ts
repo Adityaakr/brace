@@ -13,7 +13,8 @@ import { classifySymbol } from "@/config/models";
 import { earningsEvents, MACRO_EVENTS, nearTermEvents } from "@/lib/events";
 import { getAccount, getMarkets, isAddress } from "@/lib/phoenix";
 import { HttpError } from "@/lib/receipts/io";
-import type { CalibrationTally, EventReceipt, EventSnapshot } from "@/lib/receipts/model";
+import type { BoardAggregate, CalibrationTally, EventReceipt, EventSnapshot } from "@/lib/receipts/model";
+import { VENUE_KEY, type VenueRisk } from "@/lib/phoenix/venue";
 import { getStore, KEYS } from "@/lib/receipts/store";
 import type { EventDef } from "@/lib/types";
 import { buildWalletView } from "./adapt";
@@ -72,6 +73,20 @@ export async function getEvent(slug: string): Promise<SlateEvent | null> {
     const markets = await getMarkets();
     const def = earningsEvents(markets.values(), Date.parse(m[1]!)).find((d) => d.id === slug);
     return def ? toSlateEvent(def) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The engine's definition behind a slate slug (macro, or earnings by its dated id). */
+export async function getEventDef(slug: string): Promise<EventDef | null> {
+  const macro = MACRO_EVENTS.find((d) => d.id === slug);
+  if (macro) return macro;
+  const m = /^earnings-[a-z0-9]+-(\d{4}-\d{2}-\d{2})$/.exec(slug);
+  if (!m) return null;
+  try {
+    const markets = await getMarkets();
+    return earningsEvents(markets.values(), Date.parse(m[1]!)).find((d) => d.id === slug) ?? null;
   } catch {
     return null;
   }
@@ -169,6 +184,25 @@ export async function getBoard(slug: string): Promise<{ data: BoardStats; sample
   const snap = await readStore<EventSnapshot>(KEYS.snapshot(slug));
   if (snap) return { data: boardFromAggregate(snap.board, snap.takenAt), sample: false };
   return { data: sampleBoard(), sample: true };
+}
+
+/**
+ * Real open interest at risk into one event, never a sample: the venue-wide
+ * scan (every trader in Phoenix's index, refreshed every 15 min by
+ * /api/v1/venue/risk) when it covers the event, else the pre-release
+ * snapshot the receipts loop took. Null when neither exists.
+ */
+export async function getEventBoard(slug: string): Promise<{ board: BoardAggregate; at: number; source: "venue" | "snapshot" } | null> {
+  const [venue, snap] = await Promise.all([readStore<VenueRisk>(VENUE_KEY), readStore<EventSnapshot>(KEYS.snapshot(slug))]);
+  const v = venue?.events.find((e) => e.event.id === slug);
+  if (v) return { board: v.board, at: venue!.scannedAt, source: "venue" };
+  if (snap) return { board: snap.board, at: snap.takenAt, source: "snapshot" };
+  return null;
+}
+
+/** True once the receipts loop has settled this event. */
+export async function hasReceipt(slug: string): Promise<boolean> {
+  return (await readStore<EventReceipt>(KEYS.receipt(slug))) !== null;
 }
 
 export async function getCalibration(): Promise<{ data: Calibration; sample: boolean }> {

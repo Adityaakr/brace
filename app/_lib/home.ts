@@ -70,7 +70,7 @@ function lines(row: CalendarRow, markets: MarketRow[], info: Map<string, MarketI
     .map(({ m }) => {
       const mi = info.get(m.symbol);
       const risk = mi ? riskThrough(row, mi) : null;
-      const o = risk ? oddsAt(risk, 20) : null;
+      const o = risk ? oddsAt(risk, Math.min(20, m.maxLeverage)) : null;
       return {
         symbol: m.symbol,
         name: m.name,
@@ -129,7 +129,7 @@ export async function getHome(now: number): Promise<HomeData> {
   const atRisk: AtRisk[] = markets
     .filter((m) => m.eventRisk && m.nextEvent && m.oiUsd > 0)
     .map((m) => {
-      const o = oddsAt(m.eventRisk!, 20);
+      const o = oddsAt(m.eventRisk!, Math.min(20, m.maxLeverage));
       return {
         row: m,
         event: { id: m.nextEvent!.id, title: m.nextEvent!.title, at: m.nextEvent!.releaseAt },
