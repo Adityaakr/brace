@@ -6,7 +6,7 @@
  *   node scripts/screens.mjs [baseUrl] [outDir] [name...]
  *
  * Defaults: http://localhost:3000 and docs/screens. JPEG q70 keeps the folder
- * light. Name filters limit the run (e.g. `today market-sol`).
+ * light. Name filters limit the run (e.g. `home market-sol`).
  * BOOK=<address> saves that wallet as the device's book first (the
  * `brace_book` cookie) and names the files `<page>-mine-<viewport>.jpg`.
  */
@@ -16,23 +16,29 @@ const base = process.argv[2] ?? "http://localhost:3000";
 const out = process.argv[3] ?? "docs/screens";
 const only = new Set(process.argv.slice(4));
 
+// A live Phoenix wallet with open positions: public data, viewed read-only.
+const WALLET = "J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH";
+
 export const ROUTES = [
-  ["today", "/today"],
+  ["home", "/"],
   ["events", "/events"],
   ["event", "/e/fed-2026-12-09"],
   ["markets", "/markets"],
   ["market-sol", "/markets/SOL"],
   ["trade-sol", "/trade/SOL"],
   ["trade-nvda", "/trade/NVDA"],
+  ["portfolio", "/portfolio"],
+  ["wallet", `/w/${WALLET}`],
+  ["wallet-risk", `/w/${WALLET}?tab=risk`],
+  ["wallet-trades", `/w/${WALLET}?tab=trades`],
   ["board", "/board"],
   ["predictions", "/markets/predictions"],
-  ["risk", "/risk"],
-  ["wallet-demo", "/w/demo"],
-  ["neutralize", "/w/demo/n/SOL-0?e=fed-2026-12-09"],
   ["receipts", "/receipts"],
-  ["receipt", "/r/jobs-2026-11-06"],
+  ["receipt", "/r/jobs-2026-12-04"],
   ["accuracy", "/calibration"],
   ["alerts", "/alerts"],
+  ["terms", "/terms"],
+  ["not-found", "/nothing-here"],
 ];
 const VIEWPORTS = [
   ["desktop", { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }],
@@ -48,7 +54,7 @@ for (const [vp, opts] of VIEWPORTS) {
   for (const [name, path] of ROUTES) {
     if (only.size && !only.has(name)) continue;
     const res = await page.goto(base + path, { waitUntil: "networkidle", timeout: 60_000 }).catch(() => null);
-    if (!res || res.status() >= 400) {
+    if (!res || (res.status() >= 400 && name !== "not-found")) {
       console.log(`skip ${name} (${res?.status() ?? "no response"})`);
       continue;
     }

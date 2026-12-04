@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SectionTabs } from "../_components/shell/SectionTabs";
 import Link from "next/link";
+import { tradeHref } from "../_lib/links";
 import { Suspense } from "react";
 import { Countdown } from "../_components/Countdown";
 import { Icon } from "../_components/Icon";
@@ -155,7 +156,7 @@ async function Heat() {
               {rows.map((r) => (
                 <tr key={r.symbol}>
                   <th scope="row">
-                    <Link href={`/markets/${r.symbol}`} className={s.mkt}>
+                    <Link href={tradeHref(r.symbol)} className={s.mkt}>
                       <MarketLogo symbol={r.symbol} uri={r.logoUri} color={r.color} size={22} />
                       {r.symbol}
                     </Link>

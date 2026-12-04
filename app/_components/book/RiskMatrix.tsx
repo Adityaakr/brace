@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Countdown } from "../Countdown";
 import { band, BAND_LABEL, fmtDowEt, fmtLev, fmtLiqMove, fmtProb, fmtUsd } from "../../_lib/format";
-import { neutralizeHref } from "../../_lib/links";
+import { neutralizeHref, tradeHref } from "../../_lib/links";
 import { buildMatrix } from "../../_lib/matrix";
 import type { EventExposure, Position } from "../../_lib/model";
 import s from "./book.module.css";
@@ -66,7 +66,7 @@ export function RiskMatrix({
               <tr key={p.id}>
                 <th scope="row" className={s.pos}>
                   <span className={s.posTop}>
-                    <Link href={`/markets/${encodeURIComponent(p.market)}`} className={s.sym} prefetch={false}>
+                    <Link href={tradeHref(p.market)} className={s.sym} prefetch={false}>
                       {p.market}
                     </Link>
                     <span className="side" data-side={p.side}>

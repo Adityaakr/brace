@@ -1,30 +1,33 @@
 # Brace
 
-**Live:** https://brace-beta.vercel.app · demo book: https://brace-beta.vercel.app/w/demo · API: https://brace-beta.vercel.app/api/v1/events ([docs](docs/API.md))
+**Live:** https://brace-beta.vercel.app · API: https://brace-beta.vercel.app/api/v1/events ([docs](docs/API.md))
 
-Game day for your whole book. Brace is an event risk screen for leveraged perp traders on Solana: every scheduled event that can move your positions (jobs report, Fed, CPI), the **modeled liq odds** that it liquidates each Phoenix position, and the same window on a quiet day for comparison.
+Brace is a trading platform for Phoenix perps on Solana (crypto, stocks, FX and commodities) with every event priced in. It covers every scheduled event that can move a position: jobs, Fed, CPI, earnings, unlocks, sports. For each event it shows the crowd's odds and the **modeled liq odds** that it liquidates each position, plus a quiet-day comparison.
 
-- Paste any Solana wallet (no login) → `/w/<address>`. Connect a wallet only to act.
+- Sign in with email, Google or X (Privy creates a Solana wallet) or connect Phantom, Solflare or Backpack. You sign every transaction; Brace never holds a key.
+- Any wallet can be viewed read-only at `/w/<address>`.
 - Positions, collateral and margin mode come from Phoenix's public API.
 - Liq odds = probability that price **touches** the liquidation level in a 90-minute window around the release, from a diffusion + release-jump model whose inputs are shown next to every number.
 
-Product brief: [docs/brief.md](docs/brief.md). Design system and its reasons: [docs/DESIGN.md](docs/DESIGN.md), with screens of every page in [docs/screens/](docs/screens/). How the product is structured (five sections, the Today command center) and why: [docs/PRODUCT-IA.md](docs/PRODUCT-IA.md).
+Product brief: [docs/brief.md](docs/brief.md). Design system and its reasons: [docs/DESIGN.md](docs/DESIGN.md), with screens of every page in [docs/screens/](docs/screens/). How the product is structured (five sections: Trade, Markets, Events, Portfolio, Proof) and why: [docs/PRODUCT-IA.md](docs/PRODUCT-IA.md).
 
 ## Pages
 
 | Route | What it is |
 |---|---|
-| `/` | Landing: the next print with its countdown, the demo book's odds, and every Phoenix market, all live |
-| `/today` | The command center: your saved book (or the demo book) against the next releases, one tap to Neutralize, the next print, event cards, Phoenix movers |
-| `/events`, `/e/[id]` | Every release in the next 60 days (macro and earnings), and one event with the crowd's odds |
-| `/markets`, `/markets/[symbol]` | All Phoenix perps with OI, funding, safe leverage and the next release; a market's hourly chart with releases and liq lines marked; `?c=earnings` for upcoming earnings |
-| `/markets/predictions` | The Kalshi board: rates path, inflation, jobs, crypto, game day |
-| `/risk`, `/w/[address]` | Paste a wallet (or open the demo book); liq odds per position through each release. `/w/demo?tour=1` starts the guided tour |
+| `/` | Home: the next high-impact event with the crowd's odds and how it moves Phoenix markets, breaking moves, the markets most at risk into the next print, markets to watch, the week ahead |
+| `/events`, `/e/[id]` | The whole calendar (macro, rates, earnings, crypto, commodities, politics, sports) filtered by category and impact; one event with crowd odds, its impact on every market at 5x–max, the board and your positions |
+| `/markets`, `/markets/[symbol]` | Every Phoenix perp: sortable table with sparklines, watchlist, asset-class tabs and event risk; a market's chart with releases and liq lines marked |
+| `/trade/[market]` | The trade terminal: live chart with releases on the axis, book and tape, order ticket with liq odds through the next release, positions and orders, funds |
+| `/portfolio` | Your Phoenix account, live: equity, PnL chart (24h/7d/30d), positions with next-event odds, open orders, event risk, balances, trade/funding/order history, transfers; deposit, withdraw and transfer |
+| `/w/[address]` | The same portfolio for any wallet, read-only |
 | `/w/[address]/n/[pos]` | The Neutralize ticket: Timeout, Shield, Hedge, Floor |
-| `/board` | Markets › Liquidation board: how much Phoenix OI sits one print from liquidation (pre-print snapshot) |
+| `/board` | Liquidation board: where leverage breaks into the next release, and the pre-print snapshot of Phoenix OI at risk |
+| `/markets/predictions` | Prediction odds board (only with `KALSHI_PUBLIC_DISPLAY` on) |
 | `/receipts`, `/r/[id]` | What was quoted before each release and what happened |
 | `/calibration` | Accuracy: the live tally, and the 2026 backtest until it has data |
-| `/alerts` | Opt in to a heads-up before the print |
+| `/alerts` | A heads-up before a release moves your positions |
+| `/terms` | Terms and privacy (`#privacy`) |
 
 ## Quick start
 
@@ -36,9 +39,9 @@ pnpm dev            # http://localhost:3000
 No keys are needed to run it locally. With no `.env` at all, every page renders from live public data:
 - Phoenix markets, trader state and candles;
 - the BLS, Fed and BEA calendars;
-- Kalshi's public odds.
+- Polymarket and Hyperliquid crowd odds (Kalshi with `KALSHI_PUBLIC_DISPLAY`).
 
-The demo book (`/w/demo`) and any pasted Phoenix wallet work read-only.
+Any Phoenix wallet can be viewed read-only. Sign-in needs `NEXT_PUBLIC_PRIVY_APP_ID` (see below); without it, the header falls back to a Wallet Standard connect.
 
 Keys only turn on the write and outbound paths:
 - Blob storage for receipts and the board;

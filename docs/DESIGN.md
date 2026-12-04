@@ -130,15 +130,17 @@ Product-specific pieces:
 - `MarketLogo`.
 - `BoardCard`: Kalshi ladders and outcomes.
 - `EventChart`: hourly mark with release markers and liq lines; server SVG, no client JS.
-- `DemoTour`: a spotlight on the real elements.
+- `PnlChart`: cumulative PnL as server SVG, cyan above zero and coral below.
+- `MarketsTable`, `RiskMatrix`, `FundsButtons`: the markets table, positions × events, and the deposit / withdraw / transfer dialog.
 
 ### Shell
 
 | Area | What it holds |
 |---|---|
-| Header | Brand · next-print pill with countdown · alerts · wallet · theme |
-| Sidebar, ≥1024px | Today · Events · Markets · My risk, then Board · Receipts · Accuracy · Alerts |
-| Phone | A bottom tab bar with the four primary sections and a "More" sheet |
+| Header | Brand · Trade, Markets, Events, Portfolio, Proof · search (`/`) · next-event pill with countdown · alerts bell · Sign in / account menu |
+| Category bar | Crypto, Stocks, FX, Commodities, Macro, Rates, Earnings, Crypto events, Sports |
+| Status bar | Online dot, venue, "modeled odds, not advice", Docs, API, Accuracy, Terms, Privacy, Source |
+| Phone | A bottom tab bar: Home, Markets, Trade, Events, Portfolio |
 
 The landing page has its own narrative header and hides the product chrome with `:has()`. As a result, no route needs the pathname to choose a layout, and every shell is prerendered.
 
@@ -147,14 +149,13 @@ The landing page has its own narrative header and hides the product chrome with 
 Motion is used only where data changes:
 - countdowns;
 - the live ticker, which stops under `prefers-reduced-motion`;
-- the tour's spotlight moving between stops;
 - a single `rise` on load.
 
 ### Rules this app holds itself to
 
 These are the research report's §7.3 rules, as applied. The one departure is the accent. The report suggests Ramp's lime or Phoenix's orange, but lime was the old Brace's CTA and orange sits inside the risk ramp (`--danger`). Violet is the one hue that can't be read as a risk level.
 
-1. The hero shows real data. The next release and its countdown, the demo book's odds, and a ticker of all Phoenix markets come from live sources.
+1. Every number is real. The home hero, markets, portfolio and board read live sources; there is no demo wallet or sample data anywhere. A signed-out visitor sees live public data and a Sign in button.
 2. One accent. The heat ramp appears only on liq odds; green and red only on change.
 3. Short headlines with two tones of grey, and no highlighted word.
 4. At most one small label above a heading; section titles in sentence case.
@@ -163,20 +164,20 @@ These are the research report's §7.3 rules, as applied. The one departure is th
 7. Never present an empty state as data. A pending snapshot says when it will land; an unscored release says why.
 8. The action that removes the risk is on the first phone screen.
 9. Sources are named under every table, with the endpoint.
-10. Pages work without client JavaScript wherever they can. Charts are server SVG; the only client islands are the filter, countdowns, nav, tour, wallet, theme and the ticket.
+10. Pages work without client JavaScript wherever they can. Charts are server SVG; the only client islands are the filter, countdowns, nav, search, the markets table, auth, the funds dialog and the trade terminal.
 
 ## 4. Information architecture
 
-This follows the research report's §8 (information architecture) and §7.2's ranked engagement features. Built here: the Today feed, a Neutralize action on every risky row, the who's-exposed board, receipts, crowd odds per event, event history on each market's chart, a guided demo, and a calibration page that shows the 2026 backtest until live entries exist. Screens for each row are in `docs/screens/`, named `<page>-<desktop|phone>.jpg`.
+This follows the research report's §8 (information architecture) and §7.2's ranked engagement features. Built here: the Today feed, a Neutralize action on every risky row, the who's-exposed board, receipts, crowd odds per event, event history on each market's chart, and a calibration page that shows the 2026 backtest until live entries exist. Screens for each row are in `docs/screens/`, named `<page>-<desktop|phone>.jpg`.
 
 | Section | Route | What it answers | Data |
 |---|---|---|---|
-| Landing | `/` | Why this exists, with live proof | Phoenix stats, Kalshi board, slate, demo book |
-| Today | `/today` | What prints next and what it does to a book | Slate, board, Kalshi Fed odds, Phoenix movers |
-| Events | `/events`, `/e/[id]` | Every release in the next 60 days, by day, with the crowd's odds | Slate + Phoenix earnings metadata, Kalshi |
+| Home | `/` | What moves next, what the crowd thinks, and which markets it puts at risk | Calendar, crowd odds, Phoenix stats, Brace's odds model |
+| Trade | `/trade/[market]` | Trade one market with the next release on the chart and liq odds on the ticket | Phoenix REST and WebSocket, odds model |
+| Events | `/events`, `/e/[id]` | The whole calendar by day and category, and one event's impact on every market | `lib/calendar`, crowd odds, venue scan |
 | Markets | `/markets`, `/markets/[symbol]` | All 115 perps: price, OI, funding, safe leverage, next release; a chart with releases marked | Phoenix stats + candles, Brace's odds model |
 | Prediction markets | `/markets/predictions` | Rates path, inflation, jobs, crypto, game day | Kalshi (see licence note) |
-| My risk | `/risk`, `/w/[address]` | My positions' liq odds through each release, and the ticket to take it off | Phoenix trader state |
+| Portfolio | `/portfolio`, `/w/[address]` | Equity, PnL, positions with next-event odds, event risk, balances, history; deposit, withdraw, transfer | Phoenix trader state and trader history endpoints |
 | Neutralize | `/w/[address]/n/[pos]` | Timeout, Shield, Hedge and Floor, priced | Phoenix, the Timeout program, quotes |
 | Board | `/board` | How much Phoenix OI is one print from liquidation, and where leverage breaks into the next print (live, between snapshots) | Pre-print snapshot (Blob); Phoenix stats and Brace's odds model |
 | Receipts | `/receipts`, `/r/[id]` | What was quoted, and what happened | Receipts pipeline |
@@ -188,8 +189,7 @@ This follows the research report's §8 (information architecture) and §7.2's ra
 **Licence.** The research report (§2.1, §10) flags that Kalshi's terms restrict public display of its data, and whether to keep it is a captain call. Every Kalshi price these pages show goes through `KALSHI_PUBLIC_DISPLAY`, read through brace-data's `kalshiPublicDisplay()` in `lib/crowd/config.ts`, which also gates the crowd-odds layer. Set it to `0` and:
 
 - `/markets/predictions` returns 404 and the Markets switch disappears;
-- Today drops the Fed card;
 - Events drops the "Priced on Kalshi" view and column;
-- the landing's Fed card becomes the next Phoenix earnings print, and the coverage cards lose their Kalshi lines.
+- crowd odds fall back to Polymarket and Hyperliquid.
 
 No Kalshi request is made when the switch is off. It is read when a page is prerendered, so a change takes a redeploy.

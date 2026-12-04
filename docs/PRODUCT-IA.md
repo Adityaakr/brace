@@ -6,6 +6,20 @@ This is the information architecture of the app: what the sections are, what eac
 - **Screens:** [screens/](screens/) has the new pages at desktop and phone. [screens/before/](screens/before/) has the same pages from `b047be8`. Files named `*-mine-*` show a real Phoenix wallet saved as the book.
 - **Performance:** [PERF.md](PERF.md#product-structure-app-five-sections-and-the-today-command-center--brace-product) has route budgets before and after.
 
+## 0. Now: a trading platform (Dec 4 2026, `brace-shell`)
+
+Sections 1–4 below record the restructure into five sections. The product has since become a place to trade, not only a risk screen:
+
+- **Sections:** Trade, Markets, Events, Portfolio, Proof, with a category bar under the header and a search palette (`/`). Today folded into Home (`/`), and `/today` redirects there. My risk became Portfolio: `/risk` redirects to `/portfolio?tab=risk`, and `/w/demo` redirects to `/portfolio`.
+- **No demo anywhere.** The demo book, the guided tour, sample receipts and the sample board are gone. A signed-out visitor sees live data and a Sign in button (Privy: email, Google or X, with a Solana wallet created for them, or Phantom, Solflare and Backpack). Proof pages show honest pending states until the receipts loop has data.
+- **Home** leads with the next high-impact event, its crowd odds and a 7-day chart, and the Phoenix markets it moves. Beside it are breaking moves and the markets most at risk into the next print. Below are markets to watch and the week ahead (references: Polymarket and Kalshi home pages).
+- **Events** covers the whole calendar, filtered by category and impact: macro, rates, earnings, crypto, commodities, politics, sports. Every row has an event page with its impact on every market at 5x, 10x, 20x and max.
+- **Markets** is a sortable perps table with sparklines, a watchlist, asset-class tabs and an "event this week" filter.
+- **Portfolio** follows the HyperLink portfolio reference. It shows equity, a PnL chart (24h, 7d, 30d), range PnL, volume, fees and funding, and margin used. Tabs cover positions, open orders, event risk, balances, trade history, funding, order history and transfers. Deposit, withdraw and subaccount transfer are built and simulated server-side and signed by the user. `/w/[address]` shows any wallet read-only.
+- **Proof** (receipts, accuracy, the board) and Alerts use the same compact app header as every other screen. `/terms` covers terms and privacy.
+
+Screens are in [screens/](screens/). Route budgets before and after are in [PERF.md](PERF.md#product-shell-home-events-markets-portfolio-proof-alerts-terms--brace-shell).
+
 ## 1. What a first-time trader and a judge saw
 
 The audit used the live site on Dec 4 2026, at 1440 px and 390 px. Before screens are in [screens/before/](screens/before/).

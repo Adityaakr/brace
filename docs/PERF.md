@@ -716,3 +716,63 @@ Lists stay cheap:
 | Ticket preview, cross, merged with an open position (per keystroke) | 0.5 µs | 1.6 µs |
 
 The bench fails if any case's p50 passes 0.5 ms.
+
+## Product shell (home, events, markets, portfolio, proof, alerts, terms) — brace-shell
+
+Measured on a local production build (`next build && next start`, laptop, Dec 4 2026), no `.env`: live public data, no keys.
+- Route budget: `node scripts/measure-ui.mjs`. The rig is a 390×844 phone at about 1.6 Mbps, 150 ms latency and a 4× CPU throttle. LCP is the median of three cold loads.
+- "Before" is the Product structure table above (`e00cf70`). `/` replaced `/today` as the command center, and `/w/[address]` replaced `/w/demo`.
+- Full-render times are `curl` total time on the same server. TTFB is the prerendered PPR shell, 1–3 ms on every route.
+
+### Route budget
+
+| Route | HTML gz | Server p50 | Client JS | CSS | LCP |
+|---|---|---|---|---|---|
+| `/` (was `/today`) | 20.7 → 37.0 KB | 22 ms | 158.7 → 165.3 KB | 26.0 → 25.8 KB | 724 → 800 ms |
+| `/events` (whole calendar, not one week) | 16.9 → 25.2 KB | 17 ms | 158.7 → 165.3 KB | 26.0 → 25.8 KB | 688 → 784 ms |
+| `/e/jobs-2026-12-04` | 17.9 → 24.6 KB | 13 ms | 158.7 → 168.5 KB | 26.0 → 27.0 KB | 736 → 816 ms |
+| `/markets` (sortable table, sparklines) | 43.0 → 38.7 KB | 18 ms | 159.7 → 165.4 KB | 26.0 → 25.8 KB | 740 → 844 ms |
+| `/portfolio` (signed out) | new: 12.6 KB | 7 ms | 169.0 KB | 25.8 KB | 756 ms |
+| `/w/[address]` (was `/w/demo`; 12 live positions) | 22.5 → 21.5 KB | 12 ms | 164.2 → 168.8 KB | 26.0 → 25.8 KB | 836 → 784 ms |
+| `/w/[address]?tab=trades` (100 fills) | new: 39.8 KB | 20 ms | 168.8 KB | 25.8 KB | 816 ms |
+| `/board` | 17.4 → 16.8 KB | 20 ms | 159.7 → 165.4 KB | 26.0 → 25.8 KB | 704 → 784 ms |
+| `/receipts` | 13.1 → 12.6 KB | 7 ms | 158.7 → 165.4 KB | 26.0 → 29.9 KB | 688 → 776 ms |
+| `/calibration` | 15.8 → 15.3 KB | 8 ms | 158.7 → 165.4 KB | 26.0 → 29.9 KB | 700 → 784 ms |
+| `/alerts` | 14.2 → 13.8 KB | 7 ms | 161.7 → 168.5 KB | 26.0 → 27.0 KB | 700 → 760 ms |
+| `/terms` | new: 16.0 KB | 8 ms | 164.4 KB | 26.8 KB | 764 ms |
+
+**Reading it.**
+- **About 6.6 KB more client JS on every route, shared by all of them.** It comes from three places:
+  - the auth island that loads Privy on demand. Privy's SDK ships only when a visitor presses Sign in, or at idle time for a returning session.
+  - the search palette;
+  - the watchlist store.
+- **LCP is 50–100 ms later across the board, the same on unchanged pages.** That covers `/receipts` and `/calibration`, whose bodies did not grow. So it is mostly this rig's run-to-run spread (about ±60 ms) plus the shared JS above. It is not page weight.
+- **The home page grew 16 KB of HTML for what it now shows:**
+  - a hero event with crowd odds and a 7-day chart;
+  - breaking moves;
+  - most-at-risk markets;
+  - eight market cards with sparklines;
+  - the week ahead.
+  All of these are server-rendered, so none of it is client JS.
+- **`/events` grew 8 KB because it lists the whole calendar, not one week.** Macro, earnings, unlocks and sports now come from the calendar sources.
+- **Portfolio history is lazy per tab.** `?tab=trades` is the heaviest view (100 fills, 40 KB). The default tab does not pay for it.
+
+### Fixed while measuring
+
+| Change | Before | After |
+|---|---|---|
+| The calendar cache never hit: `cachedCalendar` keyed on millisecond-precise `from`/`to`, so every request was a new key and re-read every calendar source | warm `/events` **5.12 s**, every request | window rounded to whole hours before the key: warm `/events?cat=crypto` **19 ms** full render (828 ms cold) |
+| `/api/v1/search` waited on market stats and the calendar with no bound. A cold calendar held the whole palette (CI e2e timeouts) | unbounded (~5 s cold) | stats wait at most 2.5 s and the calendar at most 4 s. A partial answer is cached 5 s, a full one 60 s. Cold 361 ms, warm 5 ms, 5.4 KB gz |
+| `/w/[address]` rendered its h1 only after every Phoenix read | heading after ~1.4 s cold | heading in the static shell; the portfolio streams under it. Full render 1.41 s cold, 19 ms warm |
+
+### Phoenix reads per portfolio view
+
+Phoenix rate-limits its trader endpoints per IP. Each read is a `use cache` entry keyed by wallet and shared by every request (`app/_lib/portfolio.ts`). Trader state is cached 15 s; PnL, collateral totals and history are cached 30 s.
+
+| View | Wallet-scoped Phoenix reads (cold) | Warm |
+|---|---|---|
+| Positions, event risk, balances or trade history tab | 4: trader state, PnL series, collateral totals, last 200 fills (range volume and the trades tab) | 0 |
+| Open orders, order history, funding or transfers tab | the 4 above + 1 for that tab's history | 0 |
+| Switching range (24h / 7d / 30d) | 1: the PnL series at that resolution | 0 |
+
+Market data (specs, stats, logos) is shared across every wallet and every page, not per view.
