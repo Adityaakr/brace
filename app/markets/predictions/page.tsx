@@ -17,13 +17,10 @@ export default function PredictionsPage() {
   // The whole page is Kalshi prices: with public display off (KALSHI_PUBLIC_DISPLAY=0) it does not exist.
   if (!kalshiShown()) notFound();
   return (
-    <div className="page">
-      <header className="page-head">
+    <div className="screen">
+      <header className="screen-head">
         <div>
-          <span className="eyebrow">Markets</span>
-          <h1>
-            The odds behind the slate, <span className="dim">priced by traders.</span>
-          </h1>
+          <h1>Prediction odds</h1>
           <p>
             Kalshi lists contracts on the Fed decision, CPI, payrolls, crypto ranges and Sunday&apos;s games. Brace reads them as the market&apos;s view of
             how each event lands, and uses the event ones to size the move it models.

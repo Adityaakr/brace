@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/r/[event]">): Pro
 
 export default function ReceiptPage({ params }: PageProps<"/r/[event]">) {
   return (
-    <div className="page">
+    <div className="screen">
       <Suspense fallback={<div className={s.wrap} aria-busy="true" />}>
         <ReceiptBody params={params} />
       </Suspense>

@@ -16,16 +16,13 @@ export const metadata: Metadata = {
 
 export default function ReceiptsPage() {
   return (
-    <div className="page">
-      <header className="page-head">
+    <div className="screen">
+      <header className="screen-head">
         <div>
-          <span className="eyebrow">Proof · receipts</span>
-          <h1>
-            Quoted before. <span className="dim">Checked after.</span>
-          </h1>
+          <h1>Receipts</h1>
           <p>
-            Each receipt freezes the liq odds Brace published for every open Phoenix position before the release, then scores them against the real
-            one-minute price path. Shareable, permanent, and the raw material of the{" "}
+            Before each release Brace freezes the liq odds of every open Phoenix position, then scores them against the real one-minute price path.
+            Each receipt feeds the{" "}
             <Link href="/calibration" className="link">
               accuracy record
             </Link>

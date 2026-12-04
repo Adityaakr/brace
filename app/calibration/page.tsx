@@ -17,14 +17,13 @@ export const metadata: Metadata = {
 
 export default function CalibrationPage() {
   return (
-    <div className={`page ${s.wrap}`}>
-      <header className="page-head">
+    <div className={`screen ${s.wrap}`}>
+      <header className="screen-head">
         <div>
-          <span className="eyebrow">Proof · accuracy</span>
-          <h1>Does 10% mean 10%?</h1>
+          <h1>Accuracy</h1>
           <p>
-            Before each event Brace snapshots the liq odds it shows. After the window it checks every level against the real price path. If the
-            model is honest, positions quoted near 10% should be touched about one time in ten. This page keeps the score.
+            Does 10% mean 10%? Every quoted liq level is checked against the real price path after the window: positions quoted near 10% should be
+            touched about one time in ten.
           </p>
         </div>
       </header>

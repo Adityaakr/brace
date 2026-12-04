@@ -20,27 +20,29 @@ export const metadata: Metadata = {
 
 export default function BoardPage() {
   return (
-    <div className="page">
-      <header className="page-head">
+    <div className="screen">
+      <header className="screen-head">
         <div>
-          <span className="eyebrow">Markets · liquidation board</span>
-          <h1>
-            Open interest at risk, <span className="dim">before the print.</span>
-          </h1>
+          <h1>Liquidation board</h1>
           <p>
-            Before each release Brace quotes every open Phoenix position and publishes the total carrying liq odds above 25%. After the window, the
-            receipt says which levels were actually touched.
+            Open interest at risk into each release: Brace quotes every open Phoenix position before the print and publishes how much carries liq
+            odds above 25%. The receipt says which levels were touched.
           </p>
         </div>
         <ShareButton title="The Brace board" text="How much Phoenix open interest is one print from liquidation" label="Share the board" />
       </header>
       <SectionTabs section="markets" path="/board" />
-      <Suspense fallback={<div className="card" style={{ minHeight: 420 }} aria-busy="true" />}>
-        <Body />
-      </Suspense>
-      <Suspense fallback={<div className="card" style={{ minHeight: 520, marginTop: 56 }} aria-busy="true" />}>
+      <Suspense fallback={<div className="box" style={{ minHeight: 520 }} aria-busy="true" />}>
         <Heat />
       </Suspense>
+      <section className={s.snaps} aria-labelledby="snaps-h">
+        <h2 id="snaps-h" className={s.snapsTitle}>
+          Snapshots before each release
+        </h2>
+        <Suspense fallback={<div className="box" style={{ minHeight: 300 }} aria-busy="true" />}>
+          <Body />
+        </Suspense>
+      </section>
     </div>
   );
 }
@@ -122,18 +124,14 @@ async function Heat() {
   if (!rows.length) return null;
   const oi = rows.reduce((a, r) => a + r.oiUsd, 0);
   return (
-    <section className={s.heat} aria-labelledby="heat-h">
-      <div className={s.heatHead}>
-        <span className="eyebrow">Live · between snapshots</span>
-        <h2 id="heat-h" className={s.heatTitle}>
-          Where leverage breaks into the next print
-        </h2>
-        <p className="muted">
-          The {rows.length} largest Phoenix markets ({fmtUsdCompact(oi)} of open interest), the release that moves each one next, and the modeled odds an
-          isolated position at each leverage is liquidated through it. Refreshes with the markets, every 30 seconds.
-        </p>
+    <section className="box" aria-labelledby="heat-h">
+      <div className="box-head">
+        <h2 id="heat-h">Where leverage breaks into the next release</h2>
+        <span className="tiny faint">
+          Live · {rows.length} largest markets · {fmtUsdCompact(oi)} OI
+        </span>
       </div>
-      <div className={`card ${s.heatCard}`}>
+      <div>
         <div className="table-scroll">
           <table className="table">
             <thead>

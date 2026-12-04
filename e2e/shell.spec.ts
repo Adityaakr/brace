@@ -5,11 +5,11 @@ import { expect, test } from "@playwright/test";
 const SECTIONS: [string, RegExp, string | null][] = [
   ["/events", /fixture list/, "Events"],
   ["/markets", /Every Phoenix perp/, "Markets"],
-  ["/markets/predictions", /odds behind the slate/, "Markets"],
-  ["/board", /Open interest at risk/, "Markets"],
-  ["/receipts", /Quoted before/, "Proof"],
-  ["/calibration", /./, "Proof"],
-  ["/alerts", /heads-up before the print/, null],
+  ["/markets/predictions", /Prediction odds/, "Markets"],
+  ["/board", /Liquidation board/, "Markets"],
+  ["/receipts", /Receipts/, "Proof"],
+  ["/calibration", /Accuracy/, "Proof"],
+  ["/alerts", /Alerts/, null],
 ];
 
 test("every product section renders and marks itself in the nav", async ({ page, isMobile }) => {
@@ -84,7 +84,7 @@ test("the liquidation board lives under Markets", async ({ page }) => {
   await page.goto("/markets");
   await page.getByRole("navigation", { name: "Markets views" }).getByRole("link", { name: "Liquidation board" }).click();
   await expect(page).toHaveURL(/\/board$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Open interest at risk/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Liquidation board/);
 });
 
 test("a market page charts the releases that move it and prices the next one", async ({ page }) => {
@@ -128,4 +128,12 @@ test("portfolio asks a signed-out visitor to sign in, and any wallet opens read-
 test("the demo wallet is gone", async ({ page }) => {
   await page.goto("/w/demo");
   await expect(page).toHaveURL(/\/portfolio$/);
+});
+
+test("terms and privacy are one page with a privacy anchor", async ({ page }) => {
+  const res = await page.goto("/terms#privacy");
+  expect(res?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Terms and privacy");
+  await expect(page.locator("#privacy").getByRole("heading", { name: "Privacy" })).toBeVisible();
+  await expect(page.getByText(/never holds a private key/)).toBeVisible();
 });

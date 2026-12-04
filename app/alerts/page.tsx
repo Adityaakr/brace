@@ -34,16 +34,13 @@ const HOW = [
 
 export default function AlertsPage() {
   return (
-    <div className="page">
-      <header className="page-head">
+    <div className="screen">
+      <header className="screen-head">
         <div>
-          <span className="eyebrow">Alerts</span>
-          <h1>
-            A heads-up before the print, <span className="dim">not a post-mortem after it.</span>
-          </h1>
+          <h1>Alerts</h1>
           <p>
-            Pick how long before each release, and the liq-odds line that matters to you. Brace re-quotes the book and pings you only if a position
-            crosses it. Browser push, email or Telegram; no account.
+            A heads-up before the release, not a post-mortem after it. Pick how early and the liq-odds line that matters; Brace re-quotes your
+            positions and pings you only when one crosses it, by browser push, email or Telegram.
           </p>
         </div>
       </header>

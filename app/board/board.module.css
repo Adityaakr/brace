@@ -97,23 +97,13 @@
 
 /* ---------- Live heat (between snapshots) ---------- */
 
-.heat {
-  margin-top: clamp(56px, 7vw, 96px);
+.snaps {
+  margin-top: 24px;
 }
-.heatHead {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 32px;
-  text-align: center;
-}
-.heatHead p {
-  max-width: 62ch;
-}
-.heatTitle {
-  font-size: clamp(28px, 1rem + 2.2vw, 48px);
-  letter-spacing: -1.5px;
+.snapsTitle {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 10px;
 }
 .heatCard {
   overflow: hidden;

@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: PageProps<"/markets/[symbol]"
 
 export default function MarketPage({ params }: PageProps<"/markets/[symbol]">) {
   return (
-    <div className="page">
+    <div className="screen">
       <Link href="/markets" className={`small ${s.back}`}>
         ← Markets
       </Link>

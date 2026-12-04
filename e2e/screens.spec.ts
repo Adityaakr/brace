@@ -14,7 +14,7 @@ test("event, receipt and calibration pages render", async ({ page }) => {
   for (const [path, heading] of [
     ["/e/jobs-2026-12-04", /jobs report/i],
     ["/r/jobs-2026-12-04", /jobs report/i],
-    ["/calibration", /does 10% mean 10%/i],
+    ["/calibration", /accuracy/i],
   ] as const) {
     const res = await page.goto(path);
     expect(res?.status(), path).toBe(200);

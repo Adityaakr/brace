@@ -106,7 +106,7 @@ export function Frame({ eyebrow, children, footer }: { eyebrow: string; children
         }}
       >
         {footer ?? <div style={{ display: "flex" }}>The event desk for leveraged traders on Solana</div>}
-        <div style={{ display: "flex" }}>Modeled liq odds · read-only · no login</div>
+        <div style={{ display: "flex" }}>Phoenix perps on Solana · every event priced in</div>
       </div>
     </div>
   );
