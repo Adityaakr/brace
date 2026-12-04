@@ -64,14 +64,15 @@ const EVENTS_PER_MARKET = 3;
  * specs and the upcoming releases. Shares lib/phoenix's 15 s per-wallet cache,
  * so a page that already read the account pays no second Phoenix call.
  *
- * When the server read the account, only the held markets' specs and their
+ * When the server's read holds positions, only those markets' specs and their
  * next releases are sent (a few hundred bytes instead of ~115 markets and the
  * whole calendar); a market opened later makes the browser refresh the page.
- * When Phoenix did not answer, everything upcoming is sent.
+ * With no positions, or when Phoenix did not answer, everything is sent.
  */
 export async function liveDataFor(address: string, now: number) {
   const [account, markets] = await Promise.all([getAccount(address).catch(() => null), getMarkets()]);
-  const held = account ? new Set(account.positions.map((p) => p.symbol)) : null;
+  // Trim only to a read that holds positions: an empty or missing read sends every market, ready for whatever opens next.
+  const held = account?.positions.length ? new Set(account.positions.map((p) => p.symbol)) : null;
   const { specs, classes } = specRows(markets.values(), held ?? undefined);
   const upcoming = liveEvents(now, markets.values(), { back: 1 / 24, ahead: 30 });
   let events = upcoming;
