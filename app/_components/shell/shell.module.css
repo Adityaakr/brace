@@ -151,35 +151,6 @@
 /* ---------- Section sub-tabs (Markets: Perps / Liquidation board / Prediction odds; Proof: Receipts / Accuracy) ---------- */
 
 .subTabs {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin-bottom: 8px;
-}
-.subTabs::-webkit-scrollbar {
-  display: none;
-}
-.subTab {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  height: 34px;
-  padding: 0 14px;
-  border-radius: 40px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-2);
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--line);
-  transition: color 150ms, background 150ms, box-shadow 150ms;
-}
-.subTab:hover {
-  color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-.subTab[aria-current="page"] {
-  color: var(--bg);
-  background: var(--text);
-  box-shadow: none;
+  margin-bottom: 14px;
+  padding: 0;
 }

@@ -39,22 +39,30 @@
   border-radius: 10px;
 }
 .search {
-  display: none;
-  flex: 1;
-  max-width: 420px;
-  min-width: 160px;
+  order: 2;
+  flex: none;
+  margin-left: auto;
 }
 @media (min-width: 720px) {
   .search {
-    display: block;
+    order: 0;
+    margin-left: 0;
+    flex: 1;
+    max-width: 420px;
+    min-width: 160px;
   }
 }
 .actions {
+  order: 3;
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-left: auto;
   flex: none;
+}
+@media (min-width: 720px) {
+  .actions {
+    margin-left: auto;
+  }
 }
 .next {
   display: none;

@@ -19,6 +19,12 @@ const nextConfig: NextConfig = {
       { source: "/today", destination: "/", permanent: true },
     ];
   },
+  // Until the trade terminal's own /trade/[market] page exists, a /trade link
+  // shows the market page. Fallback rewrites run only when no page matches, so
+  // the terminal's route takes over by itself when it ships.
+  async rewrites() {
+    return { beforeFiles: [], afterFiles: [], fallback: [{ source: "/trade/:symbol", destination: "/markets/:symbol" }] };
+  },
   turbopack: {
     rules: {
       "*.css": {

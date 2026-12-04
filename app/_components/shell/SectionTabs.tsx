@@ -12,9 +12,9 @@ import s from "./shell.module.css";
 export function SectionTabs({ section, path }: { section: keyof typeof SECTION_TABS; path: string }) {
   const tabs = SECTION_TABS[section].filter((t) => !("kalshi" in t) || kalshiShown());
   return (
-    <nav className={s.subTabs} aria-label={section === "markets" ? "Markets views" : "Proof views"}>
+    <nav className={`tabs-line ${s.subTabs}`} aria-label={section === "markets" ? "Markets views" : "Proof views"}>
       {tabs.map((t) => (
-        <Link key={t.href} href={t.href} className={s.subTab} aria-current={t.match(path) ? "page" : undefined}>
+        <Link key={t.href} href={t.href} aria-current={t.match(path) ? "page" : undefined}>
           {t.label}
         </Link>
       ))}

@@ -55,11 +55,20 @@ test("markets list every Phoenix perp and filter in place", async ({ page }) => 
   await page.goto("/markets");
   const rows = page.locator("#markets-table tbody tr");
   expect(await rows.count()).toBeGreaterThan(50);
-  await page.getByRole("searchbox").fill("SOL");
-  await expect(page.locator("#markets-table tbody tr:visible").first()).toContainText("SOL");
-  expect(await page.locator("#markets-table tbody tr:visible").count()).toBeLessThan(10);
-  await page.getByRole("link", { name: /Equities/ }).click();
-  await expect(page).toHaveURL(/c=equities/);
+  await page.getByRole("searchbox", { name: "Filter markets" }).fill("SOL");
+  await expect(rows.first()).toContainText("SOL");
+  expect(await rows.count()).toBeLessThan(10);
+  await page.getByRole("searchbox", { name: "Filter markets" }).fill("");
+  await page.getByRole("toolbar", { name: "Filter markets" }).getByRole("button", { name: /Stocks/ }).click();
+  await expect(rows.first()).toBeVisible();
+  // Star a market: it shows under Watchlist, and survives a reload (this device).
+  await page.getByRole("button", { name: /^Add .* to watchlist$/ }).first().click();
+  await page.reload();
+  await page.getByRole("toolbar", { name: "Filter markets" }).getByRole("button", { name: /Watchlist/ }).click();
+  await expect(rows).toHaveCount(1);
+  // A row opens the market's terminal.
+  await rows.first().getByRole("link", { name: "Trade" }).click();
+  await expect(page).toHaveURL(/\/trade\//);
 });
 
 test("the demo tour walks the real page and ends on the paste screen", async ({ page }) => {
@@ -90,9 +99,7 @@ test("the liquidation board lives under Markets", async ({ page }) => {
 });
 
 test("a market page charts the releases that move it and prices the next one", async ({ page }) => {
-  await page.goto("/markets");
-  await page.locator("#markets-table").getByRole("link", { name: "SOL", exact: true }).click();
-  await expect(page).toHaveURL(/\/markets\/SOL$/);
+  await page.goto("/markets/SOL");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("SOL");
   await expect(page.getByRole("heading", { name: /Liq odds through/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: /SOL's calendar/ })).toBeVisible();

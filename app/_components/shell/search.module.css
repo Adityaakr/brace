@@ -15,6 +15,19 @@
   cursor: text;
   transition: border-color 160ms, background 160ms;
 }
+@media (max-width: 719px) {
+  .field {
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .field .ph,
+  .field .kbd {
+    display: none;
+  }
+}
 .field:hover {
   border-color: var(--line-strong);
   background: var(--surface-2);

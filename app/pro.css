@@ -423,3 +423,25 @@
   display: block;
   overflow: visible;
 }
+
+/* Direction and band colours win over the table's default cell colour. */
+.tbl td.up,
+.tbl .up {
+  color: var(--up);
+}
+.tbl td.down,
+.tbl .down {
+  color: var(--down);
+}
+.tbl td[data-band-text="calm"] {
+  color: var(--calm);
+}
+.tbl td[data-band-text="watch"] {
+  color: var(--watch);
+}
+.tbl td[data-band-text="danger"] {
+  color: var(--danger);
+}
+.tbl td[data-band-text="critical"] {
+  color: var(--critical);
+}
