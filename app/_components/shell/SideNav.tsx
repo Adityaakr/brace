@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { Icon } from "../Icon";
-import { BOOK_COOKIE, LAST_BOOK_KEY, NAV } from "./nav";
+import { BOOK_COOKIE, CATEGORIES, LAST_BOOK_KEY, NAV, TABS } from "./nav";
 import s from "./shell.module.css";
 
 const BOOK_EVENT = "brace:book";
@@ -62,33 +62,25 @@ export function forgetBook() {
   window.dispatchEvent(new Event(BOOK_EVENT));
 }
 
-/** "My risk" opens the last book viewed on this device, else the paste screen. */
-function useRiskHref() {
-  const last = useLastBook();
-  return last ? `/w/${encodeURIComponent(last)}` : "/risk";
-}
-
 /*
- * Section nav, in the template's floating pill. Desktop: the five sections
- * inside the header pill. Phones: the same five in a floating tab bar. Both
- * read the pathname for the active item, so the layout renders them inside
- * <Suspense> with the *Static variants (same markup, nothing active) as the
- * prerendered fallback.
+ * Section nav. Desktop: the five sections in the header. Phones: home and
+ * four sections in a bottom tab bar. Both read the pathname for the active
+ * item, so the layout renders them inside <Suspense> with the *Static
+ * variants (same markup, nothing active) as the prerendered fallback.
  */
 
 export function HeaderNav() {
-  const path = usePathname() ?? "";
-  return <HeaderLinks path={path} riskHref={useRiskHref()} />;
+  return <HeaderLinks path={usePathname() ?? ""} />;
 }
 export function HeaderNavStatic() {
-  return <HeaderLinks path="" riskHref="/risk" />;
+  return <HeaderLinks path="" />;
 }
 
-function HeaderLinks({ path, riskHref }: { path: string; riskHref: string }) {
+function HeaderLinks({ path }: { path: string }) {
   return (
     <nav className={`app-nav ${s.links}`} aria-label="Sections">
       {NAV.map((n) => (
-        <Link key={n.href} href={n.href === "/risk" ? riskHref : n.href} className={s.link} aria-current={n.match(path) ? "page" : undefined} title={n.hint}>
+        <Link key={n.href} href={n.href} className={s.link} aria-current={n.match(path) ? "page" : undefined} title={n.hint}>
           {n.label}
         </Link>
       ))}
@@ -97,22 +89,45 @@ function HeaderLinks({ path, riskHref }: { path: string; riskHref: string }) {
 }
 
 export function TabBar() {
-  const path = usePathname() ?? "";
-  return <Tabs path={path} riskHref={useRiskHref()} />;
+  return <Tabs path={usePathname() ?? ""} />;
 }
 export function TabBarStatic() {
-  return <Tabs path="" riskHref="/risk" />;
+  return <Tabs path="" />;
 }
 
-function Tabs({ path, riskHref }: { path: string; riskHref: string }) {
+function Tabs({ path }: { path: string }) {
   return (
     <nav className={`app-nav ${s.tabs}`} aria-label="Sections">
-      {NAV.map((n) => (
-        <Link key={n.href} href={n.href === "/risk" ? riskHref : n.href} className={s.tab} aria-current={n.match(path) ? "page" : undefined}>
+      {TABS.map((n) => (
+        <Link key={n.href} href={n.href} className={s.tab} aria-current={n.match(path) ? "page" : undefined}>
           <Icon name={n.icon} size={20} />
           <span>{n.label}</span>
         </Link>
       ))}
+    </nav>
+  );
+}
+
+/** The category bar: asset classes open the markets list, event categories open the calendar. */
+export function CategoryBar() {
+  const path = usePathname() ?? "";
+  const q = useSearchParams();
+  const active = path === "/markets" ? q?.get("class") : path === "/events" ? (q?.get("cat") === "crypto" ? "crypto-events" : q?.get("cat")) : null;
+  return <Categories active={active ?? null} />;
+}
+export function CategoryBarStatic() {
+  return <Categories active={null} />;
+}
+function Categories({ active }: { active: string | null }) {
+  return (
+    <nav className={s.cats} aria-label="Categories">
+      <div className={s.catsInner}>
+        {CATEGORIES.map((c) => (
+          <Link key={c.key} href={c.href} className={s.cat} aria-current={active === c.key ? "page" : undefined} prefetch={false}>
+            {c.label}
+          </Link>
+        ))}
+      </div>
     </nav>
   );
 }

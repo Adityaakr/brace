@@ -1,12 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-// Five sections; the board sits under Markets, receipts and accuracy under Proof, Alerts is the header bell.
+// Five sections in the header (Trade, Markets, Events, Portfolio, Proof); the board sits under
+// Markets, receipts and accuracy under Proof, Alerts is the header bell.
 const SECTIONS: [string, RegExp, string | null][] = [
-  ["/today", /Game day for your whole book/, "Today"],
   ["/events", /fixture list/, "Events"],
   ["/markets", /Every Phoenix perp/, "Markets"],
   ["/markets/predictions", /odds behind the slate/, "Markets"],
-  ["/risk", /Your book/, "My risk"],
   ["/board", /Open interest at risk/, "Markets"],
   ["/receipts", /Quoted before/, "Proof"],
   ["/calibration", /./, "Proof"],
@@ -23,6 +22,33 @@ test("every product section renders and marks itself in the nav", async ({ page,
     }
     if (!label) await expect(page.getByRole("banner").getByRole("link", { name: "Alerts" })).toHaveAttribute("aria-current", "page");
   }
+});
+
+test("search opens with / and jumps to a market's terminal", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the search field is in the desktop header");
+  await page.goto("/events");
+  await page.locator("body").press("/");
+  const dialog = page.getByRole("dialog", { name: "Search" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("combobox").fill("SOL");
+  // The index loads on first open (cold in CI: Phoenix metadata and the calendar).
+  await expect(dialog.getByRole("option", { name: /^SOL/ }).first()).toBeVisible({ timeout: 20_000 });
+  await dialog.getByRole("combobox").press("Enter");
+  await expect(page).toHaveURL(/\/trade\/SOL$/);
+});
+
+test("the category bar opens markets by class and the calendar by category", async ({ page }) => {
+  await page.goto("/");
+  const cats = page.getByRole("navigation", { name: "Categories" });
+  await cats.getByRole("link", { name: "Stocks" }).click();
+  await expect(page).toHaveURL(/\/markets\?class=equities/);
+  await cats.getByRole("link", { name: "Earnings" }).click();
+  await expect(page).toHaveURL(/\/events\?cat=earnings/);
+});
+
+test("old sections redirect into the new ones", async ({ page }) => {
+  await page.goto("/today");
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("markets list every Phoenix perp and filter in place", async ({ page }) => {
@@ -47,26 +73,13 @@ test("the demo tour walks the real page and ends on the paste screen", async ({ 
   await expect(page).toHaveURL(/\/risk$/);
 });
 
-test("phones get the same five sections in a tab bar, and Proof holds receipts and accuracy", async ({ page, isMobile }) => {
+test("phones get home and four sections in a tab bar", async ({ page, isMobile }) => {
   test.skip(!isMobile, "phone-only tab bar");
-  await page.goto("/today");
+  await page.goto("/");
   const bar = page.getByRole("navigation", { name: "Sections" }).last();
   await expect(bar.getByRole("link")).toHaveCount(5);
-  await bar.getByRole("link", { name: "Proof" }).click();
-  await expect(page).toHaveURL(/\/receipts$/);
-  await page.getByRole("navigation", { name: "Proof views" }).getByRole("link", { name: "Accuracy" }).click();
-  await expect(page).toHaveURL(/\/calibration$/);
-});
-
-test("Today is a command center: the book against the next prints, one tap to neutralize", async ({ page }) => {
-  await page.goto("/today");
-  // No book saved on this device: the paste field and the demo book, labelled.
-  await expect(page.getByRole("textbox", { name: /wallet address/i })).toBeVisible();
-  await expect(page.getByText("Demo book · sample positions")).toBeVisible();
-  const matrix = page.getByRole("table", { name: /positions against the next releases/i });
-  await expect(matrix.getByRole("rowheader").first()).toContainText("SOL");
-  await matrix.getByRole("link", { name: "Neutralize" }).first().click();
-  await expect(page).toHaveURL(/\/w\/demo\/n\/[A-Z]+-\d+\?e=/);
+  await bar.getByRole("link", { name: "Events" }).click();
+  await expect(page).toHaveURL(/\/events$/);
 });
 
 test("the liquidation board lives under Markets", async ({ page }) => {
@@ -74,13 +87,6 @@ test("the liquidation board lives under Markets", async ({ page }) => {
   await page.getByRole("navigation", { name: "Markets views" }).getByRole("link", { name: "Liquidation board" }).click();
   await expect(page).toHaveURL(/\/board$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/Open interest at risk/);
-});
-
-test("the landing page tells the story with live data and no app chrome", async ({ page }) => {
-  await page.goto("/");
-  for (const id of ["problem", "how", "proof", "coverage", "who"]) await expect(page.locator(`#${id}`)).toBeVisible();
-  await expect(page.locator(".app-header")).toBeHidden();
-  await expect(page.getByRole("link", { name: "Open the app" }).first()).toBeVisible();
 });
 
 test("a market page charts the releases that move it and prices the next one", async ({ page }) => {

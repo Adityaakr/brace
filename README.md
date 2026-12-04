@@ -47,6 +47,20 @@ Keys only turn on the write and outbound paths:
 
 Without a key, each of those shows its empty or "pending" state instead of failing.
 
+## Sign-in (Privy)
+
+Sign-in and wallets run on [Privy](https://www.privy.io): email, Google or X, an embedded Solana wallet created for users who don't have one, and Phantom, Solflare or Backpack as sign-in or linked wallets. The SDK loads only when someone presses **Sign in** or already has a session, so read-only pages never download it. Brace never holds keys and never needs the Privy app secret: every transaction is approved by the user in Privy's confirmation screen or their own wallet.
+
+To turn it on:
+1. Create an app at [dashboard.privy.io](https://dashboard.privy.io) (one per environment if you like).
+2. **Login methods:** enable Email, Google, Twitter (X) and External wallets.
+3. **Wallets › Embedded wallets:** enable **Solana**, creation **on login for users without wallets**. Leave Ethereum off.
+4. **Wallets › External wallets:** enable Solana wallets (Phantom, Solflare, Backpack).
+5. **Settings › Allowed origins (domains):** `http://localhost:3000` and `https://brace-beta.vercel.app` (plus any preview domain you use).
+6. Copy the **App ID** into `NEXT_PUBLIC_PRIVY_APP_ID` (`.env.local` locally; Vercel › Project › Environment Variables for deploys) and redeploy.
+
+Without `NEXT_PUBLIC_PRIVY_APP_ID` the header's account button connects a browser wallet directly (Wallet Standard), so local development can still sign.
+
 The site follows the Nebulink Framer template: tokens, type, components and section map are in [docs/DESIGN-FRAMER.md](docs/DESIGN-FRAMER.md). Screens of every page are in [docs/screens/](docs/screens/), named `<page>-<desktop|phone>.jpg`.
 
 | Command | What it does |

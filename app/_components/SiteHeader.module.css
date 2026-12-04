@@ -1,249 +1,143 @@
-/* ---------- The floating pill (template nav: 745×67 at 1440, 88px radius) ---------- */
+/* ---------- Exchange header: one 56px bar, then the category bar ---------- */
 
-.pill {
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(18px);
+  -webkit-backdrop-filter: saturate(1.4) blur(18px);
+}
+.header::after {
+  /* The template's glow line, as a hairline under the whole header. */
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--grad-line);
+  opacity: 0.35;
+  pointer-events: none;
+}
+.bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  width: 100%;
-  min-height: 60px;
-  padding: 8px 8px 8px 14px;
-  border-radius: 88px;
-  background: var(--grad-nav);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 18px 40px -18px rgb(0 0 0 / 0.9);
+  gap: 12px;
+  height: 56px;
+  padding: 0 var(--pad-x);
+  border-bottom: 1px solid var(--line);
 }
-@media (min-width: 810px) {
-  .pill {
-    min-height: 67px;
-    gap: 24px;
+@media (min-width: 1024px) {
+  .bar {
+    gap: 20px;
   }
 }
-
 .brand {
   display: inline-flex;
   flex: none;
-  border-radius: 40px;
+  border-radius: 10px;
 }
-
-/* Marketing: fixed over the hero, centred, 745px wide like the template. */
-.mHeader {
-  position: fixed;
-  top: 12px;
-  left: 0;
-  right: 0;
-  z-index: 30;
-  display: flex;
-  justify-content: center;
-  padding: 0 12px;
-  pointer-events: none;
-}
-.mHeader .pill {
-  max-width: 860px;
-  pointer-events: auto;
-  animation: nav-in 900ms var(--spring) both;
-}
-@media (min-width: 810px) {
-  .mHeader {
-    top: 24px;
-  }
-}
-@keyframes nav-in {
-  from {
-    opacity: 0;
-    transform: translateY(-40px);
-  }
-}
-.anchors {
+.search {
   display: none;
-  align-items: center;
-  gap: 4px;
+  flex: 1;
+  max-width: 420px;
+  min-width: 160px;
 }
-@media (min-width: 900px) {
-  .anchors {
-    display: flex;
+@media (min-width: 720px) {
+  .search {
+    display: block;
   }
-}
-.anchor {
-  padding: 6px 12px;
-  border-radius: 40px;
-  font-size: 16px;
-  color: var(--text-2);
-  transition: color 160ms;
-}
-.anchor:hover {
-  color: var(--text);
-}
-.cta {
-  height: 51px;
-  padding: 0 22px;
-  font-size: 16px;
-}
-@media (max-width: 480px) {
-  .cta {
-    height: 44px;
-    padding: 0 16px;
-    font-size: 14.5px;
-  }
-}
-
-/* Product: the same pill, sticky, as wide as the page. */
-.aHeader {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  padding: 10px 12px 0;
-}
-@media (min-width: 810px) {
-  .aHeader {
-    top: 0;
-    padding: 16px var(--gutter) 0;
-  }
-}
-.appPill {
-  max-width: var(--page);
-  margin: 0 auto;
-  min-height: 60px;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  background: linear-gradient(180deg, rgb(26 26 26 / 0.92) 0%, rgb(7 7 7 / 0.92) 100%);
 }
 .actions {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
+  margin-left: auto;
+  flex: none;
 }
-
-.nextPrint {
-  display: inline-flex;
+.next {
+  display: none;
   align-items: center;
   gap: 8px;
-  min-width: 0;
-  height: 36px;
-  padding: 0 14px 0 12px;
+  height: 34px;
+  padding: 0 12px;
   border-radius: 40px;
   background: var(--grad-tag);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 14px;
-  white-space: nowrap;
-  color: var(--text-2);
-  transition: color 150ms, box-shadow 150ms;
-}
-.nextPrint:hover {
   color: var(--text);
+  font-size: 13px;
+  white-space: nowrap;
+  transition: box-shadow 150ms;
+}
+.next:hover {
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
+@media (min-width: 1280px) {
+  .next {
+    display: inline-flex;
+  }
+}
 .nextLabel {
-  color: var(--text);
+  color: var(--text-2);
   font-weight: 500;
 }
-@media (min-width: 1024px) and (max-width: 1319px) {
-  .nextPrint {
-    display: none;
-  }
-}
-@media (max-width: 420px) {
-  .nextLabel {
-    display: none;
-  }
-}
 
-/* Phones: the wallet button needs the room. Keep the mark, drop the word. */
-@media (max-width: 460px) {
-  .appPill .brand :global(.row) > span {
-    display: none;
-  }
-}
+/* ---------- Status bar (desktop): fixed at the bottom, like an exchange ---------- */
 
-/* ---------- Footer (template: brand + blurb, link columns, newsletter, legal) ---------- */
-
-.footer {
-  margin-top: clamp(64px, 10vw, 120px);
-  padding-block: 64px 40px;
+.status {
+  display: none;
 }
-.footInner {
-  display: flex;
-  flex-direction: column;
-  gap: 48px;
-}
-.footTop {
-  display: grid;
-  gap: 40px;
-}
-@media (min-width: 810px) {
-  .footTop {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+@media (min-width: 1024px) {
+  .status {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: 30px;
+    padding: 0 var(--pad-x);
+    border-top: 1px solid var(--line);
+    background: color-mix(in srgb, #0a0a0a 92%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: var(--text-3);
+    font-size: 12px;
   }
 }
-@media (min-width: 1200px) {
-  .footTop {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) minmax(0, 1fr);
-    gap: 56px;
-  }
-}
-.footBrand {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-.footBrand p,
-.footSub p {
-  color: var(--text-2);
-  max-width: 40ch;
-}
-.footNav {
-  display: flex;
-  gap: clamp(32px, 5vw, 60px);
-}
-.footCol {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  color: var(--text-2);
-}
-.footCol a:hover {
-  color: var(--cyan);
-}
-.footTitle {
-  margin-bottom: 14px;
-  font-family: var(--font-sans);
-  font-size: 18px;
-  font-weight: 500;
-  color: var(--text);
-}
-.footSub {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.footSub .footTitle {
-  margin-bottom: 0;
-}
-.footField {
+.statusLeft {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  height: 66px;
-  padding: 0 8px 0 20px;
-  border-radius: 40px;
-  border: 1px solid var(--line-strong);
-  color: var(--text-2);
-  transition: border-color 160ms;
+  min-width: 0;
+  white-space: nowrap;
 }
-.footField:hover {
-  border-color: rgb(64 241 240 / 0.4);
+.statusSep {
+  width: 1px;
+  height: 12px;
+  background: var(--line-strong);
 }
-.footField .footBtn {
-  height: 50px;
-  padding: 0 28px;
-  font-size: 16px;
+.statusHide {
+  display: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.footLegal {
+@media (min-width: 1280px) {
+  .statusHide {
+    display: inline;
+  }
+}
+.statusLinks {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 32px;
-  color: var(--text-2);
-  font-size: 15px;
+  gap: 18px;
+}
+.statusLinks a {
+  color: var(--text-3);
+}
+.statusLinks a:hover {
+  color: var(--text);
 }

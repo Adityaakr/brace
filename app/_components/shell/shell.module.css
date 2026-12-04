@@ -1,4 +1,4 @@
-/* ---------- Header nav: links inside the floating pill ---------- */
+/* ---------- Header nav: the five sections, exchange style ---------- */
 
 .links {
   display: none;
@@ -7,60 +7,79 @@
   .links {
     display: flex;
     align-items: center;
-    justify-content: center;
     gap: 2px;
     min-width: 0;
+    height: 100%;
   }
 }
 .link {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 36px;
+  height: 100%;
   padding: 0 12px;
-  border: 0;
-  border-radius: 40px;
-  background: transparent;
-  font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 1;
   color: var(--text-2);
   white-space: nowrap;
-  cursor: pointer;
-  transition: color 160ms, background 160ms;
+  transition: color 160ms;
 }
 .link:hover {
   color: var(--text);
 }
 .link[aria-current="page"] {
-  color: var(--cyan);
+  color: var(--text);
 }
-.link[data-extra] {
+.link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--grad-brand);
+}
+
+/* ---------- Category bar ---------- */
+
+.cats {
+  border-bottom: 1px solid var(--line);
+}
+.catsInner {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 var(--pad-x);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.catsInner::-webkit-scrollbar {
   display: none;
 }
-@media (min-width: 1200px) {
-  .link[data-extra] {
-    display: inline-flex;
-  }
-  .moreWrap {
-    display: none;
-  }
+.cat {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color 150ms, background 150ms;
 }
-.moreWrap {
-  position: relative;
+.cat:hover {
+  color: var(--text);
+  background: var(--surface);
 }
-.dropdown {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 14px);
-  z-index: 50;
-  width: 300px;
-  padding: 8px;
-  border-radius: 18px;
-  background: var(--grad-nav);
-  box-shadow: var(--shadow-pop);
-  animation: rise 360ms var(--spring) both;
+.cat[aria-current="page"] {
+  color: var(--text);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
 /* ---------- Phone tab bar: a floating pill ---------- */
@@ -109,48 +128,14 @@
 .tab[aria-current="page"] svg {
   color: var(--cyan);
 }
-.sheet {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 10px);
-  width: min(320px, calc(100vw - 24px));
-  padding: 8px;
-  border-radius: 20px;
-  background: var(--grad-nav);
-  box-shadow: var(--shadow-pop);
-  animation: rise 320ms var(--spring) both;
-}
-.sheetLink {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.35;
-  color: var(--text);
-}
-.sheetLink svg {
-  flex: none;
-  color: var(--text-3);
-}
-.sheetLink:hover,
-.sheetLink[aria-current="page"] {
-  background: rgb(255 255 255 / 0.06);
-}
-.sheetLink[aria-current="page"] svg {
-  color: var(--cyan);
-}
-
 /* ---------- Alerts bell (header) ---------- */
 
 .bell {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   background: var(--grad-tag);
   box-shadow: inset 0 0 0 1px var(--line);

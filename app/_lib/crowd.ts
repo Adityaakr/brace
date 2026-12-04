@@ -1,0 +1,57 @@
+/**
+ * Crowd odds for the UI: one calendar row's prediction market, and the
+ * price history behind its chart. Both are `use cache` so a busy home page
+ * costs each source about one read per minute, shared by every visitor.
+ * Kalshi is never read unless KALSHI_PUBLIC_DISPLAY is on (lib/crowd enforces it).
+ */
+import { cacheLife, cacheTag } from "next/cache";
+import { crowd, type CrowdMarket } from "@/lib/crowd";
+import { PolymarketSource, type PricePoint } from "@/lib/crowd/polymarket";
+
+/** The crowd's market for a catalog key ("fed", "cpi", "payrolls"), best source first; null when none answers. */
+export async function crowdFor(key: string): Promise<CrowdMarket | null> {
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 60, expire: 900 });
+  cacheTag("crowd", `crowd:key:${key}`);
+  try {
+    const [m] = await crowd().forKey(key);
+    return m ?? null;
+  } catch {
+    return null;
+  }
+}
+
+let pm: PolymarketSource | null = null;
+
+/** One outcome token's price history (hourly over a week), oldest first; [] when Polymarket does not answer. */
+export async function crowdHistory(tokenId: string): Promise<PricePoint[]> {
+  "use cache";
+  cacheLife({ stale: 120, revalidate: 300, expire: 3600 });
+  cacheTag("crowd", "crowd:history");
+  pm ??= new PolymarketSource();
+  try {
+    const pts = await pm.history(tokenId, "1w", 120);
+    // Keep the chart light: at most 120 points.
+    const step = Math.max(1, Math.ceil(pts.length / 120));
+    return pts.filter((_, i) => i % step === 0 || i === pts.length - 1);
+  } catch {
+    return [];
+  }
+}
+
+export interface CrowdSeries {
+  label: string;
+  prob: number;
+  points: PricePoint[];
+}
+
+/**
+ * The top outcomes of a crowd market with their history, for the odds chart.
+ * Only Polymarket publishes history; other sources render the bars alone.
+ */
+export async function crowdSeries(m: CrowdMarket, top = 3): Promise<CrowdSeries[]> {
+  const outs = [...m.outcomes].filter((o) => !o.settled).sort((a, b) => b.prob - a.prob).slice(0, top);
+  if (m.source !== "polymarket") return outs.map((o) => ({ label: o.label, prob: o.prob, points: [] }));
+  const hist = await Promise.all(outs.map((o) => (o.ref ? crowdHistory(o.ref) : Promise.resolve([]))));
+  return outs.map((o, i) => ({ label: o.label, prob: o.prob, points: hist[i]! }));
+}

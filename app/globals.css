@@ -129,8 +129,9 @@
   --warn: var(--watch);
   --ok: var(--calm);
 
-  --page: 1240px;
-  --gutter: 20px;
+  --page: 1520px;
+  --gutter: 16px;
+  --pad-x: var(--gutter);
   --section: 80px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --spring: cubic-bezier(0.16, 1, 0.3, 1);
@@ -142,7 +143,7 @@
     --t-h2: 48px;
     --t-h1: 60px;
     --t-figure: 56px;
-    --gutter: 40px;
+    --gutter: 24px;
     --section: 120px;
   }
 }
@@ -153,7 +154,7 @@
     --t-h2: 64px;
     --t-h1: 76px;
     --t-figure: 64px;
-    --gutter: 100px;
+    --gutter: 32px;
   }
 }
 
@@ -966,7 +967,7 @@ select {
 }
 @media (min-width: 1024px) {
   .app-main {
-    padding-bottom: 0;
+    padding-bottom: 30px;
   }
 }
 /* Product pages open with the template's inner-page hero: centred tag,
@@ -1112,11 +1113,21 @@ select {
   color: var(--text-3);
 }
 
-/* The landing page carries its own marketing header: hide the product chrome there. */
-body:has([data-marketing]) .app-header,
-body:has([data-marketing]) .app-nav {
-  display: none;
+/* ---------- Status bar connection light ---------- */
+
+.online {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--calm);
 }
-body:has([data-marketing]) .app-main {
-  padding-bottom: 0;
+.online[data-online="0"] {
+  color: var(--critical);
+}
+.online-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent);
 }

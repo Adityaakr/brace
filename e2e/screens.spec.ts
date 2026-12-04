@@ -3,22 +3,7 @@ import { expect, test } from "@playwright/test";
 // Every flow here stays off Phoenix (demo book, bad address, static events),
 // so the suite is deterministic in CI.
 
-test("pasting the demo flows from landing to the demo book", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: /demo/i }).first().click();
-  await expect(page).toHaveURL(/\/w\/demo/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Demo wallet/);
-  await expect(page.getByText(/liq odds through/).first()).toBeVisible();
-  await expect(page.getByRole("article", { name: /SOL long/ })).toBeVisible();
-});
-
 test("an invalid address gets a clear error, not a crash", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("textbox", { name: /wallet address/i }).fill("not-a-wallet");
-  await page.getByRole("button", { name: /check odds/i }).click();
-  // The form refuses client-side, or the page explains: either way, no 500.
-  const alert = page.getByRole("alert");
-  await expect(alert.first()).toBeVisible();
   const res = await page.request.get("/w/not-a-wallet");
   expect(res.status()).toBeLessThan(500);
   await page.goto("/w/not-a-wallet");

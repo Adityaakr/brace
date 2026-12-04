@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Inter_Tight } from "next/font/google";
 import { Suspense } from "react";
-import { AppHeader, SiteFooter } from "./_components/SiteHeader";
+import { AuthIsland } from "./_components/auth/AuthIsland";
+import { AppHeader, StatusBar } from "./_components/SiteHeader";
 import { TabBar, TabBarStatic } from "./_components/shell/SideNav";
 import "./globals.css";
+import "./pro.css";
 
 // The template's two faces, both SIL Open Font License (web use allowed).
 // Inter Tight sets every heading and every figure (tabular numerals); Archivo sets running text.
@@ -18,9 +20,9 @@ const SITE =
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: "Brace: the event desk for leveraged traders", template: "%s · Brace" },
+  title: { default: "Brace: trade Solana perps with every event priced in", template: "%s · Brace" },
   description:
-    "Every scheduled print that can move your book, the modeled odds it liquidates each Phoenix perp position, and one button to take that risk off.",
+    "A trading platform for Phoenix perps that sees every scheduled event coming: crowd odds, the typical move, open interest at risk, and your liquidation odds through each one, with one tap to take that risk off.",
   applicationName: "Brace",
   openGraph: { type: "website", siteName: "Brace" },
   twitter: { card: "summary_large_image" },
@@ -43,19 +45,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main" className="skip">
           Skip to content
         </a>
-        {/* Product chrome on every route. The landing page brings its own
-            marketing header and hides this chrome with CSS (:has), so no route
-            needs the pathname to choose a layout and every shell prerenders. */}
+        {/* Exchange chrome on every route: header and category bar, the page,
+            the status bar (desktop) and the tab bar (phones). Nothing here
+            reads the request outside <Suspense>, so every route's shell prerenders. */}
         <AppHeader />
         <div className="app-body">
           <div className="app-main">
             <main id="main">{children}</main>
-            <SiteFooter />
           </div>
         </div>
+        <StatusBar />
         <Suspense fallback={<TabBarStatic />}>
           <TabBar />
         </Suspense>
+        <AuthIsland />
       </body>
     </html>
   );

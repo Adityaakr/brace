@@ -13,6 +13,12 @@ const nextConfig: NextConfig = {
     "/opengraph-image": ["./app/_og/fonts/*.woff"],
   },
   reactStrictMode: true,
+  // Old sections fold into the new ones; links people shared keep working.
+  async redirects() {
+    return [
+      { source: "/today", destination: "/", permanent: true },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

@@ -1,0 +1,425 @@
+/*
+ * The exchange layer of the design system. The Framer language stays (the
+ * near-black page, graphite surfaces, Inter Tight figures, the cyan-to-coral
+ * brand gradient, the glow line, the risk ramp); this file adds what a
+ * trading screen needs and a marketing site does not: dense tables, panels
+ * with title bars, underline tabs, filter pills, impact glyphs, a ticker and
+ * honest empty states. Every page of the app is built from these.
+ */
+
+/* ---------- Page frame ---------- */
+
+.screen {
+  width: 100%;
+  max-width: calc(var(--page) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 16px var(--gutter) 40px;
+}
+@media (min-width: 1024px) {
+  .screen {
+    padding-top: 20px;
+  }
+}
+.screen-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 16px;
+}
+.screen-head h1 {
+  font-size: clamp(24px, 1rem + 1.2vw, 32px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+.screen-head p {
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: 72ch;
+}
+.grid-2 {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 1100px) {
+  .grid-2 {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+  }
+}
+
+/* ---------- Panel ---------- */
+
+.box {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--noise-soft), var(--grad-card-2);
+  background-size: 160px, auto;
+}
+.box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.box-head h2,
+.box-head h3 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+.box-head a {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.box-head a:hover {
+  color: var(--text);
+}
+.box-body {
+  padding: 14px 16px;
+}
+.box-foot {
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  color: var(--text-3);
+  font-size: 12px;
+}
+.kicker {
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---------- Dense table ---------- */
+
+.tbl-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.tbl th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-raise);
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.tbl td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+.tbl tbody tr {
+  transition: background 120ms;
+}
+.tbl tbody tr:hover {
+  background: rgb(255 255 255 / 0.025);
+}
+.tbl tbody tr:last-child td {
+  border-bottom: 0;
+}
+.tbl .r {
+  text-align: right;
+}
+.tbl .c {
+  text-align: center;
+}
+.tbl th button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.tbl th button:hover,
+.tbl th[aria-sort] button {
+  color: var(--text);
+}
+.tbl-link {
+  cursor: pointer;
+}
+.sym {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.sym strong {
+  font-family: var(--font-head);
+  font-weight: 600;
+  color: var(--text);
+}
+.sym span {
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+/* ---------- Underline tabs (portfolio, event page) ---------- */
+
+.tabs-line {
+  display: flex;
+  gap: 2px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs-line::-webkit-scrollbar {
+  display: none;
+}
+.tabs-line > a,
+.tabs-line > button {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tabs-line > a:hover,
+.tabs-line > button:hover {
+  color: var(--text);
+}
+.tabs-line > [aria-selected="true"],
+.tabs-line > [aria-current="page"] {
+  color: var(--text);
+}
+.tabs-line > [aria-selected="true"]::after,
+.tabs-line > [aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--grad-brand);
+}
+.tab-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-family: var(--font-head);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* ---------- Filter pills ---------- */
+
+.pills {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pills::-webkit-scrollbar {
+  display: none;
+}
+.pills > a,
+.pills > button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 140ms, background 140ms, box-shadow 140ms;
+}
+.pills > a:hover,
+.pills > button:hover {
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.pills > [aria-pressed="true"],
+.pills > [aria-current="page"] {
+  color: var(--bg);
+  background: var(--text);
+  box-shadow: none;
+}
+.pills .n {
+  color: inherit;
+  opacity: 0.6;
+  font-family: var(--font-head);
+  font-size: 12px;
+}
+
+/* ---------- Impact glyph: three bars, filled by impact ---------- */
+
+.imp {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  flex: none;
+}
+.imp i {
+  width: 3px;
+  border-radius: 1px;
+  background: var(--surface-3);
+}
+.imp i:nth-child(1) {
+  height: 5px;
+}
+.imp i:nth-child(2) {
+  height: 8px;
+}
+.imp i:nth-child(3) {
+  height: 12px;
+}
+.imp[data-imp="low"] i:nth-child(-n + 1),
+.imp[data-imp="medium"] i:nth-child(-n + 2) {
+  background: var(--amber);
+}
+.imp[data-imp="high"] i {
+  background: var(--coral);
+}
+
+/* ---------- Tag ---------- */
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tag[data-tone="accent"] {
+  background: var(--accent-bg);
+  color: var(--cyan);
+}
+.tag[data-tone="danger"] {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.tag[data-tone="watch"] {
+  background: var(--watch-bg);
+  color: var(--watch);
+}
+
+/* ---------- Ticker strip ---------- */
+
+.ticker {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  border-block: 1px solid var(--line);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.ticker-track {
+  display: flex;
+  flex: none;
+  gap: 28px;
+  padding: 10px 14px;
+  animation: ticker var(--ticker-s, 80s) linear infinite;
+}
+.ticker:hover .ticker-track {
+  animation-play-state: paused;
+}
+@keyframes ticker {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+  }
+  .ticker {
+    overflow-x: auto;
+  }
+}
+
+/* ---------- Empty and signed-out states ---------- */
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 40px 20px;
+  color: var(--text-2);
+  font-size: 14px;
+  text-align: center;
+}
+.empty strong {
+  color: var(--text);
+  font-family: var(--font-head);
+  font-size: 16px;
+  font-weight: 600;
+}
+.empty p {
+  max-width: 52ch;
+  line-height: 1.55;
+}
+
+/* ---------- Small numbers ---------- */
+
+.fig {
+  font-family: var(--font-head);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.spark {
+  display: block;
+  overflow: visible;
+}
