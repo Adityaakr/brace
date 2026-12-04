@@ -906,3 +906,32 @@ Measured on live `/markets` (Playwright Chromium, `backfwd.mjs`). Load ("0s ago"
 **Not changed, on purpose.** `staleTimes` stays at its defaults: dynamic 0 s, static 5 min. Within one deploy the shells it keeps hold no data, and across deploys Next already reloads on the build id change. Lowering it would only add prefetches. Rendering modes and `cacheLife` profiles are also unchanged, because the measurements above show first loads are current.
 
 **Also seen while verifying (fixed separately in `8d0d940`).** After a client navigation from `/` into `/app`, the app header stayed at 0 px. Next keeps the landing mounted but hidden (React Activity, `display: none` on its root), so `body:has([data-marketing]) .app-header { display: none }` kept matching until a refresh.
+
+## Trade identity: event deck, Predictions, nav (`/trade`, `/predictions`, `/markets`, `/app`) — brace-trade-identity
+
+Same rig as above (local `next build && next start`). Before is `fd31c10`, measured first in this session. After is this branch, measured on a quiet machine. Later in the session the machine ran at a load average near 30 (other builds), and runs taken then are left out. `/predictions` is new.
+
+**Routes** (`node scripts/measure-ui.mjs`, phone rig, LCP median of three cold loads)
+
+| Route | HTML gz | Server p50 | Client JS | Render-blocking CSS | LCP |
+|---|---|---|---|---|---|
+| `/trade/SOL` | 29.4 → 33.1 KB | 18 → 19 ms | 254.3 → 261.8 KB | 17.8 → 20.1 KB | 848 → 848 ms |
+| `/markets` | 38.9 → 41.0 KB | 14 → 21 ms | 163.0 → 163.2 KB | → 15.4 KB | 856 → 896 ms |
+| `/app` | 37.5 → 40.9 KB | 18 → 24 ms | 164.0 → 164.2 KB | 17.0 → 18.3 KB | 840 → 876 ms |
+| `/events` | 25.5 → 25.6 KB | 24 → 17 ms | 162.0 → 162.2 KB | 13.5 → 13.3 KB | 736 → 736 ms |
+| `/predictions` | 31.3 KB | 26 ms | 162.2 KB | 15.8 KB | 824–912 ms |
+
+**Terminal steady state** (`node scripts/measure-terminal.mjs`, 30 s on `/trade/SOL`, desktop)
+
+| CPU | Script ms/s | Layouts/s | Style recalcs/s | Long tasks (30 s) | JS heap |
+|---|---|---|---|---|---|
+| 1x | 10.4 → 9.9–11.7 | 27.7 → 21.5–26.5 | 42.4 → 39.1–45.6 | 0 → 0 | 7.1 → 6.8–7.5 MB |
+| 4x | 14.7 → 17.5–19.5 | 24.2 → 20.5–26.3 | 42.3 → 37.2–42.8 | 0 → 0 | 6.8 → 7.0–7.5 MB |
+
+**Reading it.**
+- **The deck first made the phone's LCP worse, and the fix brought it back to 848 ms.** The deck's summary line is the largest paint on a phone. Streamed in its own Suspense boundary after the terminal's data, it painted 0.3–1.5 s after the market (LCP 1116 ms). Now the deck's inputs load alongside the terminal's, and all of them are cached upstream (crowd board 60 s, calendar 5 min, markets). When they are in by the time the terminal is, the deck renders in the same flush (`app/trade/[market]/page.tsx`, a 40 ms grace period). Otherwise it streams as before, and the chart, book and ticket never wait on a prediction venue. Warm, the terminal and its deck arrive together in 35–300 ms.
+- **The deck costs about 3–4 ms/s of script at 4x CPU, so roughly 1 ms/s at 1x.** Measured as an A/B on the same build, 20 s each, three runs, deck open against collapsed: 19.3–21.5 against 15.3–17.6 ms/s. That cost is the 1 Hz countdown and the price-target note. The note now follows the mark at three significant digits. Odds are scale-free for an isolated position, so the deck prices at the page's seed mark and does not re-render on a tick. There are no long tasks.
+- **Client JS +7.5 KB on the terminal** (the deck component). The odds engine was already in the terminal bundle for the ticket.
+- **HTML +3–4 KB gz** on `/trade/SOL`, `/markets` and `/app`: the deck, the event band, and the three prediction cards.
+- **measure-ui's CSS column grew by 5–9 KB on every route.** Most of that is prefetch: the header now links Predictions, and prefetching `/trade/SOL` pulls in the deck's stylesheet. Render-blocking CSS changed only on the routes that gained a component: the deck (+2.3 KB) and the home prediction cards (+1.3 KB).
+- **Unused CSS removed:** the old next-event chip in the terminal header.

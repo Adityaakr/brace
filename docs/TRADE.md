@@ -79,9 +79,14 @@ fork-tested but **not deployed**. Once it is, the Timeout ticket should offer
 
 ## Trade terminal (`/trade/<SYMBOL>`)
 
-A full perps terminal on Phoenix, with Brace's event layer on every surface:
+A full perps terminal on Phoenix, with Brace's event layer on every surface. Phoenix is the venue: orders are built and simulated by Brace, signed in the trader's wallet and executed on Phoenix's on-chain order book. Brace's own layer sits on top:
 
-- **Header.** Mark, oracle, 24h change and volume, open interest, and funding with its countdown. A chip shows the next release that moves this market, with 10x liq odds through it.
+- **Event risk deck** (above the market strip, `EventDeck`, built server-side by `app/trade/_lib/deck.ts`):
+  - **Next event:** what moves this market next and when, the typical release-minute move for this market, the liq odds of the ticket's own position through it (long and short, isolated, at the ticket's leverage), the same-hour odds with no event, the highest leverage under 1% each side, and a leverage ladder (2x to the market max) showing where the odds cross 1%, 5% and 25%. Consensus and prior, the event page, an alert and the official source.
+  - **What the crowd expects:** the best prediction-market venue for the event (a readable shape before a strike ladder, then the deepest book) with its outcomes, the other venues' headlines, and the crowd's price targets for the underlying (SOL, BTC, ETH) with the ticket position's liquidation price against the nearest one. Polymarket and Hyperliquid live; Kalshi only with `KALSHI_PUBLIC_DISPLAY`.
+  - **Next 14 days:** every medium and high-impact release that moves this market, with countdown and the ticket's liq odds; pick one to price it in the cards. A quiet fortnight says so. The deck collapses to one line (remembered on this device).
+  - The browser prices the ticket's side and leverage through each event with the same engine as the ticket (`computeLiqOdds`, about 0.15 ms per event and side), so the deck follows the slider without a request. The ticket publishes its side and leverage on `ticketIntent` (`lib/terminal/preview.ts`).
+- **Header.** Mark, oracle, 24h change and volume, open interest, and funding with its countdown. "Executes on Phoenix · Solana" says where orders go.
 - **Chart.** Phoenix candles from 1m to 1d, mark or last. Scheduled releases sit on the time axis. Price lines show entry, liquidation, TP/SL, resting orders and the ticket's would-be liquidation.
 - **Book and tape.** Live over Phoenix's WebSocket. Groupable, with base or USD units and depth bars, and your own orders marked. Click a level or print to price the ticket.
 - **Ticket.**
