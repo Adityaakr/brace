@@ -46,7 +46,7 @@ describe("a small cross SOL long (the position a trader could not find)", () => 
     expect(a.funding).toEqual({});
   });
 
-  it("the server seed agrees with Phoenix on withdrawable (equity − initial margin)", () => {
+  it("the server seed agrees with the live read", () => {
     const markets = new Map<string, MarketInfo>([
       ["SOL", { symbol: "SOL", name: "SOL", assetClass: "crypto", status: "active", tiers: SOL.tiers, maintenanceFactor: 0.5, takerFee: 0, makerFee: 0, isolatedOnly: false, baseLotsDecimals: 2 }],
     ]);
@@ -56,6 +56,19 @@ describe("a small cross SOL long (the position a trader could not find)", () => 
     expect(seed.unrealizedPnl).toBeCloseTo(-0.0396, 6);
     expect(seed.account.positions).toHaveLength(1);
     expect(seed.fetchedAt).toBe(5);
+  });
+
+  it("the seed takes Phoenix's withdrawable when it sits below equity − initial margin", () => {
+    // Phoenix withdraws against collateral for withdrawals (no unrealized gains, haircut spot), so a big account can differ by thousands.
+    const markets = new Map<string, MarketInfo>([
+      ["SOL", { symbol: "SOL", name: "SOL", assetClass: "crypto", status: "active", tiers: SOL.tiers, maintenanceFactor: 0.5, takerFee: 0, makerFee: 0, isolatedOnly: false, baseLotsDecimals: 2 }],
+    ]);
+    const raw = structuredClone(STATE) as unknown as { snapshot: { subaccounts: { margin: { withdrawableQuoteCollateral: { value: string; decimals: number; ui: string } } }[] } };
+    raw.snapshot.subaccounts[0]!.margin.withdrawableQuoteCollateral = { value: "500000", decimals: 6, ui: "0.500000" };
+    const state = raw as unknown as typeof STATE;
+    const seed = seedFromAccount(parseTraderState(state, markets, { fetchedAt: 5 }));
+    expect(seed.withdrawable).toBeCloseTo(0.5, 6);
+    expect(seed.withdrawable).toBeCloseTo(parseTerminalAccount(state, specs, 5).withdrawable, 6);
   });
 
   it("sums settled funding per position, positive = received", () => {

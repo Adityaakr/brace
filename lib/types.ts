@@ -178,6 +178,8 @@ export interface Account {
     maintenanceMargin: number;
     initialMargin: number;
     riskTier: string;
+    /** Phoenix's withdrawable USDC for the cross account; null when Phoenix did not compute margin. */
+    withdrawable?: number | null;
   } | null;
   /** Sum of effective collateral across all subaccounts, USD. */
   totalEquity: number;

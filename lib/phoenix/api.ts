@@ -58,6 +58,8 @@ export interface RawMargin {
   portfolioValue: FixedNum;
   maintenanceMargin: FixedNum;
   initialMargin: FixedNum;
+  /** What Phoenix lets the owner withdraw now (against collateral for withdrawals, not equity). */
+  withdrawableQuoteCollateral?: FixedNum;
   riskState: string;
   riskTier: string;
   positions: Record<string, RawPositionMargin>;

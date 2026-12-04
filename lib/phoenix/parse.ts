@@ -78,6 +78,7 @@ export function parseTraderState(raw: RawTraderState, markets: Map<string, Marke
         maintenanceMargin: totalMM,
         initialMargin: margin ? num(margin.initialMargin) : 0,
         riskTier: margin?.riskTier ?? "unknown",
+        withdrawable: margin?.withdrawableQuoteCollateral ? num(margin.withdrawableQuoteCollateral) : null,
       };
     }
 
