@@ -34,8 +34,9 @@ test.describe("trade terminal", () => {
     await page.getByRole("button", { name: /SOL-PERP/ }).click();
     await page.getByRole("combobox", { name: "Search markets" }).fill("BTC");
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/trade\/BTC$/);
-    await expect(page.getByRole("button", { name: /BTC-PERP/ })).toBeVisible();
+    // The list loads on open from /api/v1/markets, then BTC renders: both are cold on a fresh e2e server.
+    await expect(page).toHaveURL(/\/trade\/BTC$/, { timeout: 20_000 });
+    await expect(page.getByRole("button", { name: /BTC-PERP/ })).toBeVisible({ timeout: 20_000 });
   });
 
   test("unknown markets show not found", async ({ page }) => {

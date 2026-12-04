@@ -19,8 +19,26 @@ const CLASSES: { key: AssetClass | "all"; label: string }[] = [
 
 /** Market selector: search by symbol or name, filter by class, sorted by 24h volume; keyboard first. */
 export function MarketPicker() {
-  const { symbol } = useTerminal();
-  const picker = usePickerRows();
+  const { symbol, specs, data } = useTerminal();
+  const loaded = usePickerRows();
+  // Until the full list arrives, every symbol on the page's specs is pickable (no names or prices yet).
+  const picker = useMemo<PickerRow[]>(
+    () =>
+      loaded.length
+        ? loaded
+        : [...specs.values()].map((m) => ({
+            symbol: m.symbol,
+            name: m.symbol,
+            assetClass: data.classes[m.symbol] ?? "crypto",
+            mark: null,
+            change24h: null,
+            volume24hUsd: m.symbol === symbol ? 1 : 0,
+            oiUsd: 0,
+            maxLeverage: m.maxLeverage,
+            next: null,
+          })),
+    [loaded, specs, data.classes, symbol],
+  );
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -31,23 +49,11 @@ export function MarketPicker() {
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
 
-  const rows = useMemo(() => {
-    const needle = dq.trim().toLowerCase();
-    return picker
-      .filter((r) => (cls === "all" || r.assetClass === cls) && (!needle || r.symbol.toLowerCase().includes(needle) || r.name.toLowerCase().includes(needle)))
-      .sort((a, b) => {
-        if (needle) {
-          const ae = a.symbol.toLowerCase() === needle ? 0 : a.symbol.toLowerCase().startsWith(needle) ? 1 : 2;
-          const be = b.symbol.toLowerCase() === needle ? 0 : b.symbol.toLowerCase().startsWith(needle) ? 1 : 2;
-          if (ae !== be) return ae - be;
-        }
-        return b.volume24hUsd - a.volume24hUsd;
-      });
-  }, [picker, dq, cls]);
+  const rows = useMemo(() => rank(picker, dq, cls), [picker, dq, cls]);
 
   useEffect(() => {
     if (!open) return;
-    loadPicker();
+    void loadPicker();
     input.current?.focus();
     const onDoc = (e: MouseEvent) => {
       if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(false);
@@ -70,7 +76,12 @@ export function MarketPicker() {
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((a) => Math.max(0, a - 1));
-    } else if (e.key === "Enter" && rows[active]) go(rows[active].symbol);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      // The deferred filter can be a keystroke behind: then resolve against what was typed.
+      const hit = q === dq ? rows[Math.min(active, rows.length - 1)] : rank(picker, q, cls)[0];
+      if (hit) go(hit.symbol);
+    }
   };
 
   return (
@@ -82,8 +93,8 @@ export function MarketPicker() {
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         onClick={() => setOpen((o) => !o)}
-        onPointerEnter={loadPicker}
-        onFocus={loadPicker}
+        onPointerEnter={() => void loadPicker()}
+        onFocus={() => void loadPicker()}
         title="Switch market"
       >
         {symbol}-PERP
@@ -96,7 +107,7 @@ export function MarketPicker() {
           <input
             ref={input}
             className={h.search}
-            placeholder={picker.length ? `Search ${picker.length} markets` : "Loading markets…"}
+            placeholder={`Search ${picker.length} markets`}
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
@@ -183,8 +194,8 @@ interface ApiMarket {
   nextEvent?: { title: string; releaseAt: string } | null;
 }
 
-function loadPicker() {
-  if (loading) return;
+function loadPicker(): Promise<void> {
+  if (loading) return loading;
   loading = fetch("/api/v1/markets")
     .then((r) => (r.ok ? (r.json() as Promise<{ markets: ApiMarket[] }>) : Promise.reject(new Error(String(r.status)))))
     .then((j) => {
@@ -205,6 +216,22 @@ function loadPicker() {
     })
     .catch(() => {
       loading = null;
+    });
+  return loading;
+}
+
+/** Exact symbol first, then prefix, then by 24h volume. */
+function rank(all: PickerRow[], query: string, cls: AssetClass | "all"): PickerRow[] {
+  const needle = query.trim().toLowerCase();
+  return all
+    .filter((r) => (cls === "all" || r.assetClass === cls) && (!needle || r.symbol.toLowerCase().includes(needle) || r.name.toLowerCase().includes(needle)))
+    .sort((a, b) => {
+      if (needle) {
+        const ae = a.symbol.toLowerCase() === needle ? 0 : a.symbol.toLowerCase().startsWith(needle) ? 1 : 2;
+        const be = b.symbol.toLowerCase() === needle ? 0 : b.symbol.toLowerCase().startsWith(needle) ? 1 : 2;
+        if (ae !== be) return ae - be;
+      }
+      return b.volume24hUsd - a.volume24hUsd;
     });
 }
 

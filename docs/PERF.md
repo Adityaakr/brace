@@ -686,7 +686,7 @@ The transaction dialog, funds dialog, Neutralize drawer, Privy and plan runner l
 | Problem | Cost | Fix |
 |---|---|---|
 | `Chart.tsx` imported the `DEFAULT_TF` constant from the server data loader (`app/trade/_lib/data.ts`). That pulled the loader's whole import graph into the client: the Rise SDK and its zod schemas, the calendar, earnings dates and reaction tables. | 94 KB zod + ~85 KB calendar/odds data | Constant moved to `lib/terminal/candles.ts`. Client code imports only types from the loader; a unit test (`terminal bundle boundary`) fails on any value import. |
-| Picker rows for all 115 markets were in the page payload. | ~45 KB raw | The picker fetches the CDN-cached `/api/v1/markets` (21 KB gz) on first hover, focus or open. |
+| Picker rows for all 115 markets were in the page payload. | ~45 KB raw | The picker searches the 115 symbols already in the spec tuples immediately. Names, prices, volume and next release come from the CDN-cached `/api/v1/markets` (21 KB gz), fetched on first hover, focus or open. |
 | 115 full market specs. | ~52 KB raw | Tuples of `[symbol, lots, tick, fees, mm, iso, tiers]`, with tiers cut after the first 1x tier (`app/trade/_lib/wire.ts`): ~9 KB. |
 | 400 seed candles as objects with 13 keys and full-precision floats. | ~77 KB raw | 300 bars as 10-number tuples at 6 significant digits: ~24 KB. |
 
