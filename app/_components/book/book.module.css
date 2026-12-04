@@ -140,3 +140,14 @@ a.cellLink:hover {
     font-size: 15px;
   }
 }
+/* One release (an event page): a compact list, not a stretched grid. */
+.matrix[data-cols="1"] {
+  width: auto;
+  min-width: min(520px, 100%);
+}
+.matrix[data-cols="1"] .pos {
+  min-width: 240px;
+}
+.matrix[data-cols="1"] .cell {
+  min-width: 140px;
+}

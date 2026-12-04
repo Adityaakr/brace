@@ -7,6 +7,8 @@
  *
  * Defaults: http://localhost:3000 and docs/screens. JPEG q70 keeps the folder
  * light. Name filters limit the run (e.g. `today market-sol`).
+ * BOOK=<address> saves that wallet as the device's book first (the
+ * `brace_book` cookie) and names the files `<page>-mine-<viewport>.jpg`.
  */
 import { chromium } from "@playwright/test";
 
@@ -38,6 +40,8 @@ const VIEWPORTS = [
 const browser = await chromium.launch();
 for (const [vp, opts] of VIEWPORTS) {
   const ctx = await browser.newContext({ ...opts, reducedMotion: "reduce", colorScheme: "dark" });
+  const book = process.env.BOOK;
+  if (book) await ctx.addCookies([{ name: "brace_book", value: book, url: base }]);
   const page = await ctx.newPage();
   for (const [name, path] of ROUTES) {
     if (only.size && !only.has(name)) continue;
@@ -47,7 +51,7 @@ for (const [vp, opts] of VIEWPORTS) {
       continue;
     }
     await page.waitForTimeout(400);
-    const file = `${out}/${name}-${vp}.jpg`;
+    const file = `${out}/${name}${process.env.BOOK ? "-mine" : ""}-${vp}.jpg`;
     await page.screenshot({ path: file, fullPage: true, type: "jpeg", quality: vp === "phone" ? 60 : 70 });
     console.log(file);
   }

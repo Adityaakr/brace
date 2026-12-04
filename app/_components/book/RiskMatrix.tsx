@@ -37,7 +37,7 @@ export function RiskMatrix({
   const shown = rows.slice(0, maxRows);
   return (
     <div className={s.matrixWrap}>
-      <table className={s.matrix}>
+      <table className={s.matrix} data-cols={events.length}>
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>

@@ -6,6 +6,7 @@ import { ForgetBook } from "../_components/book/ForgetBook";
 import { RiskMatrix, buildMatrix } from "../_components/book/RiskMatrix";
 import { Countdown } from "../_components/Countdown";
 import { Icon } from "../_components/Icon";
+import { Impact, typicalMove } from "../_components/Impact";
 import { BoardCard } from "../_components/markets/BoardCard";
 import { MarketLogo } from "../_components/markets/MarketLogo";
 import { WalletMenu } from "../_components/trade/WalletMenu";
@@ -334,7 +335,7 @@ const KIND_LABEL: Record<SlateEvent["kind"], string> = { jobs: "Jobs", cpi: "Inf
 
 function EventCard({ e, now }: { e: SlateEvent; now: number }) {
   // The asset this release moves most, and by how much (the model's 1σ release jump): a judge-readable "why care".
-  const [sym, sd] = Object.entries(e.jumpSd).sort((a, b) => b[1] - a[1])[0] ?? [];
+  const [sym, sd] = typicalMove(e) ?? [];
   const macro = e.kind !== "earnings";
   return (
     <Link href={`/e/${e.slug}`} className={`card ${s.evCard}`} prefetch={false}>
@@ -342,19 +343,7 @@ function EventCard({ e, now }: { e: SlateEvent; now: number }) {
         <span className="chip" data-tone={macro ? "accent" : undefined}>
           {KIND_LABEL[e.kind]}
         </span>
-        {macro ? (
-          <span className={s.impact} title="High impact: a scheduled macro release" aria-label="High impact">
-            <i />
-            <i />
-            <i />
-          </span>
-        ) : (
-          <span className={s.impact} data-level="2" title="Medium impact: moves one equity perp" aria-label="Medium impact">
-            <i />
-            <i />
-            <i />
-          </span>
-        )}
+        <Impact kind={e.kind} />
       </span>
       <span className={s.evTitle}>{e.title}</span>
       <span className="tiny faint num">

@@ -263,34 +263,6 @@
   font-size: 18px;
   font-weight: 600;
 }
-/* Forex Factory's impact marker: three bars, lit by level. */
-.impact {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 12px;
-}
-.impact i {
-  width: 3px;
-  border-radius: 1px;
-  background: var(--coral);
-}
-.impact i:nth-child(1) {
-  height: 5px;
-}
-.impact i:nth-child(2) {
-  height: 8px;
-}
-.impact i:nth-child(3) {
-  height: 12px;
-}
-.impact[data-level="2"] i {
-  background: var(--amber);
-}
-.impact[data-level="2"] i:nth-child(3) {
-  background: var(--surface-3);
-}
-
 /* ---------- Movers ---------- */
 
 .movers {

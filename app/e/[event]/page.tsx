@@ -9,7 +9,9 @@ import { LiveOdds, LiveOddsSkeleton } from "../../_components/markets/LiveOdds";
 import { ModeledBadge, OddsPair } from "../../_components/Odds";
 import { phaseOf } from "../../_components/Slate";
 import { getBoard, getEvent, getUpcoming } from "../../_lib/data";
-import { BAND_LABEL, plural, fmtDayEt, fmtEt, fmtIst, fmtLev, fmtMove, fmtPct, fmtProb, fmtUsdCompact } from "../../_lib/format";
+import { getSavedBook } from "../../_lib/book";
+import { RiskMatrix } from "../../_components/book/RiskMatrix";
+import { BAND_LABEL, plural, shortAddr, fmtDayEt, fmtEt, fmtIst, fmtLev, fmtMove, fmtPct, fmtProb, fmtUsdCompact } from "../../_lib/format";
 import { moveFor } from "../../_lib/events";
 import type { BoardStats, SlateEvent } from "../../_lib/model";
 import { requestNow } from "../../_lib/time";
@@ -32,6 +34,60 @@ export default function EventPage({ params }: PageProps<"/e/[event]">) {
         <EventBody params={params} />
       </Suspense>
     </div>
+  );
+}
+
+/**
+ * The trader's own positions through this release, from the book saved on
+ * this device, with the ticket one tap away. Without a saved book, the paste
+ * field sits here, near the top, instead of at the foot of the page.
+ */
+async function YourBook({ e, now }: { e: SlateEvent; now: number }) {
+  const saved = await getSavedBook(now);
+  const view = saved?.res.ok ? saved.res.data : null;
+  const x = view?.exposures.filter((x) => x.event.slug === e.slug) ?? [];
+  if (saved && view && view.wallet.positions.length && x.length) {
+    return (
+      <section className="card card-pad" aria-labelledby="yours-h">
+        <div className="section-head">
+          <div className="stack" style={{ "--gap": "4px" } as React.CSSProperties}>
+            <span className="small faint row" style={{ "--gap": "8px" } as React.CSSProperties}>
+              <span className="live-dot" aria-hidden="true" /> Your book · <span className="num">{shortAddr(saved.address)}</span>
+            </span>
+            <h2 id="yours-h" className="h2">
+              What {e.phrase} does to your book
+            </h2>
+          </div>
+          <Link href={`/w/${encodeURIComponent(saved.address)}?e=${e.slug}#positions`} className="small link" prefetch={false}>
+            Full book
+          </Link>
+        </div>
+        <RiskMatrix
+          address={saved.address}
+          positions={view.wallet.positions}
+          exposures={x}
+          now={now}
+          maxEvents={1}
+          maxRows={6}
+          caption={`Your positions through ${e.phrase}: modeled liq odds`}
+        />
+      </section>
+    );
+  }
+  return (
+    <section className={`card card-pad ${s.check}`} aria-labelledby="chk-h">
+      <h2 id="chk-h" className="h2">
+        What does it do to your book?
+      </h2>
+      <p className="muted small">
+        {saved && view && !view.wallet.positions.length
+          ? `${shortAddr(saved.address)} has no open Phoenix positions. Paste another wallet to see its liq odds through this window.`
+          : saved && view
+            ? `Brace prices your book through a release from two weeks out; ${e.phrase} is further away than that.`
+            : "Paste a wallet to see liq odds for each of its positions through this window."}
+      </p>
+      <AddressForm />
+    </section>
   );
 }
 
@@ -83,6 +139,23 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
         <EventTimeline e={e} now={now} />
       </header>
 
+      {phase !== "done" ? (
+        <Suspense fallback={<div className="card" style={{ minHeight: 180 }} aria-busy="true" />}>
+          <YourBook e={e} now={now} />
+        </Suspense>
+      ) : null}
+
+      <section className="card card-pad" aria-labelledby="mkt-h">
+        <div className="section-head">
+          <h2 id="mkt-h" className="h2">
+            What the market prices
+          </h2>
+        </div>
+        <Suspense fallback={<LiveOddsSkeleton />}>
+          <LiveOdds id={e.slug} kind={e.kind} releaseAt={Date.parse(e.at)} />
+        </Suspense>
+      </section>
+
       <section className="card card-pad" aria-labelledby="board-h">
         <div className="section-head">
           <div className="stack" style={{ "--gap": "4px" } as React.CSSProperties}>
@@ -104,17 +177,6 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
         ) : null}
       </section>
 
-      <section className="card card-pad" aria-labelledby="mkt-h">
-        <div className="section-head">
-          <h2 id="mkt-h" className="h2">
-            What the market prices
-          </h2>
-        </div>
-        <Suspense fallback={<LiveOddsSkeleton />}>
-          <LiveOdds id={e.slug} kind={e.kind} releaseAt={Date.parse(e.at)} />
-        </Suspense>
-      </section>
-
       <section className="card card-pad" aria-labelledby="out-h">
         <div className="section-head">
           <h2 id="out-h" className="h2">
@@ -122,14 +184,6 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
           </h2>
         </div>
         <Outcomes e={e} />
-      </section>
-
-      <section className={`card card-pad ${s.check}`} aria-labelledby="chk-h">
-        <h2 id="chk-h" className="h2">
-          What does it do to your book?
-        </h2>
-        <p className="muted small">Paste a wallet to see liq odds for each of its positions through this window.</p>
-        <AddressForm />
       </section>
 
       <div className="row wrap" style={{ "--gap": "10px" } as React.CSSProperties}>

@@ -5,8 +5,10 @@ import { Countdown } from "../_components/Countdown";
 import { Icon } from "../_components/Icon";
 import { getMarketsView, getPredictionsView, kalshiShown, SERIES_FOR, type BoardEvent, type MarketRow } from "../_lib/catalog";
 import { getCalendar } from "../_lib/data";
-import { fmtDayEt, fmtEt, fmtIst, fmtMove, fmtPrice } from "../_lib/format";
-import type { SlateEvent } from "../_lib/model";
+import { band, fmtDayEt, fmtEt, fmtIst, fmtMove, fmtPct, fmtPrice, fmtProb } from "../_lib/format";
+import { getSavedBook } from "../_lib/book";
+import { Impact, typicalMove } from "../_components/Impact";
+import type { EventExposure, SlateEvent } from "../_lib/model";
 import { phaseOf } from "../_lib/phase";
 import { requestNow } from "../_lib/time";
 import s from "./events.module.css";
@@ -53,7 +55,10 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
   const kalshi = kalshiShown();
   const filters = FILTERS.filter((f) => kalshi || f.k !== "markets");
   const k: FilterKey = filters.some((f) => f.k === sp.k) ? (sp.k as FilterKey) : "all";
-  const [events, markets, preds] = await Promise.all([getCalendar(now), getMarketsView(now), getPredictionsView()]);
+  const [events, markets, preds, saved] = await Promise.all([getCalendar(now), getMarketsView(now), getPredictionsView(), getSavedBook(now)]);
+  // Events that move the book saved on this device, with its worst liq odds: the calendar becomes personal.
+  const book = new Map<string, EventExposure>();
+  if (saved?.res.ok) for (const x of saved.res.data.exposures) if (x.odds.length) book.set(x.event.slug, x);
   const bySeries = new Map<string, BoardEvent>();
   for (const g of preds?.groups ?? []) for (const e of g.events) if (!bySeries.has(e.series)) bySeries.set(e.series, e);
   const bySymbol = new Map(markets.rows.map((r) => [r.symbol, r]));
@@ -94,7 +99,14 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
           </h2>
           <ol className={s.list}>
             {list.map((e) => (
-              <EventRow key={e.slug} e={e} now={now} market={priced(e)} perp={e.kind === "earnings" ? bySymbol.get(e.short) : undefined} />
+              <EventRow
+                key={e.slug}
+                e={e}
+                now={now}
+                market={priced(e)}
+                perp={e.kind === "earnings" ? bySymbol.get(e.short) : undefined}
+                mine={book.get(e.slug)}
+              />
             ))}
           </ol>
         </section>
@@ -119,8 +131,9 @@ const KIND_TAG: Record<SlateEvent["kind"], string> = {
   other: "Event",
 };
 
-function EventRow({ e, now, market, perp }: { e: SlateEvent; now: number; market?: BoardEvent; perp?: MarketRow }) {
+function EventRow({ e, now, market, perp, mine }: { e: SlateEvent; now: number; market?: BoardEvent; perp?: MarketRow; mine?: EventExposure }) {
   const phase = phaseOf(e, now);
+  const move = typicalMove(e);
   return (
     <li className={s.item} data-phase={phase}>
       <Link href={`/e/${e.slug}`} className={s.row}>
@@ -130,15 +143,26 @@ function EventRow({ e, now, market, perp }: { e: SlateEvent; now: number; market
         </span>
         <span className={s.main}>
           <span className={s.titleRow}>
+            <Impact kind={e.kind} />
             <span className={s.tag} data-kind={e.kind === "earnings" ? "earnings" : "macro"}>
               {KIND_TAG[e.kind]}
             </span>
             <span className={s.title}>{e.title}</span>
+            {mine ? (
+              <span className="chip chip-dot" data-band={band(mine.maxOdds)} title={`Worst liq odds in your book through ${e.phrase}`}>
+                Your book {fmtProb(mine.maxOdds)}
+              </span>
+            ) : null}
           </span>
           <span className="small faint">
             {e.kind === "earnings" ? `${e.short} perp on Phoenix${perp?.mark ? ` · ${fmtPrice(perp.mark)}` : ""}${perp?.change24h != null ? ` (${fmtMove(perp.change24h, 1)} 24h)` : ""}` : e.detail}
             {e.also ? ` · ${e.also.label} ${fmtEt(e.also.at)}` : ""}
           </span>
+          {move ? (
+            <span className="tiny faint num">
+              Typical move {move[0]} ±{fmtPct(move[1], 1)} in the hour after
+            </span>
+          ) : null}
           {market ? (
             <span className={s.market}>
               <span className="tiny faint">Kalshi</span>

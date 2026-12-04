@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AddressForm } from "../_components/address-form";
 import { Icon } from "../_components/Icon";
+import { WalletMenu } from "../_components/trade/WalletMenu";
 import { demoView } from "../_lib/data";
 import { band, fmtLev, fmtProb } from "../_lib/format";
 import s from "./risk.module.css";
@@ -34,6 +35,10 @@ export default function RiskPage() {
             Check a wallet
           </h2>
           <AddressForm />
+          <div className="row wrap" style={{ "--gap": "10px" } as React.CSSProperties}>
+            <span className="small faint">Or connect it, and Brace remembers it on this device:</span>
+            <WalletMenu primary={false} />
+          </div>
         </section>
         <Link href="/w/demo?tour=1" className={`card ${s.demo}`}>
           <span className="small faint row" style={{ "--gap": "8px" } as React.CSSProperties}>
