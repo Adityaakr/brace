@@ -20,14 +20,14 @@ export default async function Image({ params }: { params: Promise<{ event: strin
             {fmtDayEt(e.at)} · {fmtEt(e.at)} · {fmtIst(e.at)}
           </div>
         ) : null}
-        {board?.sample && e ? (
+        {!board && e ? (
           <div style={{ display: "flex", fontSize: 30, color: C.text2, marginTop: 34, maxWidth: 900 }}>
             The board publishes an hour before the release: how much Phoenix open interest carries liq odds above 25% into it.
           </div>
         ) : null}
-        {board && !board.sample && e ? (
+        {board && e ? (
           <div style={{ display: "flex", alignItems: "baseline", gap: 20, marginTop: 34 }}>
-            <span style={{ display: "flex", fontSize: 84, fontWeight: 600, color: C.critical }}>{fmtUsdCompact(board.data.notionalAbove25)}</span>
+            <span style={{ display: "flex", fontSize: 84, fontWeight: 600, color: C.critical }}>{fmtUsdCompact(board.notionalAbove25)}</span>
             <span style={{ display: "flex", fontSize: 30, color: C.text2, maxWidth: 640 }}>of tracked open interest carries liq odds above 25% into {e.phrase}</span>
           </div>
         ) : null}

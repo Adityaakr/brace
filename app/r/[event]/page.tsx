@@ -55,7 +55,7 @@ async function ReceiptBody({ params }: Pick<PageProps<"/r/[event]">, "params">) 
       <article className={`card ${s.receipt} rise`}>
         <header className={s.top}>
           <div className="stack" style={{ "--gap": "4px" } as React.CSSProperties}>
-            <span className="eyebrow">Brace receipt{res.sample ? " · sample layout" : ""}</span>
+            <span className="eyebrow">Brace receipt</span>
             <h1 className={s.title}>{e.title}</h1>
             <span className="small muted num">
               {fmtDayEt(e.at)} · {fmtEt(e.at)} · window {fmtEt(e.windowStart)}–{fmtEt(e.windowEnd)}
@@ -66,7 +66,7 @@ async function ReceiptBody({ params }: Pick<PageProps<"/r/[event]">, "params">) 
           </span>
         </header>
 
-        {r.snapshotAt && !res.sample ? (
+        {r.snapshotAt ? (
           <p className="tiny faint num">
             Quotes frozen {fmtDayEt(r.snapshotAt)} {fmtEt(r.snapshotAt)}
             {r.settledAt ? ` · settled ${fmtEt(r.settledAt)}` : ""}
@@ -86,15 +86,15 @@ async function ReceiptBody({ params }: Pick<PageProps<"/r/[event]">, "params">) 
             ) : (
               <p>The window has closed. Settlement against the realized price path is running.</p>
             )}
-            {res.sample ? (
+            {!r.lines.length ? (
               <p className="tiny faint">
-                Below is a sample with illustrative numbers so you can see how a receipt reads. It is not a record of real positions.
+                No snapshot yet: Brace freezes every open Phoenix position&apos;s quoted odds before the window, then scores them against the realized path here.
               </p>
             ) : null}
           </div>
         ) : null}
 
-        <Summary r={r} />
+        {r.lines.length ? <Summary r={r} /> : null}
 
         {r.realized.length ? (
           <div className={s.paths}>
@@ -104,7 +104,7 @@ async function ReceiptBody({ params }: Pick<PageProps<"/r/[event]">, "params">) 
           </div>
         ) : null}
 
-        <LinesTable lines={r.lines.slice(0, SHOWN)} />
+        {r.lines.length ? <LinesTable lines={r.lines.slice(0, SHOWN)} /> : null}
         {r.lines.length > SHOWN ? (
           <details className="drawer">
             <summary>

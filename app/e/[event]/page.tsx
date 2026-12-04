@@ -351,7 +351,7 @@ function Board({ page }: { page: EventPage }) {
           <p className="tiny faint">
             {b
               ? `${b.source === "venue" ? "Every trader in Phoenix's index" : "Pre-release snapshot of every Phoenix book"}, ${fmtDayEt(new Date(b.at).toISOString())} ${fmtEt(new Date(b.at).toISOString())}`
-              : "Real positions only: no samples."}
+              : "Every Phoenix trader's real positions."}
           </p>
         </div>
         <Link href="/board" className="small link">

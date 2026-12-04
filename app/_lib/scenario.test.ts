@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { liqDistance, marginAfterMove, scenarioRows } from "./scenario";
-import { demoView } from "./data";
+import { fixtureView } from "./__fixtures__/book";
 import { MACRO_EVENTS, toSlateEvent } from "./events";
 
-const DEMO_WALLET = demoView().wallet;
+const DEMO_WALLET = fixtureView().wallet;
 const EVENTS = MACRO_EVENTS.filter((d) => d.id === "jobs-2026-12-04").map((d) => toSlateEvent(d));
 
 const solLong = { side: "long" as const, notional: 10_000, collateral: 500, maintenanceRate: 0.02 };
@@ -55,7 +55,7 @@ describe("scenarioRows", () => {
 });
 
 describe("demo book through the real engine", () => {
-  const { wallet, exposures } = demoView();
+  const { wallet, exposures } = fixtureView();
   const jobs = exposures.find((x) => x.event.kind === "jobs")!;
   const sol = jobs.odds.find((o) => o.market === "SOL")!;
   it("SOL 20x long sits 3.06% from liquidation", () => {

@@ -117,7 +117,8 @@ test("portfolio asks a signed-out visitor to sign in, and any wallet opens read-
   await expect(page).toHaveURL(/\/w\/J7cQ/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Wallet");
   const tabs = page.getByRole("navigation", { name: "Portfolio views" });
-  await expect(tabs.getByRole("link", { name: /Positions/ })).toHaveAttribute("aria-current", "page");
+  // The account streams in after the heading (live Phoenix reads, cold in CI).
+  await expect(tabs.getByRole("link", { name: /Positions/ })).toHaveAttribute("aria-current", "page", { timeout: 20_000 });
   // Read-only: no funds buttons.
   await expect(page.getByRole("button", { name: "Deposit" })).toHaveCount(0);
   await tabs.getByRole("link", { name: /Trade history/ }).click();

@@ -9,7 +9,6 @@ import { flightEnabled, readTradeConfig } from "@/lib/trade/config";
 import { findPosition, toTicketSeed } from "@/lib/trade/seed";
 import { orderbook, solPrice } from "@/lib/trade/server/phoenix";
 import type { Account } from "@/lib/types";
-import { DEMO_ACCOUNT, DEMO_ADDRESS } from "../../../../_lib/mock";
 import { requestNow } from "../../../../_lib/time";
 import { shortAddr } from "../../../../_lib/format";
 import { NeutralizeTicket } from "../../../../_components/trade/NeutralizeTicket";
@@ -38,7 +37,6 @@ export default function NeutralizePage({ params, searchParams }: Props) {
 }
 
 async function loadAccount(address: string): Promise<{ account: Account; demo: boolean } | { error: string }> {
-  if (address === DEMO_ADDRESS) return { account: DEMO_ACCOUNT, demo: true };
   if (!isAddress(address)) return { error: "That isn't a Solana wallet address." };
   try {
     return { account: await getAccount(address), demo: false };
@@ -56,8 +54,8 @@ async function Ticket({ params, searchParams }: Pick<Props, "params" | "searchPa
       <section className={`card card-pad ${s.empty}`} role="alert">
         <h1 className="h2">Couldn&apos;t open this ticket</h1>
         <p className="muted">{loaded.error}</p>
-        <Link className="btn" href="/w/demo">
-          Try the demo book
+        <Link className="btn" href="/portfolio">
+          Open your portfolio
         </Link>
       </section>
     );

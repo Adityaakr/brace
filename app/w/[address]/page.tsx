@@ -53,7 +53,9 @@ async function Body({ params, searchParams }: PageProps<"/w/[address]">) {
           <p>Read-only view of this Phoenix account. Nothing here can move funds.</p>
         </div>
       </header>
-      <Portfolio address={address} now={now} tab={tabOf(sp.tab)} range={rangeOf(sp.range)} base={`/w/${encodeURIComponent(address)}`} readOnly />
+      <Suspense fallback={<div className="box" style={{ minHeight: 640 }} aria-busy="true" />}>
+        <Portfolio address={address} now={now} tab={tabOf(sp.tab)} range={rangeOf(sp.range)} base={`/w/${encodeURIComponent(address)}`} readOnly />
+      </Suspense>
     </>
   );
 }

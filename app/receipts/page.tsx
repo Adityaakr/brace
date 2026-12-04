@@ -54,7 +54,7 @@ async function Body() {
   return (
     <ol className={s.list}>
       {receipts.map(({ e, r }) => {
-        const real = r && r.ok && !r.sample ? r.data : null;
+        const real = r && r.ok && r.data.lines.length ? r.data : null;
         const sum = real?.summary;
         return (
           <li key={e.slug}>

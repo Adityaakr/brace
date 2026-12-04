@@ -1,6 +1,6 @@
 /**
  * Shared domain types (lib/types) → UI view model. Odds come from the real
- * engine (lib/odds), so the demo book, live wallets and OG images all show
+ * engine (lib/odds), so live wallets, tickets and OG images all show
  * the same numbers the receipts will later score.
  */
 import { classifySymbol } from "@/config/models";

@@ -11,12 +11,15 @@ import { eventHref } from "../../../_lib/links";
  */
 export async function GET() {
   const now = Date.now();
-  // Prices are a nicety in search: never wait more than 2.5 s for them.
-  const [markets, stats, rows] = await Promise.all([
+  // Prices and events must not hold markets hostage on a cold start: wait at most
+  // 2.5 s for prices and 4 s for the calendar, and cache a partial answer briefly.
+  const within = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+  const [markets, stats, cal] = await Promise.all([
     getMarkets().catch(() => null),
-    Promise.race([getMarketStats(), new Promise<null>((r) => setTimeout(() => r(null), 2500))]),
-    cachedCalendar({ from: now - 86_400_000, to: now + 60 * 86_400_000 }).catch(() => []),
+    within(getMarketStats(), 2500),
+    within(cachedCalendar({ from: now - 86_400_000, to: now + 60 * 86_400_000 }).catch(() => []), 4000),
   ]);
+  const rows = cal ?? [];
   const m = markets
     ? [...markets.values()].map((x) => {
         const st = stats?.get(x.symbol);
@@ -25,5 +28,6 @@ export async function GET() {
     : [];
   m.sort((a, b) => b.oi - a.oi);
   const e = rows.map((r) => ({ id: r.id, h: eventHref(r), t: r.title, at: r.at, cat: r.category, imp: r.impact }));
-  return json({ markets: m, events: e }, { headers: cacheHeaders(60, 300) });
+  const partial = !stats || !cal;
+  return json({ markets: m, events: e }, { headers: partial ? cacheHeaders(5, 30) : cacheHeaders(60, 300) });
 }

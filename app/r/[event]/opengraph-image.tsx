@@ -25,7 +25,7 @@ export default async function Image({ params }: { params: Promise<{ event: strin
   return new ImageResponse(
     (
       <Frame
-        eyebrow={res.sample ? "Receipt · sample layout" : settled ? "Receipt · settled" : "Receipt · pending"}
+        eyebrow={settled ? "Receipt · settled" : r.lines.length ? "Receipt · pending" : "Receipt · before the snapshot"}
         footer={
           <div style={{ display: "flex" }}>
             {r.summary.positions} positions · expected {r.summary.expectedTouches.toFixed(1)} touches

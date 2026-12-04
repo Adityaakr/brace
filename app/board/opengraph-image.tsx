@@ -13,7 +13,7 @@ export default async function Image() {
   const now = await requestNow();
   const [next] = await getUpcoming(now);
   const board = next ? await getBoard(next.slug) : null;
-  const live = board && !board.sample ? board.data : null;
+  const live = board;
   return new ImageResponse(
     (
       <Frame eyebrow="Public board">

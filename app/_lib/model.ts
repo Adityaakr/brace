@@ -36,13 +36,13 @@ export interface Position {
 
 export interface Wallet {
   address: string;
-  label?: string; // "Demo wallet"
+  label?: string;
   equity: number;
   collateral: number;
   marginMode: MarginMode | "mixed";
   positions: Position[];
   fetchedAt: string; // ISO
-  source: "phoenix" | "demo";
+  source: "phoenix";
 }
 
 export interface Outcome {

@@ -4,10 +4,11 @@ import { BOOK_COOKIE } from "../_components/shell/nav";
 import { getWalletView, type Result, type WalletView } from "./data";
 
 /**
- * The trader's own book, as saved on this device (pasted or connected): the
- * address in the `brace_book` cookie. Only a valid Solana address is
- * accepted, so the cookie can never steer a fetch anywhere else. Null when
- * nothing is saved, and pages then fall back to the demo book, labelled.
+ * The signed-in trader's book: the wallet address in the `brace_book`
+ * cookie, set by sign-in (Privy) or a connected wallet and cleared on sign
+ * out. Only a valid Solana address is accepted, so the cookie can never steer
+ * a fetch anywhere else. Null when signed out: pages then show live public
+ * data and a sign-in call to action.
  */
 export async function savedBookAddress(): Promise<string | null> {
   const jar = await cookies();

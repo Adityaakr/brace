@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SignInButton } from "../../_components/auth/SignInButton";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Countdown } from "../../_components/Countdown";
@@ -155,19 +156,17 @@ async function YourPosition({ symbol, now }: { symbol: string; now: number }) {
         <div className={s.body}>
           <p className="small muted">
             {!saved
-              ? `Paste or connect your wallet and Brace shows your ${symbol} position here, with its liq odds through every release below.`
+              ? `Sign in and Brace shows your ${symbol} position here, with its liq odds through every release below.`
               : !view
                 ? `${shortAddr(saved.address)} could not be read from Phoenix just now.`
                 : `${shortAddr(saved.address)} holds no ${symbol}. The table below is what a new position would face.`}
           </p>
           <div className={s.actions}>
             {!saved ? (
-              <Link href="/risk" className="btn btn-primary btn-sm">
-                Check my wallet
-              </Link>
+              <SignInButton label="Sign in" size="sm" />
             ) : (
-              <Link href={`/w/${encodeURIComponent(saved.address)}`} className="btn btn-sm" prefetch={false}>
-                Open my book
+              <Link href="/portfolio" className="btn btn-sm">
+                Portfolio
               </Link>
             )}
           </div>

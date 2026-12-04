@@ -53,7 +53,7 @@ async function Body() {
   return (
     <ol className={s.list}>
       {boards.map(({ e, b }) => (
-        <BoardRow key={e.slug} e={e} board={b && !b.sample ? b.data : null} now={now} />
+        <BoardRow key={e.slug} e={e} board={b} now={now} />
       ))}
     </ol>
   );

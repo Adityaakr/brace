@@ -7,7 +7,7 @@
  *  - Events: lib/events (macro slate + earnings for held equity perps).
  *  - Board, receipts, calibration: lib/receipts store, read through a short
  *    memo so a burst of page views costs one storage read. Until the first
- *    snapshot exists, a clearly labelled sample stands in.
+ *    snapshot exists, pages show an honest empty or pending state.
  */
 import { classifySymbol } from "@/config/models";
 import { earningsEvents, MACRO_EVENTS, nearTermEvents } from "@/lib/events";
@@ -19,11 +19,11 @@ import { getStore, KEYS } from "@/lib/receipts/store";
 import type { EventDef } from "@/lib/types";
 import { buildWalletView } from "./adapt";
 import { toSlateEvent } from "./events";
-import { DEMO_ACCOUNT, DEMO_ADDRESS, emptyCalibration, sampleBoard, sampleReceipt } from "./mock";
+import { emptyCalibration, emptyReceipt } from "./empty";
 import type { BoardStats, Calibration, EventExposure, Receipt, SlateEvent, Wallet } from "./model";
 import { boardFromAggregate, calibrationFromTally, receiptFromReceipt, receiptFromSnapshot } from "./receipts";
 
-export type Result<T> = { ok: true; data: T; sample?: boolean } | { ok: false; error: WalletError };
+export type Result<T> = { ok: true; data: T } | { ok: false; error: WalletError };
 
 export type WalletError =
   | { kind: "invalid-address"; message: string }
@@ -92,14 +92,6 @@ export async function getEventDef(slug: string): Promise<EventDef | null> {
   }
 }
 
-/** The demo book is pure model output over fixed inputs: compute it once per instance. */
-let demoCache: WalletView | null = null;
-/** The demo book is pinned to the jobs/Fed/CPI week of Dec 4–10, 2026. */
-const DEMO_EVENTS = MACRO_EVENTS.filter((d) => d.releaseAt >= Date.UTC(2026, 11, 1) && d.releaseAt < Date.UTC(2026, 11, 15));
-export function demoView(): WalletView {
-  return (demoCache ??= buildWalletView(DEMO_ACCOUNT, DEMO_EVENTS, { label: "Demo wallet", source: "demo" }));
-}
-
 /**
  * Events worth quoting for this book: upcoming or in-window, plus releases
  * from the last 36 h (their receipt is one tap away), out to two weeks ahead. Earnings only for
@@ -112,7 +104,6 @@ function walletEvents(defs: EventDef[], held: Set<string>, now: number): EventDe
 }
 
 export async function getWalletView(address: string, now: number): Promise<Result<WalletView>> {
-  if (address === DEMO_ADDRESS) return { ok: true, data: demoView(), sample: true };
   if (!isAddress(address)) {
     return { ok: false, error: { kind: "invalid-address", message: "That doesn't look like a Solana address. Paste the wallet that owns the Phoenix account." } };
   }
@@ -160,7 +151,7 @@ async function readStore<T>(key: string): Promise<T | null> {
     try {
       return await getStore().getJSON<T>(key);
     } catch {
-      return null; // storage not configured or unreachable: callers fall back to samples
+      return null; // storage not configured or unreachable: callers show their empty state
     }
   })();
   storeMemo.set(key, { at: t, p });
@@ -175,15 +166,15 @@ export async function getReceipt(slug: string): Promise<Result<Receipt> | null> 
   if (receipt) return { ok: true, data: receiptFromReceipt(event, receipt) };
   const snap = await readStore<EventSnapshot>(KEYS.snapshot(slug));
   if (snap) return { ok: true, data: receiptFromSnapshot(event, snap) };
-  return { ok: true, data: sampleReceipt(event), sample: true };
+  return { ok: true, data: emptyReceipt(event) };
 }
 
-export async function getBoard(slug: string): Promise<{ data: BoardStats; sample: boolean } | null> {
+/** The pre-release board for one event; null until the receipts loop has snapshotted it. */
+export async function getBoard(slug: string): Promise<BoardStats | null> {
   const event = await getEvent(slug);
   if (!event) return null;
   const snap = await readStore<EventSnapshot>(KEYS.snapshot(slug));
-  if (snap) return { data: boardFromAggregate(snap.board, snap.takenAt), sample: false };
-  return { data: sampleBoard(), sample: true };
+  return snap ? boardFromAggregate(snap.board, snap.takenAt) : null;
 }
 
 /**
@@ -205,10 +196,10 @@ export async function hasReceipt(slug: string): Promise<boolean> {
   return (await readStore<EventReceipt>(KEYS.receipt(slug))) !== null;
 }
 
-export async function getCalibration(): Promise<{ data: Calibration; sample: boolean }> {
+export async function getCalibration(): Promise<{ data: Calibration; live: boolean }> {
   const tally = await readStore<CalibrationTally>(KEYS.calibration());
-  if (tally) return { data: calibrationFromTally(tally, macroSlate), sample: false };
-  return { data: emptyCalibration(macroSlate), sample: true };
+  if (tally) return { data: calibrationFromTally(tally, macroSlate), live: true };
+  return { data: emptyCalibration(macroSlate), live: false };
 }
 
 /**

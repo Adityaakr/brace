@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { demoView } from "./data";
+import { fixtureView } from "./__fixtures__/book";
 import { buildMatrix } from "./matrix";
 
 describe("buildMatrix", () => {
-  const { wallet, exposures } = demoView();
+  const { wallet, exposures } = fixtureView();
   const before = Date.UTC(2026, 11, 3, 12); // the day before the jobs report
 
   it("puts the riskiest position first and aligns cells with the upcoming events", () => {

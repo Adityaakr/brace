@@ -82,15 +82,6 @@
   color: var(--critical);
   font-weight: 500;
 }
-.demo {
-  color: var(--brand-ink);
-  font-weight: 500;
-}
-.demo:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  color: var(--brand-ink);
-}
 
 .spinner {
   width: 16px;
