@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "../Icon";
 import { LAST_BOOK_KEY, NAV } from "./nav";
 import s from "./shell.module.css";
@@ -36,61 +36,65 @@ function useRiskHref() {
   return last ? `/w/${encodeURIComponent(last)}` : "/risk";
 }
 
-/**
- * Section nav: a sidebar on desktop, a tab bar plus "More" sheet on phones.
- * Reads the pathname for the active item, so the layout renders it inside
- * <Suspense> with <SideNavStatic> (same markup, nothing active) as the
- * prerendered fallback.
+/*
+ * Section nav, in the template's floating pill. Desktop: links inside the
+ * header pill (all eight from 1200px, five plus "More" below that). Phones:
+ * a floating tab bar with the rest under "More". Both read the pathname for
+ * the active item, so the layout renders them inside <Suspense> with the
+ * *Static variants (same markup, nothing active) as the prerendered fallback.
  */
-export function SideNav() {
+
+export function HeaderNav() {
   const path = usePathname() ?? "";
-  const riskHref = useRiskHref();
-  return <NavMarkup path={path} riskHref={riskHref} />;
+  return <HeaderLinks path={path} riskHref={useRiskHref()} />;
+}
+export function HeaderNavStatic() {
+  return <HeaderLinks path="" riskHref="/risk" />;
 }
 
-export function SideNavStatic() {
-  return <NavMarkup path="" riskHref="/risk" />;
-}
-
-function NavMarkup({ path, riskHref }: { path: string; riskHref: string }) {
-  // The sheet is open only on the page it was opened from, so navigating closes it.
+function HeaderLinks({ path, riskHref }: { path: string; riskHref: string }) {
   const [openOn, setOpenOn] = useState<string | null>(null);
-  const moreOpen = openOn === path;
+  const open = openOn === path;
+  const ref = useRef<HTMLDivElement>(null);
   const hrefOf = (h: string) => (h === "/risk" ? riskHref : h);
-  const more = NAV.filter((n) => !n.primary);
+  const more = NAV.filter((n) => !n.primary && n.href !== "/board");
   const moreActive = more.some((n) => n.match(path));
 
-  return (
-    <>
-      <nav className={`app-nav ${s.side}`} aria-label="Sections">
-        <ul className={s.sideList}>
-          {NAV.map((n) => {
-            const active = n.match(path);
-            return (
-              <li key={n.href}>
-                <Link href={hrefOf(n.href)} className={s.sideLink} aria-current={active ? "page" : undefined} title={n.hint}>
-                  <Icon name={n.icon} />
-                  <span>{n.label}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpenOn(null);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenOn(null);
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
-      <nav className={`app-nav ${s.tabs}`} aria-label="Sections">
-        {NAV.filter((n) => n.primary).map((n) => (
-          <Link key={n.href} href={hrefOf(n.href)} className={s.tab} aria-current={n.match(path) ? "page" : undefined}>
-            <Icon name={n.icon} size={20} />
-            <span>{n.label}</span>
-          </Link>
-        ))}
-        <button type="button" className={s.tab} aria-expanded={moreOpen} aria-current={moreActive ? "page" : undefined} onClick={() => setOpenOn(moreOpen ? null : path)}>
-          <Icon name="more" size={20} />
-          <span>More</span>
+  return (
+    <nav className={`app-nav ${s.links}`} aria-label="Sections">
+      {NAV.map((n) => (
+        <Link
+          key={n.href}
+          href={hrefOf(n.href)}
+          className={s.link}
+          data-extra={!n.primary && n.href !== "/board" ? "" : undefined}
+          aria-current={n.match(path) ? "page" : undefined}
+          title={n.hint}
+        >
+          {n.label}
+        </Link>
+      ))}
+      <div className={s.moreWrap} ref={ref}>
+        <button type="button" className={s.link} aria-expanded={open} aria-current={moreActive ? "page" : undefined} onClick={() => setOpenOn(open ? null : path)}>
+          More
+          <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
         </button>
-        {moreOpen ? (
-          <div className={s.sheet} role="menu">
+        {open ? (
+          <div className={s.dropdown} role="menu">
             {more.map((n) => (
               <Link key={n.href} href={n.href} className={s.sheetLink} role="menuitem" aria-current={n.match(path) ? "page" : undefined}>
                 <Icon name={n.icon} />
@@ -102,8 +106,52 @@ function NavMarkup({ path, riskHref }: { path: string; riskHref: string }) {
             ))}
           </div>
         ) : null}
-      </nav>
-    </>
+      </div>
+    </nav>
+  );
+}
+
+export function TabBar() {
+  const path = usePathname() ?? "";
+  return <Tabs path={path} riskHref={useRiskHref()} />;
+}
+export function TabBarStatic() {
+  return <Tabs path="" riskHref="/risk" />;
+}
+
+function Tabs({ path, riskHref }: { path: string; riskHref: string }) {
+  // The sheet is open only on the page it was opened from, so navigating closes it.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const moreOpen = openOn === path;
+  const hrefOf = (h: string) => (h === "/risk" ? riskHref : h);
+  const more = NAV.filter((n) => !n.primary);
+  const moreActive = more.some((n) => n.match(path));
+  return (
+    <nav className={`app-nav ${s.tabs}`} aria-label="Sections">
+      {NAV.filter((n) => n.primary).map((n) => (
+        <Link key={n.href} href={hrefOf(n.href)} className={s.tab} aria-current={n.match(path) ? "page" : undefined}>
+          <Icon name={n.icon} size={20} />
+          <span>{n.label}</span>
+        </Link>
+      ))}
+      <button type="button" className={s.tab} aria-expanded={moreOpen} aria-current={moreActive ? "page" : undefined} onClick={() => setOpenOn(moreOpen ? null : path)}>
+        <Icon name="more" size={20} />
+        <span>More</span>
+      </button>
+      {moreOpen ? (
+        <div className={s.sheet} role="menu">
+          {more.map((n) => (
+            <Link key={n.href} href={n.href} className={s.sheetLink} role="menuitem" aria-current={n.match(path) ? "page" : undefined}>
+              <Icon name={n.icon} />
+              <span className="stack" style={{ "--gap": "1px" } as React.CSSProperties}>
+                <span>{n.label}</span>
+                <span className="tiny faint">{n.hint}</span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      ) : null}
+    </nav>
   );
 }
 

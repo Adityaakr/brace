@@ -1,20 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Sans, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { Archivo, Inter_Tight } from "next/font/google";
 import { Suspense } from "react";
 import { AppHeader, SiteFooter } from "./_components/SiteHeader";
-import { SideNav, SideNavStatic } from "./_components/shell/SideNav";
-import { THEME_SCRIPT } from "./_components/ThemeToggle";
+import { TabBar, TabBarStatic } from "./_components/shell/SideNav";
 import "./globals.css";
 
-// Words: one variable file covering weight and width (display sizes run condensed).
-const ui = Instrument_Sans({ variable: "--font-ui", subsets: ["latin"], display: "swap", axes: ["wdth"] });
-// The one emphasised word per headline. Italic only, so a single small file.
-// Not preloaded: one word on the landing page uses it; it loads when that glyph is needed.
-const accent = Instrument_Serif({ variable: "--font-accent", subsets: ["latin"], weight: "400", style: "italic", display: "swap", preload: false });
-// Every figure: prices, odds, countdowns.
-// Not preloaded either: on a 1.6 Mbps phone three preloads (111 KB) competed with the streamed page and
-// pushed LCP from ~0.7 s to ~1.2 s. Figures paint in a metric-matched fallback mono, then swap (docs/PERF.md).
-const num = JetBrains_Mono({ variable: "--font-num", subsets: ["latin"], display: "swap", preload: false });
+// The template's two faces, both SIL Open Font License (web use allowed).
+// Inter Tight sets every heading and every figure (tabular numerals); Archivo sets running text.
+// Both are variable files; only Inter Tight is preloaded, since it paints the hero headline (the LCP).
+const display = Inter_Tight({ variable: "--font-display", subsets: ["latin"], display: "swap" });
+const body = Archivo({ variable: "--font-body", subsets: ["latin"], display: "swap", preload: false });
 
 const SITE =
   process.env.NEXT_PUBLIC_SITE_URL ??
@@ -42,11 +37,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-theme="dark" className={`${ui.variable} ${accent.variable} ${num.variable}`} suppressHydrationWarning>
-      <head>
-        {/* Applies a saved light/dark choice before first paint; pages stay static. */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-      </head>
+    <html lang="en" data-theme="dark" className={`${display.variable} ${body.variable}`}>
       <body>
         <a href="#main" className="skip">
           Skip to content
@@ -56,14 +47,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             needs the pathname to choose a layout and every shell prerenders. */}
         <AppHeader />
         <div className="app-body">
-          <Suspense fallback={<SideNavStatic />}>
-            <SideNav />
-          </Suspense>
           <div className="app-main">
             <main id="main">{children}</main>
             <SiteFooter />
           </div>
         </div>
+        <Suspense fallback={<TabBarStatic />}>
+          <TabBar />
+        </Suspense>
       </body>
     </html>
   );

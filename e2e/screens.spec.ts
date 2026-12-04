@@ -45,15 +45,10 @@ test("event, receipt and calibration pages render", async ({ page }) => {
   }
 });
 
-test("theme toggle switches and persists", async ({ page }) => {
+test("the site is the template's dark theme, with no toggle", async ({ page }) => {
   await page.goto("/");
-  const html = page.locator("html");
-  const before = await html.getAttribute("data-theme");
-  await page.getByRole("button", { name: /theme/i }).click();
-  const after = await html.getAttribute("data-theme");
-  expect(after).not.toBe(before);
-  await page.reload();
-  await expect(html).toHaveAttribute("data-theme", after!);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("button", { name: /theme/i })).toHaveCount(0);
 });
 
 test("unknown events show the not-found screen", async ({ page }) => {

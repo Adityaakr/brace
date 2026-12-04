@@ -1,159 +1,249 @@
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  background: color-mix(in srgb, var(--bg) 84%, transparent);
-  backdrop-filter: saturate(1.3) blur(14px);
-  -webkit-backdrop-filter: saturate(1.3) blur(14px);
-  border-bottom: 1px solid var(--line);
-}
+/* ---------- The floating pill (template nav: 745×67 at 1440, 88px radius) ---------- */
 
-.inner {
+.pill {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 64px;
   gap: 16px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 88px;
+  background: var(--grad-nav);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 18px 40px -18px rgb(0 0 0 / 0.9);
+}
+@media (min-width: 810px) {
+  .pill {
+    min-height: 67px;
+    gap: 24px;
+  }
 }
 
 .brand {
   display: inline-flex;
-  border-radius: 8px;
-  color: var(--text);
+  flex: none;
+  border-radius: 40px;
 }
 
+/* Marketing: fixed over the hero, centred, 745px wide like the template. */
+.mHeader {
+  position: fixed;
+  top: 12px;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  padding: 0 12px;
+  pointer-events: none;
+}
+.mHeader .pill {
+  max-width: 860px;
+  pointer-events: auto;
+  animation: nav-in 900ms var(--spring) both;
+}
+@media (min-width: 810px) {
+  .mHeader {
+    top: 24px;
+  }
+}
+@keyframes nav-in {
+  from {
+    opacity: 0;
+    transform: translateY(-40px);
+  }
+}
 .anchors {
   display: none;
   align-items: center;
   gap: 4px;
 }
-@media (min-width: 980px) {
+@media (min-width: 900px) {
   .anchors {
     display: flex;
   }
 }
-
-.link {
-  padding: 7px 11px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
+.anchor {
+  padding: 6px 12px;
+  border-radius: 40px;
+  font-size: 16px;
   color: var(--text-2);
-  transition: color 150ms;
+  transition: color 160ms;
 }
-.link:hover {
+.anchor:hover {
   color: var(--text);
 }
-
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.cta {
+  height: 51px;
+  padding: 0 22px;
+  font-size: 16px;
+}
+@media (max-width: 480px) {
+  .cta {
+    height: 44px;
+    padding: 0 16px;
+    font-size: 14.5px;
+  }
 }
 
-/* ---------- App bar ---------- */
-
-.appHeader {
+/* Product: the same pill, sticky, as wide as the page. */
+.aHeader {
   position: sticky;
   top: 0;
   z-index: 30;
-  height: 56px;
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
-  backdrop-filter: saturate(1.3) blur(14px);
-  -webkit-backdrop-filter: saturate(1.3) blur(14px);
-  border-bottom: 1px solid var(--line);
+  padding: 10px 12px 0;
 }
-.appInner {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  height: 100%;
-  padding: 0 clamp(12px, 2vw, 20px);
-}
-@media (min-width: 1024px) {
-  .appInner {
-    grid-template-columns: 216px minmax(0, 1fr) auto;
+@media (min-width: 810px) {
+  .aHeader {
+    top: 0;
+    padding: 16px var(--gutter) 0;
   }
+}
+.appPill {
+  max-width: var(--page);
+  margin: 0 auto;
+  min-height: 60px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  background: linear-gradient(180deg, rgb(26 26 26 / 0.92) 0%, rgb(7 7 7 / 0.92) 100%);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .nextPrint {
-  justify-self: start;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
-  height: 32px;
-  padding: 0 11px 0 10px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  font-size: 13px;
+  height: 36px;
+  padding: 0 14px 0 12px;
+  border-radius: 40px;
+  background: var(--grad-tag);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 14px;
   white-space: nowrap;
   color: var(--text-2);
-  transition: border-color 150ms, color 150ms;
+  transition: color 150ms, box-shadow 150ms;
 }
 .nextPrint:hover {
-  border-color: var(--line-strong);
   color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .nextLabel {
   color: var(--text);
-  font-weight: 550;
+  font-weight: 500;
 }
-.nextArrow {
-  color: var(--text-3);
-}
-@media (max-width: 520px) {
-  .nextPrint .nextArrow,
-  .nextPrint :global(.faint) {
-    display: none;
-  }
-}
-@media (max-width: 400px) {
+@media (min-width: 1024px) and (max-width: 1319px) {
   .nextPrint {
     display: none;
   }
 }
-
-/* ---------- Footer ---------- */
-
-.footer {
-  margin-top: clamp(48px, 8vw, 96px);
-  border-top: 1px solid var(--line);
-  padding-block: 40px 48px;
-}
-.footInner {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-}
-.footCols {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 32px;
-}
-.footNav {
-  display: flex;
-  gap: clamp(32px, 6vw, 72px);
-  font-size: 14px;
-  color: var(--text-2);
-}
-.footNav a:hover {
-  color: var(--text);
-}
-.footLegal {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-  max-width: 880px;
+@media (max-width: 420px) {
+  .nextLabel {
+    display: none;
+  }
 }
 
 /* Phones: the wallet button needs the room. Keep the mark, drop the word. */
 @media (max-width: 460px) {
-  .appHeader .brand :global(.row) > span {
+  .appPill .brand :global(.row) > span {
     display: none;
   }
+}
+
+/* ---------- Footer (template: brand + blurb, link columns, newsletter, legal) ---------- */
+
+.footer {
+  margin-top: clamp(64px, 10vw, 120px);
+  padding-block: 64px 40px;
+}
+.footInner {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+.footTop {
+  display: grid;
+  gap: 40px;
+}
+@media (min-width: 810px) {
+  .footTop {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+@media (min-width: 1200px) {
+  .footTop {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 56px;
+  }
+}
+.footBrand {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.footBrand p,
+.footSub p {
+  color: var(--text-2);
+  max-width: 40ch;
+}
+.footNav {
+  display: flex;
+  gap: clamp(32px, 5vw, 60px);
+}
+.footCol {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--text-2);
+}
+.footCol a:hover {
+  color: var(--cyan);
+}
+.footTitle {
+  margin-bottom: 14px;
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--text);
+}
+.footSub {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.footSub .footTitle {
+  margin-bottom: 0;
+}
+.footField {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 66px;
+  padding: 0 8px 0 20px;
+  border-radius: 40px;
+  border: 1px solid var(--line-strong);
+  color: var(--text-2);
+  transition: border-color 160ms;
+}
+.footField:hover {
+  border-color: rgb(64 241 240 / 0.4);
+}
+.footField .footBtn {
+  height: 50px;
+  padding: 0 28px;
+  font-size: 16px;
+}
+.footLegal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 32px;
+  color: var(--text-2);
+  font-size: 15px;
 }

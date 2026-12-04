@@ -59,20 +59,20 @@
   position: absolute;
   left: 100%;
   transform: translate(8px, -50%);
-  font: 500 11px/1 var(--font-num);
+  font: 500 11px/1 var(--font-head);
   color: var(--text-3);
   white-space: nowrap;
 }
 .liqLabel {
   color: var(--critical);
-  font-family: var(--font-ui);
+  font-family: var(--font-sans);
   font-size: 11px;
 }
 .nowLabel {
   position: absolute;
   bottom: -18px;
   transform: translateX(-50%);
-  font: 600 11px/1 var(--font-ui);
+  font: 600 11px/1 var(--font-sans);
   color: var(--accent);
 }
 .ev {
@@ -85,7 +85,7 @@
   padding: 1px 6px;
   border-radius: 6px;
   background: var(--bg);
-  font: 600 11px/1.15 var(--font-ui);
+  font: 600 11px/1.15 var(--font-sans);
   color: var(--text-2);
   white-space: nowrap;
   cursor: default;
@@ -97,7 +97,7 @@
   top: -20px;
 }
 .ev > span:last-child:not(:first-child) {
-  font: 500 10.5px/1 var(--font-num);
+  font: 500 10.5px/1 var(--font-head);
 }
 .ev[data-future] {
   color: var(--accent);

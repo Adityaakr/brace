@@ -16,11 +16,6 @@
     width 260ms var(--ease),
     height 260ms var(--ease);
 }
-[data-theme="light"] .ring {
-  box-shadow:
-    0 0 0 2px var(--accent),
-    0 0 0 9999px rgb(20 20 18 / 0.42);
-}
 .card {
   position: fixed;
   width: min(380px, calc(100vw - 24px));

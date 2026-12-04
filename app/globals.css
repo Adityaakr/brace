@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* Tailwind utilities (used by other modules, e.g. tickets) resolve to the
- * same tokens as the hand-written design system below, in both themes. */
+ * same tokens as the hand-written design system below. */
 @theme inline {
   --color-background: var(--bg);
   --color-surface: var(--surface);
@@ -24,71 +24,102 @@
   --color-critical: var(--critical);
   --color-up: var(--up);
   --color-down: var(--down);
-  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-num), ui-monospace, monospace;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-display), ui-monospace, monospace;
 }
 
-/* Brace design system (see docs/DESIGN.md).
+/* Brace design system (see docs/DESIGN.md and docs/DESIGN-FRAMER.md).
  *
- * Graphite surfaces in close steps, ink for the primary action, one violet
- * accent for "live" and focus, and a heat ramp that only ever means risk.
- * Type: Instrument Sans for words (condensed widths for display), Instrument
- * Serif italic for the one emphasised word, JetBrains Mono for every figure.
- * Page layout lives in CSS modules next to each page.
+ * The Nebulink language: a near-black page (#0e0e0e), graphite cards with a
+ * grain texture and 20px corners, pill buttons (a cyan-to-coral gradient for
+ * the primary action, a graphite gradient for the rest), a floating pill nav,
+ * and two soft light leaks (cyan left, amber right) behind each hero.
+ * Type: Inter Tight for headings and every figure (tabular numerals),
+ * Archivo for running text. The risk ramp reuses the palette: cyan calm,
+ * amber watch, coral danger, red critical, always next to a word or number.
  */
 
 :root {
   color-scheme: dark;
-  --bg: #0a0a0b;
-  --bg-raise: #0e0e10;
-  --surface: #121214;
-  --surface-2: #18181b;
-  --surface-3: #212125;
-  --line: rgb(255 255 255 / 0.075);
-  --line-strong: rgb(255 255 255 / 0.13);
-  --text: #f1f1ee;
-  --text-2: #a3a3a8;
-  --text-3: #707077;
-  /* Ink is the primary action: a light button on a dark page. */
-  --brand: #f1f1ee;
-  --brand-ink: #b1a8ff;
-  --on-brand: #0a0a0b;
-  --accent: #9d93ff;
-  --accent-bg: rgb(157 147 255 / 0.12);
-  --focus: #9d93ff;
+  --bg: #0e0e0e;
+  --bg-raise: #121212;
+  --surface: #171717;
+  --surface-2: #1e1e1e;
+  --surface-3: #2b2b2b;
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.14);
+  --text: #ffffff;
+  --text-2: rgb(255 255 255 / 0.6);
+  --text-3: rgb(255 255 255 / 0.42);
+  --text-soft: rgb(255 255 255 / 0.8);
+
+  /* Brand: Nebulink cyan, its coral partner and the warm amber light. */
+  --cyan: #40f1f0;
+  --cyan-hi: #6effff;
+  --coral: #ff8b73;
+  --amber: #eb9f2d;
+  --peach: #fff4da;
+  --teal-deep: #054645;
+  --teal: #048282;
+
+  --brand: #4af9f9;
+  --brand-ink: #40f1f0;
+  --on-brand: #0e0e0e;
+  --accent: #40f1f0;
+  --accent-bg: rgb(64 241 240 / 0.1);
+  --focus: #40f1f0;
+
+  --grad-brand: linear-gradient(90deg, #4af9f9 56.3%, #ff8b73 100%);
+  --grad-pill: linear-gradient(180deg, #515151 0%, #232323 100%);
+  --grad-nav: linear-gradient(180deg, #1a1a1a 0%, #070707 100%);
+  --grad-tag: linear-gradient(204deg, #222222 0%, #0e0e0e 100%);
+  --grad-card: linear-gradient(204deg, #1e1e1e -12%, #171717 100%);
+  --grad-card-2: linear-gradient(209deg, #171717 -18%, #121212 103%);
+  --grad-line: linear-gradient(90deg, #0e0e0e 13.5%, #6effff 33.2%, #fff4da 72%, #0e0e0e 86.5%);
+  --grad-text: linear-gradient(90deg, #ffffff 0%, #ffffff 55%, #ffe9d6 100%);
+  --grad-word: linear-gradient(90deg, #6effff 0%, #fff4da 100%);
+  /* Grain: an SVG turbulence tile, drawn once and repeated (1.1 KB, no request). */
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+
+  /* The same grain at a third of the strength, for large in-app cards. */
+  --noise-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
 
   /* Risk ramp: colour always travels with a word or a number. */
-  --calm: #5bbf8e;
-  --watch: #e6b54a;
-  --danger: #f5803e;
-  --critical: #f0545c;
-  --calm-bg: rgb(91 191 142 / 0.11);
-  --watch-bg: rgb(230 181 74 / 0.12);
-  --danger-bg: rgb(245 128 62 / 0.13);
-  --critical-bg: rgb(240 84 92 / 0.14);
-  --up: #5bbf8e;
-  --down: #f0545c;
+  --calm: #40f1f0;
+  --watch: #eb9f2d;
+  --danger: #ff8b73;
+  --critical: #ff5b61;
+  --calm-bg: rgb(64 241 240 / 0.1);
+  --watch-bg: rgb(235 159 45 / 0.13);
+  --danger-bg: rgb(255 139 115 / 0.13);
+  --critical-bg: rgb(255 91 97 / 0.14);
+  --up: #40f1f0;
+  --down: #ff6b6b;
 
-  --radius: 12px;
-  --radius-sm: 8px;
-  --radius-xs: 6px;
+  --radius: 20px;
+  --radius-sm: 12px;
+  --radius-xs: 8px;
+  --radius-pill: 62px;
   --shadow: none;
-  --shadow-pop: 0 24px 60px -24px rgb(0 0 0 / 0.75), 0 0 0 1px var(--line);
+  --shadow-pop: 0 30px 80px -30px rgb(0 0 0 / 0.9), 0 0 0 1px var(--line-strong);
   --ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus);
 
-  --font-sans: var(--font-ui), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: var(--font-accent), "Iowan Old Style", Georgia, serif;
-  --font-mono: var(--font-num), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-sans: var(--font-body), "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: var(--font-display), "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-head);
+  --font-mono: var(--font-head);
 
-  /* Type scale (fluid; display sizes use the condensed width axis). */
+  /* Type scale: Nebulink's three breakpoints (≥1440, 810–1439, <810). */
   --t-xs: 12px;
-  --t-sm: 13.5px;
-  --t-body: 15px;
-  --t-lead: clamp(16px, 0.95rem + 0.3vw, 18.5px);
-  --t-h3: 17px;
-  --t-h2: clamp(26px, 1.2rem + 1.9vw, 40px);
-  --t-h1: clamp(40px, 1.4rem + 4.6vw, 84px);
-  --t-figure: clamp(44px, 2rem + 3vw, 76px);
+  --t-sm: 14px;
+  --t-body: 16px;
+  --t-lead: 16px;
+  --t-h3: 20px;
+  --t-h6: 18px;
+  --t-h4: 32px;
+  --t-h2: 32px;
+  --t-h1: 40px;
+  --t-figure: 40px;
 
   /* scaffold aliases */
   --background: var(--bg);
@@ -98,42 +129,32 @@
   --warn: var(--watch);
   --ok: var(--calm);
 
-  --page: 1200px;
-  --gutter: clamp(16px, 4vw, 40px);
-  --section: clamp(64px, 3rem + 5vw, 128px);
+  --page: 1240px;
+  --gutter: 20px;
+  --section: 80px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.16, 1, 0.3, 1);
 }
-
-[data-theme="light"] {
-  color-scheme: light;
-  --bg: #f6f6f3;
-  --bg-raise: #efefeb;
-  --surface: #ffffff;
-  --surface-2: #f2f2ee;
-  --surface-3: #e8e8e3;
-  --line: rgb(20 20 18 / 0.09);
-  --line-strong: rgb(20 20 18 / 0.16);
-  --text: #141413;
-  --text-2: #55555b;
-  --text-3: #7a7a80;
-  --brand: #141413;
-  --brand-ink: #4b3fd1;
-  --on-brand: #f6f6f3;
-  --accent: #5446e0;
-  --accent-bg: rgb(84 70 224 / 0.09);
-  --focus: #5446e0;
-
-  --calm: #17805a;
-  --watch: #9a6a00;
-  --danger: #c24e0e;
-  --critical: #c42433;
-  --calm-bg: rgb(23 128 90 / 0.09);
-  --watch-bg: rgb(154 106 0 / 0.1);
-  --danger-bg: rgb(194 78 14 / 0.09);
-  --critical-bg: rgb(196 36 51 / 0.09);
-  --up: #17805a;
-  --down: #c42433;
-  --shadow-pop: 0 24px 60px -28px rgb(20 20 18 / 0.28), 0 0 0 1px var(--line);
+@media (min-width: 810px) {
+  :root {
+    --t-h6: 20px;
+    --t-h4: 40px;
+    --t-h2: 48px;
+    --t-h1: 60px;
+    --t-figure: 56px;
+    --gutter: 40px;
+    --section: 120px;
+  }
+}
+@media (min-width: 1440px) {
+  :root {
+    --t-h6: 24px;
+    --t-h4: 48px;
+    --t-h2: 64px;
+    --t-h1: 76px;
+    --t-figure: 64px;
+    --gutter: 100px;
+  }
 }
 
 *,
@@ -145,7 +166,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-top: 80px;
+  scroll-padding-top: 110px;
+  scroll-behavior: smooth;
   background: var(--bg);
 }
 
@@ -156,8 +178,7 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   font-size: var(--t-body);
-  line-height: 1.55;
-  letter-spacing: -0.006em;
+  line-height: 1.7;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
@@ -167,22 +188,30 @@ h1,
 h2,
 h3,
 h4,
+h5,
+h6,
 p {
   margin: 0;
 }
 h1,
-h2 {
-  font-weight: 560;
-  font-stretch: 88%;
-  letter-spacing: -0.035em;
-  line-height: 1.04;
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-head);
   text-wrap: balance;
 }
+h1,
+h2 {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
 h3 {
-  font-weight: 560;
-  letter-spacing: -0.015em;
-  line-height: 1.25;
-  text-wrap: balance;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
 }
 p {
   text-wrap: pretty;
@@ -210,8 +239,8 @@ select {
 }
 
 ::selection {
-  background: var(--accent);
-  color: #0a0a0b;
+  background: var(--cyan);
+  color: #0e0e0e;
 }
 
 .sr-only {
@@ -229,12 +258,12 @@ select {
 .skip {
   position: absolute;
   left: 12px;
-  top: -40px;
+  top: -80px;
   z-index: 100;
-  padding: 8px 12px;
-  background: var(--brand);
+  padding: 8px 14px;
+  background: var(--grad-brand);
   color: var(--on-brand);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-pill);
   font-weight: 600;
 }
 .skip:focus {
@@ -277,28 +306,47 @@ select {
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 
-/* A small label above a heading: sentence case, a short accent rule, no shouting. */
+/* The template's "Revealed" tag: a dark pill with a sparkle chip, above a heading. */
 .eyebrow {
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   gap: 8px;
-  font-size: var(--t-sm);
-  font-weight: 500;
-  letter-spacing: -0.005em;
-  color: var(--text-2);
+  height: 28px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 88px;
+  background: var(--grad-nav);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-family: "Inter", var(--font-head);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: var(--text);
+  white-space: nowrap;
 }
 .eyebrow::before {
   content: "";
-  width: 14px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--accent);
+  flex: none;
+  width: 28px;
+  height: 20px;
+  border-radius: 40px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M12 2c.6 4.6 2.4 7.4 7 8-4.6.6-6.4 3.4-7 8-.6-4.6-2.4-7.4-7-8 4.6-.6 6.4-3.4 7-8Z'/%3E%3Cpath d='M19 15c.3 1.9 1 3 3 3.3-2 .3-2.7 1.4-3 3.4-.3-2-1-3.1-3-3.4 2-.3 2.7-1.4 3-3.3Z' opacity='.7'/%3E%3C/svg%3E")
+      center / 11px no-repeat,
+    var(--grad-tag);
+}
+.eyebrow-plain {
+  padding-left: 12px;
 }
 .eyebrow-plain::before {
   display: none;
+}
+.eyebrow[data-center] {
+  align-self: center;
 }
 
 .h1 {
@@ -306,28 +354,27 @@ select {
 }
 /* In-app section headings; marketing sections set their own display size. */
 .h2 {
-  font-size: clamp(20px, 1rem + 0.7vw, 26px);
-  font-stretch: 92%;
-  letter-spacing: -0.03em;
+  font-size: clamp(22px, 1rem + 0.8vw, 28px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
 }
 .h3 {
   font-size: var(--t-h3);
 }
 /* Headline in two tones: the second clause is set quieter. */
 .dim {
-  color: var(--text-3);
+  color: var(--text-2);
 }
-/* The one emphasised word: serif italic, never a colour or underline. */
+/* The one emphasised word: the dashboard line's cyan-to-peach gradient. */
 .serif {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 400;
-  font-stretch: 100%;
-  letter-spacing: -0.01em;
+  background: var(--grad-word);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .lede {
   font-size: var(--t-lead);
-  line-height: 1.55;
+  line-height: 1.7;
   color: var(--text-2);
   max-width: 62ch;
 }
@@ -346,9 +393,10 @@ select {
 }
 
 .num {
-  font-family: var(--font-mono);
+  font-family: var(--font-head);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
 }
 
 .up {
@@ -360,20 +408,24 @@ select {
 
 /* ---------- Surfaces ---------- */
 
+/* Card: graphite gradient, grain, a hairline and 20px corners. */
 .card {
-  background: var(--surface);
+  position: relative;
+  background: var(--noise-soft), var(--grad-card);
+  background-size: 160px, auto;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   min-width: 0;
 }
 
 .card-pad {
-  padding: clamp(16px, 2.4vw, 24px);
+  padding: clamp(18px, 2.4vw, 28px);
 }
 
-/* A raised panel for product UI shown inside marketing sections. */
+/* A raised panel: product UI, with the template's glass edge. */
 .panel {
-  background: var(--surface);
+  position: relative;
+  background: var(--grad-card-2);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   box-shadow: var(--shadow-pop);
@@ -385,8 +437,8 @@ select {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 46px;
-  padding: 0 16px;
+  min-height: 52px;
+  padding: 0 20px;
   border-bottom: 1px solid var(--line);
   font-size: var(--t-sm);
 }
@@ -398,83 +450,112 @@ select {
   margin: 0;
 }
 
+/* The template's light leak: two blurred beams behind a hero. */
+.glow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.glow::before,
+.glow::after {
+  content: "";
+  position: absolute;
+  top: -12%;
+  width: 60%;
+  height: 95%;
+  opacity: 0.1;
+  filter: blur(100px);
+}
+.glow::before {
+  left: -17%;
+  background: var(--cyan);
+  transform: rotate(44deg);
+}
+.glow::after {
+  right: -17%;
+  background: var(--amber);
+  transform: rotate(-44deg);
+}
+
 /* ---------- Buttons ---------- */
 
 .btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 16px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line-strong);
-  background: var(--surface-2);
+  gap: 10px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: var(--grad-pill);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.14);
   color: var(--text);
-  font-weight: 550;
-  font-size: 14.5px;
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 15px;
   letter-spacing: -0.01em;
   cursor: pointer;
   white-space: nowrap;
   transition:
-    transform 120ms var(--ease),
-    background 160ms var(--ease),
-    border-color 160ms var(--ease),
+    transform 160ms var(--ease),
+    filter 200ms var(--ease),
     opacity 160ms;
   -webkit-tap-highlight-color: transparent;
 }
 .btn:hover {
-  background: var(--surface-3);
-  border-color: var(--text-3);
+  color: var(--text);
+  filter: brightness(1.18);
 }
 .btn:active {
-  transform: translateY(1px);
+  transform: scale(0.98);
 }
 .btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: default;
+  filter: none;
 }
 .btn-primary {
-  background: var(--brand);
-  border-color: var(--brand);
+  background: var(--grad-brand);
   color: var(--on-brand);
+  box-shadow: inset 0 -1px 2px rgb(255 255 255 / 0.6);
 }
 .btn-primary:hover {
-  background: var(--brand);
-  border-color: var(--brand);
   color: var(--on-brand);
-  opacity: 0.88;
+  filter: brightness(1.06) saturate(1.1);
 }
 .btn-ghost {
   background: transparent;
-  border-color: transparent;
+  box-shadow: none;
   color: var(--text-2);
 }
 .btn-ghost:hover {
-  background: var(--surface-2);
-  border-color: var(--line);
+  background: rgb(255 255 255 / 0.06);
   color: var(--text);
+  filter: none;
 }
 .btn-sm {
-  height: 34px;
-  padding: 0 12px;
-  font-size: 13.5px;
-  border-radius: 7px;
+  height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
 }
 .btn-lg {
-  height: 48px;
-  padding: 0 20px;
-  font-size: 15.5px;
+  height: 55px;
+  padding: 0 30px;
+  font-size: 16px;
 }
 .btn .arrow {
-  transition: transform 160ms var(--ease);
+  transition: transform 200ms var(--ease);
 }
 .btn:hover .arrow {
-  transform: translateX(2px);
+  transform: translateX(3px);
 }
 
 .link {
-  color: var(--brand-ink);
+  color: var(--cyan);
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
   text-decoration-thickness: 1px;
@@ -482,26 +563,27 @@ select {
   transition: text-decoration-color 160ms;
 }
 .link:hover {
-  color: var(--brand-ink);
+  color: var(--cyan);
   text-decoration-color: currentColor;
 }
 
 /* ---------- Chips & badges ---------- */
 
+/* The template's plan label: teal fill, cyan text, 6px corners. */
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 22px;
-  padding: 0 8px;
+  height: 24px;
+  padding: 0 9px;
   border-radius: 6px;
-  font-size: 12px;
-  font-weight: 550;
+  font-size: 12.5px;
+  font-weight: 500;
   line-height: 1;
   white-space: nowrap;
   border: 1px solid var(--line-strong);
   color: var(--text-2);
-  background: transparent;
+  background: rgb(255 255 255 / 0.03);
 }
 .chip-dot::before {
   content: "";
@@ -513,7 +595,7 @@ select {
 .chip[data-band="calm"] {
   color: var(--calm);
   background: var(--calm-bg);
-  border-color: transparent;
+  border-color: rgb(64 241 240 / 0.18);
 }
 .chip[data-band="watch"] {
   color: var(--watch);
@@ -531,23 +613,23 @@ select {
   border-color: transparent;
 }
 .chip[data-tone="accent"] {
-  color: var(--brand-ink);
-  background: var(--accent-bg);
-  border-color: transparent;
+  color: var(--cyan);
+  background: var(--teal-deep);
+  border-color: rgb(64 241 240 / 0.25);
 }
 .chip-mono {
-  font-family: var(--font-mono);
+  font-family: var(--font-head);
+  font-variant-numeric: tabular-nums;
   font-weight: 500;
-  letter-spacing: 0;
 }
 
 .badge-modeled {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 20px;
-  padding: 0 7px;
-  border-radius: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 40px;
   border: 1px dashed var(--line-strong);
   font-size: 11.5px;
   font-weight: 500;
@@ -556,17 +638,17 @@ select {
 }
 
 .side {
-  font-family: var(--font-mono);
+  font-family: var(--font-head);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  padding: 2px 6px;
-  border-radius: 5px;
+  padding: 2px 7px;
+  border-radius: 40px;
 }
 .side[data-side="long"] {
   color: var(--up);
-  background: color-mix(in srgb, var(--up) 13%, transparent);
+  background: color-mix(in srgb, var(--up) 12%, transparent);
 }
 .side[data-side="short"] {
   color: var(--down);
@@ -587,14 +669,14 @@ select {
   color: var(--critical);
 }
 
-/* ---------- Segmented control / tabs ---------- */
+/* ---------- Segmented control / tabs (the chart's 1HR/30min switch) ---------- */
 
 .seg {
   display: inline-flex;
   gap: 2px;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--surface-2);
+  padding: 4px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.25);
   border: 1px solid var(--line);
   max-width: 100%;
   overflow-x: auto;
@@ -605,15 +687,16 @@ select {
   align-items: center;
   gap: 6px;
   height: 30px;
-  padding: 0 11px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
   color: var(--text-2);
-  font-size: 13.5px;
-  font-weight: 520;
+  font-size: 14px;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
+  transition: color 140ms, background 140ms;
 }
 .seg > *:hover {
   color: var(--text);
@@ -623,7 +706,7 @@ select {
 .seg > [aria-pressed="true"] {
   background: var(--surface-3);
   color: var(--text);
-  box-shadow: 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 
 /* ---------- Tables ---------- */
@@ -631,26 +714,31 @@ select {
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 14.5px;
 }
 .table th {
   text-align: left;
-  font-weight: 500;
+  font-weight: 400;
   font-size: 12.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--text-3);
-  padding: 10px 12px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
 .table tbody th {
-  font-size: 14px;
-  font-weight: 520;
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: -0.01em;
   color: var(--text);
   white-space: normal;
 }
 .table td,
 .table tbody th {
-  padding: 12px;
+  padding: 14px;
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
 }
@@ -658,7 +746,7 @@ select {
   transition: background 120ms;
 }
 .table tbody tr:hover {
-  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  background: rgb(255 255 255 / 0.025);
 }
 .table tr:last-child td,
 .table tr:last-child th {
@@ -673,7 +761,7 @@ select {
   overscroll-behavior-x: contain;
 }
 
-/* ---------- Disclosure (inputs drawer), zero JS ---------- */
+/* ---------- Disclosure (FAQ rows and the inputs drawer), zero JS ---------- */
 
 .drawer {
   border-top: 1px solid var(--line);
@@ -685,7 +773,7 @@ select {
   gap: 8px;
   padding: 12px 0 2px;
   cursor: pointer;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--text-2);
   user-select: none;
 }
@@ -694,13 +782,13 @@ select {
 }
 .drawer > summary::after {
   content: "";
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   margin-left: auto;
   border-right: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   transform: rotate(45deg) translateY(-2px);
-  transition: transform 200ms var(--ease);
+  transition: transform 240ms var(--ease);
 }
 .drawer[open] > summary::after {
   transform: rotate(-135deg) translateY(-2px);
@@ -710,7 +798,7 @@ select {
 }
 .drawer-body {
   padding: 10px 0 4px;
-  animation: drawer-in 220ms var(--ease);
+  animation: drawer-in 240ms var(--ease);
 }
 @keyframes drawer-in {
   from {
@@ -722,8 +810,8 @@ select {
 .kv {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px 16px;
-  font-size: 13.5px;
+  gap: 8px 16px;
+  font-size: 14px;
 }
 .kv dt {
   color: var(--text-3);
@@ -731,29 +819,79 @@ select {
 .kv dd {
   margin: 0;
   text-align: right;
-  font-family: var(--font-mono);
+  font-family: var(--font-head);
   font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Motion ---------- */
 
+/* Load-in: the template's appear (fade, rise, a little blur), spring-eased. */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(18px);
+    filter: blur(6px);
   }
 }
 .rise {
-  animation: rise 560ms var(--ease) both;
+  animation: rise 900ms var(--spring) both;
 }
 .rise-2 {
-  animation-delay: 70ms;
+  animation-delay: 90ms;
 }
 .rise-3 {
-  animation-delay: 140ms;
+  animation-delay: 180ms;
 }
 .rise-4 {
-  animation-delay: 210ms;
+  animation-delay: 270ms;
+}
+
+/* Scroll reveal, as the template's sections slide up on entry. CSS scroll
+ * timelines: no observer, no JS; browsers without them just show the content. */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(70px);
+  }
+}
+@keyframes reveal-left {
+  from {
+    opacity: 0;
+    transform: translateX(-120px);
+  }
+}
+@keyframes reveal-right {
+  from {
+    opacity: 0;
+    transform: translateX(120px);
+  }
+}
+@keyframes reveal-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal,
+    .reveal-left,
+    .reveal-right,
+    .reveal-scale {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    .reveal-left {
+      animation-name: reveal-left;
+    }
+    .reveal-right {
+      animation-name: reveal-right;
+    }
+    .reveal-scale {
+      animation-name: reveal-scale;
+    }
+  }
 }
 
 @keyframes grow {
@@ -776,8 +914,8 @@ select {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-bg);
+  background: var(--cyan);
+  box-shadow: 0 0 0 3px var(--accent-bg), 0 0 12px rgb(64 241 240 / 0.6);
   animation: pulse 1.8s ease-in-out infinite;
 }
 .live-dot[data-band="critical"] {
@@ -786,6 +924,9 @@ select {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *,
   *::before,
   *::after {
@@ -802,54 +943,94 @@ select {
 /* ---------- App frame (product routes) ---------- */
 
 .app-body {
-  display: flex;
-  align-items: flex-start;
+  position: relative;
   min-width: 0;
+  /* Full-bleed light leaks must not widen a phone's layout viewport. */
+  overflow-x: clip;
 }
 .app-main {
-  flex: 1;
   min-width: 0;
-  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  padding-bottom: calc(92px + env(safe-area-inset-bottom));
 }
 @media (min-width: 1024px) {
   .app-main {
     padding-bottom: 0;
   }
 }
-/* Product pages open with a compact title block. */
+/* Product pages open with the template's inner-page hero: centred tag,
+ * heading and subtitle over the two light leaks. */
 .page-head {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  padding-block: clamp(24px, 4vw, 40px) clamp(16px, 2.4vw, 24px);
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 18px;
+  padding-block: clamp(36px, 5vw, 64px) clamp(28px, 4vw, 48px);
+}
+.page-head > * {
+  position: relative;
+}
+/* The template's inner-page light leaks, full-bleed behind the title. */
+.page-head::before,
+.page-head::after {
+  content: "";
+  position: absolute;
+  top: -260px;
+  width: 640px;
+  height: 640px;
+  opacity: 0.09;
+  filter: blur(100px);
+  pointer-events: none;
+}
+.page-head::before {
+  left: calc(50% - 50vw - 260px);
+  background: var(--cyan);
+  transform: rotate(44deg);
+}
+.page-head::after {
+  right: calc(50% - 50vw - 260px);
+  background: var(--amber);
+  transform: rotate(-44deg);
 }
 .page-head h1 {
-  font-size: clamp(30px, 1.2rem + 2.2vw, 46px);
+  font-size: clamp(34px, 1.2rem + 3vw, 64px);
+  letter-spacing: -0.025em;
+  max-width: 18ch;
+  background: var(--grad-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .page-head p {
-  margin-top: 8px;
   color: var(--text-2);
-  max-width: 64ch;
+  max-width: 60ch;
+  margin-inline: auto;
+}
+.page-head .eyebrow {
+  align-self: center;
+}
+.page-head .row {
+  justify-content: center;
 }
 
-/* ---------- Filter input ---------- */
+/* ---------- Filter input (the footer's newsletter field) ---------- */
 
 .filter {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 36px;
-  padding: 0 12px;
-  min-width: min(260px, 100%);
-  border-radius: 8px;
+  height: 44px;
+  padding: 0 16px;
+  min-width: min(280px, 100%);
+  border-radius: var(--radius-pill);
   border: 1px solid var(--line-strong);
-  background: var(--surface);
+  background: rgb(0 0 0 / 0.3);
   color: var(--text-3);
+  transition: border-color 160ms;
 }
 .filter:focus-within {
-  border-color: var(--accent);
+  border-color: var(--cyan);
 }
 .filter input {
   flex: 1;
@@ -858,18 +1039,15 @@ select {
   outline: 0;
   background: transparent;
   color: var(--text);
-  font-size: 14px;
+  font-size: 15px;
 }
 
-/* ---------- Stat strip ---------- */
+/* ---------- Stat strip (the dashboard's volume tiles) ---------- */
 
 .stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  overflow: hidden;
+  gap: 10px;
 }
 @media (min-width: 860px) {
   .stats {
@@ -880,31 +1058,35 @@ select {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 16px 18px;
+  padding: 18px 20px;
   min-width: 0;
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  margin: 0 -1px -1px 0;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--noise-soft), linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0.01));
+  background-size: 160px, auto;
 }
 .stat dt,
 .stat-label {
   font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--text-3);
 }
 .stat dd,
 .stat-value {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-head);
   font-variant-numeric: tabular-nums;
-  font-size: clamp(18px, 1rem + 0.6vw, 24px);
-  letter-spacing: -0.03em;
+  font-size: clamp(22px, 1rem + 0.9vw, 30px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .stat-sub {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-3);
 }
 

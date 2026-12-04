@@ -1,84 +1,84 @@
-/* ---------- Desktop section nav ---------- */
+/* ---------- Header nav: links inside the floating pill ---------- */
 
-.side {
+.links {
   display: none;
 }
 @media (min-width: 1024px) {
-  .side {
-    position: sticky;
-    top: 56px;
+  .links {
     display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 24px;
-    width: 236px;
-    flex: none;
-    height: calc(100dvh - 56px);
-    padding: 16px 12px 20px;
-    border-right: 1px solid var(--line);
-    overflow-y: auto;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
   }
 }
-.sideList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.sideList li:nth-child(5) {
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-}
-.sideLink {
-  display: flex;
+.link {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: 11px;
-  height: 38px;
-  padding: 0 11px;
-  border-radius: 8px;
-  font-size: 14.5px;
-  font-weight: 500;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 40px;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1;
   color: var(--text-2);
-  transition: background 140ms, color 140ms;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 160ms, background 160ms;
 }
-.sideLink svg {
-  color: var(--text-3);
-  transition: color 140ms;
-}
-.sideLink:hover {
-  background: var(--surface-2);
+.link:hover {
   color: var(--text);
 }
-.sideLink[aria-current="page"] {
-  background: var(--surface-2);
-  color: var(--text);
-  box-shadow: inset 2px 0 0 var(--accent);
+.link[aria-current="page"] {
+  color: var(--cyan);
 }
-.sideLink[aria-current="page"] svg {
-  color: var(--accent);
+.link[data-extra] {
+  display: none;
 }
-.sideFoot {
-  padding: 0 4px;
+@media (min-width: 1200px) {
+  .link[data-extra] {
+    display: inline-flex;
+  }
+  .moreWrap {
+    display: none;
+  }
+}
+.moreWrap {
+  position: relative;
+}
+.dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 14px);
+  z-index: 50;
+  width: 300px;
+  padding: 8px;
+  border-radius: 18px;
+  background: var(--grad-nav);
+  box-shadow: var(--shadow-pop);
+  animation: rise 360ms var(--spring) both;
 }
 
-/* ---------- Phone tab bar ---------- */
+/* ---------- Phone tab bar: a floating pill ---------- */
 
 .tabs {
   position: fixed;
   z-index: 40;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
-  backdrop-filter: saturate(1.3) blur(14px);
-  -webkit-backdrop-filter: saturate(1.3) blur(14px);
-  border-top: 1px solid var(--line);
+  padding: 6px;
+  border-radius: 28px;
+  background: color-mix(in srgb, #0a0a0a 82%, transparent);
+  backdrop-filter: saturate(1.4) blur(20px);
+  -webkit-backdrop-filter: saturate(1.4) blur(20px);
+  box-shadow: 0 0 0 1px var(--line-strong), 0 20px 40px -12px rgb(0 0 0 / 0.8);
 }
 @media (min-width: 1024px) {
   .tabs {
@@ -91,41 +91,45 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
-  height: 50px;
+  height: 52px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 22px;
   background: transparent;
   font-size: 11px;
-  font-weight: 550;
+  font-weight: 500;
   color: var(--text-3);
   cursor: pointer;
+  transition: background 160ms, color 160ms;
   -webkit-tap-highlight-color: transparent;
 }
 .tab[aria-current="page"] {
   color: var(--text);
+  background: rgb(255 255 255 / 0.07);
 }
 .tab[aria-current="page"] svg {
-  color: var(--accent);
+  color: var(--cyan);
 }
 .sheet {
   position: absolute;
-  right: 8px;
-  bottom: calc(100% + 8px);
-  width: min(320px, calc(100vw - 16px));
-  padding: 6px;
-  border-radius: 12px;
-  background: var(--surface);
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: min(320px, calc(100vw - 24px));
+  padding: 8px;
+  border-radius: 20px;
+  background: var(--grad-nav);
   box-shadow: var(--shadow-pop);
-  animation: rise 220ms var(--ease) both;
+  animation: rise 320ms var(--spring) both;
 }
 .sheetLink {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  border-radius: 8px;
-  font-size: 14.5px;
-  font-weight: 520;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text);
 }
 .sheetLink svg {
   flex: none;
@@ -133,5 +137,8 @@
 }
 .sheetLink:hover,
 .sheetLink[aria-current="page"] {
-  background: var(--surface-2);
+  background: rgb(255 255 255 / 0.06);
+}
+.sheetLink[aria-current="page"] svg {
+  color: var(--cyan);
 }
