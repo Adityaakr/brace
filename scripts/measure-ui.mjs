@@ -2,6 +2,7 @@
 // and LCP on a throttled phone. Run against `next build && next start`.
 //
 //   node scripts/measure-ui.mjs http://localhost:3000 [route ...]
+//   BOOK=<address> node scripts/measure-ui.mjs …   (signed-in pages: saves that wallet as the book)
 //
 // Bytes come from the Chrome DevTools Protocol (encodedDataLength, so gzip as
 // sent). LCP is the median of three cold loads on a 390x844 phone with about
@@ -14,12 +15,14 @@ const ROUTES = process.argv.length > 3
   ? process.argv.slice(3)
   : ["/", "/today", "/events", "/e/jobs-2026-12-04", "/markets", "/markets/SOL", "/markets/predictions", "/risk", "/w/demo", "/w/demo/n/SOL-1", "/board", "/receipts", "/r/cpi-2026-11-10", "/calibration", "/alerts"];
 
+const BOOK = process.env.BOOK ?? "";
 const NET = { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 };
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
 
 async function load(browser, url) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+  if (BOOK) await ctx.addCookies([{ name: "brace_book", value: BOOK, url }]);
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   await cdp.send("Network.enable");
@@ -55,7 +58,7 @@ for (const route of ROUTES) {
   const server = [];
   for (let i = 0; i < 6; i++) {
     const t = performance.now();
-    await (await fetch(url, { headers: { "accept-encoding": "gzip" } })).arrayBuffer();
+    await (await fetch(url, { headers: { "accept-encoding": "gzip", ...(BOOK ? { cookie: `brace_book=${BOOK}` } : {}) } })).arrayBuffer();
     if (i) server.push(performance.now() - t);
   }
   const runs = [];
