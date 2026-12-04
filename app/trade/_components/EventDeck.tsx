@@ -6,7 +6,7 @@ import { SOURCE_LABEL } from "@/lib/crowd/types";
 import { computeLiqOdds } from "@/lib/odds/engine";
 import { px, relTime } from "@/lib/terminal/format";
 import { ticketIntent } from "@/lib/terminal/preview";
-import { bandOf } from "@/lib/terminal/risk";
+import { bandOf, roughDigits, roughLiqPrice } from "@/lib/terminal/risk";
 import { useSlice } from "@/lib/terminal/store";
 import { previewTicket } from "@/lib/terminal/ticket";
 import type { LiqOdds, Side } from "@/lib/types";
@@ -429,12 +429,7 @@ function TouchLadder({ symbol, t, side, lev, distance }: { symbol: string; t: De
   // The liquidation price at the live mark, rounded to three significant digits: the note says
   // "near", so it re-renders when that rounded price changes, not on every tick, and it agrees
   // with the ticket's exact price to that rounding.
-  // A 1x long liquidates only at zero, and float rounding can put that a hair below: no note then.
-  const liq = useSlice(market.tick, (x) => {
-    if (distance === null || !x.mark) return null;
-    const at = side === "long" ? x.mark * (1 - distance) : x.mark * (1 + distance);
-    return Number.isFinite(at) && at > x.mark * 1e-6 ? Number(at.toPrecision(3)) : null;
-  });
+  const liq = useSlice(market.tick, (x) => roughLiqPrice(x.mark, distance, side));
   // The crowd's nearest level on that side.
   const near = liq ? [...t.levels].filter((l) => l.direction === (side === "long" ? "down" : "up")).sort((a, b) => Math.abs(a.strike - liq) - Math.abs(b.strike - liq))[0] : null;
   return (
@@ -454,7 +449,7 @@ function TouchLadder({ symbol, t, side, lev, distance }: { symbol: string; t: De
       </ul>
       {liq && near ? (
         <p className={d.ladderNote}>
-          Your {fmtLev(lev)} {side} liquidates near <strong>{px(liq, Math.max(0, 2 - Math.floor(Math.log10(liq))))}</strong>. The crowd gives {symbol}{" "}
+          Your {fmtLev(lev)} {side} liquidates near <strong>{px(liq, roughDigits(liq))}</strong>. The crowd gives {symbol}{" "}
           {near.direction === "up" ? "rising to" : "falling to"} {px(near.strike, near.strike >= 1000 ? 0 : 2)} {fmtProb(near.prob)}
           {t.closesAt ? ` by ${dayFmt.format(t.closesAt)}` : ""}.
         </p>

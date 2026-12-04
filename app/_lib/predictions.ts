@@ -183,11 +183,16 @@ export function buildPredictions({ board, rows, markets, info, now }: Prediction
   // nearest the question's close, within three days, so "GDP, next quarter" never lands on this
   // month's revision and Monday night's game stays in its own NFL week.
   const live = rows.filter((r) => (r.endAt ?? r.at) >= now - 2 * 3600_000);
-  const rowFor = (m: CrowdMarket): CalendarRow | null =>
-    nearestRow(live, m.closesAt, (r) => r.crowdKey === m.key) ??
-    (m.calendarKind
-      ? nearestRow(live, m.closesAt, (r) => r.kind === m.calendarKind && (r.kind !== "earnings" || (!!m.underlying && r.moves.symbols.includes(m.underlying))))
-      : null);
+  // A question with no close date can't be placed, so it only joins a release still to come.
+  const rowFor = (m: CrowdMarket): CalendarRow | null => {
+    const pool = m.closesAt === null ? live.filter((r) => (r.endAt ?? r.at) > now) : live;
+    return (
+      nearestRow(pool, m.closesAt, (r) => r.crowdKey === m.key) ??
+      (m.calendarKind
+        ? nearestRow(pool, m.closesAt, (r) => r.kind === m.calendarKind && (r.kind !== "earnings" || (!!m.underlying && r.moves.symbols.includes(m.underlying))))
+        : null)
+    );
+  };
 
   const moved = (row: CalendarRow): { list: PredMarket[]; count: number } => {
     const all = movedMarkets(row, markets);

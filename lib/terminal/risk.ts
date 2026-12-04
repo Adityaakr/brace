@@ -71,3 +71,19 @@ export type Band = "calm" | "watch" | "danger" | "critical";
 export function bandOf(p: number): Band {
   return p >= 0.25 ? "critical" : p >= 0.05 ? "danger" : p >= 0.01 ? "watch" : "calm";
 }
+
+/**
+ * The liquidation price a note quotes as "near": the price `distance` (a fraction of the mark)
+ * against the side, at three significant digits. Null when there is none to quote: no mark, no
+ * distance, or a long that liquidates only at zero (float rounding can put that a hair below).
+ */
+export function roughLiqPrice(mark: number | null | undefined, distance: number | null, side: "long" | "short"): number | null {
+  if (distance === null || !mark || !(mark > 0)) return null;
+  const at = side === "long" ? mark * (1 - distance) : mark * (1 + distance);
+  return Number.isFinite(at) && at > mark * 1e-6 ? Number(at.toPrecision(3)) : null;
+}
+
+/** Fraction digits that show a price at about three significant digits (0 from 100 up). */
+export function roughDigits(price: number): number {
+  return price > 0 && Number.isFinite(price) ? Math.min(20, Math.max(0, 2 - Math.floor(Math.log10(price)))) : 0;
+}

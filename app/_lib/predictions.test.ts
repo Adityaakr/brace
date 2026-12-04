@@ -166,6 +166,16 @@ describe("buildPredictions (recorded crowd board)", () => {
     expect(new Set(cards.map((c) => c.id)).size).toBe(2);
   });
 
+  it("an undated question joins only a release still to come", () => {
+    const t0 = RECORDED_AT;
+    const held = row({ id: "fomc-held", kind: "fomc", at: t0 - H, crowdKey: "fed" });
+    const next = row({ id: "fomc-next", kind: "fomc", at: t0 + 30 * 24 * H, crowdKey: "fed" });
+    const q = m({ key: "fed", closesAt: null, outcomes: [o("Hold", 0.9), o("Cut", 0.1)] });
+    const b = { asOf: t0, sources: [], sections: [{ topic: "fed", label: "Fed", markets: [q] }] } as unknown as CrowdBoard;
+    expect(buildPredictions({ board: b, rows: [held], markets, info, now: t0 }).sections[0]!.cards[0]!.event).toBeNull();
+    expect(buildPredictions({ board: b, rows: [held, next], markets, info, now: t0 }).sections[0]!.cards[0]!.event?.title).toBe("fomc-next");
+  });
+
   it("totals count only the questions shown (sports trimmed to a dozen)", () => {
     const t0 = RECORDED_AT;
     const games = Array.from({ length: 15 }, (_, i) => m({ key: "nba", topic: "sports", shape: "matchup", title: `Team ${i} vs Team ${i + 20}`, closesAt: t0 + (i + 1) * H, volumeUsd: 100, outcomes: [o("A", 0.5), o("B", 0.5)] }));
