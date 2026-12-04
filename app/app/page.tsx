@@ -8,11 +8,13 @@ import { Spark } from "../_components/charts/Spark";
 import { Countdown } from "../_components/Countdown";
 import { HeroCarousel } from "../_components/home/HeroCarousel";
 import { MarketLogo } from "../_components/markets/MarketLogo";
+import { PredictionCard } from "../_components/predictions/PredictionCard";
 import { getSavedBook } from "../_lib/book";
 import { CATEGORY_LABEL, byDay } from "@/lib/calendar";
 import { SOURCE_LABEL } from "@/lib/crowd";
 import { band, fmtDayEt, fmtEt, fmtLev, fmtMove, fmtPrice, fmtProb, fmtUsd, fmtUsdCompact, plural } from "../_lib/format";
 import { getHome, type HeroEvent, type HomeData } from "../_lib/home";
+import { getPredictions, type PredCard } from "../_lib/predictions";
 import { eventHref, tradeHref } from "../_lib/links";
 import { sparks } from "../_lib/spark";
 import { requestNow } from "../_lib/time";
@@ -94,12 +96,50 @@ async function HomeBody() {
         <YourBook now={now} />
       </Suspense>
 
+      <Suspense fallback={<div style={{ minHeight: 420, marginTop: 28 }} />}>
+        <CrowdPicks now={now} />
+      </Suspense>
+
       <Suspense fallback={<div className={s.watchGrid} style={{ minHeight: 190 }} />}>
         <Watch home={home} now={now} />
       </Suspense>
 
       <CalendarStrip home={home} now={now} />
     </>
+  );
+}
+
+/* ---------- Prediction markets ---------- */
+
+/** Three questions the crowd prices this week, one per topic, soonest event first; the Predictions section has the rest. */
+async function CrowdPicks({ now }: { now: number }) {
+  const view = await getPredictions(now);
+  if (!view) return null;
+  const seen = new Set<string>();
+  const picks: PredCard[] = [];
+  const all = view.sections.flatMap((x) => x.cards).filter((c) => c.event && c.event.at > now - 30 * 60_000);
+  all.sort((a, b) => a.event!.at - b.event!.at);
+  for (const c of all) {
+    if (seen.has(c.topic)) continue;
+    seen.add(c.topic);
+    picks.push(c);
+    if (picks.length === 3) break;
+  }
+  if (!picks.length) return null;
+  return (
+    <section className={s.section} aria-labelledby="crowd-h">
+      <div className={s.sectionHead}>
+        <h2 id="crowd-h">What the prediction markets price this week</h2>
+        <Link href="/predictions" className="link">
+          All {view.totals.questions} questions
+        </Link>
+      </div>
+      <div className={s.crowdGrid}>
+        {picks.map((c) => (
+          <PredictionCard key={c.id} c={c} now={now} />
+        ))}
+      </div>
+    </section>
   );
 }
 

@@ -166,3 +166,41 @@ export async function getHome(now: number): Promise<HomeData> {
     crowdTicker,
   };
 }
+
+export interface BandEvent {
+  row: CalendarRow;
+  href: string;
+  crowd: { headline: string; source: CrowdSource; url: string; stale: boolean } | null;
+  /** The market it shakes most, with Brace's numbers through it. */
+  lead: MoveLine | null;
+  marketsMoved: number;
+  oiMoved: number;
+}
+
+/**
+ * The next high-impact events (one per kind) for a strip above a list of
+ * markets: the crowd's headline, how many perps each moves and the one it
+ * shakes most. Same cached inputs as the home page, no history reads.
+ */
+export async function getEventBand(now: number, n = 4): Promise<BandEvent[]> {
+  const [view, info, rows] = await Promise.all([
+    getMarketsView(now).catch(() => null),
+    getMarkets().catch(() => new Map<string, MarketInfo>()),
+    cachedCalendar({ from: now - 2 * 3600_000, to: now + 21 * DAY }).catch(() => [] as CalendarRow[]),
+  ]);
+  const markets = view?.rows ?? [];
+  const picked = pickHeroes(rows, now, n);
+  const crowds = await Promise.all(picked.map((r) => (r.crowdKey ? crowdFor(r.crowdKey) : Promise.resolve(null))));
+  return picked.map((row, i) => {
+    const moved = movedMarkets(row, markets);
+    const c = crowds[i];
+    return {
+      row,
+      href: eventHref(row),
+      crowd: c && c.headline ? { headline: c.headline, source: c.source, url: c.url, stale: !!c.stale } : null,
+      lead: lines(row, markets, info, 1)[0] ?? null,
+      marketsMoved: moved.length,
+      oiMoved: moved.reduce((a, m) => a + m.oiUsd, 0),
+    };
+  });
+}

@@ -1,23 +1,42 @@
 /* ---------- Header nav: the five sections, exchange style ---------- */
 
+/* Sections. Inline in the bar from 1024px; below that the same nav wraps to
+ * its own scrolling row under the bar, so every section is one tap away on a
+ * phone too (the tab bar keeps the five a trader opens most). */
 .links {
+  order: 10;
+  flex: 0 0 calc(100% + 2 * var(--pad-x));
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 42px;
+  margin: 0 calc(-1 * var(--pad-x));
+  padding: 0 calc(var(--pad-x) - 8px);
+  border-top: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.links::-webkit-scrollbar {
   display: none;
 }
 @media (min-width: 1024px) {
   .links {
-    display: flex;
-    align-items: center;
-    gap: 2px;
+    order: 0;
+    flex: 0 1 auto;
     min-width: 0;
     height: 100%;
+    margin: 0;
+    padding: 0;
+    border-top: 0;
   }
 }
 .link {
   position: relative;
+  flex: none;
   display: inline-flex;
   align-items: center;
   height: 100%;
-  padding: 0 12px;
+  padding: 0 10px;
   font-size: 14px;
   font-weight: 500;
   line-height: 1;
@@ -34,8 +53,8 @@
 .link[aria-current="page"]::after {
   content: "";
   position: absolute;
-  left: 12px;
-  right: 12px;
+  left: 10px;
+  right: 10px;
   bottom: -1px;
   height: 2px;
   border-radius: 2px;
@@ -46,6 +65,13 @@
 
 .cats {
   border-bottom: 1px solid var(--line);
+}
+/* Phones and tablets already carry the section row: the category bar shows
+ * only where it filters the page (markets, events). */
+@media (max-width: 1023px) {
+  .cats:not([data-filters]) {
+    display: none;
+  }
 }
 .catsInner {
   display: flex;

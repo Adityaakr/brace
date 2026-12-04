@@ -1,0 +1,171 @@
+/* Event band above a markets list: four cards in the app's box language. */
+.band {
+  margin: 0 0 16px;
+}
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.head h2 {
+  font: 600 17px/1.25 var(--font-head);
+  letter-spacing: -0.015em;
+}
+.links {
+  display: flex;
+  gap: 14px;
+  font-size: 13px;
+}
+.links a {
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.links a:hover {
+  color: var(--cyan);
+}
+.grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(82%, 320px);
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.grid::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .grid {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow: visible;
+  }
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px;
+  scroll-snap-align: start;
+}
+.main {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.main:hover .title {
+  color: var(--cyan);
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.when {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cd {
+  margin-left: auto;
+  color: var(--text);
+  font: 600 13px/1 var(--font-head);
+  font-variant-numeric: tabular-nums;
+}
+.title {
+  overflow: hidden;
+  font: 600 15px/1.25 var(--font-head);
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 150ms;
+}
+.crowd {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crowdHead {
+  color: var(--cyan);
+  font-weight: 550;
+}
+.reach {
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+.dim {
+  color: var(--text-3);
+}
+.lead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: auto;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.lead:hover {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.lead b {
+  font: 650 13px/1 var(--font-head);
+}
+.odds {
+  font: 600 12.5px/1 var(--font-head);
+  color: var(--calm);
+}
+.odds[data-band="watch"] {
+  color: var(--watch);
+}
+.odds[data-band="danger"] {
+  color: var(--danger);
+}
+.odds[data-band="critical"] {
+  color: var(--critical);
+}
+.go {
+  margin-left: auto;
+  color: var(--text-2);
+}
+.impact {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+  flex: none;
+}
+.impact i {
+  width: 3px;
+  border-radius: 1px;
+  background: var(--surface-3);
+}
+.impact i:nth-child(1) {
+  height: 4px;
+}
+.impact i:nth-child(2) {
+  height: 7px;
+}
+.impact i:nth-child(3) {
+  height: 11px;
+}
+.impact[data-level="high"] i {
+  background: var(--danger);
+}
+.impact[data-level="medium"] i:nth-child(-n + 2) {
+  background: var(--watch);
+}

@@ -113,14 +113,14 @@ export function CategoryBar() {
   const path = usePathname() ?? "";
   const q = useSearchParams();
   const active = path === "/markets" ? q?.get("class") : path === "/events" ? (q?.get("cat") === "crypto" ? "crypto-events" : q?.get("cat")) : null;
-  return <Categories active={active ?? null} />;
+  return <Categories active={active ?? null} filters={path === "/markets" || path === "/events"} />;
 }
 export function CategoryBarStatic() {
-  return <Categories active={null} />;
+  return <Categories active={null} filters={false} />;
 }
-function Categories({ active }: { active: string | null }) {
+function Categories({ active, filters }: { active: string | null; filters: boolean }) {
   return (
-    <nav className={s.cats} aria-label="Categories">
+    <nav className={s.cats} aria-label="Categories" data-filters={filters ? "" : undefined}>
       <div className={s.catsInner}>
         {CATEGORIES.map((c) => (
           <Link key={c.key} href={c.href} className={s.cat} aria-current={active === c.key ? "page" : undefined} prefetch={false}>

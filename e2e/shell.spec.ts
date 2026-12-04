@@ -1,25 +1,28 @@
 import { expect, test } from "@playwright/test";
 
-// Five sections in the header (Trade, Markets, Events, Portfolio, Proof); the board sits under
-// Markets, receipts and accuracy under Proof, Alerts is the header bell.
+// Seven sections in the header on every app page, phones included (Home, Trade, Markets, Events,
+// Predictions, Portfolio, Proof); the board sits under Markets, the Kalshi board under Predictions,
+// receipts and accuracy under Proof, Alerts is the header bell.
 const SECTIONS: [string, RegExp, string | null][] = [
+  ["/app", /Brace/, "Home"],
   ["/events", /fixture list/, "Events"],
   ["/markets", /Every Phoenix perp/, "Markets"],
-  ["/markets/predictions", /Prediction odds/, "Markets"],
+  ["/predictions", /Prediction markets/, "Predictions"],
+  ["/markets/predictions", /Prediction odds/, "Predictions"],
   ["/board", /Liquidation board/, "Markets"],
   ["/receipts", /Receipts/, "Proof"],
   ["/calibration", /Accuracy/, "Proof"],
   ["/alerts", /Alerts/, null],
 ];
 
-test("every product section renders and marks itself in the nav", async ({ page, isMobile }) => {
+test("every product section renders and marks itself in the nav", async ({ page }) => {
   for (const [path, heading, label] of SECTIONS) {
     const res = await page.goto(path);
     expect(res?.status(), path).toBe(200);
     await expect(page.getByRole("heading", { level: 1 }), path).toContainText(heading);
-    if (!isMobile && label) {
-      await expect(page.getByRole("navigation", { name: "Sections" }).first().getByRole("link", { name: label })).toHaveAttribute("aria-current", "page");
-    }
+    const nav = page.getByRole("navigation", { name: "Sections" }).first();
+    await expect(nav, path).toBeVisible();
+    if (label) await expect(nav.getByRole("link", { name: label, exact: true })).toHaveAttribute("aria-current", "page");
     if (!label) await expect(page.getByRole("banner").getByRole("link", { name: "Alerts" })).toHaveAttribute("aria-current", "page");
   }
 });
@@ -37,8 +40,9 @@ test("search opens with / and jumps to a market's terminal", async ({ page, isMo
   await expect(page).toHaveURL(/\/trade\/SOL$/);
 });
 
-test("the category bar opens markets by class and the calendar by category", async ({ page }) => {
-  await page.goto("/app");
+// Phones keep the category bar to the two pages it filters (markets and the calendar).
+test("the category bar opens markets by class and the calendar by category", async ({ page, isMobile }) => {
+  await page.goto(isMobile ? "/markets" : "/app");
   const cats = page.getByRole("navigation", { name: "Categories" });
   await cats.getByRole("link", { name: "Stocks" }).click();
   await expect(page).toHaveURL(/\/markets\?class=equities/);

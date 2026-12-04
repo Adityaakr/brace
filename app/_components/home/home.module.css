@@ -482,6 +482,37 @@
   letter-spacing: -0.02em;
 }
 
+/* ---------- Prediction markets ---------- */
+
+.crowdGrid {
+  display: grid;
+  gap: 12px;
+}
+/* No empty cells: a last row with fewer cards than columns spreads them across the row. */
+@media (min-width: 720px) and (max-width: 1179px) {
+  .crowdGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .crowdGrid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1180px) {
+  .crowdGrid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .crowdGrid > * {
+    grid-column: span 2;
+  }
+  .crowdGrid > :last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
+  }
+  .crowdGrid > :nth-last-child(2):nth-child(3n + 1),
+  .crowdGrid > :last-child:nth-child(3n + 2) {
+    grid-column: span 3;
+  }
+}
+
 /* ---------- Markets to watch ---------- */
 
 .watchGrid {

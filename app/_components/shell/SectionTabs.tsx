@@ -3,6 +3,8 @@ import { kalshiShown } from "../../_lib/catalog";
 import { SECTION_TABS } from "./nav";
 import s from "./shell.module.css";
 
+const LABEL: Record<keyof typeof SECTION_TABS, string> = { markets: "Markets views", predictions: "Prediction market views", proof: "Proof views" };
+
 /**
  * The pages inside one section, as a row of pills under the title (the way
  * Hyperliquid's Portfolio and Binance's Futures split their sub-views).
@@ -12,7 +14,7 @@ import s from "./shell.module.css";
 export function SectionTabs({ section, path }: { section: keyof typeof SECTION_TABS; path: string }) {
   const tabs = SECTION_TABS[section].filter((t) => !("kalshi" in t) || kalshiShown());
   return (
-    <nav className={`tabs-line ${s.subTabs}`} aria-label={section === "markets" ? "Markets views" : "Proof views"}>
+    <nav className={`tabs-line ${s.subTabs}`} aria-label={LABEL[section]}>
       {tabs.map((t) => (
         <Link key={t.href} href={t.href} aria-current={t.match(path) ? "page" : undefined}>
           {t.label}

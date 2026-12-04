@@ -1,12 +1,14 @@
 import type { IconName } from "../Icon";
 
 /**
- * The product's sections. Five, the way trading apps do it (Robinhood,
- * Coinbase, Hyperliquid keep 4–6 top-level destinations): the same five sit
- * in the header pill on desktop and in the phone tab bar, so there is no
- * "More" drawer to hunt through. Pages that used to be their own sections
- * now live inside one as a sub-tab (see SECTION_TABS); Alerts is a bell in
- * the header, where every exchange puts notifications.
+ * The product's sections, in the order a trader moves through them: home,
+ * the terminal, the markets, the event calendar, the prediction markets
+ * that price those events, the portfolio and the proof. All seven sit in the
+ * header on every app page (a scrolling row under the bar on phones and
+ * tablets), the current one highlighted, so no page is a dead end. Pages
+ * that used to be their own sections live inside one as a sub-tab (see
+ * SECTION_TABS); Alerts is a bell in the header, where every exchange puts
+ * notifications.
  */
 export interface NavItem {
   href: string;
@@ -17,15 +19,23 @@ export interface NavItem {
 }
 
 export const NAV: NavItem[] = [
-  { href: "/trade/SOL", label: "Trade", icon: "bolt", hint: "Chart, order book and order ticket for every Phoenix perp", match: (p) => p.startsWith("/trade") },
+  { href: "/app", label: "Home", icon: "today", hint: "The next event, what the crowd expects, and the markets it moves", match: (p) => p === "/app" },
+  { href: "/trade/SOL", label: "Trade", icon: "bolt", hint: "Trade on Phoenix with every event on the chart and your liq odds through it", match: (p) => p.startsWith("/trade") },
   {
     href: "/markets",
     label: "Markets",
     icon: "markets",
     hint: "Every Phoenix perp: price, volume, open interest, funding and the next event that moves it",
-    match: (p) => p.startsWith("/markets") || p === "/board",
+    match: (p) => p === "/markets" || /^\/markets\/(?!predictions)/.test(p) || p === "/board",
   },
   { href: "/events", label: "Events", icon: "calendar", hint: "Every scheduled event that moves a perp, with crowd odds and the typical move", match: (p) => p === "/events" || p.startsWith("/e/") },
+  {
+    href: "/predictions",
+    label: "Predictions",
+    icon: "odds",
+    hint: "What Polymarket, Hyperliquid and Kalshi price for each event, next to the perps it moves",
+    match: (p) => p === "/predictions" || p === "/markets/predictions",
+  },
   { href: "/portfolio", label: "Portfolio", icon: "wallet", hint: "Equity, positions, orders, history and your liq odds through every upcoming event", match: (p) => p === "/portfolio" || p.startsWith("/w/") },
   {
     href: "/receipts",
@@ -36,14 +46,10 @@ export const NAV: NavItem[] = [
   },
 ];
 
-/** Phone tab bar: home first, then the sections a trader opens most. */
-export const TABS: NavItem[] = [
-  { href: "/app", label: "Home", icon: "today", hint: "Home", match: (p) => p === "/app" },
-  NAV[1]!,
-  NAV[0]!,
-  NAV[2]!,
-  NAV[3]!,
-];
+const byHref = (href: string) => NAV.find((n) => n.href === href)!;
+
+/** Phone tab bar: home first, then the sections a trader opens most. Every section is also in the header's section row. */
+export const TABS: NavItem[] = [byHref("/app"), byHref("/markets"), byHref("/trade/SOL"), byHref("/events"), byHref("/portfolio")];
 
 /**
  * The category bar under the header. Asset classes filter the markets list;
@@ -72,7 +78,10 @@ export const SECTION_TABS = {
   markets: [
     { href: "/markets", label: "Perps", match: (p: string) => p === "/markets" || /^\/markets\/(?!predictions)/.test(p) },
     { href: "/board", label: "Liquidation board", match: (p: string) => p === "/board" },
-    { href: "/markets/predictions", label: "Prediction odds", match: (p: string) => p === "/markets/predictions", kalshi: true },
+  ],
+  predictions: [
+    { href: "/predictions", label: "Every venue", match: (p: string) => p === "/predictions" },
+    { href: "/markets/predictions", label: "Kalshi board", match: (p: string) => p === "/markets/predictions", kalshi: true },
   ],
   proof: [
     { href: "/receipts", label: "Receipts", match: (p: string) => p === "/receipts" || p.startsWith("/r/") },

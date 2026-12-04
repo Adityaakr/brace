@@ -22,20 +22,30 @@
 }
 .bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  height: 56px;
+  column-gap: 12px;
+  min-height: 56px;
   padding: 0 var(--pad-x);
   border-bottom: 1px solid var(--line);
 }
 @media (min-width: 1024px) {
   .bar {
-    gap: 20px;
+    flex-wrap: nowrap;
+    height: 56px;
+    column-gap: 16px;
+  }
+}
+@media (min-width: 1280px) {
+  .bar {
+    column-gap: 20px;
   }
 }
 .brand {
   display: inline-flex;
+  align-items: center;
   flex: none;
+  height: 56px;
   border-radius: 10px;
 }
 .search {
@@ -50,6 +60,13 @@
     flex: 1;
     max-width: 420px;
     min-width: 160px;
+  }
+}
+/* Laptop: seven sections in the bar, so the search field gives way first. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .search {
+    min-width: 0;
+    max-width: 260px;
   }
 }
 .actions {

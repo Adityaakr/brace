@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { EventBand } from "../_components/markets/EventBand";
 import { MarketsTable, type TRow } from "../_components/markets/MarketsTable";
 import { SectionTabs } from "../_components/shell/SectionTabs";
 import { getMarketsView } from "../_lib/catalog";
@@ -26,11 +27,19 @@ export default function MarketsPage({ searchParams }: PageProps<"/markets">) {
         </div>
       </header>
       <SectionTabs section="markets" path="/markets" />
+      <Suspense fallback={<div style={{ minHeight: 196, marginBottom: 16 }} aria-busy="true" />}>
+        <Band />
+      </Suspense>
       <Suspense fallback={<div className="box" style={{ minHeight: 640 }} aria-busy="true" />}>
         <Body searchParams={searchParams} />
       </Suspense>
     </div>
   );
+}
+
+/** The next events that move these markets, with the crowd's odds: streams on its own so the table never waits on a prediction venue. */
+async function Band() {
+  return <EventBand now={await requestNow()} />;
 }
 
 async function Body({ searchParams }: { searchParams: PageProps<"/markets">["searchParams"] }) {

@@ -1,0 +1,474 @@
+/*
+ * Predictions: crowd questions as cards in the app's box language
+ * (docs/DESIGN-FRAMER.md): graphite boxes with soft grain, Inter Tight
+ * figures, cyan for the leading outcome, the risk ramp for liq odds.
+ */
+
+.dim {
+  color: var(--text-3);
+  font-weight: 450;
+}
+
+/* ---------- Summary strip ---------- */
+.strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--line);
+  overflow: hidden;
+}
+@media (min-width: 810px) {
+  .strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.strip > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 14px;
+  background: var(--bg-raise);
+}
+.strip dt {
+  color: var(--text-3);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.strip dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  color: var(--text);
+  font: 600 16px/1.25 var(--font-head);
+}
+.src {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 550;
+  text-decoration: line-through;
+}
+.src[data-on] {
+  color: var(--text);
+  text-decoration: none;
+}
+.src[data-on]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--calm);
+  box-shadow: 0 0 8px var(--calm);
+}
+
+/* ---------- Topic chips ---------- */
+.topics {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.topics::-webkit-scrollbar {
+  display: none;
+}
+.topics a {
+  flex: none;
+  padding: 7px 12px;
+  border-radius: 99px;
+  background: var(--grad-tag);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-2);
+  font: 550 13px/1 var(--font-head);
+  white-space: nowrap;
+}
+.topics a:hover {
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+/* ---------- Lead + explainer ---------- */
+.leadWrap {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+@media (min-width: 1024px) {
+  .leadWrap {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+}
+.explain {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 18px 20px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.explainH {
+  color: var(--text);
+  font: 600 17px/1.3 var(--font-head);
+  letter-spacing: -0.01em;
+}
+.steps {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 20px;
+}
+.steps b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.soonH {
+  margin-bottom: 6px;
+  color: var(--text);
+  font: 600 14px/1.3 var(--font-head);
+}
+.soon {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.soon li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+.soon a {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.soon a:hover .soonTitle {
+  color: var(--cyan);
+}
+.soonTitle {
+  overflow: hidden;
+  color: var(--text);
+  font: 550 13.5px/1.3 var(--font-head);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.soonHead {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.soonCd {
+  flex: none;
+  color: var(--text-2);
+  font: 600 13px/1 var(--font-head);
+}
+
+/* ---------- Sections ---------- */
+.section {
+  margin-bottom: 28px;
+  scroll-margin-top: 120px;
+}
+.sectionH {
+  margin-bottom: 12px;
+  font: 600 19px/1.25 var(--font-head);
+  letter-spacing: -0.015em;
+}
+.grid {
+  display: grid;
+  gap: 12px;
+}
+/* No empty cells: a last row with fewer cards than columns spreads them across the row. */
+@media (min-width: 720px) and (max-width: 1179px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1180px) {
+  .grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .grid > * {
+    grid-column: span 2;
+  }
+  .grid > :last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
+  }
+  .grid > :nth-last-child(2):nth-child(3n + 1),
+  .grid > :last-child:nth-child(3n + 2) {
+    grid-column: span 3;
+  }
+}
+.foot {
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+/* ---------- Card ---------- */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  min-width: 0;
+}
+.card[data-lead] {
+  padding: 18px 20px;
+  border-color: rgb(64 241 240 / 0.28);
+  box-shadow: 0 0 0 1px rgb(64 241 240 / 0.06), 0 24px 60px -30px rgb(64 241 240 / 0.35);
+}
+.card[data-lead] .title {
+  font-size: 22px;
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.venue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 550;
+}
+.venueDot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--calm);
+  box-shadow: 0 0 8px var(--calm);
+}
+.venueDot[data-stale] {
+  background: var(--watch);
+  box-shadow: none;
+}
+.closes {
+  flex: none;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.closes time {
+  color: var(--text-2);
+}
+.title {
+  font: 600 17px/1.25 var(--font-head);
+  letter-spacing: -0.012em;
+  color: var(--text);
+}
+.headline {
+  margin-top: -4px;
+  color: var(--cyan);
+  font: 550 14px/1.35 var(--font-head);
+}
+.bars {
+  display: grid;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "label prob" "track track";
+  gap: 3px 10px;
+  font-size: 13px;
+}
+.barLabel {
+  grid-area: label;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.barProb {
+  grid-area: prob;
+  color: var(--text);
+  font: 600 13px/1.2 var(--font-head);
+  font-variant-numeric: tabular-nums;
+}
+.track {
+  grid-area: track;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.track > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.28);
+}
+.bar[data-top] .barLabel {
+  color: var(--text);
+}
+.bar[data-top] .track > span {
+  background: var(--grad-brand);
+}
+.others {
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.others a {
+  color: var(--text);
+  font-weight: 550;
+}
+.others a:hover {
+  color: var(--cyan);
+}
+.join {
+  display: grid;
+  gap: 8px;
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.event {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.event strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.event:hover strong {
+  color: var(--cyan);
+}
+.eventText {
+  min-width: 0;
+}
+.impact {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  margin-top: 3px;
+  flex: none;
+}
+.impact i {
+  width: 3px;
+  border-radius: 1px;
+  background: var(--surface-3);
+}
+.impact i:nth-child(1) {
+  height: 5px;
+}
+.impact i:nth-child(2) {
+  height: 8px;
+}
+.impact i:nth-child(3) {
+  height: 12px;
+}
+.impact[data-level="high"] i {
+  background: var(--danger);
+}
+.impact[data-level="medium"] i:nth-child(-n + 2) {
+  background: var(--watch);
+}
+.impact[data-level="low"] i:nth-child(1) {
+  background: var(--text-3);
+}
+.moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.move {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 5px 9px;
+  border-radius: 99px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.move:hover {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.move b {
+  font: 650 12.5px/1 var(--font-head);
+  color: var(--text);
+}
+.odds {
+  font: 600 12px/1 var(--font-head);
+  color: var(--calm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.odds[data-band="watch"] {
+  color: var(--watch);
+}
+.odds[data-band="danger"] {
+  color: var(--danger);
+}
+.odds[data-band="critical"] {
+  color: var(--critical);
+}
+.more {
+  align-self: center;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.safe {
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+.safe strong {
+  color: var(--text);
+}
+.cardFoot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 12.5px;
+}
+.cardFoot a {
+  color: var(--text-2);
+}
+.cardFoot a:hover {
+  color: var(--cyan);
+}

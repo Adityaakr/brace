@@ -27,7 +27,7 @@ export default function PredictionsPage() {
           </p>
         </div>
       </header>
-      <SectionTabs section="markets" path="/markets/predictions" />
+      <SectionTabs section="predictions" path="/markets/predictions" />
       <Suspense fallback={<div className="card" style={{ minHeight: 520 }} aria-busy="true" />}>
         <Body />
       </Suspense>
