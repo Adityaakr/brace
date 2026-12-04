@@ -101,7 +101,7 @@ async function Body({ params }: Pick<PageProps<"/markets/[symbol]">, "params">) 
       </dl>
 
       <div className={s.trade}>
-        <section className="panel" aria-labelledby="chart-h">
+        <section className={`panel ${s.chartPanel}`} aria-labelledby="chart-h">
           <div className="panel-head">
             <h2 id="chart-h" className="h3">
               What moved {r.symbol}, and what is next
@@ -110,7 +110,7 @@ async function Body({ params }: Pick<PageProps<"/markets/[symbol]">, "params">) 
           </div>
           <div className={s.chartPad}>
             {bars && bars.length > 24 ? (
-              <EventChart bars={bars} events={events} now={now} mark={r.mark} lev={lev} maintenanceRate={r.maintenanceRate} />
+              <EventChart bars={bars} events={events} now={now} mark={r.mark} lev={lev} maintenanceRate={r.maintenanceRate} fill />
             ) : (
               <p className="small muted">Phoenix&apos;s candle history is unavailable right now; the table below still prices the next release.</p>
             )}

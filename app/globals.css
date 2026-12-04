@@ -955,6 +955,16 @@ select {
 
 /* ---------- App frame (product routes) ---------- */
 
+/* The landing carries its own floating header and footer: hide the exchange chrome there. */
+body:has([data-marketing]) .app-header,
+body:has([data-marketing]) .app-nav,
+body:has([data-marketing]) .app-status {
+  display: none;
+}
+body:has([data-marketing]) .app-main {
+  padding-bottom: 0;
+}
+
 .app-body {
   position: relative;
   min-width: 0;

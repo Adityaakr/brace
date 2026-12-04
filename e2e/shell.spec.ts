@@ -38,7 +38,7 @@ test("search opens with / and jumps to a market's terminal", async ({ page, isMo
 });
 
 test("the category bar opens markets by class and the calendar by category", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/app");
   const cats = page.getByRole("navigation", { name: "Categories" });
   await cats.getByRole("link", { name: "Stocks" }).click();
   await expect(page).toHaveURL(/\/markets\?class=equities/);
@@ -48,7 +48,7 @@ test("the category bar opens markets by class and the calendar by category", asy
 
 test("old sections redirect into the new ones", async ({ page }) => {
   await page.goto("/today");
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/app$/);
 });
 
 test("markets list every Phoenix perp and filter in place", async ({ page }) => {
@@ -73,7 +73,7 @@ test("markets list every Phoenix perp and filter in place", async ({ page }) => 
 
 test("phones get home and four sections in a tab bar", async ({ page, isMobile }) => {
   test.skip(!isMobile, "phone-only tab bar");
-  await page.goto("/");
+  await page.goto("/app");
   const bar = page.getByRole("navigation", { name: "Sections" }).last();
   await expect(bar.getByRole("link")).toHaveCount(5);
   await bar.getByRole("link", { name: "Events" }).click();

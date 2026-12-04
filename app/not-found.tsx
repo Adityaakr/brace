@@ -10,7 +10,7 @@ export default function NotFound() {
           That page, market or event doesn&apos;t exist, or it has already left the calendar.
         </p>
         <div className="row wrap" style={{ "--gap": "8px" } as React.CSSProperties}>
-          <Link href="/" className="btn btn-primary">
+          <Link href="/app" className="btn btn-primary">
             Home
           </Link>
           <Link href="/markets" className="btn">

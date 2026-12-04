@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
   // Old sections fold into the new ones; links people shared keep working.
   async redirects() {
     return [
-      { source: "/today", destination: "/", permanent: true },
+      { source: "/today", destination: "/app", permanent: true },
       { source: "/risk", destination: "/portfolio?tab=risk", permanent: true },
     ];
   },

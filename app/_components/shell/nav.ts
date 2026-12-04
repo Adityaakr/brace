@@ -38,7 +38,7 @@ export const NAV: NavItem[] = [
 
 /** Phone tab bar: home first, then the sections a trader opens most. */
 export const TABS: NavItem[] = [
-  { href: "/", label: "Home", icon: "today", hint: "Home", match: (p) => p === "/" },
+  { href: "/app", label: "Home", icon: "today", hint: "Home", match: (p) => p === "/app" },
   NAV[1]!,
   NAV[0]!,
   NAV[2]!,

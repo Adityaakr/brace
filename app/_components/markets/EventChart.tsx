@@ -17,6 +17,7 @@ export function EventChart({
   mark: liveMark,
   lev,
   maintenanceRate,
+  fill,
 }: {
   bars: HourBar[];
   events: ChartEvent[];
@@ -25,6 +26,8 @@ export function EventChart({
   mark: number | null;
   lev: number;
   maintenanceRate: number;
+  /** Grow to the height of the container (a grid cell stretched to its row). */
+  fill?: boolean;
 }) {
   const t0 = bars[0]![0];
   const last = bars.at(-1)!;
@@ -67,7 +70,7 @@ export function EventChart({
   const days = Math.round((last[0] - t0) / 86_400_000);
 
   return (
-    <figure className={s.fig}>
+    <figure className={s.fig} data-fill={fill ? "" : undefined}>
       <div className={s.plot}>
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className={s.svg} aria-hidden="true">
           <defs>

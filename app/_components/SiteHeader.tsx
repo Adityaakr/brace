@@ -9,7 +9,39 @@ import { Search } from "./shell/Search";
 import { AlertsBell, AlertsBellStatic, CategoryBar, CategoryBarStatic, HeaderNav, HeaderNavStatic } from "./shell/SideNav";
 import { OnlineDot } from "./shell/OnlineDot";
 import { PlayAlerts } from "./trade/PlayAlerts";
+import { Icon } from "./Icon";
 import s from "./SiteHeader.module.css";
+
+const MARKETING_NAV = [
+  { href: "#markets", label: "Markets" },
+  { href: "#how", label: "How it works" },
+  { href: "#odds", label: "Liq odds" },
+  { href: "#proof", label: "Proof" },
+  { href: "#faq", label: "FAQ" },
+];
+
+/** Landing header: the template's floating pill, section anchors and one way into the app. */
+export function MarketingHeader() {
+  return (
+    <header className={s.mHeader}>
+      <div className={s.pill}>
+        <Link href="/" className={s.brand} aria-label="Brace home">
+          <Wordmark size={26} />
+        </Link>
+        <nav className={s.anchors} aria-label="On this page">
+          {MARKETING_NAV.map((n) => (
+            <a key={n.href} href={n.href} className={s.anchor}>
+              {n.label}
+            </a>
+          ))}
+        </nav>
+        <Link href="/app" className={`btn btn-primary ${s.cta}`}>
+          Open the app <Icon name="arrow" size={16} className="arrow" />
+        </Link>
+      </div>
+    </header>
+  );
+}
 
 /**
  * The exchange header, on every route: brand, the five sections, search
@@ -22,7 +54,7 @@ export function AppHeader() {
   return (
     <header className={`app-header ${s.header}`}>
       <div className={s.bar}>
-        <Link href="/" className={s.brand} aria-label="Brace home">
+        <Link href="/app" className={s.brand} aria-label="Brace home">
           <Wordmark size={26} />
         </Link>
         <Suspense fallback={<HeaderNavStatic />}>
@@ -74,7 +106,7 @@ const LINKS = [
 /** The exchange status bar: connection state on the left, the legal links on the right. */
 export function StatusBar() {
   return (
-    <footer className={s.status}>
+    <footer className={`app-status ${s.status}`}>
       <div className={s.statusLeft}>
         <OnlineDot />
         <span className={s.statusSep} aria-hidden="true" />

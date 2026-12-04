@@ -8,6 +8,14 @@
   margin: 62px 64px 0 0;
   color: var(--text);
 }
+.fig[data-fill] {
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.fig[data-fill] .plot {
+  height: auto;
+  min-height: clamp(220px, 32vw, 340px);
+}
 .svg {
   position: absolute;
   inset: 0;

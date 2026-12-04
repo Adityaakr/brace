@@ -124,7 +124,7 @@ export async function getHome(now: number): Promise<HomeData> {
   });
 
   const liquid = markets.filter((m) => m.volume24hUsd > 250_000 && m.change24h !== null);
-  const movers = [...liquid].sort((a, b) => Math.abs(b.change24h!) - Math.abs(a.change24h!)).slice(0, 6);
+  const movers = [...liquid].sort((a, b) => Math.abs(b.change24h!) - Math.abs(a.change24h!)).slice(0, 5);
 
   const atRisk: AtRisk[] = markets
     .filter((m) => m.eventRisk && m.nextEvent && m.oiUsd > 0)
@@ -139,7 +139,7 @@ export async function getHome(now: number): Promise<HomeData> {
     })
     // Rank by open interest exposed: odds × OI, so a big market with real risk leads.
     .sort((a, b) => b.odds20 * b.row.oiUsd - a.odds20 * a.row.oiUsd)
-    .slice(0, 6);
+    .slice(0, 5);
 
   // Markets to watch: the biggest market for each upcoming release first (so the row is not eight
   // markets waiting on the same print), then the biggest markets with any release inside a week.

@@ -7,12 +7,34 @@
 @media (min-width: 1100px) {
   .top {
     grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
-    align-items: start;
+    align-items: stretch;
+  }
+  /* Both columns end on the same line: the hero box fills the row, its
+     carousel fills the box, and each slide pins its footer to the bottom. */
+  .heroBox {
+    display: flex;
+    flex-direction: column;
+  }
+  .heroBox > .carousel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .heroBox .track {
+    flex: 1;
+  }
+  .heroBox .slide {
+    display: flex;
+  }
+  .heroBox .slide > .hero {
+    flex: 1;
+    grid-template-rows: auto 1fr auto;
   }
 }
 .side {
   display: grid;
   gap: 12px;
+  align-content: start;
 }
 .heroBox {
   overflow: hidden;

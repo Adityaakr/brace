@@ -21,6 +21,7 @@ const WALLET = "J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH";
 
 export const ROUTES = [
   ["home", "/"],
+  ["app", "/app"],
   ["events", "/events"],
   ["event", "/e/fed-2026-12-09"],
   ["markets", "/markets"],
