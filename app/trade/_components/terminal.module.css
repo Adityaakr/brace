@@ -5,7 +5,7 @@
  * figure tabular so columns never jitter while the book streams.
  */
 
-:global(body:has([data-terminal])) :global(.app-main) > footer {
+:global(body:has([data-terminal]:not([style*="display: none"]))) :global(.app-main) > footer {
   display: none;
 }
 

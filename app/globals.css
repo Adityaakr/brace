@@ -955,13 +955,17 @@ select {
 
 /* ---------- App frame (product routes) ---------- */
 
-/* The landing carries its own floating header and footer: hide the exchange chrome there. */
-body:has([data-marketing]) .app-header,
-body:has([data-marketing]) .app-nav,
-body:has([data-marketing]) .app-status {
+/* The landing carries its own floating header and footer: hide the exchange chrome there.
+ * Only while the landing is on screen: with cacheComponents, Next keeps a page
+ * you navigated away from mounted inside a hidden <Activity> (React sets
+ * `display: none !important` on its root), so a bare `:has([data-marketing])`
+ * would keep hiding the app header on every page opened from the landing. */
+body:has([data-marketing]:not([style*="display: none"])) .app-header,
+body:has([data-marketing]:not([style*="display: none"])) .app-nav,
+body:has([data-marketing]:not([style*="display: none"])) .app-status {
   display: none;
 }
-body:has([data-marketing]) .app-main {
+body:has([data-marketing]:not([style*="display: none"])) .app-main {
   padding-bottom: 0;
 }
 

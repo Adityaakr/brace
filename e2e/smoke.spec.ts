@@ -33,6 +33,19 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
   await expect(page.locator("#how").getByText("Next", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: /Open the app/ }).first().click();
   await expect(page).toHaveURL(/\/app$/);
+  // Client navigation, no reload: the app header and its sections show at once.
+  await expect(page.getByRole("navigation", { name: "Sections" }).first()).toBeVisible();
+});
+
+// Next keeps the landing mounted (hidden) after a client navigation; its "hide the app chrome"
+// rule must not follow the visitor into the app.
+test("every way from the landing into the app shows the app header without a reload", async ({ page }) => {
+  for (const link of [/^Start trading/, /^Explore the markets/, /^Open the event$/]) {
+    await page.goto("/");
+    await page.getByRole("link", { name: link }).first().click();
+    await expect(page).not.toHaveURL(/\/$/);
+    await expect(page.getByRole("navigation", { name: "Sections" }).first(), String(link)).toBeVisible();
+  }
 });
 
 test("the app home leads with the next high-impact events and a way in", async ({ page }) => {
