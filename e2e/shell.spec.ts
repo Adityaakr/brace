@@ -122,7 +122,8 @@ test("portfolio asks a signed-out visitor to sign in, and any wallet opens read-
   // Read-only: no funds buttons.
   await expect(page.getByRole("button", { name: "Deposit" })).toHaveCount(0);
   await tabs.getByRole("link", { name: /Trade history/ }).click();
-  await expect(page).toHaveURL(/tab=trades/);
+  // The URL changes once the tab's data (100 fills, cold in CI) arrives.
+  await expect(page).toHaveURL(/tab=trades/, { timeout: 20_000 });
 });
 
 test("the demo wallet is gone", async ({ page }) => {
