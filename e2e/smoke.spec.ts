@@ -9,12 +9,18 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
   for (const id of ["markets", "events", "priced", "how", "tour", "odds", "solana", "security", "sources", "proof", "roadmap", "faq", "notes"]) {
     await expect(page.locator(`section#${id}`), id).toBeAttached();
   }
-  // "Built on": each service's official mark, named and linked to its own site, every mark loaded.
+  // "Built on" and "Odds from": each service's official mark, named and linked to its own site, every mark loaded.
   const builtOn = page.getByRole("list", { name: "Built on" });
-  for (const [name, href] of [["Solana", "https://solana.com"], ["Phoenix", "https://phoenix.trade"], ["World", "https://world.xyz"], ["Privy", "https://www.privy.io"], ["Polymarket", "https://polymarket.com"]]) {
+  const oddsFrom = page.getByRole("list", { name: "Odds from" });
+  for (const [name, href] of [["Solana", "https://solana.com"], ["Phoenix", "https://phoenix.trade"], ["World", "https://world.xyz"], ["Privy", "https://www.privy.io"]]) {
     await expect(builtOn.getByRole("link", { name, exact: true }), name).toHaveAttribute("href", href);
   }
-  for (const img of await builtOn.locator("img").all()) {
+  for (const [name, href] of [["Polymarket", "https://polymarket.com"], ["Hyperliquid", "https://hyperfoundation.org"]]) {
+    await expect(oddsFrom.getByRole("link", { name, exact: true }), name).toHaveAttribute("href", href);
+  }
+  // Data sources are never listed as something Brace is built on.
+  await expect(builtOn.getByRole("link", { name: /Polymarket|Hyperliquid|Kalshi/ })).toHaveCount(0);
+  for (const img of await page.locator("ul[aria-labelledby] img").all()) {
     await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
   }
   // The next events, priced: each card links to its event page.

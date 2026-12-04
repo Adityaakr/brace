@@ -1696,13 +1696,20 @@
 
 /* "Built on" logo row under the trust line: official marks at one 18px
  * height, names in the body face. Fixed-size marks, so no layout shift. */
+.builtOnRows {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 40px;
+  margin-top: 6px;
+  max-width: 100%;
+}
 .builtOn {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 12px 18px;
-  margin-top: 6px;
   max-width: 100%;
 }
 .builtOnLabel {
@@ -1750,6 +1757,10 @@
   border-radius: 4px;
 }
 @media (max-width: 640px) {
+  .builtOnRows {
+    flex-direction: column;
+    gap: 18px;
+  }
   .builtOn {
     flex-direction: column;
     gap: 12px;
