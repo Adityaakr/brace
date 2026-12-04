@@ -3,9 +3,7 @@ import { expect, test } from "@playwright/test";
 test("demo position opens a Neutralize ticket that reprices locally", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/w/demo");
-  await page.getByRole("link", { name: /^Neutralize for/ }).first().click();
-  await expect(page).toHaveURL(/\/w\/demo\/n\/[A-Z]+-\d+\?e=/);
+  await page.goto("/w/demo/n/SOL-1?e=jobs-2026-12-04");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
   // Timeout is the default play: cost, odds after, worst case, and the cut/restore legs.
@@ -29,7 +27,7 @@ test("demo position opens a Neutralize ticket that reprices locally", async ({ p
   expect(errors).toEqual([]);
 });
 
-test("header shows a wallet connect button", async ({ page }) => {
-  await page.goto("/w/demo");
-  await expect(page.getByRole("banner").getByRole("button", { name: /connect/i })).toBeVisible();
+test("header offers sign-in (or a wallet connect without Privy)", async ({ page }) => {
+  await page.goto("/portfolio");
+  await expect(page.getByRole("banner").getByRole("button", { name: /sign in|connect/i })).toBeVisible();
 });

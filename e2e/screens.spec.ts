@@ -7,15 +7,7 @@ test("an invalid address gets a clear error, not a crash", async ({ page }) => {
   const res = await page.request.get("/w/not-a-wallet");
   expect(res.status()).toBeLessThan(500);
   await page.goto("/w/not-a-wallet");
-  await expect(page.getByRole("heading", { name: /isn't a wallet address/i })).toBeVisible();
-});
-
-test("event tabs switch the positions view without leaving the page", async ({ page }) => {
-  await page.goto("/w/demo");
-  const tabs = page.getByRole("navigation", { name: /choose event/i });
-  await tabs.getByRole("link", { name: /Fed/ }).click();
-  await expect(page).toHaveURL(/e=fed-2026-12-09/);
-  await expect(page.getByRole("heading", { name: /through the Fed decision/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /not a Solana address/i })).toBeVisible();
 });
 
 test("event, receipt and calibration pages render", async ({ page }) => {

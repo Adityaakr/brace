@@ -1,0 +1,240 @@
+.wrap {
+  display: grid;
+  gap: 16px;
+}
+.top {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 1100px) {
+  .top {
+    grid-template-columns: 380px minmax(0, 1fr);
+  }
+}
+.stats {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  padding: 18px;
+}
+.acct {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+.avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--grad-brand);
+}
+.equity {
+  display: grid;
+  gap: 2px;
+}
+.equity strong {
+  font-family: var(--font-head);
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.kv {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--line);
+  overflow: hidden;
+}
+.kv > div {
+  display: grid;
+  gap: 2px;
+  padding: 9px 12px;
+  background: var(--bg-raise);
+}
+.kv dt {
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+.kv dd {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.fundBtns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.chartBox {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+}
+.chart {
+  display: grid;
+  align-items: center;
+  padding: 8px 12px 12px;
+}
+.tabs {
+  padding: 0 14px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.ev {
+  display: inline-flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.ev:hover > span:first-child {
+  color: var(--cyan);
+}
+.ev [data-band-text="watch"] {
+  color: var(--watch);
+}
+.ev [data-band-text="danger"] {
+  color: var(--danger);
+}
+.ev [data-band-text="critical"] {
+  color: var(--critical);
+}
+.acts {
+  display: inline-flex;
+  gap: 6px;
+}
+
+/* ---------- Funds dialog ---------- */
+
+.dialog {
+  width: min(440px, calc(100vw - 24px));
+  padding: 0;
+  border: 1px solid var(--line-strong, var(--line));
+  border-radius: 16px;
+  background: var(--bg-raise);
+  color: var(--text);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.6);
+}
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(3px);
+}
+.dialogHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.dialogHead h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.x {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-3);
+  font-size: 20px;
+  cursor: pointer;
+}
+.x:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+.dialogBody {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+.subPick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.subPick label {
+  display: grid;
+  gap: 4px;
+}
+.subPick select {
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.amount {
+  display: grid;
+  gap: 6px;
+}
+.amountField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.amountField:focus-within {
+  border-color: var(--cyan);
+}
+.amountField input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-head);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.max {
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  color: var(--cyan);
+  font-size: 12px;
+  cursor: pointer;
+}
+.summary {
+  margin: 0;
+  font-size: 15px;
+}
+.review {
+  display: grid;
+  margin: 0;
+}
+.review > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.review dt {
+  color: var(--text-3);
+}
+.review dd {
+  margin: 0;
+  color: var(--coral);
+}
+.review dd[data-ok] {
+  color: var(--cyan);
+}
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

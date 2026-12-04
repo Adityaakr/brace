@@ -71,17 +71,6 @@ test("markets list every Phoenix perp and filter in place", async ({ page }) => 
   await expect(page).toHaveURL(/\/trade\//);
 });
 
-test("the demo tour walks the real page and ends on the paste screen", async ({ page }) => {
-  await page.goto("/w/demo?tour=1");
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("1 / 6");
-  for (let i = 0; i < 5; i++) await dialog.getByRole("button", { name: "Next" }).click();
-  await expect(dialog).toContainText("6 / 6");
-  await dialog.getByRole("link", { name: /Check your own wallet/ }).click();
-  await expect(page).toHaveURL(/\/risk$/);
-});
-
 test("phones get home and four sections in a tab bar", async ({ page, isMobile }) => {
   test.skip(!isMobile, "phone-only tab bar");
   await page.goto("/");
@@ -118,4 +107,24 @@ test("the events hub filters by category and every event opens its own page", as
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   await expect(page.getByRole("heading", { name: "How it moves Phoenix markets" })).toBeVisible();
   await expect(page.getByText(/sample/i)).toHaveCount(0);
+});
+
+test("portfolio asks a signed-out visitor to sign in, and any wallet opens read-only", async ({ page }) => {
+  await page.goto("/portfolio");
+  await expect(page.getByRole("heading", { name: /sign in to see your account/i })).toBeVisible();
+  await page.getByRole("textbox", { name: /wallet address/i }).fill("J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH");
+  await page.getByRole("button", { name: /view wallet/i }).click();
+  await expect(page).toHaveURL(/\/w\/J7cQ/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Wallet");
+  const tabs = page.getByRole("navigation", { name: "Portfolio views" });
+  await expect(tabs.getByRole("link", { name: /Positions/ })).toHaveAttribute("aria-current", "page");
+  // Read-only: no funds buttons.
+  await expect(page.getByRole("button", { name: "Deposit" })).toHaveCount(0);
+  await tabs.getByRole("link", { name: /Trade history/ }).click();
+  await expect(page).toHaveURL(/tab=trades/);
+});
+
+test("the demo wallet is gone", async ({ page }) => {
+  await page.goto("/w/demo");
+  await expect(page).toHaveURL(/\/portfolio$/);
 });

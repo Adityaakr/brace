@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { extractAddress } from "../_lib/format";
@@ -58,7 +57,7 @@ export function AddressForm({ defaultValue = "", compact = false }: { defaultVal
           className={`num ${s.input}`}
         />
         <button type="submit" disabled={pending} className={`btn btn-primary ${s.go}`}>
-          {pending ? <span className={s.spinner} aria-label="Loading" /> : "Check odds"}
+          {pending ? <span className={s.spinner} aria-label="Loading" /> : "View wallet"}
         </button>
       </div>
       <div className={s.under}>
@@ -70,11 +69,6 @@ export function AddressForm({ defaultValue = "", compact = false }: { defaultVal
           <p id="address-hint" className="tiny faint">
             The Phoenix owner wallet. Read-only: nothing to sign, nothing to connect.
           </p>
-        )}
-        {compact ? null : (
-          <Link href="/w/demo" className={`small ${s.demo}`}>
-            No positions? Try the demo wallet →
-          </Link>
         )}
       </div>
     </form>

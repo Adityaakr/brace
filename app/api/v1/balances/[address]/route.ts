@@ -1,17 +1,10 @@
 import { parseAddress } from "@/lib/phoenix/address";
 import { getAccount } from "@/lib/phoenix/trader";
-import { readTradeConfig } from "@/lib/trade/config";
-import { createRpc } from "@/lib/trade/server/rpc";
+import { walletBalances } from "../../../../_lib/balances";
 import { cacheHeaders, clientKey, error, json, rateLimiter, r } from "../../_lib/http";
 
 export const maxDuration = 15;
 const limit = rateLimiter(90, 60_000);
-const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
-let rpc: ReturnType<typeof createRpc> | null = null;
-
-interface TokenAccounts {
-  value: { account: { data: { parsed: { info: { tokenAmount: { uiAmount: number | null } } } } } }[];
-}
 
 /**
  * GET /api/v1/balances/{address}
@@ -25,21 +18,12 @@ export async function GET(request: Request, ctx: RouteContext<"/api/v1/balances/
   const { address: raw } = await ctx.params;
   const address = parseAddress(decodeURIComponent(raw));
   if (!address) return error(400, "invalid_address", "Not a Solana address.");
-  rpc ??= createRpc(readTradeConfig().rpcUrl);
-  const opts = { timeoutMs: 4_000, retries: 1 };
-  const [sol, usdc, acct] = await Promise.allSettled([
-    rpc.call<{ value: number }>("getBalance", [address, { commitment: "confirmed" }], undefined, opts),
-    rpc.call<TokenAccounts>("getTokenAccountsByOwner", [address, { mint: USDC_MINT }, { encoding: "jsonParsed", commitment: "confirmed" }], undefined, opts),
-    getAccount(address),
-  ]);
+  const [bal, acct] = await Promise.all([walletBalances(address), getAccount(address).then((v) => ({ status: "fulfilled" as const, value: v }), () => ({ status: "rejected" as const }))]);
   return json(
     {
       address,
-      sol: sol.status === "fulfilled" ? r(sol.value.value / 1e9, 6) : null,
-      usdc:
-        usdc.status === "fulfilled"
-          ? r(usdc.value.value.reduce((a, x) => a + (x.account.data.parsed.info.tokenAmount.uiAmount ?? 0), 0), 6)
-          : null,
+      sol: bal.sol === null ? null : r(bal.sol, 6),
+      usdc: bal.usdc === null ? null : r(bal.usdc, 6),
       phoenix:
         acct.status === "fulfilled"
           ? { hasAccount: !acct.value.empty, equity: r(acct.value.totalEquity, 2), positions: acct.value.positions.length }

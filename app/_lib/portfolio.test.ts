@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { parseFills, parseFunding, parseOrders, parsePnl, parseTransfers, volumeSince } from "./portfolio";
+
+// Shapes as Phoenix returns them (trimmed from live responses, 2026-12-04).
+const FILL = {
+  marketSymbol: "SNDK",
+  signature: "4VGa",
+  timestamp: "2026-12-04T05:38:26Z",
+  baseLotsDelta: "-10.48",
+  virtualQuoteLotsDelta: "1056.211929",
+  price: "95.63999999999999",
+  realizedPnl: "-53.904729",
+  fees: "0.315727",
+  liquidity: "taker",
+  tradeType: "market",
+};
+
+describe("portfolio parsers", () => {
+  it("reads a fill: sell side from a negative base delta, notional from the quote delta", () => {
+    const [f] = parseFills({ data: [FILL] });
+    expect(f).toMatchObject({ symbol: "SNDK", side: "sell", size: 10.48, notional: 1056.211929, fee: 0.315727, realizedPnl: -53.904729, liquidity: "taker" });
+    expect(f!.at).toBe(Date.parse("2026-12-04T05:38:26Z"));
+  });
+
+  it("reads funding events and normalises the side", () => {
+    const [x] = parseFunding({ events: [{ timestamp: "2026-12-04T05:00:00Z", symbol: "ANT", fundingPayment: "0.202335", fundingRatePercentage: "0.000604", positionSize: "-289.05", positionSide: "Short" }] });
+    expect(x).toMatchObject({ symbol: "ANT", payment: 0.202335, ratePct: 0.000604, size: 289.05, side: "short" });
+  });
+
+  it("reads collateral history", () => {
+    const [t] = parseTransfers({ data: [{ symbol: "USDC", category: "deposit", valueUsd: 8000, traderSubaccountIndex: 0, signature: "RAPi", timestamp: "2026-12-03T18:44:46Z" }] });
+    expect(t).toMatchObject({ kind: "deposit", asset: "USDC", amountUsd: 8000, subaccount: 0 });
+  });
+
+  it("reads orders with string or numeric sides and epoch-second timestamps", () => {
+    const rows = parseOrders({
+      data: [
+        { orderSequenceNumber: "7", marketSymbol: "SOL", status: "active", side: "bid", price: "60", baseQty: "2", remainingBaseQty: "2", filledBaseQty: "0", placedAt: 1796360400 },
+        { orderSequenceNumber: "8", marketSymbol: "SOL", status: "filled", side: 1, price: "70", baseQty: "1", remainingBaseQty: "0", filledBaseQty: "1", placedAt: null },
+      ],
+    });
+    expect(rows[0]).toMatchObject({ side: "buy", price: 60, remaining: 2, placedAt: 1796360400_000 });
+    expect(rows[1]).toMatchObject({ side: "sell", filled: 1, placedAt: null });
+  });
+
+  it("turns cumulative PnL into a series that starts at zero", () => {
+    const pts = parsePnl([
+      { timestamp: 2, endTime: 2, cumulativePnl: -1000, unrealizedPnl: 500, cumulativeFundingPayment: -10, cumulativeTakerFee: 100, cumulativeMakerFee: 1 },
+      { timestamp: 1, endTime: 1, cumulativePnl: -1200, unrealizedPnl: 400, cumulativeFundingPayment: -5, cumulativeTakerFee: 90, cumulativeMakerFee: 1 },
+    ])!;
+    expect(pts.map((p) => p.t)).toEqual([1000, 2000]);
+    expect(pts[0]).toEqual({ t: 1000, pnl: 0, fees: 0, funding: 0 });
+    expect(pts[1]).toEqual({ t: 2000, pnl: 300, fees: 10, funding: -5 });
+    expect(parsePnl([])).toBeNull();
+    expect(parsePnl(null)).toBeNull();
+  });
+
+  it("flags volume as partial when the fills read do not reach back to the window start", () => {
+    const fills = parseFills({ data: [FILL, { ...FILL, timestamp: "2026-12-04T01:00:00Z", virtualQuoteLotsDelta: "-100" }] });
+    const since = Date.parse("2026-12-03T00:00:00Z");
+    expect(volumeSince(fills, since, false)).toEqual({ usd: 1156.211929, partial: true });
+    expect(volumeSince(fills, since, true).partial).toBe(false);
+  });
+});
