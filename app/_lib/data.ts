@@ -9,12 +9,13 @@
  *    memo so a burst of page views costs one storage read. Until the first
  *    snapshot exists, pages show an honest empty or pending state.
  */
+import { after } from "next/server";
 import { classifySymbol } from "@/config/models";
 import { earningsEvents, MACRO_EVENTS, nearTermEvents } from "@/lib/events";
 import { getAccount, getMarkets, isAddress } from "@/lib/phoenix";
 import { HttpError } from "@/lib/receipts/io";
 import type { BoardAggregate, CalibrationTally, EventReceipt, EventSnapshot } from "@/lib/receipts/model";
-import { VENUE_KEY, type VenueRisk } from "@/lib/phoenix/venue";
+import { refreshVenueRisk, VENUE_FRESH_MS, VENUE_KEY, type VenueRisk } from "@/lib/phoenix/venue";
 import { getStore, KEYS } from "@/lib/receipts/store";
 import type { EventDef } from "@/lib/types";
 import { buildWalletView } from "./adapt";
@@ -190,6 +191,34 @@ export async function getEventBoard(slug: string): Promise<{ board: BoardAggrega
   if (snap) return { board: snap.board, at: snap.takenAt, source: "snapshot" };
   return null;
 }
+
+/**
+ * The last venue-wide scan (every Phoenix trader quoted through each
+ * near-term release), through the same 30 s memo; null until one exists.
+ * When it is older than the scan interval, a refresh runs after the
+ * response (at most once per instance per 6 minutes; the store lock in
+ * refreshVenueRisk keeps instances from scanning twice), so a page view
+ * never waits on the ~2 minute scan.
+ */
+export async function getVenueScan(now: number): Promise<VenueRisk | null> {
+  const scan = await readStore<VenueRisk>(VENUE_KEY);
+  if ((!scan || now - scan.scannedAt > VENUE_FRESH_MS) && now >= venueRefreshUntil) {
+    venueRefreshUntil = now + 6 * 60_000;
+    try {
+      after(async () => {
+        try {
+          if (await refreshVenueRisk()) storeMemo.delete(VENUE_KEY);
+        } catch (err) {
+          console.error("venue risk refresh failed", err);
+        }
+      });
+    } catch {
+      // Outside a request (tests, scripts): nothing to schedule.
+    }
+  }
+  return scan;
+}
+let venueRefreshUntil = 0;
 
 /** True once the receipts loop has settled this event. */
 export async function hasReceipt(slug: string): Promise<boolean> {

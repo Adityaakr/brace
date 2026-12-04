@@ -6,9 +6,20 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
   // The exchange chrome is hidden; the landing has its own header with one way in.
   // Section anchors show from tablet width up; phones get the one button.
   if (!isMobile) await expect(page.getByRole("navigation", { name: "On this page" })).toBeVisible();
-  for (const id of ["markets", "events", "how", "odds", "solana", "security", "sources", "proof", "roadmap", "faq", "notes"]) {
+  for (const id of ["markets", "events", "priced", "how", "tour", "odds", "solana", "security", "sources", "proof", "roadmap", "faq", "notes"]) {
     await expect(page.locator(`section#${id}`), id).toBeAttached();
   }
+  // The next events, priced: each card links to its event page.
+  const priced = page.locator("#priced article");
+  expect(await priced.count()).toBeGreaterThan(0);
+  await expect(priced.first().getByRole("link", { name: /Open the event/ })).toHaveAttribute("href", /^\/e\//);
+  // Inside the app: the screens load (lazy, through next/image).
+  const shots = page.locator("#tour img");
+  await expect(shots).toHaveCount(3);
+  await shots.last().scrollIntoViewIfNeeded();
+  await expect.poll(() => shots.last().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  // The venue scan shows only when one exists, and always says how old it is.
+  if (await page.locator("section#venue").count()) await expect(page.locator("#venue").getByText(/^Scanned /)).toBeVisible();
   // The leverage explainer is live and interactive.
   const slider = page.getByRole("slider", { name: "Leverage" });
   await slider.scrollIntoViewIfNeeded();

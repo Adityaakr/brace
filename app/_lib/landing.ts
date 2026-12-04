@@ -11,7 +11,10 @@ import type { CalendarRow } from "@/lib/calendar";
 import { getMarkets, type MarketInfo } from "@/lib/phoenix";
 import { eventTouch, isolatedDistance, maintenanceRateFor, modelFor, quietTouch } from "@/lib/odds";
 import { classifySymbol } from "@/config/models";
+import type { VenueRisk } from "@/lib/phoenix/venue";
 import { getHome, type HomeData } from "./home";
+import type { BoardStats } from "./model";
+import { boardFromAggregate } from "./receipts";
 import { defForRow, movedMarkets } from "./eventrisk";
 
 export interface LadderRung {
@@ -89,4 +92,42 @@ export async function getLanding(now: number): Promise<LandingData> {
     }
   }
   return { home, ladder };
+}
+
+/** The venue-wide scan, reduced to what the landing shows for the next release it covers. */
+export interface VenueNow {
+  event: { id: string; title: string; at: number };
+  scannedAt: number;
+  slot: number | null;
+  board: BoardStats;
+  /** Expected liquidated notional through the release and over a quiet window of the same length. */
+  expectedLiqUsdQuiet: number;
+  /** Markets carrying the most expected liquidated notional, at most three, none at zero. */
+  symbols: { symbol: string; positions: number; oiUsd: number; expectedLiqUsd: number }[];
+}
+
+/** Older scans are not shown: the positions they priced have moved on. */
+export const VENUE_MAX_AGE_MS = 24 * 3600_000;
+
+/**
+ * The first release still ahead in the last scan. Null when there is no scan,
+ * it is older than a day, or every release it priced has happened. Pure.
+ */
+export function venueNow(risk: VenueRisk | null, now: number): VenueNow | null {
+  if (!risk || now - risk.scannedAt > VENUE_MAX_AGE_MS) return null;
+  const next = [...risk.events].sort((a, b) => a.event.releaseAt - b.event.releaseAt).find((e) => e.event.releaseAt > now && e.board.positions > 0);
+  if (!next) return null;
+  const b = next.board;
+  return {
+    event: { id: next.event.id, title: next.event.title, at: next.event.releaseAt },
+    scannedAt: risk.scannedAt,
+    slot: risk.coverage.slot,
+    board: boardFromAggregate(b, risk.scannedAt),
+    expectedLiqUsdQuiet: b.expectedLiqUsdQuiet,
+    symbols: b.bySymbol
+      .filter((x) => x.expectedLiqUsd > 0)
+      .sort((x, y) => y.expectedLiqUsd - x.expectedLiqUsd)
+      .slice(0, 3)
+      .map(({ symbol, positions, oiUsd, expectedLiqUsd }) => ({ symbol, positions, oiUsd, expectedLiqUsd })),
+  };
 }

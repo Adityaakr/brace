@@ -834,3 +834,23 @@ The landing now carries "Brace landing page copy" in page order: a live line in 
 - **Client JS +2.7 KB.** The proof carousel island is gone; the one new island is `LocalTime` (each event time in the reader's zone, one shared `Intl.DateTimeFormat`, no timers, renders nothing on the server so there is no hydration mismatch). The rest is chunk regrouping.
 - **LCP +40–60 ms.** The LCP element is still the hero paragraph, which is now longer, and the live line sits under it. Its Suspense fallback reserves the line's height, so the stream does not shift the layout.
 - **Layout.** Checked at 390, 768, 1024, 1280 and 1440: no horizontal overflow at any width, and the two event tables stretch to the same height.
+
+## Landing: next events, inside the app, the whole venue (`/`) — brace-landing-more
+
+Three sections join the landing: **The next events, priced** (after Events), **Inside the app** (after How it works) and **The whole venue** (after Liq odds, explained). Same rig as above: local `next build && next start`, `node scripts/measure-ui.mjs <base> /` (390 px phone, 1.6 Mbps, 150 ms, 4x CPU), Dec 4 2026. Baseline is `fd31c10`, exported and built in the same session. The two servers were measured interleaved, twice each. Server p50 is the median of 15 sequential warm `curl`s per build, also interleaved.
+
+| `/` | HTML gz | Server p50 | Client JS | CSS | LCP |
+|---|---|---|---|---|---|
+| Before (`fd31c10`) | 60.7 KB | 20–22 ms | 170.7 KB | 38.1 KB | 1044 ms (one 1324 ms outlier) |
+| After | 66.1 KB | 21–22 ms | 170.9 KB | 38.8 KB | 1024–1044 ms |
+
+**Reading it.**
+- **HTML +5.4 KB gz** is the three sections' markup, all server-rendered. No new client island: the cards reuse `Countdown` (one shared 1 Hz clock for the page) and `LocalTime`, which the page already shipped. Client JS moved by 0.2 KB of chunk regrouping.
+- **No new upstream calls for "The next events, priced".** It reads `home.heroes` from the `getLanding` result the page already had: the crowd odds, markets moved and 20x liq odds are joined once in `getHome`.
+- **One storage read per instance per 30 s for "The whole venue".** `getVenueScan` reads the venue scan through the same memo as the board and receipts. It sits in its own Suspense boundary below the fold, so it never holds back the hero or the LCP.
+- **The venue scan now refreshes from page views too.** Before, only `GET /api/v1/venue/risk` refreshed it, so the stored scan could sit for hours: it was 6 h old when this work started. When the scan is older than 15 minutes, a landing view schedules `refreshVenueRisk` with `after()`. The response is sent first. Each instance tries at most once per 6 minutes, and the store lock keeps instances from scanning at the same time. Locally, one landing view re-scanned the venue in 118 s (170 Phoenix calls, 0 errors). The memo was then dropped and the next view showed "Scanned 2m ago".
+- **Screens are images, lazy and sized.** The three tour images are 2x crops (1280 × 800, and 2464 × 1080 for the board). `next/image` serves them as WebP: 8–13 KB each at 640 w, 19–30 KB at 1200 w and 59 KB for the board at 2048 w. None of them loads before the reader scrolls to the section.
+- **LCP unchanged.** The LCP element is still the hero paragraph, and every new section is below the fold.
+- **Layout.** At 390, 900 and 1440 there is no horizontal overflow (`scrollWidth − innerWidth = 0`). From 760 to 1099, a lone third card spans the row, so no grid cell sits empty. The new liq odds table has its own class, so the phone rule that turns event tables into cards does not touch it.
+
+Screens: [landing-priced-desktop.jpg](screens/landing-priced-desktop.jpg), [landing-priced-phone.jpg](screens/landing-priced-phone.jpg), [landing-tour-desktop.jpg](screens/landing-tour-desktop.jpg), [landing-tour-phone.jpg](screens/landing-tour-phone.jpg), [landing-venue-desktop.jpg](screens/landing-venue-desktop.jpg), [landing-venue-phone.jpg](screens/landing-venue-phone.jpg); the whole page at [home-desktop.jpg](screens/home-desktop.jpg) and [home-phone.jpg](screens/home-phone.jpg).

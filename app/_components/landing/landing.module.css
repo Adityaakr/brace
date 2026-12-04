@@ -2714,3 +2714,321 @@
 .notesList a:hover {
   color: var(--cyan);
 }
+
+/* ---------- The next events, priced ---------- */
+
+.pxGrid {
+  display: grid;
+  gap: 14px;
+}
+@media (min-width: 760px) and (max-width: 1099px) {
+  /* Two up, the third card spans the row so no cell sits empty. */
+  .pxGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pxGrid > :nth-child(3):last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1100px) {
+  .pxGrid {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  }
+}
+.pxCard {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 22px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--noise), #161616;
+  background-size: 160px, auto;
+}
+.pxTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.pxKind {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pxIn {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 62px;
+  font-size: 13px;
+  color: var(--text-2);
+  background: var(--grad-tag);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.pxTitle:hover {
+  color: var(--cyan);
+}
+.pxCard .local {
+  display: inline;
+  max-width: none;
+  margin-left: 8px;
+}
+.pxBlock {
+  display: grid;
+  gap: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.pxLabel {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+.pxCrowd {
+  font-family: var(--font-head);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.pxSrc {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.25);
+  text-underline-offset: 3px;
+}
+.pxSrc:hover {
+  color: var(--cyan);
+}
+.pxTbl {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.pxTbl th,
+.pxTbl td {
+  padding: 8px 0;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.pxTbl tr:last-child > * {
+  border-bottom: 0;
+}
+.pxTbl th:first-child {
+  text-align: left;
+}
+.pxTbl thead th {
+  padding-top: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+.pxTbl td {
+  padding-left: 12px;
+}
+.pxTbl td:not([data-band-text]) {
+  color: var(--text-2);
+}
+.pxSym {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.pxSym:hover {
+  color: var(--cyan);
+}
+.pxMore {
+  margin-top: auto;
+  margin-left: -16px;
+}
+
+/* ---------- Inside the app ---------- */
+
+.tourGrid {
+  display: grid;
+  gap: 20px;
+}
+@media (min-width: 760px) {
+  .tourGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* The board is a wide table: it gets the full row so its columns stay legible. */
+  .tourCard[data-wide] {
+    grid-column: 1 / -1;
+  }
+}
+.tourCard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: #161616;
+  transition: border-color 200ms, transform 300ms var(--spring);
+}
+.tourCard:hover {
+  border-color: rgb(64 241 240 / 0.3);
+  transform: translateY(-4px);
+}
+.tourShot {
+  position: relative;
+  display: block;
+  aspect-ratio: 1280 / 800;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background: #0e0e0e;
+}
+.tourCard[data-wide] .tourShot {
+  aspect-ratio: 2464 / 1080;
+}
+.tourShot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+  transition: transform 500ms var(--spring);
+}
+.tourCard:hover .tourShot img {
+  transform: scale(1.03);
+}
+.tourText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px 24px 24px;
+}
+.tourBody {
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.tourText .whoCta {
+  position: static;
+  margin-top: auto;
+  padding-top: 10px;
+}
+.tourText .whoCta svg {
+  transition: transform 200ms var(--ease);
+}
+.tourCard:hover .whoCta svg {
+  transform: translateX(3px);
+}
+
+/* ---------- The whole venue, into the next event ---------- */
+
+.vnGrid {
+  display: grid;
+  gap: 14px;
+}
+@media (min-width: 1024px) {
+  .vnGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.vnGrid + .center {
+  margin-top: 36px;
+}
+.vnCard {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 22px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--noise), #161616;
+  background-size: 160px, auto;
+}
+.vnCard > p {
+  margin: 0;
+}
+.vnStats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.vnStats div {
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.03);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.vnStats dt {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.vnStats dd {
+  margin: 6px 0 0;
+  font-size: clamp(22px, 1rem + 1.2vw, 30px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.vnBands {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vnBands li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 14px;
+  align-items: center;
+}
+.vnBandLabel {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 15px;
+}
+.vnBandVal {
+  text-align: right;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.vnBar {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 8px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.05);
+  overflow: hidden;
+}
+.vnBar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #40f1f0;
+}
+.vnBar[data-band="watch"] span {
+  background: #eb9f2d;
+}
+.vnBar[data-band="danger"] span {
+  background: #ff8b73;
+}
+.vnBar[data-band="critical"] span {
+  background: #ff5b61;
+}
