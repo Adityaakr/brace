@@ -34,10 +34,12 @@ export function PositionCards({ limit, compact = false, emptyHint }: { limit?: n
   }
   const rows = acct.account.positions;
   if (!rows.length) {
+    // An empty last read while Phoenix is failing is not "no positions": say what is known.
+    const failing = status.phase === "error";
     return (
       <div className="empty" data-testid="positions-empty">
-        <strong>No open positions.</strong>
-        <p>{emptyHint ?? "Open one from any market; it shows here with its liq odds through the next events."}</p>
+        <strong>{failing ? "Checking your positions…" : "No open positions."}</strong>
+        <p>{failing ? `${status.message} The last read showed none.` : (emptyHint ?? "Open one from any market; it shows here with its liq odds through the next events.")}</p>
         <Link href={tradeHref("SOL")} className="btn btn-sm btn-primary" prefetch={false}>
           Trade
         </Link>
