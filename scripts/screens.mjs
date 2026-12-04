@@ -59,6 +59,15 @@ for (const [vp, opts] of VIEWPORTS) {
       console.log(`skip ${name} (${res?.status() ?? "no response"})`);
       continue;
     }
+    // Scroll through once so lazy images (the landing's terminal shot) load.
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.documentElement.scrollHeight; y += 700) {
+        window.scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 60));
+      }
+      window.scrollTo(0, 0);
+    });
+    await page.waitForLoadState("networkidle").catch(() => {});
     await page.waitForTimeout(400);
     const file = `${out}/${name}${process.env.BOOK ? "-mine" : ""}-${vp}.jpg`;
     await page.screenshot({ path: file, fullPage: true, type: "jpeg", quality: vp === "phone" ? 60 : 70 });

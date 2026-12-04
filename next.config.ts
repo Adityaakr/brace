@@ -5,7 +5,9 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Keep the repo free of the auto-generated AGENTS.md block.
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  // graph: each route loads close to only the CSS it uses (the landing's 7 KB
+  // stays off the app routes). See docs/PERF.md, "Landing".
+  experimental: { agentUpgrade: false, cssChunking: "graph" },
   poweredByHeader: false,
   // Open Graph cards read their fonts from disk (app/_og/frame.tsx).
   outputFileTracingIncludes: {

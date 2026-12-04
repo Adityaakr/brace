@@ -15,7 +15,8 @@ Product brief: [docs/brief.md](docs/brief.md). Design system and its reasons: [d
 
 | Route | What it is |
 |---|---|
-| `/` | Home: the next high-impact event with the crowd's odds and how it moves Phoenix markets, breaking moves, the markets most at risk into the next print, markets to watch, the week ahead |
+| `/` | Landing: what Brace is, on live data. Next release and a live dashboard, live marks ticker, sourced liquidation stats with live odds, top markets, the week ahead, how it works, an interactive leverage vs liq-odds explainer, self-custody, data sources, proof, roadmap, FAQ |
+| `/app` | App home: the next high-impact event with the crowd's odds and how it moves Phoenix markets, breaking moves, the markets most at risk into the next print, markets to watch, the week ahead |
 | `/events`, `/e/[id]` | The whole calendar (macro, rates, earnings, crypto, commodities, politics, sports) filtered by category and impact; one event with crowd odds, its impact on every market at 5x–max, the board and your positions |
 | `/markets`, `/markets/[symbol]` | Every Phoenix perp: sortable table with sparklines, watchlist, asset-class tabs and event risk; a market's chart with releases and liq lines marked |
 | `/trade/[market]` | The trade terminal: live chart with releases on the axis, book and tape, order ticket with liq odds through the next release, positions and orders, funds |

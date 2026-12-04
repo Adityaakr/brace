@@ -776,3 +776,45 @@ Phoenix rate-limits its trader endpoints per IP. Each read is a `use cache` entr
 | Switching range (24h / 7d / 30d) | 1: the PnL series at that resolution | 0 |
 
 Market data (specs, stats, logos) is shared across every wallet and every page, not per view.
+
+## Landing (`/`) and per-route CSS — brace-shell
+
+Same rig and build as the section above (local `next build && next start`, Dec 4 2026). The machine was slower in this session: `/receipts`, whose page did not change, measured 776 ms LCP earlier and 952–960 ms here, so compare rows within this section only.
+
+- `/` is the new landing (live data, 16 sections). The app home moved to `/app` unchanged.
+- **Render-blocking CSS** is the gzip size of the stylesheets linked from each page's HTML. measure-ui's CSS column also counts stylesheets that `<Link>` prefetches for other routes, so it barely moves.
+- A dash means LCP was not measured with the default chunking.
+
+| Route | HTML gz | Client JS | Render-blocking CSS, default → `graph` | LCP, default → `graph` |
+|---|---|---|---|---|
+| `/` (landing) | 52.5 KB | 168–170 KB | 28.8 → 20.4 KB | 1052 → 948 ms |
+| `/app` | 37.0 KB | 164 KB | 28.8 → 17.0 KB | 1000 → 816 ms |
+| `/events` | 25.4 KB | 162 KB | 29.7 → 13.5 KB | — → 732 ms |
+| `/markets/SOL` | 30.0 KB | 163 KB | 28.8 → 16.6 KB | — → 764 ms |
+| `/receipts` | 12.6 KB | 162–165 KB | 28.8 → 13.3 KB | 960 → 640 ms |
+| `/trade/SOL` | 29.0 KB | 254 KB | 28.8 → 17.8 KB | — → 780 ms |
+
+**Reading it.**
+- **The landing costs about 4–5 KB of client JS over the app home.** That is the leverage slider (`LeverageExplainer`) and the proof carousel. The ladder of odds behind the slider is computed on the server by the same engine as every other number, so the slider does no math in the browser.
+- **The landing's HTML is 52.5 KB gz** for 16 sections of server-rendered live data. Its below-the-fold terminal screenshot is lazy and served by `next/image` (27 KB at 750 px).
+- **Default CSS chunking merged every route's CSS modules into one shared file.** Adding the landing's 7 KB stylesheet therefore grew every route's render-blocking CSS to 28.8 KB.
+- **`experimental.cssChunking: "graph"` (Turbopack) fixed it.** It groups CSS by route, so each route now blocks on 13–20 KB instead of 28.8 KB, at the cost of 5–6 stylesheet requests instead of 2. LCP on this rig improved by 100–320 ms. Every page was checked visually at 1440 and 390 for ordering problems, and none were found; e2e passes.
+- **Server p50 for `/` is 22–24 ms.** The landing reuses the app home's cached joins (`getHome`) and memoises the leverage ladder per market and release.
+
+### Layout audit (1440, 1280, 1024, 768, 390)
+
+Every page at each width was checked (`/`, `/app`, events, an event, markets, a market, the terminal, portfolio, a wallet and its risk tab, board, receipts, a receipt, accuracy, alerts, terms) for horizontal overflow, elements past the viewport, and side-by-side panels whose heights differ by more than 160 px (the "blank space" problem):
+
+- **Overflow:** none on any page at any width.
+- **Fixed:**
+  - App home hero vs. the "most at risk" column: the carousel now stretches to the row.
+  - `/markets/SOL` chart vs. its rail: the chart grows to the rail's height.
+  - Landing dashboard at 1024–1279: the side column shows the next events only.
+  - Landing tiles at 481–809 now sit in a 2×2 grid.
+  - Final-CTA rows on phones no longer overlap.
+  - Eight market cards were cut to four on phones.
+- **Left as is:**
+  - `/terms`: the table of contents is sticky beside a long body; that is intended.
+  - `/trade/SOL` at 1024: the chart panel is shorter than the ticket. That is the terminal's layout (brace-terminal), and it was reported to them.
+
+Before and after screens: [before/app-home-blank-space-desktop.jpg](screens/before/app-home-blank-space-desktop.jpg) → [app-desktop.jpg](screens/app-desktop.jpg); [before/market-sol-blank-space-desktop.jpg](screens/before/market-sol-blank-space-desktop.jpg) → [market-sol-desktop.jpg](screens/market-sol-desktop.jpg); landing at [home-desktop.jpg](screens/home-desktop.jpg) and [home-phone.jpg](screens/home-phone.jpg).
