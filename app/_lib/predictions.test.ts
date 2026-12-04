@@ -157,6 +157,10 @@ describe("buildPredictions (recorded crowd board)", () => {
     } as unknown as CrowdBoard;
     const cards = buildPredictions({ board: b, rows: [wk13, wk14], markets, info, now: t0 }).sections[0]!.cards;
     expect(cards.map((c) => c.event?.title)).toEqual(["nfl-13", "nfl-14"]);
+    // Nearest, not first: a close nine-tenths of a day after one window and a tenth before the next.
+    const tight = [row({ ...wk13, endAt: t0 + 3 * D }), row({ ...wk14, at: t0 + 4 * D })];
+    const between = { ...b, sections: [{ ...b.sections[0]!, markets: [game("Late game", t0 + 3.9 * D)] }] } as CrowdBoard;
+    expect(buildPredictions({ board: between, rows: tight, markets, info, now: t0 }).sections[0]!.cards[0]!.event?.title).toBe("nfl-14");
     // Ids are element ids: no spaces or pipes from the matchup title.
     for (const c of cards) expect(c.id).toMatch(/^[a-z0-9-]+$/);
     expect(new Set(cards.map((c) => c.id)).size).toBe(2);
@@ -216,6 +220,11 @@ describe("buildDeck (terminal event deck)", () => {
     const now = RECORDED_AT;
     const rolled = { ...b, sections: b.sections.map((x) => ({ ...x, markets: x.markets.map((y) => (y.key === "fed" ? { ...y, closesAt: now + 30 * 24 * H } : y)) })) };
     expect(buildDeck({ symbol: "SOL", info: sol, rows: [held], board: rolled, mark: 66, now }).events[0]!.crowd).toBeNull();
+    // A question with no close date can't be placed: it pairs only with a release still to come.
+    const undated = { ...b, sections: b.sections.map((x) => ({ ...x, markets: x.markets.map((y) => (y.key === "fed" ? { ...y, closesAt: null } : y)) })) };
+    expect(buildDeck({ symbol: "SOL", info: sol, rows: [held], board: undated, mark: 66, now }).events[0]!.crowd).toBeNull();
+    const ahead = row({ id: "fomc-ahead", kind: "fomc", at: now + 2 * H, crowdKey: "fed" });
+    expect(buildDeck({ symbol: "SOL", info: sol, rows: [ahead], board: undated, mark: 66, now }).events[0]!.crowd).not.toBeNull();
     // The release it does resolve on still gets it.
     const own = row({ id: "fomc", kind: "fomc", at: close - H, crowdKey: "fed" });
     expect(buildDeck({ symbol: "SOL", info: sol, rows: [own], board: b, mark: 66, now }).events[0]!.crowd).not.toBeNull();

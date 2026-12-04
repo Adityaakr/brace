@@ -128,10 +128,10 @@ export function buildDeck({ symbol, info, rows, board, mark, now }: DeckInputs):
     const def = defForRow(row);
     const risk = riskThrough(row, { ...info, assetClass });
     // Only questions that resolve on this release: a venue's "fed" series rolls to the next meeting
-    // once this one closes, and a rule-made GDP row must not show the next quarter's question.
-    const crowd = row.crowdKey
-      ? crowdOf((byKey.get(row.crowdKey) ?? []).filter((m) => (m.closesAt === null || m.closesAt > now - LIVE_AFTER) && closeGap(row, m.closesAt) <= RESOLVE_WINDOW))
-      : null;
+    // once this one closes, and a rule-made GDP row must not show the next quarter's question. A
+    // question with no close date can't be placed, so it only pairs with a release still to come.
+    const resolvesHere = (m: CrowdMarket) => (m.closesAt === null ? row.at > now : m.closesAt > now - LIVE_AFTER && closeGap(row, m.closesAt) <= RESOLVE_WINDOW);
+    const crowd = row.crowdKey ? crowdOf((byKey.get(row.crowdKey) ?? []).filter(resolvesHere)) : null;
     return {
       id: row.id,
       href: eventHref(row),

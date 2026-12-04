@@ -429,9 +429,12 @@ function TouchLadder({ symbol, t, side, lev, distance }: { symbol: string; t: De
   // The liquidation price at the live mark, rounded to three significant digits: the note says
   // "near", so it re-renders when that rounded price changes, not on every tick, and it agrees
   // with the ticket's exact price to that rounding.
-  const liq = useSlice(market.tick, (x) =>
-    distance !== null && x.mark ? Number((side === "long" ? x.mark * (1 - distance) : x.mark * (1 + distance)).toPrecision(3)) : null,
-  );
+  // A 1x long liquidates only at zero, and float rounding can put that a hair below: no note then.
+  const liq = useSlice(market.tick, (x) => {
+    if (distance === null || !x.mark) return null;
+    const at = side === "long" ? x.mark * (1 - distance) : x.mark * (1 + distance);
+    return Number.isFinite(at) && at > x.mark * 1e-6 ? Number(at.toPrecision(3)) : null;
+  });
   // The crowd's nearest level on that side.
   const near = liq ? [...t.levels].filter((l) => l.direction === (side === "long" ? "down" : "up")).sort((a, b) => Math.abs(a.strike - liq) - Math.abs(b.strike - liq))[0] : null;
   return (
