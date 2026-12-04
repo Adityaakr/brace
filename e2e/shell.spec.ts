@@ -16,6 +16,8 @@ const SECTIONS: [string, RegExp, string | null][] = [
 ];
 
 test("every product section renders and marks itself in the nav", async ({ page }) => {
+  // Nine pages, each cold on a fresh e2e server (Phoenix, the calendar, the crowd).
+  test.setTimeout(90_000);
   for (const [path, heading, label] of SECTIONS) {
     const res = await page.goto(path);
     expect(res?.status(), path).toBe(200);
