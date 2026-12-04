@@ -420,11 +420,12 @@ function CrowdCard({ deck, e, side, lev, p, now }: { deck: Deck; e: DeckEvent | 
 
 /**
  * The crowd's price targets for the underlying, with the deck position's liquidation price at the
- * live mark. The only part of the deck that follows the tick (at 4 significant digits).
+ * live mark. The only part of the deck that follows the mark.
  */
 function TouchLadder({ symbol, t, side, lev, distance }: { symbol: string; t: DeckTouch; side: Side; lev: number; distance: number | null }) {
   const { market } = useTerminal();
-  const mark = useSlice(market.tick, (x) => (x.mark ? Number(x.mark.toPrecision(4)) : null));
+  // Three significant digits: the note says "near", so it re-renders on a 0.1% move, not every tick.
+  const mark = useSlice(market.tick, (x) => (x.mark ? Number(x.mark.toPrecision(3)) : null));
   // The liquidation price at today's mark, and the crowd's nearest level on that side.
   const liq = distance !== null && mark ? (side === "long" ? mark * (1 - distance) : mark * (1 + distance)) : null;
   const near = liq ? [...t.levels].filter((l) => l.direction === (side === "long" ? "down" : "up")).sort((a, b) => Math.abs(a.strike - liq) - Math.abs(b.strike - liq))[0] : null;
