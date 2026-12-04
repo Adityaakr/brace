@@ -15,3 +15,10 @@ export interface TicketPreview {
 }
 
 export const ticketPreview = slice<TicketPreview | null>(null);
+
+/**
+ * The ticket's side and leverage, shared with the event deck above the chart
+ * so its liq odds through each event follow the slider. Null until the ticket
+ * mounts; the deck then assumes a 10x long (or the market's max, if lower).
+ */
+export const ticketIntent = slice<{ symbol: string; side: "long" | "short"; leverage: number } | null>(null);

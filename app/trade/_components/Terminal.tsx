@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { accountHandle } from "@/lib/terminal/account";
 import { holdMarket, marketStore } from "@/lib/terminal/market";
 import { priceDecimals, tickDecimals } from "@/lib/terminal/format";
@@ -26,7 +26,12 @@ const NeutralizeDrawer = dynamic(() => import("./NeutralizeDrawer").then((m) => 
 
 type MobileTab = "chart" | "book" | "trade";
 
-export function Terminal({ data, book }: { data: TerminalData; book: string | null }) {
+/**
+ * `deck` is Brace's event layer (EventDeck inside its own Suspense), rendered
+ * by the server and slotted in above the market strip, inside this provider so
+ * it can follow the ticket's leverage and the live mark.
+ */
+export function Terminal({ data, book, deck }: { data: TerminalData; book: string | null; deck?: ReactNode }) {
   primeServerNow(data.now);
   const wallet = useWallet();
   const authority = wallet.status === "connected" ? wallet.address : null;
@@ -75,6 +80,7 @@ export function Terminal({ data, book }: { data: TerminalData; book: string | nu
   return (
     <TerminalCtx.Provider value={ctx}>
       <div className={s.terminal} data-mobile-tab={mobileTab}>
+        {deck}
         <MarketHeader />
         <nav className={s.mobileTabs} aria-label="Terminal sections">
           {(["chart", "book", "trade"] as const).map((t) => (

@@ -50,6 +50,44 @@ test("the category bar opens markets by class and the calendar by category", asy
   await expect(page).toHaveURL(/\/events\?cat=earnings/);
 });
 
+// The landing's calls to action open the app with its full header (a hidden landing page kept
+// mounted by client navigation must not hide the app chrome).
+test("landing calls to action land in the app with every section one tap away", async ({ page }) => {
+  for (const [cta, url, region] of [
+    ["Start trading", /\/trade\/SOL$/, /Brace event risk for SOL/],
+    ["Explore the markets", /\/markets$/, null],
+  ] as const) {
+    await page.goto("/");
+    await page.getByRole("link", { name: cta }).first().click();
+    await expect(page).toHaveURL(url);
+    const nav = page.getByRole("navigation", { name: "Sections" }).first();
+    await expect(nav).toBeVisible();
+    for (const label of ["Home", "Trade", "Markets", "Events", "Predictions", "Portfolio", "Proof"]) {
+      await expect(nav.getByRole("link", { name: label, exact: true }), `${cta}: ${label}`).toBeAttached();
+    }
+    // The terminal and its event deck stream in (Phoenix, the calendar and the crowd are cold in CI).
+    if (region) await expect(page.getByRole("region", { name: region })).toBeVisible({ timeout: 20_000 });
+    // And back: the brand returns to the app home.
+    await page.getByRole("link", { name: "Brace home" }).first().click();
+    await expect(page).toHaveURL(/\/app$/);
+    await expect(page.getByRole("navigation", { name: "Sections" }).first()).toBeVisible();
+  }
+});
+
+test("prediction markets are a section: venues, questions and the perps each event moves", async ({ page }) => {
+  await page.goto("/predictions");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prediction markets");
+  // Live venues, or an honest note when none answers. Never sample odds.
+  await expect(page.getByText(/Questions live|aren.t answering right now/).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/sample/i)).toHaveCount(0);
+  // The Kalshi board tab shows only where Kalshi display is on (KALSHI_PUBLIC_DISPLAY).
+  const kalshi = page.getByRole("navigation", { name: "Prediction market views" }).getByRole("link", { name: "Kalshi board" });
+  if (await kalshi.count()) {
+    await kalshi.click();
+    await expect(page).toHaveURL(/\/markets\/predictions$/);
+  }
+});
+
 test("old sections redirect into the new ones", async ({ page }) => {
   await page.goto("/today");
   await expect(page).toHaveURL(/\/app$/);

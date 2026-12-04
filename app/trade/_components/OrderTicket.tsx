@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useState } from "react";
 import { compactUsd, px, relTime, usd } from "@/lib/terminal/format";
-import { ticketPreview } from "@/lib/terminal/preview";
+import { ticketIntent, ticketPreview } from "@/lib/terminal/preview";
 import { bandOf, riskSummary } from "@/lib/terminal/risk";
 import { useSlice } from "@/lib/terminal/store";
 import { lotStep, previewTicket, roundLots, triggerErrors, type MarginMode, type TicketAccount } from "@/lib/terminal/ticket";
@@ -117,6 +117,8 @@ export function OrderTicket() {
     });
   }, [symbol, side, kind, price, pv, tp, sl]);
   useEffect(() => () => ticketPreview.set(null), []);
+  // The event deck prices this side and leverage through every upcoming event.
+  useEffect(() => ticketIntent.set({ symbol, side, leverage: lev }), [symbol, side, lev]);
 
   const setPct = (pct: number) => {
     if (!mark) return;

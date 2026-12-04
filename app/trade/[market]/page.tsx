@@ -4,6 +4,9 @@ import { Suspense } from "react";
 import { savedBookAddress } from "../../_lib/book";
 import { requestNow } from "../../_lib/time";
 import { getTerminalData } from "../_lib/data";
+import { buildDeck, loadDeck, type DeckSources } from "../_lib/deck";
+import { DeckSkeleton } from "../_components/DeckSkeleton";
+import { EventDeck } from "../_components/EventDeck";
 import { Terminal } from "../_components/Terminal";
 import { TerminalSkeleton } from "../_components/TerminalSkeleton";
 
@@ -12,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/trade/[market]">)
   const sym = decodeURIComponent(market).toUpperCase();
   return {
     title: `Trade ${sym} perp`,
-    description: `Trade ${sym} on Phoenix with every scheduled release on the chart and the liquidation odds of your order through the next one.`,
+    description: `Trade ${sym} on Phoenix with every scheduled event on the chart, what the prediction markets price for each, and the liquidation odds of your order through it.`,
   };
 }
 
@@ -30,7 +33,38 @@ async function Body({ params }: Pick<PageProps<"/trade/[market]">, "params">) {
   const [{ market }, now, book] = await Promise.all([params, requestNow(), savedBookAddress()]);
   const sym = decodeURIComponent(market).toUpperCase();
   if (!/^[A-Z0-9]{1,16}$/.test(sym)) notFound();
+  // The event deck's inputs load alongside the terminal's (all cached upstream). When they are in
+  // by the time the terminal is, the deck renders in the same flush, so it paints with the market
+  // instead of arriving as a late chunk (it is the phone's largest paint). Otherwise it streams on
+  // its own: the chart, book and ticket never wait on the prediction venues.
+  const sources = loadDeck(sym, now);
   const data = await getTerminalData(sym, now);
   if (!data) notFound();
-  return <Terminal data={data} book={book} />;
+  const mark = data.row.mark;
+  const ready = await within(sources, DECK_WAIT_MS);
+  const deck =
+    ready === PENDING ? (
+      <Suspense fallback={<DeckSkeleton />}>
+        <Deck sources={sources} mark={mark} />
+      </Suspense>
+    ) : ready ? (
+      <EventDeck deck={buildDeck({ ...ready, mark })} />
+    ) : null;
+  return <Terminal data={data} book={book} deck={deck} />;
+}
+
+/** How long the terminal holds its flush for a deck that is not in yet. */
+const DECK_WAIT_MS = 40;
+const PENDING = Symbol("pending");
+
+/** The promise's value if it settles within `ms`, else PENDING. The promise must not reject. */
+function within<T>(p: Promise<T>, ms: number): Promise<T | typeof PENDING> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<typeof PENDING>((r) => (timer = setTimeout(() => r(PENDING), ms)));
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
+
+async function Deck({ sources, mark }: { sources: Promise<DeckSources | null>; mark: number | null }) {
+  const src = await sources;
+  return src ? <EventDeck deck={buildDeck({ ...src, mark })} /> : null;
 }

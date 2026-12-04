@@ -5,8 +5,12 @@ test.describe("trade terminal", () => {
     await page.goto("/trade");
     await expect(page).toHaveURL(/\/trade\/SOL$/);
     await expect(page.getByRole("button", { name: /SOL-PERP/ })).toBeVisible();
-    // Next release that moves the market, with its liq odds, in the header.
-    await expect(page.locator("header").getByText(/Next:|No scheduled release/).first()).toBeVisible();
+    // Brace's layer above the Phoenix market: the next release that moves SOL with its liq odds
+    // (or a quiet fortnight), and the venue the order executes on.
+    const deck = page.getByRole("region", { name: "Brace event risk for SOL" });
+    await expect(deck).toBeVisible({ timeout: 20_000 });
+    await expect(deck.getByText(/Next event|A quiet two weeks/).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /Executes on Phoenix/ })).toBeVisible();
     if (isMobile) await page.getByRole("button", { name: "Book", exact: true }).click();
     await expect(page.getByRole("table", { name: "SOL order book" })).toBeVisible();
     await expect(page.getByText(/^Spread/)).toBeVisible();
