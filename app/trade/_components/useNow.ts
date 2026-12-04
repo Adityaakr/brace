@@ -11,13 +11,33 @@ interface Clock {
   now: number;
   listeners: Set<() => void>;
   timer: ReturnType<typeof setInterval> | null;
+  /** Stable per clock: a new function each render would make React resubscribe every render. */
+  subscribe: (l: () => void) => () => void;
+  get: () => number;
 }
 const clocks = new Map<number, Clock>();
 
 function clockFor(ms: number): Clock {
   let c = clocks.get(ms);
   if (!c) {
-    c = { now: Date.now(), listeners: new Set(), timer: null };
+    const clock: Clock = {
+      now: Date.now(),
+      listeners: new Set(),
+      timer: null,
+      subscribe: (l) => {
+        clock.listeners.add(l);
+        start(clock, ms);
+        return () => {
+          clock.listeners.delete(l);
+          if (!clock.listeners.size && clock.timer) {
+            clearInterval(clock.timer);
+            clock.timer = null;
+          }
+        };
+      },
+      get: () => clock.now,
+    };
+    c = clock;
     clocks.set(ms, c);
   }
   return c;
@@ -52,19 +72,5 @@ export function primeServerNow(at: number) {
 
 export function useNow(ms = 1000, serverNow?: number): number {
   const c = clockFor(ms);
-  return useSyncExternalStore(
-    (l) => {
-      c.listeners.add(l);
-      start(c, ms);
-      return () => {
-        c.listeners.delete(l);
-        if (!c.listeners.size && c.timer) {
-          clearInterval(c.timer);
-          c.timer = null;
-        }
-      };
-    },
-    () => c.now,
-    () => serverNow ?? (serverClock || c.now),
-  );
+  return useSyncExternalStore(c.subscribe, c.get, () => serverNow ?? (serverClock || c.now));
 }

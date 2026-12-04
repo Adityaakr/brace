@@ -53,20 +53,6 @@ export function MarketPicker() {
     return () => document.removeEventListener("mousedown", onDoc);
   }, [open]);
 
-  // "/" or Cmd/Ctrl-K opens the picker from anywhere in the terminal.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
-      if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) {
-        e.preventDefault();
-        setOpen(true);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
   const go = (sym: string) => {
     setOpen(false);
     setQ("");
@@ -93,7 +79,7 @@ export function MarketPicker() {
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         onClick={() => setOpen((o) => !o)}
-        title="Switch market (/ or ⌘K)"
+        title="Switch market"
       >
         {symbol}-PERP
         <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">

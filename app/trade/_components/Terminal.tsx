@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { accountHandle } from "@/lib/terminal/account";
 import { holdMarket, marketStore } from "@/lib/terminal/market";
 import { priceDecimals, tickDecimals } from "@/lib/terminal/format";
@@ -47,13 +47,6 @@ export function Terminal({ data }: { data: TerminalData }) {
   const [ticketPrice, setTicketPrice] = useState<number | null>(null);
   const [mobileTab, setMobileTab] = useState<MobileTab>("chart");
 
-  const signIn = useCallback(() => {
-    // The app shell owns sign-in (Privy). It cancels this event when it handles it.
-    const ev = new CustomEvent("brace:sign-in", { cancelable: true, detail: { reason: "trade" } });
-    const unhandled = window.dispatchEvent(ev);
-    if (unhandled) window.dispatchEvent(new CustomEvent("brace:connect-wallet"));
-  }, []);
-
   const mark0 = data.row.mark ?? data.book?.bids[0]?.[0] ?? null;
   const ctx: Ctx = useMemo(
     () => ({
@@ -70,11 +63,10 @@ export function Terminal({ data }: { data: TerminalData }) {
       transact: setTx,
       neutralize: (position, eventId) => setNeutral({ position, eventId }),
       funds: setFunds,
-      signIn,
       setTicketPrice,
       ticketPrice,
     }),
-    [data, spec, specs, market, account, authority, mark0, signIn, ticketPrice],
+    [data, spec, specs, market, account, authority, mark0, ticketPrice],
   );
 
   return (

@@ -10,6 +10,7 @@ import type { BuildRequest } from "@/lib/trade/types";
 import type { Side } from "@/lib/types";
 import { BAND_LABEL, fmtProb } from "../../_lib/format";
 import { useTerminal } from "./context";
+import { SignInCta } from "./SignInCta";
 import { useNow } from "./useNow";
 import o from "./order.module.css";
 
@@ -26,7 +27,7 @@ const PCTS = [10, 25, 50, 75, 100] as const;
  * then built and simulated server-side and shown in full before any signature.
  */
 export function OrderTicket() {
-  const { symbol, spec, data, events, market, account, authority, dp, transact, signIn, funds, ticketPrice } = useTerminal();
+  const { symbol, spec, data, events, market, account, authority, dp, transact, funds, ticketPrice } = useTerminal();
   const ids = useId();
   const mark = useSlice(market.tick, (t) => (t.mark ? Number(t.mark.toPrecision(6)) : null));
   const status = useSlice(account.status);
@@ -141,7 +142,7 @@ export function OrderTicket() {
   let cta: { label: string; onClick: () => void; disabled?: boolean; tone: "buy" | "sell" | "neutral" };
   const tone = side === "long" ? "buy" : "sell";
   const st = acct?.state;
-  if (!authority) cta = { label: "Sign in to trade", onClick: signIn, tone: "neutral" };
+  if (!authority) cta = { label: "", onClick: () => undefined, tone: "neutral" };
   else if (status.phase === "loading") cta = { label: "Loading your Phoenix account…", onClick: () => undefined, disabled: true, tone: "neutral" };
   else if (st === "missing" || st === "uninitialized")
     cta = {
@@ -270,7 +271,7 @@ export function OrderTicket() {
           {kind === "limit" ? (
             <label className={o.field} htmlFor={`${ids}-px`}>
               <span>Price</span>
-              <input id={`${ids}-px`} inputMode="decimal" placeholder={px(mark, dp)} value={priceStr} onChange={(e) => setPriceStr(clean(e.target.value))} />
+              <input id={`${ids}-px`} aria-label="Limit price" inputMode="decimal" placeholder={px(mark, dp)} value={priceStr} onChange={(e) => setPriceStr(clean(e.target.value))} />
               <button type="button" className={o.inlineBtn} onClick={() => mark && setPriceStr(String(Number(mark.toFixed(dp))))}>
                 Mark
               </button>
@@ -279,7 +280,7 @@ export function OrderTicket() {
 
           <label className={o.field} htmlFor={`${ids}-sz`}>
             <span>Size</span>
-            <input id={`${ids}-sz`} inputMode="decimal" placeholder="0.00" value={sizeStr} onChange={(e) => setSizeStr(clean(e.target.value))} />
+            <input id={`${ids}-sz`} aria-label={`Order size in ${unit === "usd" ? "USD" : symbol}`} inputMode="decimal" placeholder="0.00" value={sizeStr} onChange={(e) => setSizeStr(clean(e.target.value))} />
             <button type="button" className={o.inlineBtn} onClick={flipUnit} title="Enter size in USD or base">
               {unit === "usd" ? "USD" : symbol} ⇄
             </button>
@@ -386,9 +387,13 @@ export function OrderTicket() {
         </p>
       ))}
 
-      <button type="button" className={o.cta} data-tone={cta.tone} onClick={cta.onClick} disabled={cta.disabled}>
-        {cta.label}
-      </button>
+      {authority ? (
+        <button type="button" className={o.cta} data-tone={cta.tone} onClick={cta.onClick} disabled={cta.disabled}>
+          {cta.label}
+        </button>
+      ) : (
+        <SignInCta className={o.cta} />
+      )}
       <p className={o.fine}>
         Built and simulated on Solana mainnet before you sign. Your wallet signs; Brace never holds keys.
         {data.row.oiUsd ? ` OI ${compactUsd(data.row.oiUsd)}.` : ""}

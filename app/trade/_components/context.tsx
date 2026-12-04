@@ -34,8 +34,6 @@ export interface Ctx {
   neutralize(p: Position, eventId?: string): void;
   /** Deposit / withdraw dialog. */
   funds(kind: "deposit" | "withdraw"): void;
-  /** Ask the app shell to sign the user in (Privy); falls back to wallet connect. */
-  signIn(): void;
   /** Prefill the ticket from a click on the book / chart. */
   setTicketPrice(p: number): void;
   ticketPrice: number | null;

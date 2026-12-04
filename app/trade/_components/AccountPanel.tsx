@@ -6,6 +6,7 @@ import { signedUsd, usd } from "@/lib/terminal/format";
 import { useSlice } from "@/lib/terminal/store";
 import { usePlans } from "../../_components/trade/usePlans";
 import { useTerminal } from "./context";
+import { SignInCta } from "./SignInCta";
 import a from "./account.module.css";
 
 // The plan runner (prompts when a scheduled leg falls due) loads only when there is a plan.
@@ -18,7 +19,7 @@ interface ChainPlay {
 
 /** Margin summary, funds, and every Neutralize play the wallet has armed with its next step. */
 export function AccountPanel() {
-  const { account, authority, signIn, funds, transact } = useTerminal();
+  const { account, authority, funds, transact } = useTerminal();
   const status = useSlice(account.status);
   const acct = status.phase === "ready" ? status.data : status.phase === "error" ? status.last : null;
   const plans = usePlans().filter((p) => p.authority === authority);
@@ -29,9 +30,7 @@ export function AccountPanel() {
       <div className={a.panel}>
         <h2 className={a.title}>Account</h2>
         <p className={a.lead}>Sign in with email, Google or a Solana wallet. Brace creates a self-custodied wallet for you if you do not have one.</p>
-        <button type="button" className={a.primary} onClick={signIn}>
-          Sign in to trade
-        </button>
+        <SignInCta className={a.primary} />
         <ul className={a.points}>
           <li>Every order is simulated on mainnet before you sign</li>
           <li>Liq odds through the next release, on every order and position</li>

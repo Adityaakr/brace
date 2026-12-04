@@ -162,7 +162,10 @@ function start(store: MarketStore, f: Feed): () => void {
 
 function entry(symbol: string, seed: Seed): Held {
   const key = symbol.toUpperCase();
-  let h = held.get(key);
+  // On the server every render gets its own store: a module-level cache there
+  // would outlive the request and render another visitor's (stale) book.
+  const server = typeof window === "undefined";
+  let h = server ? undefined : held.get(key);
   if (!h) {
     const store: MarketStore = {
       symbol: key,
@@ -182,6 +185,7 @@ function entry(symbol: string, seed: Seed): Held {
       tape: slice<Print[]>(seed.tape ?? []),
     };
     h = { store, refs: 0, stop: null, drop: null };
+    if (server) return h;
     held.set(key, h);
     scheduleDrop(key, h, 10_000);
   }

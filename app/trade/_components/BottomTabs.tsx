@@ -10,6 +10,7 @@ import { useSlice } from "@/lib/terminal/store";
 import type { AssetClass, Position } from "@/lib/types";
 import { BAND_LABEL, fmtProb } from "../../_lib/format";
 import { useTerminal } from "./context";
+import { SignInCta } from "./SignInCta";
 import { useNow } from "./useNow";
 import { VirtualRows } from "./VirtualRows";
 import t from "./terminal.module.css";
@@ -28,7 +29,7 @@ const TABS: { key: Tab; label: string }[] = [
 
 /** Positions, resting orders and history: every row actionable, every action simulated before signing. */
 export function BottomTabs() {
-  const { account, authority, symbol, signIn } = useTerminal();
+  const { account, authority, symbol } = useTerminal();
   const status = useSlice(account.status);
   const acct = status.phase === "ready" ? status.data : status.phase === "error" ? status.last : null;
   const [tab, setTab] = useState<Tab>("positions");
@@ -54,9 +55,7 @@ export function BottomTabs() {
       {!authority ? (
         <div className={t.empty}>
           <p>Sign in to see your positions, orders and history, with the liquidation odds of each position through the next release.</p>
-          <button type="button" className="btn btn-sm btn-primary" onClick={signIn}>
-            Sign in
-          </button>
+          <SignInCta className="btn btn-sm btn-primary" label="Sign in" />
         </div>
       ) : status.phase === "loading" ? (
         <p className={t.empty}>Reading your Phoenix account…</p>

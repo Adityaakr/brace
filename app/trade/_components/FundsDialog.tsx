@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { fundWallet, useAuth } from "@/lib/auth/store";
 import { walletBalance, type WalletBalance } from "@/lib/terminal/account";
 import { usd } from "@/lib/terminal/format";
 import { useSlice } from "@/lib/terminal/store";
@@ -17,6 +18,8 @@ export function FundsDialog({ kind, onClose }: { kind: "deposit" | "withdraw"; o
   const [bal, setBal] = useState<WalletBalance | null>(null);
   const [amount, setAmount] = useState("");
   const ref = useRef<HTMLDialogElement>(null);
+  const auth = useAuth();
+  const embedded = auth.wallets.some((w) => w.address === authority && w.kind === "embedded");
 
   useEffect(() => {
     ref.current?.showModal();
@@ -85,9 +88,16 @@ export function FundsDialog({ kind, onClose }: { kind: "deposit" | "withdraw"; o
             : "Withdrawals keep enough margin for your open positions; Phoenix may queue large ones briefly."}
         </p>
         {authority ? (
-          <button type="button" className={d.max} style={{ justifySelf: "start" }} onClick={() => navigator.clipboard?.writeText(authority)}>
-            Copy wallet address
-          </button>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <button type="button" className={d.max} onClick={() => navigator.clipboard?.writeText(authority)}>
+              Copy wallet address
+            </button>
+            {kind === "deposit" && embedded ? (
+              <button type="button" className={d.max} onClick={() => void fundWallet(authority).then(() => walletBalance(authority).then(setBal))}>
+                Buy or transfer USDC
+              </button>
+            ) : null}
+          </div>
         ) : null}
       </div>
     </dialog>
