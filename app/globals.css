@@ -1179,8 +1179,3 @@ body:has([data-marketing]:not([style*="display: none"])) .app-main {
   background: currentColor;
   box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent);
 }
-
-/* Preflight zeroes every margin, which pins modal <dialog>s to the top-left corner; centre them again. */
-dialog:modal {
-  margin: auto;
-}
