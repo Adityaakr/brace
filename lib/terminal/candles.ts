@@ -2,6 +2,8 @@
 
 export type ChartTf = "1m" | "5m" | "15m" | "1h" | "4h" | "1d";
 export const CHART_TFS: ChartTf[] = ["1m", "5m", "15m", "1h", "4h", "1d"];
+/** Default chart timeframe on first paint (the server sends these bars with the page). */
+export const DEFAULT_TF: ChartTf = "15m";
 export const TF_SEC: Record<ChartTf, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14_400, "1d": 86_400 };
 
 export interface Bar {

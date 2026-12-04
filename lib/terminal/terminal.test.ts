@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import fixture from "@/lib/trade/__fixtures__/build/phoenix/v1_trader_state_DtsRq1Qcouov1dziTu96YUmNn1tJytWVVFHdXZJfcGW3.json";
 import snapshot from "@/lib/trade/__fixtures__/build/phoenix/v1_exchange_snapshot.json";
@@ -287,5 +289,15 @@ describe("shared websocket", () => {
     expect(a).toHaveLength(1);
     expect(b).toHaveLength(2);
     f.close();
+  });
+});
+
+describe("terminal bundle boundary", () => {
+  it("client components import only types from the server data loader", () => {
+    const dir = join(process.cwd(), "app/trade/_components");
+    const offenders = readdirSync(dir)
+      .filter((f) => f.endsWith(".tsx") || f.endsWith(".ts"))
+      .filter((f) => /^import (?!type)[^;]*from "\.\.\/_lib\/data"/m.test(readFileSync(join(dir, f), "utf8")));
+    expect(offenders).toEqual([]);
   });
 });

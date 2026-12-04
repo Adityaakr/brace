@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { compactUsd, px, priceDecimals, signedPct } from "@/lib/terminal/format";
 import type { AssetClass } from "@/lib/types";
+import type { PickerRow } from "../_lib/data";
 import { MarketLogo } from "../../_components/markets/MarketLogo";
 import { useTerminal } from "./context";
 import h from "./header.module.css";
@@ -18,7 +19,8 @@ const CLASSES: { key: AssetClass | "all"; label: string }[] = [
 
 /** Market selector: search by symbol or name, filter by class, sorted by 24h volume; keyboard first. */
 export function MarketPicker() {
-  const { symbol, picker } = useTerminal();
+  const { symbol } = useTerminal();
+  const picker = usePickerRows();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -45,6 +47,7 @@ export function MarketPicker() {
 
   useEffect(() => {
     if (!open) return;
+    loadPicker();
     input.current?.focus();
     const onDoc = (e: MouseEvent) => {
       if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(false);
@@ -79,6 +82,8 @@ export function MarketPicker() {
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         onClick={() => setOpen((o) => !o)}
+        onPointerEnter={loadPicker}
+        onFocus={loadPicker}
         title="Switch market"
       >
         {symbol}-PERP
@@ -91,7 +96,7 @@ export function MarketPicker() {
           <input
             ref={input}
             className={h.search}
-            placeholder={`Search ${picker.length} markets`}
+            placeholder={picker.length ? `Search ${picker.length} markets` : "Loading markets…"}
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
@@ -156,4 +161,62 @@ export function MarketPicker() {
       ) : null}
     </div>
   );
+}
+
+/*
+ * The market list loads on first hover, focus or open, from the same
+ * CDN-cached /api/v1/markets the Markets page uses (~21 KB gzip), so the
+ * terminal's first paint does not carry 115 rows nobody may open.
+ */
+let rows: PickerRow[] = [];
+let loading: Promise<void> | null = null;
+const listeners = new Set<() => void>();
+
+interface ApiMarket {
+  symbol: string;
+  name: string;
+  assetClass: AssetClass;
+  logoUri?: string | null;
+  displayColor?: string | null;
+  maxLeverage: number;
+  stats?: { markPrice?: number; change24h?: number; volume24hUsd?: number; openInterestUsd?: number } | null;
+  nextEvent?: { title: string; releaseAt: string } | null;
+}
+
+function loadPicker() {
+  if (loading) return;
+  loading = fetch("/api/v1/markets")
+    .then((r) => (r.ok ? (r.json() as Promise<{ markets: ApiMarket[] }>) : Promise.reject(new Error(String(r.status)))))
+    .then((j) => {
+      rows = j.markets.map((m) => ({
+        symbol: m.symbol,
+        name: m.name,
+        assetClass: m.assetClass,
+        logoUri: m.logoUri ?? undefined,
+        color: m.displayColor ?? undefined,
+        mark: m.stats?.markPrice ?? null,
+        change24h: m.stats?.change24h ?? null,
+        volume24hUsd: m.stats?.volume24hUsd ?? 0,
+        oiUsd: m.stats?.openInterestUsd ?? 0,
+        maxLeverage: m.maxLeverage,
+        next: m.nextEvent ? { short: m.nextEvent.title, at: Date.parse(m.nextEvent.releaseAt) } : null,
+      }));
+      for (const l of listeners) l();
+    })
+    .catch(() => {
+      loading = null;
+    });
+}
+
+const EMPTY: PickerRow[] = [];
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
+const snapshot = () => rows;
+const serverSnapshot = () => EMPTY;
+function usePickerRows(): PickerRow[] {
+  return useSyncExternalStore(subscribe, snapshot, serverSnapshot);
 }

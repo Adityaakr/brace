@@ -16,7 +16,7 @@ type Loaded = { seed: TicketSeed; events: { id: string; short: string; releaseAt
  * are the ticket's own.
  */
 export function NeutralizeDrawer({ position, eventId, onClose }: { position: Position; eventId?: string; onClose: () => void }) {
-  const { authority } = useTerminal();
+  const { viewer: authority } = useTerminal();
   const [ev, setEv] = useState(eventId);
   const [data, setData] = useState<Loaded | null>(null);
   const [err, setErr] = useState<string | null>(null);

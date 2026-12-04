@@ -77,6 +77,52 @@ fork-tested but **not deployed**. Once it is, the Timeout ticket should offer
 - **Errors in words.** Phoenix program errors, transaction errors and log patterns are mapped to plain sentences (`lib/trade/errors.ts`). Raw logs stay one click away.
 - **No agent wallet.** Nothing in Brace signs. Tests simulate only (`sigVerify: false`).
 
+## Trade terminal (`/trade/<SYMBOL>`)
+
+A full perps terminal on Phoenix, with Brace's event layer on every surface:
+
+- **Header.** Mark, oracle, 24h change and volume, open interest, and funding with its countdown. A chip shows the next release that moves this market, with 10x liq odds through it.
+- **Chart.** Phoenix candles from 1m to 1d, mark or last. Scheduled releases sit on the time axis. Price lines show entry, liquidation, TP/SL, resting orders and the ticket's would-be liquidation.
+- **Book and tape.** Live over Phoenix's WebSocket. Groupable, with base or USD units and depth bars, and your own orders marked. Click a level or print to price the ticket.
+- **Ticket.**
+  - Cross or isolated margin, leverage up to the market's tier cap, and market, limit or stop/TP-SL orders.
+  - Size in USD or base, reduce-only, post-only, TP/SL, and slippage of 0.1, 0.5 or 1%.
+  - Live margin, fee and liquidation preview. Cross orders are merged with the open position.
+  - Liq odds through the next release, with the quiet-day comparison and the riskiest event this week.
+- **Positions, open orders, trade, order and funding history, deposits and withdrawals.** Rows can be closed, cut 50%, given a TP/SL, or neutralized; open orders can be cancelled one at a time or all together. History pages come from Phoenix on scroll.
+- **Account.** Equity, available and withdrawable balances, a margin meter, deposit and withdraw, and every armed Neutralize play with its next step. On-chain Timeout plays are included.
+- **Neutralize drawer.** The `/w/<addr>/n` ticket opens in place on any position.
+- **Signed out.** A saved book (the `brace_book` cookie) shows read-only.
+
+Sign-in is Privy: email, Google or a Solana wallet, with an embedded self-custodied wallet created when the trader has none. Every action below is built and simulated on the server, then signed in the trader's wallet.
+
+### Build actions
+
+`POST /api/trade/build` also takes the terminal's actions (`BuildRequest` in `lib/trade/types.ts`):
+
+| Action | What it builds | Simulated CU (mainnet) |
+|---|---|---|
+| `activate` | Register the trader account. Phoenix co-signs as onboarder; the trader pays rent. | — |
+| `deposit` | USDC from the wallet into cross margin. | 35,350 |
+| `withdraw` | USDC from cross margin to the wallet. | 101,351 |
+| `order`, market | Market order with slippage cap. | — |
+| `order`, market + TP/SL | Market order with position triggers attached. | 202,271 |
+| `order`, limit | Limit order, optionally post-only. | 207,015 |
+| `order`, isolated | New isolated subaccount funded from cross, then the order. | 267,592 |
+| `tpsl` | TP/SL on an open position, whole size. | 28,181 |
+| `cancel` | Chosen resting orders, or every order on the market. | 77,761 |
+
+Accounts in the "cold" state can place market orders. Limit orders need activation first, and the ticket offers it.
+
+### Routes
+
+| Route | Returns |
+|---|---|
+| `GET /api/trade/balance?owner=` | `{ owner, usdc, sol }` wallet balances, for the funds dialog. |
+| `GET /api/trade/seed?authority=&pos=SYM-n&e=` | `{ seed, events, now }` for the Neutralize drawer. Same seed as `/w/<addr>/n/<pos>`. |
+
+Market data, the trader's account and history come straight from Phoenix's public REST and WebSocket API in the browser; Brace's servers are not on that path.
+
 ## Wallets
 
 `lib/wallet/store.ts` is a provider-free external store over Wallet Standard:

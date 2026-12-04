@@ -656,3 +656,63 @@ Server p50 stayed between 8 and 25 ms on every route in both builds.
 | Change | Before | After |
 |---|---|---|
 | The header's Alerts bell is visible on phones (the old Alerts link sat in "More"), so the viewport prefetch pulled the Alerts page's client chunk on every route | +4.9 KB client JS on every route | `prefetch={false}` on the bell: +1.9 KB (2.7 KB gzip saved per page view; Alerts is a once-a-week page) |
+
+## Trade terminal (/trade/[market], lib/terminal) — brace-terminal
+
+Measured on a local production build (`next build && next start`, laptop, Dec 4 2026):
+- route budget: `node scripts/measure-ui.mjs`;
+- streaming cost: `node scripts/measure-terminal.mjs`;
+- hot paths: `pnpm bench`, `lib/terminal/terminal.bench.ts`.
+
+### Route budget
+
+`/markets/SOL` was the trade entry before the terminal; it is the baseline.
+"First cut" is the terminal as it first shipped (734b0f2).
+
+| Route | HTML gz | Server p50 | Client JS (gz, all chunks after idle) | CSS | Fonts | LCP |
+|---|---|---|---|---|---|---|
+| `/markets/SOL` (baseline) | 29.3 KB | 14 ms | 165.2 KB | 26.9 KB | 78.6 KB | 808 ms |
+| `/trade/SOL`, first cut | 51.7 KB | 17 ms | 436.3 KB | 26.5 KB | 78.6 KB | 828 ms |
+| `/trade/SOL`, now | **29.3 KB** | 24 ms | **256.3 KB** | 27.0 KB | 78.6 KB | 824 ms |
+
+The terminal now costs 91 KB over the baseline:
+- 55 KB is lightweight-charts. It is lazy: `next/dynamic` with `ssr: false`, fetched after first paint behind a skeleton.
+- About 36 KB is the terminal itself: ticket, book, tables and stores.
+
+The transaction dialog, funds dialog, Neutralize drawer, Privy and plan runner load only when opened.
+
+### What the first cut shipped by mistake, and the fixes
+
+| Problem | Cost | Fix |
+|---|---|---|
+| `Chart.tsx` imported the `DEFAULT_TF` constant from the server data loader (`app/trade/_lib/data.ts`). That pulled the loader's whole import graph into the client: the Rise SDK and its zod schemas, the calendar, earnings dates and reaction tables. | 94 KB zod + ~85 KB calendar/odds data | Constant moved to `lib/terminal/candles.ts`. Client code imports only types from the loader; a unit test (`terminal bundle boundary`) fails on any value import. |
+| Picker rows for all 115 markets were in the page payload. | ~45 KB raw | The picker fetches the CDN-cached `/api/v1/markets` (21 KB gz) on first hover, focus or open. |
+| 115 full market specs. | ~52 KB raw | Tuples of `[symbol, lots, tick, fees, mm, iso, tiers]`, with tiers cut after the first 1x tier (`app/trade/_lib/wire.ts`): ~9 KB. |
+| 400 seed candles as objects with 13 keys and full-precision floats. | ~77 KB raw | 300 bars as 10-number tuples at 6 significant digits: ~24 KB. |
+
+### Streaming steady state (`scripts/measure-terminal.mjs`, SOL, 30 s window, 1600×1000)
+
+| CPU | WS frames/s | WS KB/s | Script ms/s | Layouts/s | Style recalcs/s | Long tasks | JS heap |
+|---|---|---|---|---|---|---|---|
+| 1x | 22.7 | 8.7 | 6.9 | 28.1 | 43.9 | 0 | 6.6 MB |
+| 4x throttle | 22.9 | 9.2 | 23.3 | 31.0 | 45.1 | 0 | 6.8 MB |
+
+Phoenix sends about 23 frames a second across book, mark, funding, fills and candle. The terminal spends under 1% of a core on them at 1x, and 2.3% at a 4x throttle, with no long tasks.
+
+Two things keep it there:
+- **One React commit per animation frame, at most.** Each store slice (`lib/terminal/store.ts`) coalesces frames and flushes once per frame.
+- **One WebSocket per tab.** It is shared and ref-counted (`lib/terminal/feed.ts`), and switching markets swaps subscriptions instead of reconnecting.
+
+Lists stay cheap:
+- The book renders only the rows that fit its measured height.
+- History tables are windowed (`VirtualRows`) and page from Phoenix on scroll.
+
+### Hot paths (`pnpm bench`)
+
+| Case | p50 | p99 |
+|---|---|---|
+| `shapeBook`: 2×60 levels into 2×13 rows (per book frame) | 1.1 µs | 2.3 µs |
+| Fills frame: parse and merge into a 60-print tape | 2.3 µs | 5.4 µs |
+| Ticket preview, cross, merged with an open position (per keystroke) | 0.5 µs | 1.6 µs |
+
+The bench fails if any case's p50 passes 0.5 ms.

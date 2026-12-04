@@ -8,6 +8,7 @@ import { priceDecimals, tickDecimals } from "@/lib/terminal/format";
 import { useWallet } from "@/lib/wallet/store";
 import type { Position } from "@/lib/types";
 import type { TerminalData } from "../_lib/data";
+import { specFromRow } from "../_lib/wire";
 import { AccountPanel } from "./AccountPanel";
 import { BottomTabs } from "./BottomTabs";
 import { TerminalCtx, type Ctx, type TxIntent } from "./context";
@@ -25,11 +26,13 @@ const NeutralizeDrawer = dynamic(() => import("./NeutralizeDrawer").then((m) => 
 
 type MobileTab = "chart" | "book" | "trade";
 
-export function Terminal({ data }: { data: TerminalData }) {
+export function Terminal({ data, book }: { data: TerminalData; book: string | null }) {
   primeServerNow(data.now);
   const wallet = useWallet();
   const authority = wallet.status === "connected" ? wallet.address : null;
-  const specs = useMemo(() => new Map(data.specs.map((m) => [m.symbol, m])), [data.specs]);
+  // Signed out with a saved book on this device: show that wallet read-only.
+  const viewer = authority ?? book;
+  const specs = useMemo(() => new Map(data.specs.map((r) => [r[0], specFromRow(r)])), [data.specs]);
   const spec = specs.get(data.symbol)!;
 
   // Live market store, seeded from the server render; connected to Phoenix while this market is open.
@@ -38,7 +41,7 @@ export function Terminal({ data }: { data: TerminalData }) {
   useEffect(() => holdMarket(market.symbol)[1], [market]);
 
   // The trader's account, live while signed in.
-  const account = useMemo(() => accountHandle(authority, specs), [authority, specs]);
+  const account = useMemo(() => accountHandle(viewer, specs), [viewer, specs]);
   useEffect(() => account.start(), [account]);
 
   const [tx, setTx] = useState<TxIntent | null>(null);
@@ -54,11 +57,11 @@ export function Terminal({ data }: { data: TerminalData }) {
       symbol: data.symbol,
       spec,
       specs,
-      picker: data.picker,
       events: data.events,
       market,
       account,
       authority,
+      viewer,
       dp: tickDecimals(spec) ?? priceDecimals(mark0),
       transact: setTx,
       neutralize: (position, eventId) => setNeutral({ position, eventId }),
@@ -66,7 +69,7 @@ export function Terminal({ data }: { data: TerminalData }) {
       setTicketPrice,
       ticketPrice,
     }),
-    [data, spec, specs, market, account, authority, mark0, ticketPrice],
+    [data, spec, specs, market, account, authority, viewer, mark0, ticketPrice],
   );
 
   return (

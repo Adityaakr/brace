@@ -29,7 +29,7 @@ const TABS: { key: Tab; label: string }[] = [
 
 /** Positions, resting orders and history: every row actionable, every action simulated before signing. */
 export function BottomTabs() {
-  const { account, authority, symbol } = useTerminal();
+  const { account, authority, viewer, symbol } = useTerminal();
   const status = useSlice(account.status);
   const acct = status.phase === "ready" ? status.data : status.phase === "error" ? status.last : null;
   const [tab, setTab] = useState<Tab>("positions");
@@ -52,7 +52,15 @@ export function BottomTabs() {
           <input type="checkbox" checked={onlyThis} onChange={(e) => setOnlyThis(e.target.checked)} /> {symbol} only
         </label>
       </div>
-      {!authority ? (
+      {viewer && !authority ? (
+        <div className={g.readonly}>
+          <span>
+            Viewing {viewer.slice(0, 4)}…{viewer.slice(-4)} read-only. Sign in with this wallet to close, reduce or neutralize.
+          </span>
+          <SignInCta className="btn btn-sm btn-primary" label="Sign in" />
+        </div>
+      ) : null}
+      {!viewer ? (
         <div className={t.empty}>
           <p>Sign in to see your positions, orders and history, with the liquidation odds of each position through the next release.</p>
           <SignInCta className="btn btn-sm btn-primary" label="Sign in" />
@@ -64,7 +72,7 @@ export function BottomTabs() {
       ) : tab === "open" ? (
         <Orders rows={orders} />
       ) : (
-        <History key={`${tab}:${authority}`} kind={tab} authority={authority} only={onlyThis ? symbol : null} refreshKey={acct?.fetchedAt ?? 0} />
+        <History key={`${tab}:${viewer}`} kind={tab} authority={viewer} only={onlyThis ? symbol : null} refreshKey={acct?.fetchedAt ?? 0} />
       )}
       {status.phase === "error" ? <p className={g.stale}>{status.message}</p> : null}
     </div>
@@ -167,13 +175,13 @@ function Positions({ rows, acct }: { rows: Position[]; acct: TerminalAccount | n
               )}
             </span>
             <span className={g.actions}>
-              <button type="button" onClick={() => close(p, 1)}>
+              <button type="button" onClick={() => close(p, 1)} disabled={!authority}>
                 Close
               </button>
-              <button type="button" onClick={() => close(p, 0.5)}>
+              <button type="button" onClick={() => close(p, 0.5)} disabled={!authority}>
                 50%
               </button>
-              <button type="button" onClick={() => setTpsl(p)}>
+              <button type="button" onClick={() => setTpsl(p)} disabled={!authority}>
                 TP/SL
               </button>
               <button type="button" className={g.neutral} onClick={() => neutralize(p, nx?.event.id)}>
@@ -305,7 +313,7 @@ function Orders({ rows }: { rows: OpenOrder[] }) {
               {o.trigger ? (
                 <span className={t.muted}>edit in TP/SL</span>
               ) : (
-                <button type="button" onClick={() => cancel([o], `Cancel ${o.side} ${o.size} ${o.symbol} @ ${px(o.price, dp)}`)}>
+                <button type="button" disabled={!authority} onClick={() => cancel([o], `Cancel ${o.side} ${o.size} ${o.symbol} @ ${px(o.price, dp)}`)}>
                   Cancel
                 </button>
               )}

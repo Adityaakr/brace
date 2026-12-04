@@ -22,6 +22,8 @@ export const ROUTES = [
   ["event", "/e/fed-2026-12-09"],
   ["markets", "/markets"],
   ["market-sol", "/markets/SOL"],
+  ["trade-sol", "/trade/SOL"],
+  ["trade-nvda", "/trade/NVDA"],
   ["board", "/board"],
   ["predictions", "/markets/predictions"],
   ["risk", "/risk"],

@@ -239,3 +239,18 @@ a.sym:hover {
   display: flex;
   gap: 6px;
 }
+.actions button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.readonly {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--text-2);
+  background: rgb(64 241 240 / 0.05);
+  border-bottom: 1px solid var(--hair);
+}

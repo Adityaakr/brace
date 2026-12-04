@@ -19,13 +19,13 @@ interface ChainPlay {
 
 /** Margin summary, funds, and every Neutralize play the wallet has armed with its next step. */
 export function AccountPanel() {
-  const { account, authority, funds, transact } = useTerminal();
+  const { account, authority, viewer, funds, transact } = useTerminal();
   const status = useSlice(account.status);
   const acct = status.phase === "ready" ? status.data : status.phase === "error" ? status.last : null;
-  const plans = usePlans().filter((p) => p.authority === authority);
-  const chain = useChainPlays(authority);
+  const plans = usePlans().filter((p) => p.authority === viewer);
+  const chain = useChainPlays(viewer);
 
-  if (!authority) {
+  if (!viewer) {
     return (
       <div className={a.panel}>
         <h2 className={a.title}>Account</h2>
@@ -47,7 +47,7 @@ export function AccountPanel() {
       </div>
     );
   }
-  if (acct.state === "missing" || acct.state === "uninitialized") {
+  if ((acct.state === "missing" || acct.state === "uninitialized") && authority) {
     return (
       <div className={a.panel}>
         <h2 className={a.title}>Activate trading</h2>
@@ -108,14 +108,21 @@ export function AccountPanel() {
         </div>
         <span>{(usage * 100).toFixed(0)}% margin used</span>
       </div>
-      <div className={a.buttons}>
-        <button type="button" className={a.primary} onClick={() => funds("deposit")}>
-          Deposit
-        </button>
-        <button type="button" className={a.secondary} onClick={() => funds("withdraw")} disabled={acct.withdrawable < 0.01}>
-          Withdraw
-        </button>
-      </div>
+      {authority ? (
+        <div className={a.buttons}>
+          <button type="button" className={a.primary} onClick={() => funds("deposit")}>
+            Deposit
+          </button>
+          <button type="button" className={a.secondary} onClick={() => funds("withdraw")} disabled={acct.withdrawable < 0.01}>
+            Withdraw
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className={a.fine}>Read-only view of your saved book. Sign in with this wallet to trade, deposit or withdraw.</p>
+          <SignInCta className={a.primary} />
+        </>
+      )}
 
       <div className={a.plays}>
         <h3>
@@ -133,7 +140,7 @@ export function AccountPanel() {
           </div>
         ))}
         {dueSoon ? <p className={a.fine}>Brace&apos;s keeper executes due steps; nothing to sign.</p> : null}
-        {plans.length ? <ArmedPlays authority={authority} /> : null}
+        {plans.length && authority ? <ArmedPlays authority={authority} /> : null}
       </div>
     </div>
   );

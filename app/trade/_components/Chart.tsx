@@ -14,13 +14,13 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { barFromFrame, barsFromApi, CHART_TFS, localSec, logicalOf, TF_SEC, type Bar, type ChartTf } from "@/lib/terminal/candles";
+import { barFromFrame, barsFromApi, CHART_TFS, DEFAULT_TF, localSec, logicalOf, TF_SEC, type Bar, type ChartTf } from "@/lib/terminal/candles";
 import { feed } from "@/lib/terminal/feed";
 import { px, relTime } from "@/lib/terminal/format";
 import { ticketPreview } from "@/lib/terminal/preview";
 import { eventsFor } from "@/lib/terminal/risk";
 import { useSlice } from "@/lib/terminal/store";
-import { DEFAULT_TF } from "../_lib/data";
+import { barsFromRows } from "../_lib/wire";
 import { useTerminal } from "./context";
 import c from "./chart.module.css";
 
@@ -48,7 +48,7 @@ export function Chart() {
   const barsRef = useRef<Bar[]>([]);
   const seeded = useRef(false);
   const layoutRef = useRef<() => void>(() => undefined);
-  const [tf, setTf] = useState<ChartTf>(() => readPref(TF_KEY, CHART_TFS, DEFAULT_TF as ChartTf));
+  const [tf, setTf] = useState<ChartTf>(() => readPref(TF_KEY, CHART_TFS, DEFAULT_TF));
   const [src, setSrc] = useState<Source>(() => readPref(SRC_KEY, ["mark", "last"] as Source[], "mark"));
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -164,7 +164,7 @@ export function Chart() {
     setErr(null);
     if (tf === DEFAULT_TF && data.candles.length && data.symbol === symbol && !seeded.current) {
       seeded.current = true;
-      apply(barsFromApi(data.candles), true);
+      apply(barsFromRows(data.candles), true);
     } else {
       setLoading(true);
       fetch(`/api/v1/markets/${symbol}/candles?timeframe=${tf}&limit=600`)

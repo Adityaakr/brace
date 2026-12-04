@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { savedBookAddress } from "../../_lib/book";
 import { requestNow } from "../../_lib/time";
 import { getTerminalData } from "../_lib/data";
 import { Terminal } from "../_components/Terminal";
@@ -26,10 +27,10 @@ export default function TradePage({ params }: PageProps<"/trade/[market]">) {
 }
 
 async function Body({ params }: Pick<PageProps<"/trade/[market]">, "params">) {
-  const [{ market }, now] = await Promise.all([params, requestNow()]);
+  const [{ market }, now, book] = await Promise.all([params, requestNow(), savedBookAddress()]);
   const sym = decodeURIComponent(market).toUpperCase();
   if (!/^[A-Z0-9]{1,16}$/.test(sym)) notFound();
   const data = await getTerminalData(sym, now);
   if (!data) notFound();
-  return <Terminal data={data} />;
+  return <Terminal data={data} book={book} />;
 }

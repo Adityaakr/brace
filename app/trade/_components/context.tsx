@@ -5,7 +5,7 @@ import type { AccountHandle, MarketSpec } from "@/lib/terminal/account";
 import type { MarketStore } from "@/lib/terminal/market";
 import type { BuildRequest } from "@/lib/trade/types";
 import type { Position } from "@/lib/types";
-import type { PickerRow, TerminalData, TerminalEvent } from "../_lib/data";
+import type { TerminalData, TerminalEvent } from "../_lib/data";
 
 export interface TxIntent {
   req: BuildRequest;
@@ -20,12 +20,13 @@ export interface Ctx {
   symbol: string;
   spec: MarketSpec;
   specs: Map<string, MarketSpec>;
-  picker: PickerRow[];
   events: TerminalEvent[];
   market: MarketStore;
   account: AccountHandle;
   /** Signed-in wallet (Privy embedded/linked or a Wallet Standard wallet), or null. */
   authority: string | null;
+  /** Whose account is shown: the signed-in wallet, else this device's saved book (read-only). */
+  viewer: string | null;
   /** Price decimals for this market. */
   dp: number;
   /** Open the simulate → review → sign dialog. */
