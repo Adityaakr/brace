@@ -20,9 +20,9 @@ const SITE =
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: "Brace: trade Solana perps with every event priced in", template: "%s · Brace" },
+  title: { default: "Brace: trade perps with every event priced in", template: "%s · Brace" },
   description:
-    "A trading platform for Phoenix perps that sees every scheduled event coming: crowd odds, the typical move, open interest at risk, and your liquidation odds through each one, with one tap to take that risk off.",
+    "Trade crypto, stock, FX and commodity perps on Phoenix with the next event on the chart and its liq odds on the ticket. Free and self-custodial.",
   applicationName: "Brace",
   openGraph: { type: "website", siteName: "Brace" },
   twitter: { card: "summary_large_image" },

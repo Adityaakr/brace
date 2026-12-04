@@ -2,11 +2,11 @@ import { expect, test } from "@playwright/test";
 
 test("the landing explains Brace on live data and leads into the app", async ({ page, isMobile }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Trade Perps With Every Event Priced In/i);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Trade perps with every event priced in/i);
   // The exchange chrome is hidden; the landing has its own header with one way in.
   // Section anchors show from tablet width up; phones get the one button.
   if (!isMobile) await expect(page.getByRole("navigation", { name: "On this page" })).toBeVisible();
-  for (const id of ["markets", "events", "how", "odds", "security", "sources", "proof", "roadmap", "faq"]) {
+  for (const id of ["markets", "events", "how", "odds", "solana", "security", "sources", "proof", "roadmap", "faq", "notes"]) {
     await expect(page.locator(`section#${id}`), id).toBeAttached();
   }
   // The leverage explainer is live and interactive.
@@ -17,6 +17,9 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
   await page.keyboard.press("End");
   await expect(page.locator("#odds dd").nth(0)).not.toHaveText(before ?? "");
   await expect(page.getByText(/demo book|sample positions/i)).toHaveCount(0);
+  // The copy's corrections hold: no "safe" leverage, no superlative, Timeout marked Next.
+  await expect(page.getByText(/safe \d+x|fastest perps venue|multiplies the two/i)).toHaveCount(0);
+  await expect(page.locator("#how").getByText("Next", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: /Open the app/ }).first().click();
   await expect(page).toHaveURL(/\/app$/);
 });

@@ -1503,70 +1503,8 @@
   animation: rise 500ms var(--spring) both;
 }
 
-/* ---------- Proof carousel (Testimonials) ---------- */
+/* ---------- Proof cards ---------- */
 
-.carousel {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-}
-@media (min-width: 810px) {
-  .carousel {
-    grid-template-columns: 174fr 853fr 174fr;
-  }
-}
-.arrowCard {
-  display: none;
-  flex-direction: column;
-  min-height: 377px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: #161616;
-  color: var(--text);
-  cursor: pointer;
-  overflow: hidden;
-  transition: border-color 200ms;
-}
-@media (min-width: 810px) {
-  .arrowCard {
-    display: flex;
-  }
-}
-.arrowCard:hover {
-  border-color: rgb(64 241 240 / 0.35);
-}
-.arrowTop {
-  display: grid;
-  place-items: center;
-  height: 106px;
-  background: var(--noise), #222;
-  background-size: 160px, auto;
-}
-.arrowRight .arrowTop {
-  order: 2;
-  margin-top: auto;
-}
-.slides {
-  position: relative;
-  display: grid;
-  min-width: 0;
-}
-.slide {
-  grid-area: 1 / 1;
-  display: flex;
-  opacity: 0;
-  transform: translateX(30px);
-  transition:
-    opacity 500ms var(--ease),
-    transform 700ms var(--spring);
-  pointer-events: none;
-}
-.slide[data-on] {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
-}
 .slideCard {
   display: flex;
   flex-direction: column;
@@ -1607,51 +1545,6 @@
   color: #c4ffff;
   box-shadow: inset 0 0 0 1px rgb(110 255 255 / 0.3);
 }
-.authorName {
-  font-family: var(--font-head);
-  font-size: 20px;
-  font-weight: 600;
-}
-.dots {
-  position: absolute;
-  left: 50%;
-  bottom: 22px;
-  display: flex;
-  gap: 6px;
-  transform: translateX(-50%);
-}
-.dots span {
-  width: 6px;
-  height: 6px;
-  border-radius: 6px;
-  background: rgb(255 255 255 / 0.25);
-  transition: width 300ms var(--spring), background 300ms;
-}
-.dots span[data-on] {
-  width: 20px;
-  background: var(--cyan);
-}
-@media (max-width: 809px) {
-  .slides {
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    grid-auto-flow: column;
-    grid-auto-columns: 88%;
-    gap: 12px;
-    scrollbar-width: none;
-  }
-  .slide {
-    grid-area: auto;
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-    scroll-snap-align: start;
-  }
-  .dots {
-    display: none;
-  }
-}
-
 /* ---------- Final CTA ---------- */
 
 .ctaSection {
@@ -2397,4 +2290,427 @@
   .mktGrid > :nth-child(n + 5) {
     display: none;
   }
+}
+
+/* =====================================================================
+ * Copy pass (docs/DESIGN-FRAMER.md language): hero live line, the two
+ * live strips, event tables, step status, "Try it in 60 seconds", proof
+ * cards, "Built during the hackathon" and the notes at the foot.
+ * ===================================================================== */
+
+.heroEyebrow {
+  margin-bottom: -8px;
+}
+.tagCount {
+  color: var(--text-3);
+}
+@media (max-width: 559px) {
+  /* The count repeats in the markets strip; a phone keeps the next event on one line. */
+  .tagCount {
+    display: none;
+  }
+}
+.heroLive {
+  max-width: 620px;
+  min-height: 3.2em;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-soft);
+}
+.heroLive a {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.25);
+  text-underline-offset: 3px;
+}
+.heroLive strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Live strips: a label, then the moving row */
+.strip {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.strip + .strip {
+  border-top: 1px solid var(--line);
+}
+.stripLabel {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: stretch;
+  padding: 0 16px 0 max(16px, calc((100vw - 1200px) / 2));
+  border-right: 1px solid var(--line);
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--cyan);
+  white-space: nowrap;
+}
+.stripLabel span {
+  font-weight: 500;
+  color: var(--text-3);
+}
+.strip .ticker {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 639px) {
+  .strip {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .stripLabel {
+    padding: 10px 16px 0;
+    border-right: 0;
+  }
+}
+.stripFoot {
+  margin: 0 auto;
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+
+/* Events: two tables side by side */
+.evGrid {
+  display: grid;
+  gap: 14px;
+}
+@media (min-width: 1024px) {
+  .evGrid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+.evGrid + .center {
+  margin-top: 36px;
+}
+.tblCard {
+  align-content: start;
+}
+.tblCard {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 22px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: #161616;
+}
+.tblCard > p {
+  margin: 0;
+}
+.tblHead {
+  color: var(--text-2);
+}
+.tblHead strong {
+  color: var(--text);
+}
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.tbl th,
+.tbl td {
+  padding: 10px 12px 10px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+.tbl tr:last-child > * {
+  border-bottom: 0;
+}
+.tbl thead th {
+  padding-top: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+.tbl tbody th {
+  font-weight: 500;
+  color: var(--text);
+}
+.tbl td {
+  color: var(--text-2);
+}
+.tbl a:hover {
+  color: var(--cyan);
+}
+.tblWeek td:first-child {
+  white-space: nowrap;
+}
+.tblWeek td:last-child {
+  text-align: right;
+  padding-right: 0;
+}
+.tblWeek thead th:last-child {
+  text-align: right;
+  padding-right: 0;
+}
+.local {
+  display: block;
+  max-width: 11ch;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-3);
+}
+@media (max-width: 559px) {
+  /* Phones: each event type reads as a short card, not a squeezed three-column row. */
+  .tbl:not(.tblWeek) thead {
+    display: none;
+  }
+  .tbl:not(.tblWeek) tr {
+    display: grid;
+    gap: 2px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .tbl:not(.tblWeek) tr:last-child {
+    border-bottom: 0;
+  }
+  .tbl:not(.tblWeek) th,
+  .tbl:not(.tblWeek) td {
+    padding: 0;
+    border: 0;
+  }
+  .tbl:not(.tblWeek) td:last-child::before {
+    content: "Can move: ";
+    color: var(--text-3);
+  }
+}
+
+/* How it works: step number with its status */
+.stepRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.stepRow .step {
+  margin-bottom: 0;
+}
+.stepState {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 40px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.stepState::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+.stepState[data-state="live"] {
+  color: var(--cyan);
+  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.35);
+}
+.stepState[data-state="live"]::before {
+  background: var(--cyan);
+  box-shadow: 0 0 8px rgb(64 241 240 / 0.6);
+}
+.stepState[data-state="next"] {
+  color: #ffb4a4;
+  box-shadow: inset 0 0 0 1px rgb(255 139 115 / 0.35);
+}
+.stepState[data-state="next"]::before {
+  background: #ff8b73;
+}
+
+/* Try it in 60 seconds */
+.tryBox {
+  display: grid;
+  gap: 24px;
+  margin-top: clamp(40px, 6vw, 80px);
+  padding: clamp(22px, 3vw, 36px);
+  border-radius: 20px;
+  border: 1px solid rgb(64 241 240 / 0.25);
+  background: radial-gradient(80% 120% at 0% 0%, rgb(64 241 240 / 0.08), transparent 70%), #141414;
+}
+@media (min-width: 1024px) {
+  .tryBox {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+    align-items: start;
+  }
+}
+.tryHead {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.tryHead p {
+  margin: 0;
+}
+.trySteps {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: try;
+}
+@media (min-width: 700px) {
+  .trySteps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.trySteps li {
+  position: relative;
+  padding: 16px 16px 16px 54px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #161616;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text-2);
+  counter-increment: try;
+}
+.trySteps li::before {
+  content: counter(try);
+  position: absolute;
+  left: 16px;
+  top: 15px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0b0b0b;
+  background: linear-gradient(135deg, #40f1f0, #ff8b73);
+}
+
+.oddsFoot {
+  margin: 20px 0 0;
+  text-align: center;
+}
+
+/* Proof: two live cards, then what was built in the window */
+.proofGrid {
+  display: grid;
+  gap: 14px;
+}
+@media (min-width: 900px) {
+  .proofGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.proofCard {
+  min-height: 0;
+  justify-content: space-between;
+  padding: clamp(24px, 3vw, 40px);
+}
+.built {
+  display: grid;
+  gap: 20px;
+  margin-top: 14px;
+  padding: clamp(22px, 3vw, 36px);
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: #161616;
+}
+@media (min-width: 900px) {
+  .built {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.builtText {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.builtText p {
+  margin: 0;
+  color: var(--text-2);
+}
+.builtText .srcHead {
+  margin-bottom: 0;
+}
+.builtText .more {
+  margin: 4px 0 0 -16px;
+}
+.builtList {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 560px) {
+  .builtList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.builtList li {
+  position: relative;
+  padding-left: 22px;
+  font-size: 15px;
+  color: var(--text-2);
+}
+.builtList li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.5em;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cyan);
+}
+
+/* Notes at the foot of the page */
+.notes {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--line);
+}
+.notes > p {
+  margin: 0;
+}
+.notesList {
+  display: grid;
+  list-style: decimal;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding-left: 22px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-3);
+}
+.notesList li {
+  scroll-margin-top: 96px;
+}
+.notesList li:target {
+  color: var(--text);
+}
+.notesList a {
+  color: var(--text-2);
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.2);
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.notesList a:hover {
+  color: var(--cyan);
 }

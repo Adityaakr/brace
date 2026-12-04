@@ -818,3 +818,19 @@ Every page at each width was checked (`/`, `/app`, events, an event, markets, a 
   - (Fixed later the same day) `/trade/SOL` from 900 to 1279 px: the ticket spanned both the chart and book rows and ended about 300 px early. The ticket now sits beside the chart (the row grows to fit it) and the account sits beside the book, with positions full width. From 1280 up, the chart row is at least 560 px, so the ticket's sign-in button is no longer hidden inside its scroll area.
 
 Before and after screens: [before/app-home-blank-space-desktop.jpg](screens/before/app-home-blank-space-desktop.jpg) → [app-desktop.jpg](screens/app-desktop.jpg); [before/market-sol-blank-space-desktop.jpg](screens/before/market-sol-blank-space-desktop.jpg) → [market-sol-desktop.jpg](screens/market-sol-desktop.jpg); landing at [home-desktop.jpg](screens/home-desktop.jpg) and [home-phone.jpg](screens/home-phone.jpg).
+
+## Landing copy pass (`/`) — brace-landing-copy
+
+The landing now carries "Brace landing page copy" in page order: a live line in the hero, two labelled live strips, event tables, step status, "Try it in 60 seconds", Why Solana, proof cards, "Built during the hackathon" and the notes. Same rig as above: local `next build && next start`, `node scripts/measure-ui.mjs http://localhost:3011 /` (390 px phone, 1.6 Mbps, 150 ms, 4x CPU), Dec 4 2026. Baseline is `69f384b` built and measured in the same session.
+
+| `/` | HTML gz | Server p50 | Client JS | CSS | LCP |
+|---|---|---|---|---|---|
+| Before (`69f384b`) | 52.8 KB | 28–29 ms | 168.0 KB | 34.9 KB | 948–968 ms |
+| After | 60.7 KB | 25 ms | 170.7 KB | 38.1 KB | 1004–1008 ms |
+
+**Reading it.**
+- **HTML +7.9 KB gz** is the new copy: four more blocks, two tables, nine FAQ answers and the notes. It is all server-rendered; nothing new fetches.
+- **No new data calls.** Every new live value (top bar count, hero live line, strip age, week table, distances in the explainer, accuracy record) reads the `getLanding` result the page already had, or `getCalibration`, which the old proof carousel already read. Server p50 did not grow.
+- **Client JS +2.7 KB.** The proof carousel island is gone; the one new island is `LocalTime` (each event time in the reader's zone, one shared `Intl.DateTimeFormat`, no timers, renders nothing on the server so there is no hydration mismatch). The rest is chunk regrouping.
+- **LCP +40–60 ms.** The LCP element is still the hero paragraph, which is now longer, and the live line sits under it. Its Suspense fallback reserves the line's height, so the stream does not shift the layout.
+- **Layout.** Checked at 390, 768, 1024, 1280 and 1440: no horizontal overflow at any width, and the two event tables stretch to the same height.

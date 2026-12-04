@@ -7,7 +7,7 @@
  */
 import type { CalendarRow } from "@/lib/calendar";
 import { cachedCalendar } from "@/lib/calendar/cached";
-import type { CrowdMarket } from "@/lib/crowd";
+import type { CrowdMarket, CrowdSource } from "@/lib/crowd";
 import { getMarkets, type MarketInfo } from "@/lib/phoenix";
 import { getMarketsView, type MarketRow } from "./catalog";
 import { crowdFor, crowdSeries, type CrowdSeries } from "./crowd";
@@ -55,7 +55,8 @@ export interface HomeData {
   atRisk: AtRisk[];
   watch: MarketRow[];
   calendar: CalendarRow[];
-  crowdTicker: { key: string; title: string; headline: string; source: string; url: string }[];
+  /** Crowd odds for the strip; stale means the source is failing and the number is old. */
+  crowdTicker: { key: string; title: string; headline: string; source: CrowdSource; url: string; stale: boolean }[];
 }
 
 const DAY = 86_400_000;
@@ -150,7 +151,7 @@ export async function getHome(now: number): Promise<HomeData> {
 
   const tickerCrowds = await Promise.all(TICKER_KEYS.map((k) => crowdFor(k)));
   const crowdTicker = tickerCrowds
-    .map((c, i) => (c && c.headline ? { key: TICKER_KEYS[i]!, title: c.title, headline: c.headline, source: c.source, url: c.url } : null))
+    .map((c, i) => (c && c.headline ? { key: TICKER_KEYS[i]!, title: c.title, headline: c.headline, source: c.source, url: c.url, stale: !!c.stale } : null))
     .filter((x): x is NonNullable<typeof x> => x !== null);
 
   return {

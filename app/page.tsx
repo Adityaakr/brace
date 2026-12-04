@@ -2,56 +2,64 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { SignInButton } from "./_components/auth/SignInButton";
 import { BraceMark, Wordmark } from "./_components/Brand";
 import { Spark } from "./_components/charts/Spark";
 import { Countdown } from "./_components/Countdown";
 import { Icon } from "./_components/Icon";
-import { Carousel } from "./_components/landing/Carousel";
 import { HeroChart } from "./_components/landing/HeroChart";
 import { LeverageExplainer } from "./_components/landing/LeverageExplainer";
+import { LocalTime } from "./_components/landing/LocalTime";
 import { MarketLogo } from "./_components/markets/MarketLogo";
 import { MarketingHeader } from "./_components/SiteHeader";
-import { byDay } from "@/lib/calendar";
 import { SOURCE_LABEL } from "@/lib/crowd";
 import { getCalibration } from "./_lib/data";
 import { getMarketDetail, kalshiShown, type MarketRow } from "./_lib/catalog";
 import { band, fmtDayEt, fmtEt, fmtMove, fmtPrice, fmtProb, fmtUsdCompact } from "./_lib/format";
-import { getLanding, type LandingData } from "./_lib/landing";
+import { getLanding, rungAt, type Ladder, type LandingData } from "./_lib/landing";
 import { eventHref, tradeHref } from "./_lib/links";
 import { sparks } from "./_lib/spark";
 import { requestNow } from "./_lib/time";
 import s from "./_components/landing/landing.module.css";
 
+const TITLE = "Brace: trade perps with every event priced in";
+const DESCRIPTION =
+  "Trade crypto, stock, FX and commodity perps on Phoenix with the next event on the chart and its liq odds on the ticket. Free and self-custodial.";
+
 export const metadata: Metadata = {
-  title: { absolute: "Brace: trade Solana perps with every event priced in" },
-  description:
-    "Trade Phoenix perps on Solana (crypto, stocks, FX and commodities) with every scheduled event priced in: the crowd's odds, the typical move, and the odds each release liquidates your position. Self-custody; you sign every trade.",
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
+  openGraph: { title: TITLE, description: DESCRIPTION },
+  twitter: { title: TITLE, description: DESCRIPTION },
 };
 
+const REPO = "https://github.com/Adityaakr/brace";
+/** The repository's first commit (`git log --reverse`): Brace did not exist before it. */
+const STARTED = "December 3, 2026";
+
 /*
- * The landing page, in the Nebulink template's language (docs/DESIGN-FRAMER.md):
- *   Hero + live dashboard → what Brace is, over real Phoenix data
- *   Ticker               → every market, live
- *   Problem              → why events matter, with sourced numbers and live odds
- *   Markets              → the biggest Phoenix perps and their next release
- *   Events               → the week ahead from the calendar
- *   How it works         → calendar, odds, terminal, Neutralize
- *   Liq odds             → a toy on a real market: leverage vs odds
- *   Self-custody         → keys, simulation, what is stored
- *   Data sources         → where every number comes from
- *   Who it's for, Proof, Roadmap, FAQ, final CTA, footer
- * Every number is live data, live model output, or a sourced figure with its link.
- * Nothing on this page is a demo.
+ * The landing page, in the Nebulink template's language (docs/DESIGN-FRAMER.md),
+ * with the copy of "Brace landing page copy" in its page order:
+ *   Hero + live dashboard → the next event and one live liq odds number
+ *   Live strips           → Phoenix marks, then what the crowd expects
+ *   Why events matter     → sourced numbers (notes at the foot) and a live demo card
+ *   Markets, Events       → every perp with its next event; the week from the calendar
+ *   How it works          → four steps (Timeout marked Next), then "Try it in 60 seconds"
+ *   Liq odds, explained   → a toy on a real market: leverage vs odds
+ *   Why Solana, Self-custody, Data sources, Who it's for
+ *   Proof                 → live stat, accuracy record, built during the hackathon
+ *   Roadmap, FAQ, final CTA, notes, footer
+ * Every number is live data, live model output, or a sourced figure with its note.
+ * Where a live value is unavailable the sentence that needs it is left out.
  */
 export default function Landing() {
   return (
     <div data-marketing="" className={s.root}>
       <MarketingHeader />
       <Hero />
-      <Suspense fallback={<div className={s.tickerWrap} style={{ minHeight: 56 }} />}>
+      <Suspense fallback={<div className={s.tickerWrap} style={{ minHeight: 112 }} />}>
         <LiveSections />
       </Suspense>
+      <WhySolana />
       <Security />
       <Sources />
       <Who />
@@ -66,12 +74,14 @@ export default function Landing() {
 
 /* ---------- Section head: tag, title, subtitle, centred ---------- */
 
-function Head({ id, tag, title, sub }: { id: string; tag: string; title: React.ReactNode; sub?: React.ReactNode }) {
+function Head({ id, tag, title, sub }: { id: string; tag?: string; title: React.ReactNode; sub?: React.ReactNode }) {
   return (
     <div className={`${s.head} reveal`}>
-      <span className="eyebrow" data-center="">
-        {tag}
-      </span>
+      {tag ? (
+        <span className="eyebrow" data-center="">
+          {tag}
+        </span>
+      ) : null}
       <h2 id={id} className={s.h2}>
         {title}
       </h2>
@@ -80,7 +90,17 @@ function Head({ id, tag, title, sub }: { id: string; tag: string; title: React.R
   );
 }
 
+/** A reference to one of the notes at the foot of the page. */
+function NoteRef({ n, children }: { n: number; children?: React.ReactNode }) {
+  return (
+    <a href={`#note-${n}`} className={s.source}>
+      {children ? <>{children} </> : null}(note {n})
+    </a>
+  );
+}
+
 const iso = (t: number) => new Date(t).toISOString();
+const pctMove = (d: number) => `${(d * 100).toFixed(1)}%`;
 
 /* ---------- Hero ---------- */
 
@@ -96,19 +116,25 @@ function Hero() {
         <Suspense fallback={<HeroTag />}>
           <NextEventTag />
         </Suspense>
+        <span className={`eyebrow rise ${s.heroEyebrow}`} data-center="">
+          Phoenix perps on Solana
+        </span>
         <h1 id="hero-h" className={`${s.h1} rise-text`}>
           <span className="sr-only">Brace: </span>
-          Trade Perps With Every Event Priced In
+          Trade perps with every event priced in.
         </h1>
         <p className={`${s.heroSub} rise-text`}>
-          Crypto, stocks, FX and commodities on Phoenix, Solana&apos;s fastest perps venue. Brace puts the Fed, CPI, earnings and unlocks on one calendar,
-          shows what the crowd expects, and tells you the odds each release liquidates your position before you trade.
+          Something on the calendar moves your market almost every day: an earnings call, a token unlock, an options expiry, a central bank on the other side of the
+          world, a jobs report. Brace puts each one on the chart, shows what the crowd expects, and gives you the odds it liquidates your position before you trade.
         </p>
+        <Suspense fallback={<p className={s.heroLive} aria-hidden="true" />}>
+          <HeroLive />
+        </Suspense>
         <div className={`${s.ctas} rise rise-4`}>
           <Link href="/trade/SOL" className="btn btn-primary btn-lg">
             Start trading <Icon name="arrow" size={17} className="arrow" />
           </Link>
-          <Link href="/app" className="btn btn-lg">
+          <Link href="/markets" className="btn btn-lg">
             Explore the markets <Icon name="arrow" size={17} className="arrow" />
           </Link>
         </div>
@@ -129,32 +155,59 @@ function Hero() {
   );
 }
 
-function HeroTag({ children }: { children?: React.ReactNode }) {
+function HeroTag({ children, count }: { children?: React.ReactNode; count?: number }) {
   return (
     <span className={`${s.tag} rise`}>
       <span className={s.tagChip}>
         <span className="live-dot" aria-hidden="true" /> Live
       </span>
       <span className={s.tagText}>{children ?? "Phoenix perps · Solana"}</span>
+      {count ? <span className={`num ${s.tagCount}`}>· {count} events in the next 8 days</span> : null}
     </span>
   );
 }
 
+/** Top bar: Live · [Next event] in [countdown] · [n] events in the next 8 days. */
 async function NextEventTag() {
   const now = await requestNow();
   const { home } = await getLanding(now);
   const h = home.heroes[0];
-  if (!h) return <HeroTag />;
+  if (!h) return <HeroTag count={home.calendar.length || undefined} />;
   return (
     <Link href={h.href} className={s.tagLink}>
-      <HeroTag>
+      <HeroTag count={home.calendar.length || undefined}>
         {h.row.title} in <Countdown to={iso(h.row.at)} serverNow={now} />
       </HeroTag>
     </Link>
   );
 }
 
-/** The template's dashboard, as Brace: live tiles, SOL's chart with releases marked, the next events and the markets they put at risk. */
+/** Next: [event] in [countdown]. A SOL long at 20x has [x] liq odds through it, against [y] on a quiet afternoon. */
+async function HeroLive() {
+  const now = await requestNow();
+  const { home, ladder: L } = await getLanding(now);
+  const h = home.heroes[0];
+  if (!h) return <p className={s.heroLive} aria-hidden="true" />;
+  const r = L ? rungAt(L, 20) : null;
+  return (
+    <p className={`${s.heroLive} rise rise-4`}>
+      <span>
+        Next: <Link href={h.href}>{h.row.title}</Link> in <Countdown to={iso(h.row.at)} serverNow={now} className="num" />.
+      </span>{" "}
+      {L && r ? (
+        <span>
+          A {L.symbol} long at {r.leverage}x has{" "}
+          <strong className="num" data-band-text={band(r.long.event)}>
+            {fmtProb(r.long.event)}
+          </strong>{" "}
+          liq odds through it, against <strong className="num">{fmtProb(r.long.quiet)}</strong> on a quiet afternoon.
+        </span>
+      ) : null}
+    </p>
+  );
+}
+
+/** The template's dashboard, as Brace: live tiles, SOL's chart with events marked, the next events and the markets they put at risk. */
 function Dashboard() {
   return (
     <div className={s.dash} aria-label="Live dashboard">
@@ -214,7 +267,7 @@ async function ChartCard() {
     <>
       <div className={s.chartHead}>
         <div className={s.chartTitle}>
-          <span className={s.chartLabel}>SOL-PERP · hourly mark, releases marked</span>
+          <span className={s.chartLabel}>SOL-PERP · hourly mark, events marked</span>
           <span className={`num ${s.chartPrice}`}>{d?.row.mark != null ? fmtPrice(d.row.mark) : "—"}</span>
         </div>
         <Link href="/trade/SOL" className="btn btn-sm">
@@ -229,7 +282,7 @@ async function ChartCard() {
 async function DashSide() {
   const now = await requestNow();
   const { home } = await getLanding(now);
-  const next = home.calendar.filter((r) => r.at > now - 30 * 60_000 && r.impact !== "low").slice(0, 4);
+  const next = home.calendar.filter((r) => r.at > now - 30 * 60_000).slice(0, 4);
   return (
     <>
       <div className={s.history}>
@@ -246,7 +299,7 @@ async function DashSide() {
                 <span className={s.historyText}>
                   <span className={s.historyTitle}>{r.short}</span>
                   <span className="num tiny faint">
-                    {fmtDayEt(iso(r.at))} · {r.timeKnown ? fmtEt(iso(r.at)) : "time TBA"}
+                    {fmtDayEt(iso(r.at))} · {r.timeKnown ? fmtEt(iso(r.at)) : "time to be announced"}
                   </span>
                 </span>
                 <span className={s.historyVal}>
@@ -263,7 +316,7 @@ async function DashSide() {
       </div>
       <div className={s.history}>
         <span className={s.historyHead}>
-          Most at risk into the next release <Icon name="arrow" size={18} />
+          Most at risk into the next event <Icon name="arrow" size={18} />
         </span>
         <ul className={s.historyList}>
           {home.atRisk.slice(0, 3).map((a) => (
@@ -298,7 +351,7 @@ async function LiveSections() {
   const data = await getLanding(now);
   return (
     <>
-      <Ticker data={data} />
+      <Strips data={data} now={now} />
       <Problem data={data} />
       <Markets data={data} />
       <Week data={data} now={now} />
@@ -308,37 +361,17 @@ async function LiveSections() {
   );
 }
 
-/* ---------- Ticker ---------- */
+/* ---------- Live strips ---------- */
 
-function Ticker({ data }: { data: LandingData }) {
-  const items = [...data.home.markets].sort((a, b) => b.oiUsd - a.oiUsd).slice(0, 18);
-  const crowd = data.home.crowdTicker.slice(0, 6);
-  const row = (
-    <>
-      {items.map((r) => (
-        <Link key={r.symbol} href={tradeHref(r.symbol)} className={s.tick}>
-          <MarketLogo symbol={r.symbol} uri={r.logoUri} color={r.color} size={16} />
-          <strong>{r.symbol}</strong>
-          <span className="num">{r.mark !== null ? fmtPrice(r.mark) : "—"}</span>
-          {r.change24h !== null ? <span className={`num ${r.change24h >= 0 ? "up" : "down"}`}>{fmtMove(r.change24h, 2)}</span> : null}
-        </Link>
-      ))}
-      {crowd.map((c) => (
-        <a key={c.key} href={c.url} className={s.tick} target="_blank" rel="noreferrer">
-          <strong>{c.title}</strong>
-          <span className="num">{c.headline}</span>
-          <span className="faint">{c.source}</span>
-        </a>
-      ))}
-    </>
-  );
+function Strip({ label, children, aria }: { label: React.ReactNode; children: React.ReactNode; aria: string }) {
   return (
-    <div className={s.tickerWrap} aria-label="Live marks and crowd odds">
+    <div className={s.strip} aria-label={aria}>
+      <span className={s.stripLabel}>{label}</span>
       <div className={s.ticker}>
         <div className={s.tickerTrack}>
-          {row}
+          {children}
           <span aria-hidden="true" className={s.tickerDup}>
-            {row}
+            {children}
           </span>
         </div>
       </div>
@@ -346,48 +379,90 @@ function Ticker({ data }: { data: LandingData }) {
   );
 }
 
-/* ---------- Problem ---------- */
+function Strips({ data, now }: { data: LandingData; now: number }) {
+  const items = [...data.home.markets].sort((a, b) => b.oiUsd - a.oiUsd).slice(0, 18);
+  const crowd = data.home.crowdTicker.slice(0, 8);
+  const ago = data.home.statsAt ? Math.max(1, Math.round((now - data.home.statsAt) / 1000)) : null;
+  return (
+    <div className={s.tickerWrap}>
+      <Strip aria="Live marks from Phoenix" label={<>Live from Phoenix{ago !== null && ago < 3600 ? <span className="num"> · updated {ago}s ago</span> : null}</>}>
+        {items.length ? (
+          items.map((r) => (
+            <Link key={r.symbol} href={tradeHref(r.symbol)} className={s.tick}>
+              <MarketLogo symbol={r.symbol} uri={r.logoUri} color={r.color} size={16} />
+              <strong>{r.symbol}</strong>
+              <span className="num">{r.mark !== null ? fmtPrice(r.mark) : "—"}</span>
+              {r.change24h !== null ? <span className={`num ${r.change24h >= 0 ? "up" : "down"}`}>{fmtMove(r.change24h, 2)}</span> : null}
+            </Link>
+          ))
+        ) : (
+          <span className={s.tick}>Source unavailable</span>
+        )}
+      </Strip>
+      <Strip aria="What the crowd expects" label="What the crowd expects">
+        {crowd.length ? (
+          crowd.map((c) => (
+            <a key={c.key} href={c.url} className={s.tick} target="_blank" rel="noreferrer">
+              <strong>{c.title}</strong>
+              <span className="num">{c.stale ? "Source unavailable" : c.headline}</span>
+              <span className="faint">{SOURCE_LABEL[c.source]}</span>
+            </a>
+          ))
+        ) : (
+          <span className={s.tick}>Source unavailable</span>
+        )}
+      </Strip>
+      <p className={`page tiny faint ${s.stripFoot}`}>
+        Prediction markets traded <span className="num">$160.5B</span> in the 30 days to December 2 <NoteRef n={5} />. Brace shows their odds as they are, with the
+        source and a link.
+      </p>
+    </div>
+  );
+}
+
+/* ---------- Why events matter ---------- */
 
 const PROBLEM = [
   {
     value: "$200M",
-    title: "Liquidated in five minutes",
-    body: "Leveraged longs wiped within five minutes of October's CPI print on November 10. Other tallies say $170M to $178M.",
-    source: { label: "BeInCrypto via Mitrade", href: "https://www.mitrade.com/insights/news/live-news/article-3-2245918-20261110" },
+    title: "in five minutes",
+    body: "Crypto longs liquidated within five minutes of October's CPI print on November 10. Another tracker counts $178M in the first hour.",
+    source: "Coinotag; Crypto Briefing",
+    note: 1,
   },
   {
     value: "$716M",
-    title: "In the 24 hours around one print",
-    body: "Crypto futures liquidated around the same CPI release, $589M of it longs. The trading screen showed a liquidation price and nothing else.",
-    source: {
-      label: "Coinglass via TMGM",
-      href: "https://www.tmgm.com/en/analysis/market-news/article/bitcoin-crypto-market-fall-as-hot-us-inflation-triggers-700-million-in-liquidations-202611102102",
-    },
+    title: "in 24 hours",
+    body: "Crypto futures liquidated around the same release, $589M of it longs.",
+    source: "FXStreet, citing Coinglass",
+    note: 2,
   },
   {
     value: "$1.11B",
-    title: "Lost by retail on one venue",
-    body: "Front-end traders on Hyperliquid lost $1.11B: $725M in fees and $226M to liquidations.",
-    source: { label: "Jia, Moallemi, Wang and Zeng, AFT 2026", href: "https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.AFT.2026.36" },
+    title: "lost on one venue",
+    body: "Front-end traders on Hyperliquid lost $1.11B between March 2025 and June 2026, $725M of it in fees and $226M in liquidations.",
+    source: "Jia, Moallemi, Wang and Zeng",
+    note: 3,
   },
   {
     value: "~$150B",
-    title: "Forced out in 2025",
-    body: "Of forced liquidations across crypto derivatives in a single year, much of it bunched around scheduled moments.",
-    source: { label: "CoinGlass, 2025 tally", href: "https://www.coinglass.com/LiquidationData" },
+    title: "in 2025",
+    body: "Forced liquidations across crypto derivatives last year, about $400M to $500M a day. Not every shock is on a calendar. The ones that are, Brace prices.",
+    source: "CoinGlass 2025 report",
+    note: 4,
   },
 ];
 
 function Problem({ data }: { data: LandingData }) {
   const L = data.ladder;
-  const r = L ? (L.rungs.find((q) => q.leverage >= 20) ?? L.rungs.at(-1)!) : null;
+  const r = L ? rungAt(L, 20) : null;
   return (
     <section id="problem" className={`page ${s.section}`} aria-labelledby="problem-h">
       <Head
         id="problem-h"
         tag="Why events matter"
-        title="Liquidations Bunch Up Around Releases"
-        sub="A trading screen shows where you get liquidated. It doesn't say how likely that is before Wednesday at 2pm. Prediction markets already price the release; Brace puts that next to your position."
+        title="Releases do their damage in minutes."
+        sub="A trading screen shows where you get liquidated. It doesn't show how likely that is before the next release. Prediction markets already price the release, and Brace puts that next to your position."
       />
       <div className={`${s.bento} reveal`}>
         <BentoCard item={PROBLEM[0]!} narrow>
@@ -402,7 +477,7 @@ function Problem({ data }: { data: LandingData }) {
               </span>
               <span className={s.flowCard} style={{ right: "6%", top: "15%" }}>
                 <span className={s.flowLabel}>Liq level</span>
-                <span className={`num ${s.flowVal}`}>−{(r.distance.long * 100).toFixed(1)}%</span>
+                <span className={`num ${s.flowVal}`}>−{pctMove(r.distance.long)}</span>
                 <span className={s.flowPill} data-tone="calm">
                   <i /> from mark
                 </span>
@@ -411,7 +486,7 @@ function Problem({ data }: { data: LandingData }) {
                 <span className={s.flowLabel}>{L.event.short}</span>
                 <span className={`num ${s.flowVal}`}>{fmtProb(r.long.event)}</span>
                 <span className={s.flowPill} data-tone="hot">
-                  <i /> through the release
+                  <i /> through the event
                 </span>
               </span>
               <svg className={s.flowLines} viewBox="0 0 400 300" aria-hidden="true">
@@ -426,16 +501,7 @@ function Problem({ data }: { data: LandingData }) {
           <SpikeChart />
         </BentoCard>
         <BentoCard item={PROBLEM[2]!}>
-          {L && r ? (
-            <div className={s.compare}>
-              <span className="tiny faint">
-                Live: {L.symbol} long at {r.leverage}x, same 90 minutes
-              </span>
-              <CompareRow label="A quiet afternoon" p={r.long.quiet} />
-              <CompareRow label={`Through ${L.event.short}`} p={r.long.event} strong />
-              <span className="tiny faint">Modeled by Brace from {L.symbol}&apos;s volatility and past moves on this release.</span>
-            </div>
-          ) : null}
+          {L && r ? <DemoCard L={L} lev={r.leverage} /> : null}
         </BentoCard>
         <BentoCard item={PROBLEM[3]!} narrow>
           <div className={s.scan} aria-hidden="true">
@@ -456,6 +522,24 @@ function Problem({ data }: { data: LandingData }) {
   );
 }
 
+/** Live: SOL long at 20x, same 90 minutes. Quiet vs through the event, and where it liquidates. */
+function DemoCard({ L, lev }: { L: Ladder; lev: number }) {
+  const r = rungAt(L, lev);
+  return (
+    <div className={s.compare}>
+      <span className="tiny faint">
+        Live: {L.symbol} long at {r.leverage}x, same 90 minutes
+      </span>
+      <CompareRow label="A quiet afternoon" p={r.long.quiet} />
+      <CompareRow label={`Through ${L.event.short}`} p={r.long.event} strong />
+      <span className="small">
+        Liquidated <strong className="num">−{pctMove(r.distance.long)}</strong> from mark.
+      </span>
+      <span className="tiny faint">Modeled by Brace from {L.symbol}&apos;s volatility and its past moves on this release.</span>
+    </div>
+  );
+}
+
 function BentoCard({ item, narrow, children }: { item: (typeof PROBLEM)[number]; narrow?: boolean; children: React.ReactNode }) {
   return (
     <article className={s.bentoCard} data-narrow={narrow ? "" : undefined}>
@@ -464,10 +548,7 @@ function BentoCard({ item, narrow, children }: { item: (typeof PROBLEM)[number];
           <span className={`num ${s.bentoNum}`}>{item.value}</span> {item.title}
         </h3>
         <p>
-          {item.body}{" "}
-          <a href={item.source.href} className={s.source} target="_blank" rel="noopener noreferrer">
-            {item.source.label}
-          </a>
+          {item.body} <NoteRef n={item.note}>{item.source}</NoteRef>
         </p>
       </div>
       <div className={s.bentoArt}>{children}</div>
@@ -516,32 +597,36 @@ async function Markets({ data }: { data: LandingData }) {
   const rows = [...data.home.markets].sort((a, b) => b.oiUsd - a.oiUsd).slice(0, 8);
   const pts = await sparks(rows.map((r) => r.symbol)).catch(() => ({}) as Record<string, number[]>);
   const by = (k: MarketRow["assetClass"]) => data.home.markets.filter((r) => r.assetClass === k).length;
-  const chips = [
-    `${data.home.markets.length} perps`,
-    `${by("crypto")} crypto`,
-    `${by("equities")} stocks`,
-    `${by("fx")} FX`,
-    `${by("commodities")} commodities`,
-    `${data.home.calendar.length} events in the next 8 days`,
-  ];
+  const chips = data.home.markets.length
+    ? [
+        `${data.home.markets.length} perps`,
+        `${by("crypto")} crypto`,
+        `${by("equities")} stocks`,
+        `${by("fx")} FX`,
+        `${by("commodities")} commodities`,
+        `${data.home.calendar.length} events in the next 8 days`,
+      ]
+    : [];
   return (
     <section id="markets" className={`page ${s.section}`} aria-labelledby="markets-h">
       <Head
         id="markets-h"
         tag="Markets"
-        title="Every Phoenix Perp, With Its Next Release"
-        sub="Crypto, US stocks, FX and commodities, up to 100x. Each market shows the next release that moves it and the highest leverage that stays under 1% liquidation odds through it."
+        title="Every Phoenix perp, with its next event"
+        sub="Crypto, US stocks, FX and commodities, up to 100x. Each market shows the next event that moves it and the highest leverage that keeps liq odds under 1% through it."
       />
-      <ul className={`${s.chips} reveal`}>
-        {chips.map((c) => (
-          <li key={c} className="num">
-            {c}
-          </li>
-        ))}
-      </ul>
+      {chips.length ? (
+        <ul className={`${s.chips} reveal`}>
+          {chips.map((c) => (
+            <li key={c} className="num">
+              {c}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <div className={`${s.mktGrid} reveal`}>
         {rows.map((r) => {
-          const safe = r.eventRisk ? Math.min(r.eventRisk.safeLeverage.long, r.eventRisk.safeLeverage.short) : null;
+          const under1 = r.eventRisk ? Math.min(r.eventRisk.safeLeverage.long, r.eventRisk.safeLeverage.short) : null;
           return (
             <Link key={r.symbol} href={tradeHref(r.symbol)} className={s.mktCard}>
               <span className={s.mktTop}>
@@ -557,8 +642,8 @@ async function Markets({ data }: { data: LandingData }) {
               </span>
               <Spark points={pts[r.symbol] ?? []} width={240} height={44} className={s.mktSpark} />
               <span className={s.mktFoot}>
-                <span className="tiny faint">{r.nextEvent ? `Next: ${r.nextEvent.title}` : "No release in range"}</span>
-                <span className="tiny num">{safe ? `safe ${Math.floor(safe)}x` : `${r.maxLeverage}x max`}</span>
+                <span className="tiny faint">{r.nextEvent ? `Next: ${r.nextEvent.title}` : "No event in range"}</span>
+                <span className="tiny num">{under1 ? `Under 1% up to ${Math.floor(under1)}x` : `${r.maxLeverage}x max`}</span>
               </span>
             </Link>
           );
@@ -566,48 +651,95 @@ async function Markets({ data }: { data: LandingData }) {
       </div>
       <div className={`${s.center} reveal`}>
         <Link href="/markets" className="btn btn-lg">
-          See all {data.home.markets.length} markets <Icon name="arrow" size={17} className="arrow" />
+          {data.home.markets.length ? `See all ${data.home.markets.length} markets` : "See all markets"} <Icon name="arrow" size={17} className="arrow" />
         </Link>
       </div>
     </section>
   );
 }
 
-/* ---------- The week ahead ---------- */
+/* ---------- Events ---------- */
+
+const EVENT_TYPES = [
+  { t: "US data", ex: "Jobs, CPI, PCE", moves: "Crypto majors, Nasdaq names, FX" },
+  { t: "Central banks", ex: "Fed, ECB, Bank of England, Bank of Japan", moves: "FX pairs, BTC, rate-sensitive stocks" },
+  { t: "Earnings", ex: "Broadcom, NVIDIA and every other stock perp", moves: "That stock and its sector" },
+  { t: "Token unlocks", ex: "Scheduled supply releases", moves: "That token" },
+  { t: "Lock-up expiries", ex: "SPCX on December 8", moves: "That stock" },
+  { t: "Options expiries", ex: "Deribit's Friday expiries", moves: "BTC, ETH" },
+  { t: "Games", ex: "NFL and soccer", moves: "Outcome tokens" },
+];
 
 function Week({ data, now }: { data: LandingData; now: number }) {
-  const rows = data.home.calendar.filter((r) => r.at >= now - 6 * 3600_000 && r.at < now + 7 * 86_400_000);
-  const days = byDay(rows).slice(0, 7);
+  const upcoming = data.home.calendar.filter((r) => r.at >= now - 2 * 3600_000 && r.at < now + 7 * 86_400_000);
+  // The week's events at medium impact and up (home.calendar drops the low ones), in time order.
+  const rows = upcoming.slice(0, 6);
   return (
     <section id="events" className={`page ${s.section}`} aria-labelledby="events-h">
       <Head
         id="events-h"
         tag="Events"
-        title="One Calendar For Everything That Moves Price"
-        sub="Jobs, CPI and the Fed; central banks abroad; earnings on every stock perp; token unlocks, options expiries and games. Each event shows its impact and the markets it moves."
+        title="Something moves your market almost every day."
+        sub="One calendar for everything scheduled: US data, central banks at home and abroad, earnings on every stock perp, token unlocks, lock-up and options expiries, and games. Each event shows its impact, what the crowd expects where a market prices it, and the perps it moves."
       />
-      <div className={`${s.week} reveal`}>
-        {days.map((d) => (
-          <div key={d.day} className={s.weekDay}>
-            <span className={s.weekHead}>{fmtDayEt(`${d.day}T17:00:00Z`)}</span>
-            <ul>
-              {d.rows.slice(0, 4).map((r) => (
-                <li key={r.id}>
-                  <Link href={eventHref(r)}>
-                    <span className="imp" data-imp={r.impact} aria-label={`${r.impact} impact`}>
-                      <i />
-                      <i />
-                      <i />
-                    </span>
-                    <span className={s.weekTitle}>{r.short}</span>
-                    <span className="tiny faint num">{r.timeKnown ? fmtEt(iso(r.at)) : ""}</span>
-                  </Link>
-                </li>
+      <div className={`${s.evGrid} reveal`}>
+        <div className={s.tblCard}>
+          <table className={s.tbl}>
+            <caption className="sr-only">Event types, examples and what they move</caption>
+            <thead>
+              <tr>
+                <th scope="col">Event type</th>
+                <th scope="col">Examples</th>
+                <th scope="col">Can move</th>
+              </tr>
+            </thead>
+            <tbody>
+              {EVENT_TYPES.map((e) => (
+                <tr key={e.t}>
+                  <th scope="row">{e.t}</th>
+                  <td>{e.ex}</td>
+                  <td>{e.moves}</td>
+                </tr>
               ))}
-              {d.rows.length > 4 ? <li className="tiny faint">+{d.rows.length - 4} more</li> : null}
-            </ul>
-          </div>
-        ))}
+            </tbody>
+          </table>
+        </div>
+        <div className={s.tblCard}>
+          <p className={s.tblHead}>
+            <strong>This week</strong>, from the live calendar <NoteRef n={6}>US data times</NoteRef>
+          </p>
+          {rows.length ? (
+            <table className={`${s.tbl} ${s.tblWeek}`}>
+              <caption className="sr-only">This week&apos;s events</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Day</th>
+                  <th scope="col">Event</th>
+                  <th scope="col">Time (ET)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id}>
+                    <td className="num">{fmtDayEt(iso(r.at)).replace(",", "")}</td>
+                    <th scope="row">
+                      <Link href={eventHref(r)}>{r.title}</Link>
+                    </th>
+                    <td className="num">
+                      {r.timeKnown ? fmtEt(iso(r.at)).replace(" ET", "").replace(/ ?([AP]M)$/, (_, m: string) => m.toLowerCase()) : "To be announced"}
+                      {r.timeKnown ? <LocalTime at={r.at} className={s.local} /> : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="small faint">The calendar did not answer just now. The full calendar has every event.</p>
+          )}
+          <p className="small muted">
+            Every time also shows in your own time zone. The Fed&apos;s 2:00pm in New York is 00:30 in Mumbai and 03:00 in Singapore.
+          </p>
+        </div>
       </div>
       <div className={`${s.center} reveal`}>
         <Link href="/events" className="btn btn-lg">
@@ -620,11 +752,26 @@ function Week({ data, now }: { data: LandingData; now: number }) {
 
 /* ---------- How it works ---------- */
 
+function StepHead({ n, title, state }: { n: number; title: string; state: "Live" | "Next" }) {
+  return (
+    <>
+      <span className={s.stepRow}>
+        <span className={s.step}>{n}</span>
+        <span className={s.stepState} data-state={state.toLowerCase()}>
+          {state}
+        </span>
+      </span>
+      <h3 className={s.h4}>{title}</h3>
+    </>
+  );
+}
+
 function How({ data }: { data: LandingData }) {
   const h = data.home.heroes[0];
   const L = data.ladder;
-  const hi = L ? (L.rungs.find((q) => q.leverage >= 20) ?? L.rungs.at(-1)!) : null;
-  const lo = L ? (L.rungs.find((q) => q.leverage >= 5) ?? L.rungs[0]!) : null;
+  const hi = L ? rungAt(L, 20) : null;
+  const lo = L ? rungAt(L, 5) : null;
+  const sym = L?.symbol ?? "SOL";
   return (
     <section id="how" className={`page ${s.section}`} aria-labelledby="how-h">
       <Head
@@ -632,19 +779,18 @@ function How({ data }: { data: LandingData }) {
         tag="How it works"
         title={
           <>
-            See The Event. Know The Odds. <br className={s.br} />
-            Trade Or Take Risk Off.
+            See the event. Know the odds. <br className={s.br} />
+            Trade or take risk off.
           </>
         }
-        sub="Four steps, one place. No spreadsheet of release times, no guessing what a print does to 20x."
+        sub="Four steps in one place. No spreadsheet of release times, no guessing what a print does to 20x."
       />
       <div className={s.rows}>
         <div className={s.stripes} aria-hidden="true" />
         <div className={s.rowItem}>
           <div className={`${s.rowText} reveal-left`}>
-            <span className={s.step}>1</span>
-            <h3 className={s.h4}>See What Moves Next</h3>
-            <p>Every scheduled release, with a countdown, its impact, the crowd&apos;s odds where a prediction market prices it, and the Phoenix markets it moves.</p>
+            <StepHead n={1} title="See what moves next" state="Live" />
+            <p>Every scheduled event with a countdown, its impact, what the crowd expects where a market prices it, and the Phoenix markets it moves.</p>
             <Link href="/events" className={s.more}>
               Open the calendar <Icon name="arrow" size={16} />
             </Link>
@@ -688,14 +834,13 @@ function How({ data }: { data: LandingData }) {
         </div>
         <div className={`${s.rowItem} ${s.rowFlip}`}>
           <div className={`${s.rowText} reveal-right`}>
-            <span className={s.step}>2</span>
-            <h3 className={s.h4}>Know Your Liquidation Odds</h3>
+            <StepHead n={2} title="Know your liq odds" state="Live" />
             <p>
-              For every market and every position: the modeled chance price touches your liquidation level in the 90 minutes around the release, next to the same
-              window on a quiet day.
+              For every market and position, the modeled chance price touches your liquidation level in the 90 minutes around the event, next to the same window on a
+              quiet day.
             </p>
             <a href="#odds" className={s.more}>
-              Try it on {L?.symbol ?? "a market"} <Icon name="arrow" size={16} />
+              Try it on {sym} <Icon name="arrow" size={16} />
             </a>
           </div>
           <div className={`${s.rowArt} reveal-left`}>
@@ -703,7 +848,7 @@ function How({ data }: { data: LandingData }) {
               <span className={s.phoneNotch} />
               <div className={s.phoneHead}>
                 <span>Liq odds at 20x</span>
-                <span className="tiny faint">into each market&apos;s next release</span>
+                <span className="tiny faint">into each market&apos;s next event</span>
               </div>
               <ul className={s.phoneRows}>
                 {data.home.atRisk.slice(0, 4).map((a) => {
@@ -729,11 +874,10 @@ function How({ data }: { data: LandingData }) {
         </div>
         <div className={s.rowItem}>
           <div className={`${s.rowText} reveal-left`}>
-            <span className={s.step}>3</span>
-            <h3 className={s.h4}>Trade In A Real Terminal</h3>
+            <StepHead n={3} title="Trade in a real terminal" state="Live" />
             <p>
-              Live chart with releases on the time axis, streaming order book and trades, market, limit and stop orders, and a ticket that shows your liquidation odds
-              through the next release before you place it.
+              A live chart with events on the time axis, a streaming order book and trades, market, limit and stop orders, and a ticket that shows your liq odds through
+              the next event before you place it.
             </p>
             <Link href="/trade/SOL" className={s.more}>
               Open the terminal <Icon name="arrow" size={16} />
@@ -742,32 +886,34 @@ function How({ data }: { data: LandingData }) {
           <div className={`${s.rowArt} reveal-right`}>
             <span className={`${s.rowGlow} ${s.rowGlowTl}`} />
             <Link href="/trade/SOL" className={s.shot}>
-              <Image src="/landing/terminal.jpg" alt="The Brace trade terminal on SOL-PERP: chart with the next release marked, order book and order ticket" width={1440} height={788} sizes="(min-width: 1100px) 640px, 92vw" />
+              <Image src="/landing/terminal.jpg" alt="The Brace trade terminal on SOL-PERP: chart with the next event marked, order book and order ticket" width={1440} height={788} sizes="(min-width: 1100px) 640px, 92vw" />
             </Link>
           </div>
         </div>
         <div className={`${s.rowItem} ${s.rowFlip}`}>
           <div className={`${s.rowText} reveal-right`}>
-            <span className={s.step}>4</span>
-            <h3 className={s.h4}>Take Risk Off In One Tap</h3>
+            <StepHead n={4} title="Take risk off in one tap" state="Next" />
             <p>
-              Neutralize any position before a release: Timeout cuts leverage for the window and restores it after, Hedge and Floor buy the outcome that pays if the
-              print goes against you. Each shows its cost and your odds afterwards.
+              Timeout cuts leverage for the event window and restores it after. Hedge and Floor buy the outcome that pays if the event goes against you. Each shows its
+              cost and your odds afterwards.
             </p>
-            <Link href="/portfolio" className={s.more}>
-              From your portfolio <Icon name="arrow" size={16} />
-            </Link>
+            <a href="#roadmap" className={s.more}>
+              See the roadmap <Icon name="arrow" size={16} />
+            </a>
           </div>
           <div className={`${s.rowArt} reveal-left`}>
             <div className={`${s.glass} ${s.ticket}`}>
+              <span className={s.stepState} data-state="next">
+                Next: not on mainnet yet
+              </span>
               <label className={s.tField}>
                 <span>Play</span>
                 <span className={s.tInput}>
-                  Timeout · {L?.symbol ?? "SOL"} long <Icon name="bolt" size={16} />
+                  Timeout · {sym} long <Icon name="bolt" size={16} />
                 </span>
               </label>
               <label className={s.tField}>
-                <span>Leverage through {L?.event.short ?? "the release"}</span>
+                <span>Leverage through {L?.event.short ?? "the event"}</span>
                 <span className={`num ${s.tInput}`}>
                   {hi?.leverage ?? 20}x → {lo?.leverage ?? 5}x <Icon name="arrow" size={16} />
                 </span>
@@ -781,9 +927,6 @@ function How({ data }: { data: LandingData }) {
                   </span>
                 </label>
               ) : null}
-              <span className={s.tBtn}>
-                Review and sign <Icon name="bolt" size={18} />
-              </span>
               <span className={s.tCheck}>
                 <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                   <path d="m5 12.5 4.5 4.5L19 7.5" />
@@ -794,25 +937,48 @@ function How({ data }: { data: LandingData }) {
           </div>
         </div>
       </div>
+      <div className={`${s.tryBox} reveal`}>
+        <div className={s.tryHead}>
+          <h3 className={s.h4}>Try it in 60 seconds</h3>
+          <p className="muted">The path a judge or a first-time trader follows.</p>
+          <Link href="/trade/SOL" className="btn btn-primary">
+            Open SOL-PERP <Icon name="arrow" size={16} className="arrow" />
+          </Link>
+        </div>
+        <ol className={s.trySteps}>
+          <li>Open SOL-PERP. The next event sits on the chart&apos;s time axis.</li>
+          <li>Set 20x on the ticket. Liq odds through that event appear before you place anything.</li>
+          <li>Bring the leverage down until the odds sit where you want them, then place the trade.</li>
+          <li>
+            After the release, open its{" "}
+            <Link href="/receipts" className="link">
+              receipt
+            </Link>{" "}
+            to see how Brace&apos;s quote scored.
+          </li>
+        </ol>
+      </div>
     </section>
   );
 }
 
-/* ---------- Liq odds, interactive ---------- */
+/* ---------- Liq odds, explained ---------- */
 
 function Odds({ data }: { data: LandingData }) {
   const L = data.ladder;
   if (!L) return null;
+  const d20 = rungAt(L, 20);
+  const d10 = rungAt(L, 10);
   return (
     <section id="odds" className={`page ${s.section}`} aria-labelledby="odds-h">
       <Head
         id="odds-h"
         tag="Liq odds, explained"
-        title="Move The Slider. Watch The Risk."
+        title="Move the slider. Watch the risk."
         sub={
           <>
-            Live on {L.symbol} through {L.event.title}. Higher leverage puts your liquidation level closer to the mark; a release makes a big move more likely in a
-            short window. Brace multiplies the two into one number.
+            Live on {L.symbol} through {L.event.title}. Higher leverage moves your liquidation level closer to the mark, and an event makes a big move more likely in a
+            short window. Brace combines the two into one number.
           </>
         }
       />
@@ -820,17 +986,24 @@ function Odds({ data }: { data: LandingData }) {
         <LeverageExplainer ladder={L} />
         <ol className={s.oddsSteps}>
           <li>
-            <strong>Distance.</strong> Your margin and Phoenix&apos;s maintenance rate set how far price can move before you&apos;re liquidated. At 20x that is
-            about 4%; at 50x, under 2%.
+            <strong>Distance.</strong> Your margin and Phoenix&apos;s maintenance rate set how far price can move before you&apos;re liquidated. On {L.symbol} that is
+            about <span className="num">{pctMove(d20.distance.long)}</span> at {d20.leverage}x
+            {d10.leverage !== d20.leverage ? (
+              <>
+                {" "}
+                and about <span className="num">{pctMove(d10.distance.long)}</span> at {d10.leverage}x
+              </>
+            ) : null}
+            .
           </li>
           <li>
-            <strong>Volatility.</strong> How much {L.symbol} moves in 90 ordinary minutes, from its own recent history.
+            <strong>Volatility.</strong> How much the market moves in 90 ordinary minutes, from its own recent history.
           </li>
           <li>
-            <strong>The release.</strong> A jump at the release minute, sized from how this kind of release has moved {L.symbol} before.
+            <strong>The event.</strong> A jump at the release minute, sized from how this kind of event has moved the market before.
           </li>
           <li>
-            <strong>Checked after.</strong> Brace freezes its quotes before each release and publishes how they scored on the{" "}
+            <strong>Checked after.</strong> Brace freezes its quotes before each event and publishes how they scored on the{" "}
             <Link href="/receipts" className="link">
               receipts
             </Link>
@@ -838,7 +1011,67 @@ function Odds({ data }: { data: LandingData }) {
           </li>
         </ol>
       </div>
+      <p className={`tiny faint ${s.oddsFoot}`}>
+        A modeled estimate, not a guarantee. Isolated margin at Phoenix&apos;s maintenance rate <NoteRef n={7} />.
+      </p>
     </section>
+  );
+}
+
+/* ---------- Why Solana ---------- */
+
+const SOLANA = [
+  {
+    t: "Positions anyone can read",
+    b: "Phoenix runs its order book on-chain, so every market, order and position is public. Brace can price liq odds for any wallet without a login, and score its own quotes against what actually happened.",
+    i: "M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12ZM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z",
+  },
+  {
+    t: "Timing inside the window",
+    b: "A timeout has to cut leverage minutes before a release and put it back after. Solana's sub-second blocks land both orders inside that window.",
+    i: "M12 7v5l3 2M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z",
+  },
+  {
+    t: "One wallet for everything",
+    b: "USDC margin for perps and, next, the outcome tokens behind Hedge and Floor sit in the same self-custodial wallet: Privy for new traders, or Phantom, Solflare and Backpack.",
+    i: "M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6.5A1.5 1.5 0 0 1 5.5 5H17M16 13.5h.01",
+  },
+  {
+    t: "Costs that fit the trade",
+    b: "Network fees are tiny next to trading fees, so a two-order timeout costs about what its trades cost.",
+    i: "M12 3.5v17M16.5 7.5c-.6-1.5-2.3-2.5-4.5-2.5-2.6 0-4.5 1.3-4.5 3.3 0 4.4 9 2.2 9 6.6 0 2-1.9 3.3-4.5 3.3-2.3 0-4-1-4.6-2.6",
+  },
+];
+
+function WhySolana() {
+  return (
+    <section id="solana" className={`page ${s.section}`} aria-labelledby="sol-h">
+      <Head
+        id="sol-h"
+        tag="Why Solana"
+        title="Event trading needs everything public, fast and cheap."
+        sub="Brace lives in the minutes around a release. Solana is where the order book, the wallet and the timing all sit in one place."
+      />
+      <CardGrid cards={SOLANA} />
+    </section>
+  );
+}
+
+function CardGrid({ cards }: { cards: { t: string; b: string; i: string }[] }) {
+  return (
+    <div className={s.secGrid}>
+      {cards.map((x, i) => (
+        <article key={x.t} className={`${s.secCard} reveal`} style={{ animationDelay: `${i * 70}ms` }}>
+          <span className={s.secIcon}>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d={x.i} />
+            </svg>
+          </span>
+          <h3 className={s.h6}>{x.t}</h3>
+          <p>{x.b}</p>
+        </article>
+      ))}
+    </div>
   );
 }
 
@@ -857,12 +1090,12 @@ const SECURITY = [
   },
   {
     t: "Settles on Phoenix",
-    b: "Trades go straight to Phoenix's on-chain order book. Brace is the interface, not a broker or custodian; your account is yours on-chain.",
+    b: "Orders go straight to Phoenix's on-chain order book. Brace is the interface, not a broker or custodian, and your account is yours on-chain.",
     i: "M4.5 19.5h15M7 15.5h10M9.5 11.5h5M12 4.5v7",
   },
   {
     t: "Nothing to leak",
-    b: "No user database. Brace remembers your public wallet address in a cookie, and alert channels only if you turn alerts on.",
+    b: "No user database. Brace keeps your public wallet address in a cookie, and your alert channels only if you turn alerts on.",
     i: "M7 10.5V8a5 5 0 0 1 10 0v2.5M5.5 10.5h13v9h-13z",
   },
 ];
@@ -870,20 +1103,8 @@ const SECURITY = [
 function Security() {
   return (
     <section id="security" className={`page ${s.section}`} aria-labelledby="sec-h">
-      <Head id="sec-h" tag="Self-custody" title="Your Wallet. Your Signature." sub="Trading on Brace works like using your own wallet, because it is your own wallet." />
-      <div className={s.secGrid}>
-        {SECURITY.map((x, i) => (
-          <article key={x.t} className={`${s.secCard} reveal`} style={{ animationDelay: `${i * 70}ms` }}>
-            <span className={s.secIcon}>
-              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d={x.i} />
-              </svg>
-            </span>
-            <h3 className={s.h6}>{x.t}</h3>
-            <p>{x.b}</p>
-          </article>
-        ))}
-      </div>
+      <Head id="sec-h" tag="Self-custody" title="Your wallet. Your signature." sub="Trading on Brace works like using your own wallet, because it is your own wallet." />
+      <CardGrid cards={SECURITY} />
       <div className={`${s.center} reveal`}>
         <Link href="/terms#privacy" className={s.more}>
           Read exactly what Brace stores <Icon name="arrow" size={16} />
@@ -896,21 +1117,26 @@ function Security() {
 /* ---------- Data sources ---------- */
 
 function Sources() {
+  // World joins crowd odds once it grants access; until then it is not listed.
   const groups = [
     { h: "Trading", items: ["Phoenix perps: markets, order book, trades, accounts", "Solana mainnet: balances and transactions"] },
-    {
-      h: "Crowd odds",
-      items: ["Polymarket", "Hyperliquid outcome markets", ...(kalshiShown() ? ["Kalshi"] : [])],
-    },
+    { h: "Crowd odds", items: ["Polymarket", "Hyperliquid outcome markets", ...(kalshiShown() ? ["Kalshi"] : [])] },
     {
       h: "Calendar",
-      items: ["BLS, BEA, Census, ISM, University of Michigan", "Federal Reserve, ECB, Bank of England, Bank of Japan", "Nasdaq / NYSE earnings dates via Phoenix", "DefiLlama unlocks, Deribit expiries, ESPN"],
+      items: [
+        "BLS, BEA, Census, ISM and University of Michigan",
+        "The Federal Reserve, ECB, Bank of England and Bank of Japan",
+        "Nasdaq and NYSE earnings dates via Phoenix",
+        "DefiLlama unlocks",
+        "Deribit expiries",
+        "ESPN",
+      ],
     },
-    { h: "Brace's model", items: ["Volatility from each market's own history", "Release jumps fitted on past releases", "Every quote scored after the fact"] },
+    { h: "Brace's model", items: ["Volatility from each market's own history", "Event jumps fitted on past events", "Every quote scored after the fact"] },
   ];
   return (
     <section id="sources" className={`page ${s.section}`} aria-labelledby="src-h">
-      <Head id="src-h" tag="Data sources" title="Where Every Number Comes From" sub="Public, named and linked from the page that uses it. When a source is down, Brace says so instead of guessing." />
+      <Head id="src-h" tag="Data sources" title="Where every number comes from" sub="Public, named and linked from the page that uses it. When a source is down, Brace says so instead of guessing." />
       <div className={s.srcGrid}>
         {groups.map((g) => (
           <div key={g.h} className={`${s.srcCard} reveal`}>
@@ -930,15 +1156,20 @@ function Sources() {
 /* ---------- Who it's for ---------- */
 
 const WHO = [
-  { who: "Active Perp Traders", line: "Trade size into the Fed without guessing what it does to 20x", href: "/trade/SOL", cta: "Open the terminal", art: "checker", icon: "M4 19.5h16M6.5 16V11M10.5 16V6M14.5 16v-7M18.5 16V8.5" },
-  { who: "New To Leverage", line: "See the risk in plain numbers before your first trade", href: "/app", cta: "Explore the markets", art: "grid", icon: "M12 3.5 4.5 6.5v5c0 4.4 3.2 7.7 7.5 9 4.3-1.3 7.5-4.6 7.5-9v-5L12 3.5Z" },
-  { who: "Wallets And Venues", line: "Liq odds and the event calendar as a public JSON API", href: "/api/v1/events", cta: "Read the API", art: "blocks", icon: "M8 7 3.5 12 8 17M16 7l4.5 5-4.5 5M13.5 4.5l-3 15" },
+  { who: "Daily perp traders", line: "Size into the Fed, an earnings call or an unlock knowing what it does to 20x.", href: "/trade/SOL", cta: "Open the terminal", art: "checker", icon: "M4 19.5h16M6.5 16V11M10.5 16V6M14.5 16v-7M18.5 16V8.5" },
+  { who: "New to leverage", line: "See the risk in plain numbers before your first trade, and the leverage that keeps it under 1%.", href: "/markets", cta: "Explore the markets", art: "grid", icon: "M12 3.5 4.5 6.5v5c0 4.4 3.2 7.7 7.5 9 4.3-1.3 7.5-4.6 7.5-9v-5L12 3.5Z" },
+  { who: "Wallets and venues", line: "Liq odds and the event calendar as a public JSON API, ready for your own perps tab.", href: "/api/v1/events", cta: "Read the API", art: "blocks", icon: "M8 7 3.5 12 8 17M16 7l4.5 5-4.5 5M13.5 4.5l-3 15" },
 ];
 
 function Who() {
   return (
     <section id="who" className={`page ${s.section}`} aria-labelledby="who-h">
-      <Head id="who-h" tag="Who it's for" title="Built For Whoever Holds Through The Print" sub="Whether you trade every day, are about to place your first leveraged trade, or run a wallet that wants this number on its own perps tab." />
+      <Head
+        id="who-h"
+        tag="Who it's for"
+        title="Built for whoever holds through the next event"
+        sub="Whether you trade every day, are about to place your first leveraged trade, or run a wallet that wants this number on its own perps tab."
+      />
       <div className={s.whoGrid}>
         {WHO.map((w, i) => (
           <Link key={w.who} href={w.href} className={`${s.whoCard} reveal`} style={{ animationDelay: `${i * 80}ms` }}>
@@ -968,7 +1199,16 @@ function Who() {
   );
 }
 
-/* ---------- Proof ---------- */
+/* ---------- Proof, and what was built during the hackathon ---------- */
+
+const BUILT = [
+  "A trade terminal for every Phoenix perp",
+  "An event calendar with crowd odds",
+  "Liq odds on every market and position",
+  "Portfolio, deposits and withdrawals",
+  "Receipts and the accuracy record",
+  "A public events API",
+];
 
 function Proof() {
   return (
@@ -976,86 +1216,88 @@ function Proof() {
       <Head
         id="proof-h"
         tag="Proof"
-        title={
-          <>
-            Receipts, <br className={s.br} />
-            Not Testimonials
-          </>
-        }
+        title="Receipts, not testimonials"
         sub="Every number below was read from Phoenix, the calendar or Brace's own record within the last minute."
       />
-      <Suspense fallback={<div className={s.carousel} style={{ minHeight: 377 }} />}>
-        <ProofSlides />
+      <Suspense fallback={<div className={s.proofGrid} style={{ minHeight: 260 }} />}>
+        <ProofCards />
       </Suspense>
+      <div className={`${s.built} reveal`}>
+        <div className={s.builtText}>
+          <span className={s.srcHead}>Built during the hackathon</span>
+          <p>
+            Brace started on {STARTED} for the Solana Perps and Prediction Markets hackathon. Everything on this page was built inside the hackathon window, and every
+            change is public in the repository.
+          </p>
+          <a href={`${REPO}/commits/main`} className={s.more} target="_blank" rel="noreferrer">
+            See the commit history <Icon name="arrow" size={16} />
+          </a>
+        </div>
+        <ul className={s.builtList}>
+          {BUILT.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
 
-async function ProofSlides() {
+async function ProofCards() {
   const now = await requestNow();
-  const [{ home }, cal] = await Promise.all([getLanding(now), getCalibration()]);
+  const [{ home }, cal] = await Promise.all([getLanding(now), getCalibration().catch(() => null)]);
   const oi = home.markets.reduce((a, r) => a + r.oiUsd, 0);
   const vol = home.markets.reduce((a, r) => a + r.volume24hUsd, 0);
-  const top = home.atRisk[0];
-  const hero = home.heroes[0];
-  const settled = cal.data.events.filter((e) => e.state === "settled").length;
-  const lead = hero?.crowd ? [...hero.crowd.outcomes].filter((o) => !o.settled).sort((a, b) => b.prob - a.prob)[0] : undefined;
+  const n = cal?.data.totalPositions ?? 0;
+  const under1 = cal?.data.buckets.find((b) => b.lo === 0);
+  const liquidated = under1 ? Math.round(under1.n * under1.touchedShare) : null;
   return (
-    <Carousel label="Live proof">
-      <Slide
-        href="/markets"
-        quote={`${fmtUsdCompact(oi)} of open interest and ${fmtUsdCompact(vol)} traded in 24 hours across ${home.markets.length} Phoenix markets, each with its next release priced.`}
-        who="Phoenix Perps"
-        role="Phoenix public API, refreshed every 15 s"
-        icon="markets"
-      />
-      {top ? (
-        <Slide
-          href={tradeHref(top.row.symbol)}
-          quote={`${top.row.symbol} carries ${fmtProb(top.odds20)} liquidation odds at 20x through ${top.event.title}, with ${fmtUsdCompact(top.row.oiUsd)} open on it. Safe leverage through it: ${Math.floor(top.safe)}x.`}
-          who="Most At Risk"
-          role="Brace's model on live Phoenix data"
-          icon="board"
-        />
-      ) : null}
-      {hero && lead && hero.crowd ? (
-        <Slide
-          href={hero.href}
-          quote={`${Math.round(lead.prob * 100)}% for ${lead.label} at ${hero.row.title}. ${hero.marketsMoved} Phoenix markets with ${fmtUsdCompact(hero.oiMoved)} of open interest move with it.`}
-          who="The Crowd"
-          role={`${SOURCE_LABEL[hero.crowd.source]}, live`}
-          icon="target"
-        />
-      ) : null}
-      <Slide
-        href="/calibration"
-        quote={
-          cal.data.totalPositions
-            ? `${cal.data.totalPositions.toLocaleString("en-US")} positions scored against the real price path across ${settled} releases. Quoted before, checked after, all public.`
-            : "Before each release Brace freezes the odds of every open Phoenix position; after it, the real price path decides which levels were touched. Every receipt is public."
-        }
-        who="Track Record"
-        role="Receipts and calibration, public"
-        icon="receipt"
-      />
-    </Carousel>
-  );
-}
-
-function Slide({ href, quote, who, role, icon }: { href: string; quote: string; who: string; role: string; icon: "board" | "markets" | "target" | "calendar" | "receipt" }) {
-  return (
-    <Link href={href} className={s.slideCard}>
-      <span className={`${s.h6} ${s.quote}`}>&ldquo;{quote}&rdquo;</span>
-      <span className={s.author}>
-        <span className={s.avatar}>
-          <Icon name={icon} size={28} />
+    <div className={`${s.proofGrid} reveal`}>
+      <Link href="/markets" className={`${s.slideCard} ${s.proofCard}`}>
+        <span className={`${s.h6} ${s.quote}`}>
+          {home.markets.length ? (
+            <>
+              <span className="num">{fmtUsdCompact(oi)}</span> of open interest and <span className="num">{fmtUsdCompact(vol)}</span> traded in 24 hours across{" "}
+              <span className="num">{home.markets.length}</span> Phoenix markets, each with its next event priced.
+            </>
+          ) : (
+            "Phoenix's public API did not answer just now. The figures come back as soon as it does."
+          )}
         </span>
-        <span className="stack" style={{ "--gap": "2px" } as React.CSSProperties}>
-          <span className={s.authorName}>{who}</span>
-          <span className="muted">{role}</span>
+        <span className={s.author}>
+          <span className={s.avatar}>
+            <Icon name="markets" size={28} />
+          </span>
+          <span className="muted">Phoenix public API, refreshed every 15 seconds.</span>
         </span>
-      </span>
-    </Link>
+      </Link>
+      <Link href="/calibration" className={`${s.slideCard} ${s.proofCard}`}>
+        <span className={`${s.h6} ${s.quote}`}>
+          {n > 0 ? (
+            <>
+              <span className="num">{n.toLocaleString("en-US")}</span> quotes scored so far.
+              {under1 && under1.n > 0 && liquidated !== null ? (
+                <>
+                  {" "}
+                  Of positions Brace put under 1%, <span className="num">{liquidated.toLocaleString("en-US")}</span> {liquidated === 1 ? "was" : "were"} liquidated through
+                  the event.
+                </>
+              ) : null}
+            </>
+          ) : (
+            "The record starts with the first scored event. Every receipt after it stays public."
+          )}
+        </span>
+        <span className={s.author}>
+          <span className={s.avatar}>
+            <Icon name="receipt" size={28} />
+          </span>
+          <span className={s.more} style={{ margin: 0 }}>
+            See the calibration chart <Icon name="arrow" size={16} />
+          </span>
+        </span>
+      </Link>
+    </div>
   );
 }
 
@@ -1064,16 +1306,16 @@ function Slide({ href, quote, who, role, icon }: { href: string; quote: string; 
 const ROADMAP = [
   {
     when: "Live now",
-    items: ["Trade terminal for every Phoenix perp", "Event calendar with crowd odds", "Liquidation odds on every market and position", "Portfolio, deposits and withdrawals", "Receipts and the accuracy record"],
+    items: ["Trade terminal for every Phoenix perp", "Event calendar with crowd odds", "Liq odds on every market and position", "Portfolio, deposits and withdrawals", "Receipts and the accuracy record"],
   },
-  { when: "Next", items: ["Timeout plays on mainnet", "Hedge and Floor tickets with live quotes", "A receipt after every major release"] },
+  { when: "Next", items: ["Timeout plays on mainnet", "Hedge and Floor tickets with live quotes", "A receipt after every major event"] },
   { when: "Later", items: ["More venues beyond Phoenix", "Custom alert rules", "Liq odds embedded in wallets"] },
 ];
 
 function Roadmap() {
   return (
     <section id="roadmap" className={`page ${s.section}`} aria-labelledby="road-h">
-      <Head id="road-h" tag="Roadmap" title="What's Live, What's Next" sub="Built in public: every change is in the repository." />
+      <Head id="road-h" title="What's live, what's next" sub="Built in public. Every change is in the repository." />
       <div className={s.road}>
         {ROADMAP.map((r, i) => (
           <div key={r.when} className={`${s.roadCol} reveal`} data-live={i === 0 ? "" : undefined}>
@@ -1095,38 +1337,46 @@ function Roadmap() {
 const FAQ = [
   {
     q: "What is Brace?",
-    a: "A place to trade Phoenix perpetual futures on Solana (crypto, stocks, FX and commodities) with every scheduled event that moves them on one calendar, and the odds each event liquidates your position.",
+    a: "A place to trade Phoenix perps on Solana (crypto, stocks, FX and commodities) with every scheduled event that moves them on one calendar, and the odds each event liquidates your position.",
   },
   {
     q: "How do I start?",
-    a: "Press Sign in and use email, Google or X; Privy creates a Solana wallet for you in seconds. Or connect Phantom, Solflare or Backpack. Deposit USDC from your Portfolio and trade from the terminal.",
+    a: "Sign in with email, Google or X, and Privy creates a self-custodial Solana wallet for you. Or connect Phantom, Solflare or Backpack. Deposit USDC from Portfolio, then trade from the terminal.",
+  },
+  {
+    q: "Which events does Brace track?",
+    a: "US data, central banks at home and abroad, earnings on every stock perp, token unlocks, lock-up and options expiries, and games. If it's scheduled and it moves a Phoenix market, it belongs on the calendar.",
   },
   {
     q: "Does Brace hold my funds?",
-    a: "No. Your funds sit in your own Phoenix account on Solana. Brace builds each transaction, simulates it, shows you what it does, and you sign it in your wallet.",
+    a: "No. Your funds stay in your own Phoenix account on Solana. Brace builds and simulates each transaction, and you sign it in your wallet.",
   },
   {
-    q: "What are liquidation odds?",
-    a: "The modeled chance that price touches your liquidation level in the 90 minutes around a release, from the market's volatility plus a jump sized on how that release has moved it before. They are estimates, not promises, and they're checked publicly after each release.",
+    q: "What are liq odds?",
+    a: "A modeled estimate of the chance price reaches your liquidation level in the 90 minutes around an event. It combines the market's volatility with a jump sized from how that kind of event has moved it before, and Brace publishes how its estimates scored after each event.",
+  },
+  {
+    q: "Does a low number mean I'm safe?",
+    a: "No. Liq odds are estimates, and shocks that aren't on any calendar still happen. Read 1% as one in a hundred, not never.",
   },
   {
     q: "Where do the crowd odds come from?",
-    a: "Public prediction markets: Polymarket and Hyperliquid's outcome markets, shown with their source and a link. Brace doesn't make them up or adjust them.",
+    a: "Public prediction markets, including Polymarket and Hyperliquid's outcome markets. Each one shows its source and a link, and Brace never edits them.",
   },
   {
     q: "What does it cost?",
-    a: "Brace is free to use. You pay Phoenix's trading fees and Solana network fees, both shown before you sign.",
+    a: "Brace is free. You pay Phoenix's trading fees and Solana's network fees, and both show before you sign.",
   },
   {
     q: "Can I look at a wallet without signing in?",
-    a: "Yes. Every market, event and the board is public, and any Phoenix wallet can be opened read-only from the Portfolio page.",
+    a: "Yes. Markets, events and the board are public, and any Phoenix wallet can be viewed read-only from Portfolio.",
   },
 ];
 
 function Faq() {
   return (
     <section id="faq" className={`page ${s.section}`} aria-labelledby="faq-h">
-      <Head id="faq-h" tag="FAQ" title="Questions, Answered" sub="Short answers. The long ones are in the docs and on the terms page." />
+      <Head id="faq-h" title="Questions, answered" sub="Short answers. The long ones are in the docs and on the terms page." />
       <div className={s.faq}>
         {FAQ.map((f, i) => (
           <details key={f.q} className={`${s.faqItem} reveal`} open={i === 0}>
@@ -1154,13 +1404,15 @@ function FinalCta() {
           <CtaTag />
         </Suspense>
         <h2 id="cta-h" className={s.h3}>
-          Trade The Next Release With Your Eyes Open
+          Trade the next event with your eyes open.
         </h2>
         <p className={s.sub} style={{ textAlign: "left", marginInline: 0 }}>
-          Sign in, deposit USDC, and see the odds before every trade. It takes under a minute, and you sign every transaction yourself.
+          Sign in, deposit USDC and see the odds before every trade. It takes under a minute, and you sign every transaction yourself.
         </p>
         <div className={s.ctas} style={{ justifyContent: "flex-start" }}>
-          <SignInButton label="Sign in" size="lg" />
+          <Link href="/trade/SOL" className="btn btn-primary btn-lg">
+            Start trading <Icon name="arrow" size={17} className="arrow" />
+          </Link>
           <Link href="/app" className="btn btn-lg">
             Open the app <Icon name="arrow" size={17} className="arrow" />
           </Link>
@@ -1184,22 +1436,26 @@ async function CtaPanel() {
     <div className={s.ctaPanel}>
       <div className="panel-head">
         <strong style={{ fontWeight: 500 }}>Most at risk, live</strong>
-        <span className="tiny faint">liq odds at 20x</span>
+        <span className="tiny faint">liq odds at 20x into each market&apos;s next event</span>
       </div>
-      <ul className={s.ctaRows}>
-        {rows.map((a) => (
-          <li key={a.row.symbol}>
-            <span className={s.ctaPos}>
-              <MarketLogo symbol={a.row.symbol} uri={a.row.logoUri} color={a.row.color} size={18} />
-              <strong>{a.row.symbol}</strong>
-            </span>
-            <span className="small faint">{a.event.title}</span>
-            <span className={`num ${s.ctaP}`} data-band-text={band(a.odds20)}>
-              {fmtProb(a.odds20)}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {rows.length ? (
+        <ul className={s.ctaRows}>
+          {rows.map((a) => (
+            <li key={a.row.symbol}>
+              <span className={s.ctaPos}>
+                <MarketLogo symbol={a.row.symbol} uri={a.row.logoUri} color={a.row.color} size={18} />
+                <strong>{a.row.symbol}</strong>
+              </span>
+              <span className="small faint">{a.event.title}</span>
+              <span className={`num ${s.ctaP}`} data-band-text={band(a.odds20)}>
+                {fmtProb(a.odds20)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="small faint">Phoenix did not answer just now; the list comes back as soon as it does.</p>
+      )}
     </div>
   );
 }
@@ -1222,17 +1478,70 @@ async function CtaTag() {
   );
 }
 
-/* ---------- Footer ---------- */
+/* ---------- Notes and footer ---------- */
+
+type NotePart = string | { href: string; text: string };
+const NOTES: NotePart[][] = [
+  [
+    { href: "https://en.coinotag.com/hot-october-cpi-crypto-long-liquidations", text: "Coinotag on October's CPI print" },
+    ", November 10, 2026, and ",
+    { href: "https://cryptobriefing.com/crypto-longs-liquidated-october-cpi/", text: "Crypto Briefing's one-hour count" },
+    ". Both read as search excerpts.",
+  ],
+  [{ href: "https://www.tradingkey.com/news/cryptocurrencies/262299470-fxstr", text: "FXStreet via TradingKey, citing Coinglass" }, ", November 10, 2026."],
+  [
+    { href: "https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.AFT.2026.36", text: "Jia, Moallemi, Wang and Zeng, AFT 2026" },
+    ". The $725M and $226M split comes from the ",
+    { href: "https://ssrn.com/abstract=7270041", text: "full paper on SSRN" },
+    ", read earlier as a search excerpt.",
+  ],
+  [
+    { href: "https://forklog.com/en/forced-liquidations-in-2025-surpass-150-billion/", text: "CoinGlass 2025 annual report, via ForkLog" },
+    " and ",
+    { href: "https://bitcoinist.com/crypto-liquidations-150-billion-2025-coinglass/", text: "Bitcoinist" },
+    ". Read as search excerpts.",
+  ],
+  [{ href: "https://defirate.com/prediction-markets/volume/snapshot/latest/", text: "DeFi Rate prediction market volume snapshot" }, ", December 3, 2026."],
+  [{ href: "https://www.bls.gov/schedule/2026/12_sched_list.htm", text: "US Bureau of Labor Statistics release schedule, December 2026" }, "."],
+  ["Brace's live model. Liquidation distances follow Phoenix's maintenance rate on isolated margin. Every quote is frozen before its event and scored after."],
+];
+
+function Notes() {
+  return (
+    <section id="notes" className={s.notes} aria-labelledby="notes-h">
+      <h2 id="notes-h" className={s.footHead}>
+        Notes
+      </h2>
+      <p className="tiny faint">Checked on December 4 unless marked.</p>
+      <ol className={s.notesList}>
+        {NOTES.map((parts, i) => (
+          <li key={i} id={`note-${i + 1}`}>
+            {parts.map((p, k) =>
+              typeof p === "string" ? (
+                p
+              ) : (
+                <a key={k} href={p.href} target="_blank" rel="noopener noreferrer">
+                  {p.text}
+                </a>
+              ),
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
 
 function LandingFooter() {
   const cols = [
     { h: "Trade", l: [["Terminal", "/trade/SOL"], ["Markets", "/markets"], ["Portfolio", "/portfolio"]] },
     { h: "Events", l: [["Calendar", "/events"], ["Liquidation board", "/board"], ["Alerts", "/alerts"]] },
     { h: "Proof", l: [["Receipts", "/receipts"], ["Accuracy", "/calibration"], ["API", "/api/v1/events"]] },
-    { h: "Brace", l: [["Terms", "/terms"], ["Privacy", "/terms#privacy"], ["Source", "https://github.com/Adityaakr/brace"]] },
+    { h: "Project", l: [["GitHub", REPO], ["Docs", `${REPO}/tree/main/docs`], ["Terms", "/terms"]] },
   ] as const;
   return (
     <footer className={`page ${s.foot}`}>
+      <Notes />
       <div className={s.footTop}>
         <div className={s.footBrand}>
           <Wordmark size={28} />
@@ -1262,8 +1571,8 @@ function LandingFooter() {
         </nav>
       </div>
       <p className={`tiny faint ${s.footLegal}`}>
-        Liquidation odds are modeled estimates, not advice. Leveraged trading can lose more than your margin. Brace is an interface to Phoenix and never holds your
-        keys or funds.
+        Brace is an interface, not a broker or adviser, and nothing here is financial advice. Liq odds are estimates, not guarantees. Leveraged trading can lose your
+        entire margin. Phoenix and prediction markets are not available in every country.
       </p>
     </footer>
   );

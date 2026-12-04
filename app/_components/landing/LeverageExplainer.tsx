@@ -12,7 +12,7 @@ const bar = (p: number) => Math.max(1.5, ((Math.log10(Math.max(p, 1e-5)) + 5) / 
 /**
  * "How liq odds work", as a toy you can move: pick a leverage and a side on
  * a real market, and see how far price has to move to liquidate you and the
- * modeled odds it gets there on a quiet day and through the next release.
+ * modeled odds it gets there on a quiet day and through the next event.
  * The numbers are precomputed on the server by the same engine as the rest
  * of Brace (app/_lib/landing.ts), so the slider costs no math in the browser.
  */
@@ -100,15 +100,15 @@ export function LeverageExplainer({ ladder }: { ladder: Ladder }) {
       <p className={s.lxNote}>
         {mult !== null && mult >= 1.5 ? (
           <>
-            The release makes this {ladder.symbol} {side} about <strong className="num">{mult >= 100 ? Math.round(mult).toLocaleString("en-US") : mult.toFixed(1)}×</strong> as likely to be
-            liquidated as the same 90 minutes on a quiet day.
+            {ladder.event.title} makes this {ladder.symbol} {side} about{" "}
+            <strong className="num">{mult >= 10 ? Math.round(mult).toLocaleString("en-US") : mult.toFixed(1)}</strong> times as likely to be liquidated as the same 90
+            minutes on a quiet day.
           </>
         ) : o.event < 0.001 ? (
-          <>At {r.leverage}x the release barely registers: the liquidation level sits well outside its typical move.</>
+          <>At {r.leverage}x, {ladder.event.title} barely registers: the liquidation level sits well outside its typical move.</>
         ) : (
-          <>At {r.leverage}x the release adds little: the risk here is mostly ordinary volatility.</>
-        )}{" "}
-        Modeled from {ladder.symbol}&apos;s volatility and how this kind of release has moved it before; isolated margin at Phoenix&apos;s maintenance rate.
+          <>At {r.leverage}x, {ladder.event.title} adds little: the risk here is mostly ordinary volatility.</>
+        )}
       </p>
     </div>
   );

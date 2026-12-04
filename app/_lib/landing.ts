@@ -49,6 +49,11 @@ export function ladderFor(m: MarketInfo, row: CalendarRow): LadderRung[] {
   });
 }
 
+/** The first rung at or above a leverage, else the market's highest. */
+export function rungAt(l: Ladder, leverage: number): LadderRung {
+  return l.rungs.find((r) => r.leverage >= leverage) ?? l.rungs.at(-1)!;
+}
+
 const memo = new Map<string, LadderRung[]>();
 
 export interface LandingData {

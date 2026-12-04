@@ -31,7 +31,7 @@ Where to find the evidence:
 - the section order and spacing
 
 **Changed:**
-- **Content.** Every word and number is Brace's. The landing hero dashboard, the coverage chips, the plan prices and the carousel are live data from `lib/`. The one exception is the problem bento's spike chart, which is labelled illustrative.
+- **Content.** Every word and number is Brace's. The landing hero dashboard, the strips, the coverage chips and the proof cards are live data from `lib/`. The one exception is the problem bento's spike chart, which is labelled illustrative.
 - **Brand.** Nothing of Nebulink's appears in Brace: no name, logo, stock image or icon. The brace mark is new, set on a coin in the template's cyan-to-coral treatment.
 - **Fonts.** The template's two families are kept, because both are open source (see [Fonts](#fonts)).
 - **Product pages.** The template has no app screens, so the product pages use its parts (tag pills, cards, buttons, stat tiles, tables) and its centred inner-page hero with light leaks.
@@ -109,7 +109,7 @@ Sizes are font size / line height in px, with tracking in brackets.
 
 | Style | ≥ 1440 | 810–1439 | < 810 | Notes |
 |---|---|---|---|---|
-| h1 (hero) | 76 / 76 (−0.76) | 60 | 40 | Inter Tight 600, title case on the landing |
+| h1 (hero) | 76 / 76 (−0.76) | 60 | 40 | Inter Tight 600, sentence case on the landing |
 | h2 (section) | 64 / 76.8 (−1.5) | 48 | 32 | |
 | h3 (CTA) | 56 | 44 | 28 | |
 | h4 (feature row) | 48 / 57.6 | 40 | 32 | |
@@ -142,25 +142,29 @@ The template has three breakpoints: ≥ 1440, 810–1439 and < 810. Brace adds t
 | Stat tile | separate tiles with grain | `.stats` / `.stat` |
 | Plan chip | `#054645` fill, cyan text, radius 6 | `.chip[data-tone=accent]` |
 | FAQ row | 1000 wide, 74 tall, radius 20, gap 20 | `landing.module.css` `.faq` |
-| Carousel | 174 / 853 / 174 arrow-card / slide / arrow-card, 377 tall | `landing/Carousel.tsx` |
 | Footer | brand + blurb, three link columns, newsletter field, legal row | `SiteFooter` |
 | Inner-page hero | centred tag, h1 with gradient words, cyan and amber light leaks | `.page-head` |
 
 ## Landing: section by section
 
+The copy follows "Brace landing page copy" in page order. Square-bracket values in that doc are live here; a missing value drops its sentence rather than showing a stand-in.
+
 | # | Template section | Template layout (1440) | Brace section | Brace content |
 |---|---|---|---|---|
-| 1 | Hero | tag, h1, sub, two buttons; light leaks 854 × 863 at ±44°, opacity .1, blur 100 | Hero | live countdown tag to the next print, "Know Your Liquidation Odds Before The Print", demo book + app |
-| 2 | Dashboard | 1188 wide, radius 22, 4 px glow line, `0 -31px 266px -9px` cyan / peach glows | Live dashboard | SOL / BTC / ETH marks and Phoenix open interest, a SOL daily candle chart with release lines, the wallet checker, and the slate with demo-book odds |
-| 3 | Features bento | 2 × 2, 514 / 638 cards (11 / 14 of 25 columns), gap 16, wrapper radius 20 | The problem | four sourced numbers ($200M, $716M, $1.11B, ~$150B) with their illustrations |
-| 4 | Infrastructure rows | container radius 32, rows of 400 text + 625 × 648 visual, gap 56, alternating | How it works | the slate, liq odds per position, one button to take it off |
-| 5 | Benefits | 3 × 400 × 400 cards | Who it's for | active perp traders, small wallets, wallets and venues (API) |
-| 6 | Integration portal | 574 × 500 beams + floating logos | Coverage | Phoenix market coins over a Brace base; live counts of markets, macro prints and earnings |
-| 7 | Pricing | 3 × 400 × 619, highlighted middle | Three plays | Hedge, Timeout (highlighted), Floor, priced live on the demo book's SOL position |
-| 8 | FAQ | 1000-wide rows | FAQ | how the odds are built, wallets, coverage, accuracy |
-| 9 | Testimonials | arrow cards and slide | Proof | live slides: the board, Phoenix open interest, Fed odds (only when `KALSHI_PUBLIC_DISPLAY` is on) or the next earnings, and the track record |
-| 10 | CTA | h3 56 + panel 614 × 476 | CTA | "Check Your Book Before The Next Print Does", tour + app, the demo book panel |
-| 11 | Footer | 4 parts | Footer | Product, Proof, Build, alerts field, legal |
+| 1 | Hero | tag, h1, sub, two buttons; light leaks 854 × 863 at ±44°, opacity .1, blur 100 | Hero | top bar (next event, countdown, events in 8 days), "Phoenix perps on Solana", "Trade perps with every event priced in.", a live line with SOL's 20x liq odds through the next event against a quiet afternoon |
+| 2 | Dashboard | 1188 wide, radius 22, 4 px glow line, `0 -31px 266px -9px` cyan / peach glows | Live dashboard | SOL / BTC / ETH marks and Phoenix open interest, SOL's hourly chart with events marked, next events, most at risk |
+| — | — | — | Live strips | "Live from Phoenix · updated Ns ago" and "What the crowd expects"; a failing crowd source reads "Source unavailable" |
+| 3 | Features bento | 2 × 2, 514 / 638 cards (11 / 14 of 25 columns), gap 16, wrapper radius 20 | Why events matter | four sourced numbers ($200M, $716M, $1.11B, ~$150B) linked to the notes, and a live SOL 20x demo card |
+| — | — | — | Markets, Events | top eight perps with "Under 1% up to Nx"; event types table and this week's events from the live calendar, with the reader's own time zone |
+| 4 | Infrastructure rows | container radius 32, rows of 400 text + 625 × 648 visual, gap 56, alternating | How it works | four steps with Live / Next status (Timeout is Next until it runs on mainnet), then "Try it in 60 seconds" |
+| — | — | — | Liq odds, explained | the leverage slider on the live ladder, the four-part build, the model footnote |
+| — | — | — | Why Solana, Self-custody, Data sources | four cards each, in the self-custody card style |
+| 5 | Benefits | 3 × 400 × 400 cards | Who it's for | daily perp traders, new to leverage, wallets and venues (API) |
+| 9 | Testimonials | arrow cards and slide | Proof | two live cards (Phoenix totals, the accuracy record) and "Built during the hackathon" |
+| — | — | — | Roadmap | live now, next, later |
+| 8 | FAQ | 1000-wide rows | FAQ | nine questions |
+| 10 | CTA | h3 56 + panel 614 × 476 | CTA | "Trade the next event with your eyes open.", Start trading + Open the app, most at risk live |
+| 11 | Footer | 4 parts | Notes and footer | the numbered notes, then Trade, Events, Proof, Project and the legal line |
 
 ## Product pages
 
@@ -173,7 +177,7 @@ Every app route uses the same system: the sticky pill nav, the centred `.page-he
 | Markets | Every Phoenix perp in one table with stat tiles and per-market next release and odds |
 | My risk / wallet | A next-up hero, the slate, per-position cards with the liq bar and odds, and scenarios |
 | Neutralize ticket | The four plays as tabs, the live quote in stat tiles, and the cut and restore timeline |
-| Board | New: **live leverage heat** between snapshots. For the largest markets it shows the next release and the liq odds at 5x/10x/20x long and short, plus safe leverage. |
+| Board | New: **live leverage heat** between snapshots. For the largest markets it shows the next release and the liq odds at 5x/10x/20x long and short, plus the highest leverage under 1% liq odds. |
 | Receipts / receipt | State chips (awaiting snapshot, settled, not tracked) on grain rows |
 | Accuracy | Stat tiles and the calibration chart |
 | Alerts | New: three explainer cards (before not after, only past your line, one tap to act) and the live slate of when pings would go out |
