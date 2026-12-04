@@ -1662,46 +1662,21 @@
 }
 
 /* =====================================================================
- * Trading-platform sections (Dec 2026): trust line, live ticker, market
+ * Trading-platform sections (Dec 2026): logo rows, live ticker, market
  * cards, the week ahead, step numbers, the terminal shot, the leverage
  * explainer, self-custody, data sources, roadmap and footer. Same card
  * language as the template: #161616 surfaces, 1px hairlines, 20px radius,
  * the cyan-to-coral brand gradient used once per block.
  * ===================================================================== */
 
-.trust {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 22px;
-  margin: 18px 0 0;
-  padding: 0;
-  font-size: 14px;
-  color: var(--text-3);
-}
-.trust li {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.trust li::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--cyan);
-  box-shadow: 0 0 8px rgb(64 241 240 / 0.6);
-}
-
-/* "Built on" logo row under the trust line: official marks at one 18px
+/* "Built on" logo rows under the hero buttons: official marks at one 18px
  * height, names in the body face. Fixed-size marks, so no layout shift. */
 .builtOnRows {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px 40px;
-  margin-top: 6px;
+  margin-top: 10px;
   max-width: 100%;
 }
 .builtOn {
@@ -2189,27 +2164,42 @@
   margin-top: 28px;
 }
 
-/* ---------- Data sources ---------- */
-
+/* ---------- Data sources ----------
+ * Grain cards like the rest of the page. Each line carries the official marks
+ * (./brands.ts) on fixed 34 px tiles, linked to the source. Trading, crowd odds
+ * and the model sit three up; the calendar's six lines span the row below, so
+ * no card is left half empty. Lines stretch to share a card's height. */
 .srcGrid {
   display: grid;
   gap: 14px;
 }
-@media (min-width: 700px) {
+@media (min-width: 760px) {
   .srcGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .srcGrid > [data-group="model"],
+  .srcGrid > [data-group="calendar"] {
+    grid-column: 1 / -1;
   }
 }
 @media (min-width: 1100px) {
   .srcGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .srcGrid > [data-group="model"] {
+    grid-column: auto;
   }
 }
 .srcCard {
-  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 22px 24px 8px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: #161616;
+  background: var(--noise-soft), #161616;
+  background-size: 160px, auto;
 }
 .srcHead {
   display: block;
@@ -2220,17 +2210,133 @@
   text-transform: uppercase;
   color: #40f1f0;
 }
-.srcCard ul {
-  display: grid;
-  gap: 10px;
+.srcHeadRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
+  margin-bottom: 4px;
+}
+.srcHeadRow .srcHead {
+  margin: 0;
+  font-family: inherit;
+  line-height: 1.4;
+}
+.srcN {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.srcList {
+  list-style: none;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   margin: 0;
   padding: 0;
-  list-style: none;
 }
-.srcCard li {
+.srcList li {
+  display: flex;
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+@media (min-width: 760px) {
+  [data-group="model"] .srcList,
+  [data-group="calendar"] .srcList {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 28px;
+  }
+}
+@media (min-width: 1100px) {
+  [data-group="model"] .srcList {
+    display: flex;
+  }
+  [data-group="calendar"] .srcList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.srcRow {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 66px;
+  padding: 14px 0;
   font-size: 15px;
-  line-height: 1.45;
+  line-height: 1.4;
   color: var(--text-2);
+  text-decoration: none;
+}
+.srcText {
+  flex: 1;
+  min-width: 0;
+}
+a.srcRow:hover .srcText,
+a.srcRow:focus-visible .srcText {
+  color: var(--text);
+}
+.srcGo {
+  flex: none;
+  color: var(--text-3);
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+a.srcRow:hover .srcGo {
+  color: var(--cyan);
+  transform: translateX(2px);
+}
+.srcTiles {
+  display: inline-flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* Calendar lines: the publishers' marks side by side, the line under them. */
+.srcRow[data-stack] {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px 0;
+}
+.srcRow[data-stack] .srcText {
+  flex: none;
+}
+.srcTile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0e0e0e;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  transition: transform 0.15s ease;
+}
+.srcTile img {
+  display: block;
+  object-fit: contain;
+}
+.srcTile[data-fill] img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+a.srcTile:hover,
+a.srcTile:focus-visible {
+  z-index: 1;
+  transform: translateY(-3px);
+}
+a.srcRow:hover .srcTile {
+  transform: translateY(-2px);
+}
+.srcTile[data-icon] {
+  color: var(--cyan);
+  background: rgb(64 241 240 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.25);
 }
 
 /* ---------- Roadmap ---------- */
@@ -2318,6 +2424,16 @@
   gap: 12px;
   align-content: start;
 }
+/* The product line, the same words as the hero's h1. */
+.footLine {
+  max-width: 280px;
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
 .footCols {
   display: grid;
   gap: 24px;
@@ -2358,9 +2474,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.trust {
-  margin-bottom: 8px;
 }
 @media (max-width: 639px) {
   /* Four markets are enough on a phone; the button opens the rest. */
@@ -2455,84 +2568,17 @@
   text-align: center;
 }
 
-/* Events: two tables side by side */
-.evGrid {
-  display: grid;
-  gap: 14px;
-}
-@media (min-width: 1024px) {
-  .evGrid {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  }
-}
-.evGrid + .center {
-  margin-top: 36px;
-}
-.tblCard {
-  align-content: start;
-}
-.tblCard {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-  padding: 22px;
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  background: #161616;
-}
-.tblCard > p {
-  margin: 0;
-}
+/* ---------- Events: the week by day, the next six, the seven kinds ----------
+ * One grain card for the live week (a seven-day rail, then the next events
+ * with countdown, impact, ET and local time and the perps each moves), then
+ * the event types as icon cards with the template's chips. Every grid fills
+ * its rows: a lone last event spans the row; the CTA card makes the types 4 × 2. */
 .tblHead {
+  margin: 0;
   color: var(--text-2);
 }
 .tblHead strong {
   color: var(--text);
-}
-.tbl {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-  line-height: 1.45;
-}
-.tbl th,
-.tbl td {
-  padding: 10px 12px 10px 0;
-  text-align: left;
-  vertical-align: top;
-  border-bottom: 1px solid var(--line);
-}
-.tbl tr:last-child > * {
-  border-bottom: 0;
-}
-.tbl thead th {
-  padding-top: 0;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--cyan);
-}
-.tbl tbody th {
-  font-weight: 500;
-  color: var(--text);
-}
-.tbl td {
-  color: var(--text-2);
-}
-.tbl a:hover {
-  color: var(--cyan);
-}
-.tblWeek td:first-child {
-  white-space: nowrap;
-}
-.tblWeek td:last-child {
-  text-align: right;
-  padding-right: 0;
-}
-.tblWeek thead th:last-child {
-  text-align: right;
-  padding-right: 0;
 }
 .local {
   display: block;
@@ -2541,28 +2587,497 @@
   font-size: 12px;
   color: var(--text-3);
 }
-@media (max-width: 559px) {
-  /* Phones: each event type reads as a short card, not a squeezed three-column row. */
-  .tbl:not(.tblWeek) thead {
-    display: none;
+.wk {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+  padding: 24px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  /* A large card: the soft grain, as in the app (full grain turns it grey). */
+  background: var(--noise-soft), #161616;
+  background-size: 160px, auto;
+}
+@media (min-width: 810px) {
+  .wk {
+    padding: 28px;
   }
-  .tbl:not(.tblWeek) tr {
-    display: grid;
-    gap: 2px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--line);
+}
+.wkHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.wkCount {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 62px;
+  font-size: 13px;
+  color: var(--text-2);
+  background: var(--grad-tag);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.wkLive {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 8px rgb(64 241 240 / 0.7);
+}
+.wkDays {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.wkDay {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 118px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.02);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.wkDay[data-peak="high"] {
+  box-shadow: inset 0 2px 0 rgb(255 139 115 / 0.9), inset 0 0 0 1px var(--line);
+}
+.wkDay[data-peak="medium"] {
+  box-shadow: inset 0 2px 0 rgb(235 159 45 / 0.9), inset 0 0 0 1px var(--line);
+}
+.wkDay[data-today] {
+  background: rgb(64 241 240 / 0.05);
+  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.45);
+}
+.wkDay[data-today][data-peak="high"] {
+  box-shadow: inset 0 2px 0 rgb(255 139 115 / 0.9), inset 0 0 0 1px rgb(64 241 240 / 0.45);
+}
+.wkDay[data-today][data-peak="medium"] {
+  box-shadow: inset 0 2px 0 rgb(235 159 45 / 0.9), inset 0 0 0 1px rgb(64 241 240 / 0.45);
+}
+.wkDow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.wkDay[data-today] .wkDow {
+  color: var(--cyan);
+}
+.wkNum {
+  font-family: var(--font-head);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.wkPills {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin-top: auto;
+}
+.wkPill {
+  display: block;
+  min-width: 0;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-2);
+  background: var(--surface-3);
+}
+.wkPill[data-imp="high"] {
+  color: #ffc2b5;
+  background: rgb(255 139 115 / 0.14);
+}
+.wkPill[data-imp="medium"] {
+  color: #f6cd8e;
+  background: rgb(235 159 45 / 0.14);
+}
+.wkMore {
+  font-size: 11px;
+  color: var(--text-3);
+}
+.wkQuiet {
+  margin-top: auto;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.wkList {
+  list-style: none;
+  display: grid;
+  margin: 0;
+  padding: 0;
+}
+@media (min-width: 900px) {
+  .wkList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
   }
-  .tbl:not(.tblWeek) tr:last-child {
-    border-bottom: 0;
+  .wkList > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
-  .tbl:not(.tblWeek) th,
-  .tbl:not(.tblWeek) td {
+}
+.wkItem {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.wkDate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  border-radius: 12px;
+  background: var(--grad-tag);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.wkDate span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.wkDate strong {
+  font-family: var(--font-head);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.05;
+  color: var(--text);
+}
+.wkBody {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.wkMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.wkTitle {
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.wkTitle:hover {
+  color: var(--cyan);
+}
+.wkTime {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.wkLocal {
+  margin-left: 8px;
+  color: var(--text-3);
+}
+.wkLocal::before {
+  content: "· ";
+}
+.wkMoves {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.wkLogos {
+  display: inline-flex;
+  flex: none;
+  padding-left: 6px;
+}
+.wkLogos > * {
+  margin-left: -6px;
+  box-shadow: 0 0 0 2px #161616;
+}
+.wkIn {
+  align-self: start;
+  padding: 4px 10px;
+  border-radius: 62px;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--text-2);
+  background: var(--grad-tag);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.wkFoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.wkFoot svg {
+  flex: none;
+  color: var(--cyan);
+}
+@media (max-width: 639px) {
+  .wk {
+    padding: 18px;
+    gap: 18px;
+  }
+  .wkDays {
+    gap: 4px;
+  }
+  .wkDay {
+    align-items: center;
+    gap: 4px;
+    min-height: 0;
+    padding: 9px 2px 10px;
+    border-radius: 10px;
+  }
+  .wkDow {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+  .wkNum {
+    font-size: 18px;
+  }
+  /* Too narrow for labels: each event becomes a dot in its impact colour. */
+  .wkPills {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    margin-top: 2px;
+  }
+  .wkPill {
+    width: 7px;
+    height: 7px;
     padding: 0;
-    border: 0;
+    border-radius: 50%;
+    font-size: 0;
+    background: var(--text-3);
   }
-  .tbl:not(.tblWeek) td:last-child::before {
-    content: "Can move: ";
-    color: var(--text-3);
+  .wkPill[data-imp="high"] {
+    background: var(--coral);
+  }
+  .wkPill[data-imp="medium"] {
+    background: var(--amber);
+  }
+  .wkMore {
+    font-size: 10px;
+    line-height: 7px;
+  }
+  .wkQuiet {
+    margin-top: 2px;
+    font-size: 10px;
+  }
+  .wkItem {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 4px 12px;
+  }
+  .wkDate {
+    height: 50px;
+  }
+  .wkDate strong {
+    font-size: 19px;
+  }
+  .wkIn {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 6px;
+  }
+  .wkLocal {
+    display: block;
+    margin-left: 0;
+  }
+  .wkLocal::before {
+    content: none;
+  }
+  .wkFoot {
+    align-items: flex-start;
+  }
+}
+.typeGrid {
+  list-style: none;
+  display: grid;
+  gap: 14px;
+  margin: 14px 0 0;
+  padding: 0;
+}
+@media (min-width: 640px) {
+  .typeGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  .typeGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.typeCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 22px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--noise), #161616;
+  background-size: 160px, auto;
+  transition: border-color 0.2s ease;
+}
+.typeCard:hover {
+  border-color: var(--line-strong);
+}
+/* Staggered reveal along each row of four, in CSS rather than inline styles. */
+.typeGrid > :nth-child(4n + 2),
+.srcGrid > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.typeGrid > :nth-child(4n + 3),
+.srcGrid > :nth-child(3) {
+  animation-delay: 120ms;
+}
+.typeGrid > :nth-child(4n + 4),
+.srcGrid > :nth-child(4) {
+  animation-delay: 180ms;
+}
+.typeTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.typeImp {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 62px;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--text-2);
+  background: var(--grad-tag);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.typeCard h3 {
+  margin: 0;
+}
+.typeEx {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.typeMoves {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.typeChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.typeChips span {
+  padding: 4px 10px;
+  border-radius: 40px;
+  font-size: 13px;
+  color: var(--text-soft);
+  background: var(--grad-nav);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.typeCta {
+  gap: 14px;
+  border-color: rgb(64 241 240 / 0.25);
+  background: radial-gradient(120% 90% at 100% 0%, rgb(64 241 240 / 0.13), transparent 62%), var(--noise), #161616;
+  background-size: auto, 160px, auto;
+}
+.typeCta:hover {
+  border-color: rgb(64 241 240 / 0.45);
+}
+.typeCtaN {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text-2);
+}
+.typeCtaN strong {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--font-head);
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -2px;
+  background: var(--grad-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.typeCta :global(.btn) {
+  margin-top: auto;
+  align-self: stretch;
+  justify-content: center;
+}
+@media (max-width: 639px) {
+  /* Phones: icon, name and impact on one line, so eight cards stay short. */
+  .typeCard:not(.typeCta) {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas: "icon title imp" "ex ex ex" "moves moves moves";
+    align-items: center;
+    gap: 10px 12px;
+    padding: 18px;
+  }
+  .typeTop {
+    display: contents;
+  }
+  .typeCard .secIcon {
+    grid-area: icon;
+    width: 40px;
+    height: 40px;
+  }
+  .typeImp {
+    grid-area: imp;
+  }
+  .typeCard h3 {
+    grid-area: title;
+  }
+  .typeEx {
+    grid-area: ex;
+  }
+  .typeMoves {
+    grid-area: moves;
+    padding-top: 12px;
+  }
+  .typeCta {
+    padding: 18px;
   }
 }
 

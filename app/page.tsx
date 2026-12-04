@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { BraceMark, Wordmark } from "./_components/Brand";
 import { Spark } from "./_components/charts/Spark";
 import { Countdown } from "./_components/Countdown";
+import { BRANDS, type Brand } from "./_components/landing/brands";
 import { BuiltOn } from "./_components/landing/BuiltOn";
 import { Icon } from "./_components/Icon";
 import { HeroChart } from "./_components/landing/HeroChart";
@@ -16,17 +17,18 @@ import { CATEGORY_LABEL } from "@/lib/calendar";
 import { SOURCE_LABEL } from "@/lib/crowd";
 import { getCalibration, getVenueScan } from "./_lib/data";
 import { getMarketDetail, kalshiShown, type MarketRow } from "./_lib/catalog";
-import { BAND_LABEL, band, fmtAgo, fmtDayEt, fmtEt, fmtMove, fmtMultiple, fmtPrice, fmtProb, fmtUsdCompact, plural } from "./_lib/format";
+import { BAND_LABEL, band, fmtAgo, fmtDateNumEt, fmtDayEt, fmtDowEt, fmtEt, fmtMove, fmtMultiple, fmtPrice, fmtProb, fmtUsdCompact, plural } from "./_lib/format";
 import type { HeroEvent } from "./_lib/home";
 import { getLanding, rungAt, venueNow, type Ladder, type LandingData } from "./_lib/landing";
 import { eventHref, tradeHref } from "./_lib/links";
 import { sparks } from "./_lib/spark";
+import { HEADLINE, SITE_DESCRIPTION, SITE_TITLE } from "./_lib/headline";
 import { requestNow } from "./_lib/time";
+import { EVENT_TYPES, movesSummary, weekDays } from "./_lib/week";
 import s from "./_components/landing/landing.module.css";
 
-const TITLE = "Brace: trade perps with every event priced in";
-const DESCRIPTION =
-  "Trade crypto, stock, FX and commodity perps on Phoenix with the next event on the chart and its liq odds on the ticket. Free and self-custodial.";
+const TITLE = SITE_TITLE;
+const DESCRIPTION = SITE_DESCRIPTION;
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -130,7 +132,7 @@ function Hero() {
         </span>
         <h1 id="hero-h" className={`${s.h1} rise-text`}>
           <span className="sr-only">Brace: </span>
-          Trade perps with every event priced in.
+          {HEADLINE}
         </h1>
         <p className={`${s.heroSub} rise-text`}>
           Something on the calendar moves your market almost every day: an earnings call, a token unlock, an options expiry, a central bank on the other side of the
@@ -147,11 +149,6 @@ function Hero() {
             Explore the markets <Icon name="arrow" size={17} className="arrow" />
           </Link>
         </div>
-        <ul className={`${s.trust} rise rise-4`}>
-          <li>Sign in with email, Google or X</li>
-          <li>Your keys, your wallet</li>
-          <li>Every transaction simulated before you sign</li>
-        </ul>
         <BuiltOn kalshi={kalshiShown()} />
       </div>
       <div className={`page ${s.dashWrap}`}>
@@ -672,20 +669,43 @@ async function Markets({ data }: { data: LandingData }) {
 
 /* ---------- Events ---------- */
 
-const EVENT_TYPES = [
-  { t: "US data", ex: "Jobs, CPI, PCE", moves: "Crypto majors, Nasdaq names, FX" },
-  { t: "Central banks", ex: "Fed, ECB, Bank of England, Bank of Japan", moves: "FX pairs, BTC, rate-sensitive stocks" },
-  { t: "Earnings", ex: "Broadcom, NVIDIA and every other stock perp", moves: "That stock and its sector" },
-  { t: "Token unlocks", ex: "Scheduled supply releases", moves: "That token" },
-  { t: "Lock-up expiries", ex: "SPCX on December 8", moves: "That stock" },
-  { t: "Options expiries", ex: "Deribit's Friday expiries", moves: "BTC, ETH" },
-  { t: "Games", ex: "NFL and soccer", moves: "Outcome tokens" },
-];
+const IMPACT_WORD = { high: "High impact", medium: "Medium impact", low: "Low impact" } as const;
 
+function ImpactDots({ impact }: { impact: "high" | "medium" | "low" }) {
+  return (
+    <span className="imp" data-imp={impact} aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
+/**
+ * A stroke icon from public/landing/icons.svg (the event types, the model's
+ * three steps, the globe): one cached file instead of path data sent twice
+ * (HTML and RSC payload) in every landing response.
+ */
+function SpriteIcon({ id, size = 22 }: { id: string; size?: number }) {
+  return (
+    <svg width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <use href={`/landing/icons.svg#${id}`} />
+    </svg>
+  );
+}
+
+/*
+ * Events: the coming week as seven New York days (each with its events, or
+ * "Quiet"), the next six events with countdown, impact, ET and local time and
+ * the Phoenix perps each moves, then the seven kinds of event as cards. All
+ * from `home.calendar` and `home.markets`, which the page already has.
+ */
 function Week({ data, now }: { data: LandingData; now: number }) {
-  const upcoming = data.home.calendar.filter((r) => r.at >= now - 2 * 3600_000 && r.at < now + 7 * 86_400_000);
   // The week's events at medium impact and up (home.calendar drops the low ones), in time order.
+  const upcoming = data.home.calendar.filter((r) => r.at >= now - 2 * 3600_000 && r.at < now + 7 * 86_400_000);
   const rows = upcoming.slice(0, 6);
+  const days = weekDays(upcoming, now);
+  const busy = days.filter((d) => d.rows.length).length;
   return (
     <section id="events" className={`page ${s.section}`} aria-labelledby="events-h">
       <Head
@@ -694,70 +714,143 @@ function Week({ data, now }: { data: LandingData; now: number }) {
         title="Something moves your market almost every day."
         sub="One calendar for everything scheduled: US data, central banks at home and abroad, earnings on every stock perp, token unlocks, lock-up and options expiries, and games. Each event shows its impact, what the crowd expects where a market prices it, and the perps it moves."
       />
-      <div className={`${s.evGrid} reveal`}>
-        <div className={s.tblCard}>
-          <table className={s.tbl}>
-            <caption className="sr-only">Event types, examples and what they move</caption>
-            <thead>
-              <tr>
-                <th scope="col">Event type</th>
-                <th scope="col">Examples</th>
-                <th scope="col">Can move</th>
-              </tr>
-            </thead>
-            <tbody>
-              {EVENT_TYPES.map((e) => (
-                <tr key={e.t}>
-                  <th scope="row">{e.t}</th>
-                  <td>{e.ex}</td>
-                  <td>{e.moves}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className={s.tblCard}>
+      <div className={`${s.wk} reveal`}>
+        <div className={s.wkHead}>
           <p className={s.tblHead}>
             <strong>This week</strong>, from the live calendar <NoteRef n={6}>US data times</NoteRef>
           </p>
-          {rows.length ? (
-            <table className={`${s.tbl} ${s.tblWeek}`}>
-              <caption className="sr-only">This week&apos;s events</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Day</th>
-                  <th scope="col">Event</th>
-                  <th scope="col">Time (ET)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id}>
-                    <td className="num">{fmtDayEt(iso(r.at)).replace(",", "")}</td>
-                    <th scope="row">
-                      <Link href={eventHref(r)}>{r.title}</Link>
-                    </th>
-                    <td className="num">
-                      {r.timeKnown ? fmtEt(iso(r.at)).replace(" ET", "").replace(/ ?([AP]M)$/, (_, m: string) => m.toLowerCase()) : "To be announced"}
-                      {r.timeKnown ? <LocalTime at={r.at} className={s.local} /> : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <p className="small faint">The calendar did not answer just now. The full calendar has every event.</p>
-          )}
-          <p className="small muted">
-            Every time also shows in your own time zone. The Fed&apos;s 2:00pm in New York is 00:30 in Mumbai and 03:00 in Singapore.
-          </p>
+          {upcoming.length ? (
+            <span className={`num ${s.wkCount}`}>
+              <span className={s.wkLive} aria-hidden="true" />
+              {plural(upcoming.length, "event")} on {busy} of the next 7 days
+            </span>
+          ) : null}
         </div>
+        {upcoming.length ? (
+          <ol className={s.wkDays} aria-label="The next seven days in New York">
+            {days.map((d) => (
+              <li key={d.key} className={s.wkDay} data-today={d.today ? "" : undefined} data-peak={d.peak ?? "none"}>
+                <span className={s.wkDow}>{d.today ? "Today" : d.dow}</span>
+                <span className={`num ${s.wkNum}`}>
+                  <span className="sr-only">{d.mon} </span>
+                  {d.day}
+                </span>
+                {d.rows.length ? (
+                  <span className={s.wkPills}>
+                    {d.rows.slice(0, 2).map((r) => (
+                      <span key={r.id} className={s.wkPill} data-imp={r.impact} title={r.title}>
+                        {r.short}
+                      </span>
+                    ))}
+                    {d.rows.length > 2 ? <span className={`num ${s.wkMore}`}>+{d.rows.length - 2}</span> : null}
+                  </span>
+                ) : (
+                  <span className={s.wkQuiet}>Quiet</span>
+                )}
+              </li>
+            ))}
+          </ol>
+        ) : null}
+        {rows.length ? (
+          <ol className={s.wkList} aria-label="This week's events">
+            {rows.map((r) => {
+              const at = iso(r.at);
+              const moved = movesSummary(r, data.home.markets);
+              return (
+                <li key={r.id} className={s.wkItem}>
+                  <span className={s.wkDate} aria-hidden="true">
+                    <span>{fmtDowEt(at)}</span>
+                    <strong className="num">{fmtDateNumEt(at)}</strong>
+                  </span>
+                  <span className={s.wkBody}>
+                    <span className={s.wkMeta}>
+                      <ImpactDots impact={r.impact} />
+                      <span className="sr-only">{IMPACT_WORD[r.impact]}, </span>
+                      {CATEGORY_LABEL[r.category]}
+                    </span>
+                    <Link href={eventHref(r)} className={s.wkTitle}>
+                      {r.title}
+                    </Link>
+                    <span className={`num ${s.wkTime}`}>
+                      {fmtDayEt(at)} · {r.timeKnown ? fmtEt(at) : "time to be announced"}
+                      {r.timeKnown ? <LocalTime at={r.at} className={s.wkLocal} /> : null}
+                    </span>
+                    {moved.count ? (
+                      <span className={s.wkMoves}>
+                        {moved.named.length ? (
+                          <span className={s.wkLogos} aria-hidden="true">
+                            {moved.named.map((m) => (
+                              <MarketLogo key={m.symbol} symbol={m.symbol} uri={m.logoUri} color={m.color} size={18} />
+                            ))}
+                          </span>
+                        ) : null}
+                        <span>
+                          Moves {plural(moved.count, "perp")}: {moved.text}
+                        </span>
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className={`num ${s.wkIn}`}>
+                    {r.at <= now ? (
+                      "Released"
+                    ) : r.timeKnown ? (
+                      <>
+                        in <Countdown to={at} serverNow={now} />
+                      </>
+                    ) : (
+                      "Time TBA"
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <p className="small faint">The calendar did not answer just now. The full calendar has every event.</p>
+        )}
+        <p className={`small muted ${s.wkFoot}`}>
+          <SpriteIcon id="globe" size={16} />
+          Every time also shows in your own time zone. The Fed&apos;s 2:00pm in New York is 00:30 in Mumbai and 03:00 in Singapore.
+        </p>
       </div>
-      <div className={`${s.center} reveal`}>
-        <Link href="/events" className="btn btn-lg">
-          Open the full calendar <Icon name="arrow" size={17} className="arrow" />
-        </Link>
-      </div>
+      <ul className={s.typeGrid} aria-label="Event types, examples and what they move">
+        {EVENT_TYPES.map((t) => (
+          <li key={t.id} className={`${s.typeCard} reveal`}>
+            <span className={s.typeTop}>
+              <span className={s.secIcon}>
+                <SpriteIcon id={t.id} />
+              </span>
+              <span className={s.typeImp} data-imp={t.peak} title="The biggest events of this kind">
+                <ImpactDots impact={t.peak} />
+                {IMPACT_WORD[t.peak]}
+              </span>
+            </span>
+            <h3 className={s.h6}>{t.t}</h3>
+            <p className={s.typeEx}>{t.ex}</p>
+            <span className={s.typeMoves}>
+              <span className={s.pxLabel}>Can move</span>
+              <span className={s.typeChips}>
+                {t.moves.map((m) => (
+                  <span key={m}>{m}</span>
+                ))}
+              </span>
+            </span>
+          </li>
+        ))}
+        <li className={`${s.typeCard} ${s.typeCta} reveal`}>
+          <span className={s.secIcon}>
+            <Icon name="calendar" size={22} />
+          </span>
+          {data.home.calendar.length ? (
+            <p className={s.typeCtaN}>
+              <strong className="num">{data.home.calendar.length}</strong> events in the next 8 days
+            </p>
+          ) : null}
+          <Link href="/events" className="btn btn-primary btn-lg">
+            Open the full calendar <Icon name="arrow" size={17} className="arrow" />
+          </Link>
+        </li>
+      </ul>
     </section>
   );
 }
@@ -1439,37 +1532,125 @@ function Security() {
 
 /* ---------- Data sources ---------- */
 
+type SourceLine = { text: string; brands?: Brand[]; icon?: "vol" | "jumps" | "check"; href?: string };
+
+/** A brand's official mark on a fixed 32 px tile (no layout shift), lazy: the section is far below the fold. */
+function BrandTile({ b, link = true }: { b: Brand; link?: boolean }) {
+  const img = (
+    // eslint-disable-next-line @next/next/no-img-element -- sub-3 KB local marks at a fixed size; the optimiser would only add a hop.
+    <img src={b.src} alt={link ? b.name : ""} width={b.fill ? 32 : 20} height={b.fill ? 32 : 20} loading="lazy" decoding="async" />
+  );
+  const props = { className: s.srcTile, "data-fill": b.fill ? "" : undefined, style: b.bg ? { background: b.bg } : undefined, title: link ? b.name : undefined };
+  return link ? (
+    <a href={b.href} target="_blank" rel="noopener noreferrer" {...props}>
+      {img}
+    </a>
+  ) : (
+    <span {...props}>{img}</span>
+  );
+}
+
+function SourceRow({ line, stack }: { line: SourceLine; stack?: boolean }) {
+  const one = line.brands?.length === 1 ? line.brands[0]! : null;
+  const body = (
+    <>
+      {line.brands ? (
+        <span className={s.srcTiles}>
+          {line.brands.map((b) => (
+            <BrandTile key={b.name} b={b} link={!one} />
+          ))}
+        </span>
+      ) : line.icon ? (
+        <span className={s.srcTile} data-icon="">
+          <SpriteIcon id={line.icon} size={18} />
+        </span>
+      ) : null}
+      <span className={s.srcText}>{line.text}</span>
+      {(one || line.href) && !stack ? <Icon name={one ? "external" : "arrow"} size={14} className={s.srcGo} /> : null}
+    </>
+  );
+  if (one)
+    return (
+      <a href={one.href} target="_blank" rel="noopener noreferrer" className={s.srcRow} data-stack={stack ? "" : undefined}>
+        {body}
+      </a>
+    );
+  if (line.href)
+    return (
+      <Link href={line.href} className={s.srcRow}>
+        {body}
+      </Link>
+    );
+  return (
+    <div className={s.srcRow} data-stack={stack ? "" : undefined}>
+      {body}
+    </div>
+  );
+}
+
 function Sources() {
   // World joins crowd odds once it grants access; until then it is not listed.
-  const groups = [
-    { h: "Trading", items: ["Phoenix perps: markets, order book, trades, accounts", "Solana mainnet: balances and transactions"] },
-    { h: "Crowd odds", items: ["Polymarket", "Hyperliquid outcome markets", ...(kalshiShown() ? ["Kalshi"] : [])] },
+  const B = BRANDS;
+  const groups: { h: string; id: string; lines: SourceLine[] }[] = [
     {
-      h: "Calendar",
-      items: [
-        "BLS, BEA, Census, ISM and University of Michigan",
-        "The Federal Reserve, ECB, Bank of England and Bank of Japan",
-        "Nasdaq and NYSE earnings dates via Phoenix",
-        "DefiLlama unlocks",
-        "Deribit expiries",
-        "ESPN",
+      h: "Trading",
+      id: "trading",
+      lines: [
+        { text: "Phoenix perps: markets, order book, trades, accounts", brands: [B.phoenix] },
+        { text: "Solana mainnet: balances and transactions", brands: [B.solana] },
       ],
     },
-    { h: "Brace's model", items: ["Volatility from each market's own history", "Event jumps fitted on past events", "Every quote scored after the fact"] },
+    {
+      h: "Crowd odds",
+      id: "crowd",
+      lines: [
+        { text: "Polymarket", brands: [B.polymarket] },
+        { text: "Hyperliquid outcome markets", brands: [B.hyperliquid] },
+        ...(kalshiShown() ? [{ text: "Kalshi", brands: [B.kalshi] }] : []),
+      ],
+    },
+    {
+      h: "Brace's model",
+      id: "model",
+      lines: [
+        { text: "Volatility from each market's own history", icon: "vol" },
+        { text: "Event jumps fitted on past events", icon: "jumps" },
+        { text: "Every quote scored after the fact", icon: "check", href: "/calibration" },
+      ],
+    },
+    {
+      h: "Calendar",
+      id: "calendar",
+      lines: [
+        { text: "BLS, BEA, Census, ISM and University of Michigan", brands: [B.bls, B.bea, B.census, B.ism, B.umich] },
+        { text: "The Federal Reserve, ECB, Bank of England and Bank of Japan", brands: [B.fed, B.ecb, B.boe, B.boj] },
+        { text: "Nasdaq and NYSE earnings dates via Phoenix", brands: [B.nasdaq, B.nyse] },
+        { text: "DefiLlama unlocks", brands: [B.defillama] },
+        { text: "Deribit expiries", brands: [B.deribit] },
+        { text: "ESPN", brands: [B.espn] },
+      ],
+    },
   ];
   return (
     <section id="sources" className={`page ${s.section}`} aria-labelledby="src-h">
       <Head id="src-h" tag="Data sources" title="Where every number comes from" sub="Public, named and linked from the page that uses it. When a source is down, Brace says so instead of guessing." />
       <div className={s.srcGrid}>
         {groups.map((g) => (
-          <div key={g.h} className={`${s.srcCard} reveal`}>
-            <span className={s.srcHead}>{g.h}</span>
-            <ul>
-              {g.items.map((x) => (
-                <li key={x}>{x}</li>
+          <section key={g.id} className={`${s.srcCard} reveal`} data-group={g.id} aria-labelledby={`src-${g.id}`}>
+            <span className={s.srcHeadRow}>
+              <h3 id={`src-${g.id}`} className={s.srcHead}>
+                {g.h}
+              </h3>
+              {g.id === "model" ? <BraceMark size={22} /> : <span className={`num ${s.srcN}`}>{plural(g.lines.reduce((n, l) => n + (l.brands?.length ?? 0), 0), "source")}</span>}
+            </span>
+            <ul className={s.srcList}>
+              {g.lines.map((l) => (
+                <li key={l.text}>
+                  <SourceRow line={l} stack={g.id === "calendar"} />
+                </li>
               ))}
             </ul>
-          </div>
+          </section>
         ))}
       </div>
     </section>
@@ -1868,7 +2049,7 @@ function LandingFooter() {
       <div className={s.footTop}>
         <div className={s.footBrand}>
           <Wordmark size={28} />
-          <p className="small muted">Phoenix perps on Solana, with every event priced in.</p>
+          <p className={s.footLine}>{HEADLINE}</p>
         </div>
         <nav className={s.footCols} aria-label="Footer">
           {cols.map((c) => (

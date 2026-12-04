@@ -2,7 +2,7 @@
   "name": "brace",
   "version": "0.1.0",
   "private": true,
-  "description": "Event risk screen for leveraged perp traders on Solana: liq odds for every scheduled event.",
+  "description": "Trade perps with every event priced in.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

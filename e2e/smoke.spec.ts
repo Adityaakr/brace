@@ -51,6 +51,55 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
   await expect(page.getByRole("navigation", { name: "Sections" }).first()).toBeVisible();
 });
 
+test("one headline everywhere: hero, footer, title, description and social card", async ({ page, request }) => {
+  const line = "Trade perps with every event priced in.";
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Brace: ${line}`);
+  await expect(page.locator("footer").getByText(line, { exact: true })).toBeVisible();
+  await expect(page).toHaveTitle(`Brace: ${line}`);
+  for (const sel of ['meta[name="description"]', 'meta[property="og:description"]', 'meta[name="twitter:description"]']) {
+    await expect(page.locator(sel), sel).toHaveAttribute("content", new RegExp(`^${line.replace(/\./g, "\\.")} `));
+  }
+  await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", `Brace: ${line}`);
+  expect((await request.get("/opengraph-image")).status()).toBe(200);
+  // The old taglines and the hero's trust row are gone.
+  await expect(page.getByText(/Every trade has a next event|Phoenix perps on Solana, with every event/)).toHaveCount(0);
+  await expect(page.getByText("Your keys, your wallet", { exact: true })).toHaveCount(0);
+});
+
+test("the landing's events show the live week and its sources show their marks", async ({ page, request }) => {
+  await page.goto("/");
+  // Section icons come from one sprite file.
+  expect((await request.get("/landing/icons.svg")).headers()["content-type"]).toContain("image/svg+xml");
+  const events = page.locator("#events");
+  // Seven New York days from today, then the next events, each linked to its page.
+  await expect(events.getByRole("list", { name: "The next seven days in New York" }).getByRole("listitem")).toHaveCount(7);
+  const week = events.getByRole("list", { name: "This week's events" }).getByRole("listitem");
+  expect(await week.count()).toBeGreaterThan(0);
+  await expect(week.first().getByRole("link").first()).toHaveAttribute("href", /^\/(e|events)/);
+  // The seven kinds of event, then the way into the full calendar.
+  await expect(events.getByRole("list", { name: "Event types, examples and what they move" }).getByRole("heading", { level: 3 })).toHaveCount(7);
+  await expect(events.getByRole("link", { name: /Open the full calendar/ })).toHaveAttribute("href", "/events");
+  // Data sources: every publisher's official mark, linked to its own site, and every mark loads.
+  const sources = page.locator("#sources");
+  await sources.scrollIntoViewIfNeeded();
+  for (const [name, href] of [
+    ["BLS", "https://www.bls.gov"],
+    ["Federal Reserve", "https://www.federalreserve.gov"],
+    ["Bank of Japan", "https://www.boj.or.jp/en/"],
+    ["NYSE", "https://www.nyse.com"],
+  ]) {
+    await expect(sources.getByRole("link", { name, exact: true }), name).toHaveAttribute("href", href);
+  }
+  await expect(sources.getByRole("link", { name: /Phoenix perps/ })).toHaveAttribute("href", "https://phoenix.trade");
+  const marks = sources.locator("img");
+  expect(await marks.count()).toBeGreaterThanOrEqual(18);
+  for (const img of await marks.all()) {
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+  }
+});
+
 // Next keeps the landing mounted (hidden) after a client navigation; its "hide the app chrome"
 // rule must not follow the visitor into the app.
 test("every way from the landing into the app shows the app header without a reload", async ({ page }) => {

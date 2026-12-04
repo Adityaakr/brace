@@ -19,6 +19,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { LOGIN_METHODS } from "@/lib/auth/config";
 import { preferredWallet, publishAuth, registerAuthActions, useAuth, type AuthUser, type AuthWallet } from "@/lib/auth/store";
 import { attachExternalWallet } from "@/lib/wallet/store";
+import { HEADLINE } from "../../_lib/headline";
 import { forgetBook, rememberBook } from "../shell/SideNav";
 
 const CHAIN = "solana:mainnet" as const;
@@ -36,7 +37,7 @@ export default function PrivyBridge({ appId, clientId }: { appId: string; client
           accentColor: "#40f1f0",
           logo: "/icon.svg",
           landingHeader: "Sign in to Brace",
-          loginMessage: "Trade Phoenix perps with every event priced in.",
+          loginMessage: HEADLINE,
           walletChainType: "solana-only",
           walletList: ["phantom", "solflare", "backpack", "detected_solana_wallets"],
           showWalletLoginFirst: false,

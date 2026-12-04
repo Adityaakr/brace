@@ -5,6 +5,7 @@ import { AuthIsland } from "./_components/auth/AuthIsland";
 import { AppHeader, StatusBar } from "./_components/SiteHeader";
 import { Freshness } from "./_components/shell/Freshness";
 import { TabBar, TabBarStatic } from "./_components/shell/SideNav";
+import { SITE_DESCRIPTION, SITE_TITLE } from "./_lib/headline";
 import "./globals.css";
 import "./pro.css";
 
@@ -21,9 +22,8 @@ const SITE =
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: "Brace: trade perps with every event priced in", template: "%s · Brace" },
-  description:
-    "Trade crypto, stock, FX and commodity perps on Phoenix with the next event on the chart and its liq odds on the ticket. Free and self-custodial.",
+  title: { default: SITE_TITLE, template: "%s · Brace" },
+  description: SITE_DESCRIPTION,
   applicationName: "Brace",
   openGraph: { type: "website", siteName: "Brace" },
   twitter: { card: "summary_large_image" },

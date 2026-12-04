@@ -10,6 +10,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ReactNode } from "react";
 import { band } from "../_lib/format";
+import { HEADLINE } from "../_lib/headline";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
@@ -68,7 +69,8 @@ export function Mark({ size = 40 }: { size?: number }) {
   );
 }
 
-export function Frame({ eyebrow, children, footer }: { eyebrow: string; children: ReactNode; footer?: ReactNode }) {
+/** `line` is the right-hand footer: Brace's headline unless the card already leads with it. */
+export function Frame({ eyebrow, children, footer, line = HEADLINE }: { eyebrow: string; children: ReactNode; footer?: ReactNode; line?: string | null }) {
   return (
     <div
       style={{
@@ -105,8 +107,8 @@ export function Frame({ eyebrow, children, footer }: { eyebrow: string; children
           color: C.text3,
         }}
       >
-        {footer ?? <div style={{ display: "flex" }}>The event desk for leveraged traders on Solana</div>}
-        <div style={{ display: "flex" }}>Phoenix perps on Solana · every event priced in</div>
+        {footer ?? <div style={{ display: "flex" }}>Phoenix perps on Solana</div>}
+        {line ? <div style={{ display: "flex" }}>{line}</div> : null}
       </div>
     </div>
   );

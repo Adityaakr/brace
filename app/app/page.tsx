@@ -20,13 +20,14 @@ import { getHome, type HeroEvent, type HomeData } from "../_lib/home";
 import { getPredictions, type PredCard } from "../_lib/predictions";
 import { eventHref, tradeHref } from "../_lib/links";
 import { sparks } from "../_lib/spark";
+import { HEADLINE } from "../_lib/headline";
 import { requestNow } from "../_lib/time";
 import s from "../_components/home/home.module.css";
 
 export const metadata: Metadata = {
   title: "Home",
   description:
-    "Live Phoenix perps with every scheduled event priced in: the crowd's odds, the typical move, the markets most at risk, and your liquidation odds through each print.",
+    `${HEADLINE} The crowd's odds, the typical move, the markets most at risk, and your liquidation odds through each print.`,
 };
 
 /*
@@ -44,7 +45,7 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <div className="screen">
-      <h1 className="sr-only">Brace: trade Solana perps with every event priced in</h1>
+      <h1 className="sr-only">Brace: {HEADLINE}</h1>
       <Suspense fallback={<HomeSkeleton />}>
         <HomeBody />
       </Suspense>
