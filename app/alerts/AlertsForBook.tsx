@@ -10,7 +10,7 @@ export function AlertsForBook() {
   const book = useLastBook();
   if (!book || book === "demo") {
     return (
-      <div className="card card-pad stack" style={{ "--gap": "12px", maxWidth: 640 } as React.CSSProperties}>
+      <div className="card card-pad stack" style={{ "--gap": "12px" } as React.CSSProperties}>
         <h2 className="h3">Open your book first</h2>
         <p className="small muted">
           Alerts watch one wallet&apos;s positions. Paste the wallet that owns your Phoenix account, and the alert controls appear on its page and here.

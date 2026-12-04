@@ -4,8 +4,10 @@ import { Suspense } from "react";
 import { Countdown } from "../_components/Countdown";
 import { Icon } from "../_components/Icon";
 import { ShareButton } from "../_components/ShareButton";
+import { MarketLogo } from "../_components/markets/MarketLogo";
+import { getMarketsView, type MarketRow } from "../_lib/catalog";
 import { getBoard, getUpcoming } from "../_lib/data";
-import { BAND_LABEL, fmtDayEt, fmtEt, fmtPct, fmtUsdCompact } from "../_lib/format";
+import { BAND_LABEL, band, fmtDayEt, fmtEt, fmtLev, fmtPct, fmtProb, fmtUsdCompact } from "../_lib/format";
 import type { BoardStats, SlateEvent } from "../_lib/model";
 import { requestNow } from "../_lib/time";
 import s from "./board.module.css";
@@ -33,6 +35,9 @@ export default function BoardPage() {
       </header>
       <Suspense fallback={<div className="card" style={{ minHeight: 420 }} aria-busy="true" />}>
         <Body />
+      </Suspense>
+      <Suspense fallback={<div className="card" style={{ minHeight: 520, marginTop: 56 }} aria-busy="true" />}>
+        <Heat />
       </Suspense>
     </div>
   );
@@ -94,5 +99,106 @@ function BoardRow({ e, board, now }: { e: SlateEvent; board: BoardStats | null; 
         <Icon name="arrow" size={16} className={s.arrow} />
       </Link>
     </li>
+  );
+}
+
+const HEAT_LEVS = [5, 10, 20] as const;
+
+/**
+ * Live, between snapshots: the biggest Phoenix markets by open interest, the
+ * release that moves each one next, and Brace's isolated liq odds through it at
+ * 5x, 10x and 20x, long and short. Same model as the board, per market instead
+ * of per position, so it needs no trader-state sweep and refreshes with the markets.
+ */
+async function Heat() {
+  const now = await requestNow();
+  const view = await getMarketsView(now);
+  const rows = view.rows
+    .filter((r): r is MarketRow & { eventRisk: NonNullable<MarketRow["eventRisk"]>; nextEvent: NonNullable<MarketRow["nextEvent"]> } => !!r.eventRisk && !!r.nextEvent && r.oiUsd > 0)
+    .sort((a, b) => b.oiUsd - a.oiUsd)
+    .slice(0, 14);
+  if (!rows.length) return null;
+  const oi = rows.reduce((a, r) => a + r.oiUsd, 0);
+  return (
+    <section className={s.heat} aria-labelledby="heat-h">
+      <div className={s.heatHead}>
+        <span className="eyebrow">Live · between snapshots</span>
+        <h2 id="heat-h" className={s.heatTitle}>
+          Where leverage breaks into the next print
+        </h2>
+        <p className="muted">
+          The {rows.length} largest Phoenix markets ({fmtUsdCompact(oi)} of open interest), the release that moves each one next, and the modeled odds an
+          isolated position at each leverage is liquidated through it. Refreshes with the markets, every 30 seconds.
+        </p>
+      </div>
+      <div className={`card ${s.heatCard}`}>
+        <div className="table-scroll">
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">Market</th>
+                <th scope="col" className="r">
+                  Open interest
+                </th>
+                <th scope="col">Next release</th>
+                {HEAT_LEVS.map((l) => (
+                  <th key={l} scope="col" className="r">
+                    {l}x long / short
+                  </th>
+                ))}
+                <th scope="col" className="r">
+                  Safe leverage
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.symbol}>
+                  <th scope="row">
+                    <Link href={`/markets/${r.symbol}`} className={s.mkt}>
+                      <MarketLogo symbol={r.symbol} uri={r.logoUri} color={r.color} size={22} />
+                      {r.symbol}
+                    </Link>
+                  </th>
+                  <td className="r num">{fmtUsdCompact(r.oiUsd)}</td>
+                  <td>
+                    <span className="small">{r.nextEvent.title}</span>
+                    <span className="tiny faint num" style={{ display: "block" }}>
+                      {fmtDayEt(new Date(r.nextEvent.releaseAt).toISOString())}
+                    </span>
+                  </td>
+                  {HEAT_LEVS.map((l) => {
+                    const o = r.eventRisk.odds.find((x) => x.leverage === l);
+                    return (
+                      <td key={l} className="r">
+                        {o ? (
+                          <span className={s.pair}>
+                            <span className="num" data-heat={band(o.long)}>
+                              {fmtProb(o.long)}
+                            </span>
+                            <span className="num" data-heat={band(o.short)}>
+                              {fmtProb(o.short)}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="faint">above max</span>
+                        )}
+                      </td>
+                    );
+                  })}
+                  <td className="r num">
+                    {fmtLev(r.eventRisk.safeLeverage.long)} / {fmtLev(r.eventRisk.safeLeverage.short)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className={`tiny faint ${s.heatFoot}`}>
+          Modeled: a random walk at each market&apos;s volatility plus the release jump, over the 90-minute window. Safe leverage is the highest with liq odds
+          at or under 1%. Source: Phoenix public API.
+        </p>
+      </div>
+    </section>
   );
 }
