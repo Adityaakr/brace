@@ -1,0 +1,165 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  font-size: 12.5px;
+}
+.headRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.title {
+  margin: 0;
+  font: 650 14px/1.2 var(--font-head);
+}
+.lead {
+  margin: 0;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.tier {
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: rgb(64 241 240 / 0.12);
+  color: var(--cyan);
+  font: 650 10.5px/1 var(--font-head);
+  text-transform: capitalize;
+}
+.tier[data-tier="warning"],
+.tier[data-tier="watch"] {
+  background: rgb(235 159 45 / 0.14);
+  color: var(--watch);
+}
+.tier[data-tier="danger"],
+.tier[data-tier="liquidatable"],
+.tier[data-tier="critical"] {
+  background: rgb(255 139 115 / 0.14);
+  color: var(--danger);
+}
+.equity {
+  display: grid;
+  gap: 2px;
+}
+.equity > span:first-child {
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+.equity b {
+  font: 700 22px/1.1 var(--font-head);
+  letter-spacing: -0.02em;
+}
+.up {
+  color: var(--buy);
+  font-size: 11.5px;
+}
+.down {
+  color: var(--sell);
+  font-size: 11.5px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin: 0;
+}
+.stats dt {
+  color: var(--text-3);
+  font-size: 11px;
+}
+.stats dd {
+  margin: 2px 0 0;
+  font: 600 13px var(--font-head);
+}
+.meter {
+  display: grid;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.bar {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.07);
+}
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--grad-brand);
+}
+.bar b {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  background: var(--danger);
+}
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.primary,
+.secondary {
+  height: 36px;
+  border-radius: 9px;
+  font: 650 13px/1 var(--font-head);
+}
+.primary {
+  background: var(--grad-brand);
+  color: #0c0c0d;
+}
+.secondary {
+  background: rgb(255 255 255 / 0.07);
+  color: var(--text);
+}
+.secondary:disabled {
+  opacity: 0.4;
+}
+.points {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--text-2);
+  display: grid;
+  gap: 4px;
+}
+.fine {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-3);
+}
+.plays {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hair);
+}
+.plays h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 650 12.5px var(--font-head);
+}
+.plays h3 span {
+  color: var(--text-3);
+}
+.play {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.phase {
+  color: var(--text-2);
+  text-align: right;
+}
+.phase[data-phase="cut-due"],
+.phase[data-phase="restore-due"] {
+  color: var(--watch);
+}

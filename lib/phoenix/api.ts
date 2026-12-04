@@ -29,6 +29,8 @@ export interface RawMarket {
     earningsDatesV2?: { date: string; time?: string }[];
   };
   baseLotsDecimals: number;
+  /** Quote lots per base lot per tick (absent in the bundled snapshot). */
+  tickSize?: number;
   takerFee: number;
   makerFee: number;
   leverageTiers: RawLeverageTier[];

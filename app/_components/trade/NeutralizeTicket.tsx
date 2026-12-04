@@ -39,10 +39,13 @@ export function NeutralizeTicket({
   seed,
   serverNow,
   events,
+  onEvent,
 }: {
   seed: TicketSeed;
   serverNow: number;
   events: { id: string; short: string; releaseAt: number }[];
+  /** Switch events in place (the terminal's drawer) instead of navigating with `?e=`. */
+  onEvent?: (id: string) => void;
 }) {
   const ctx = useMemo(() => contextOf(seed), [seed]);
   const p = seed.position;
@@ -201,7 +204,18 @@ export function NeutralizeTicket({
           </div>
         </div>
         <nav className={s.events} aria-label="Event">
-          {events.map((e) => (
+          {events.map((e) =>
+            onEvent ? (
+              <button
+                key={e.id}
+                type="button"
+                className={s.evt}
+                aria-current={e.id === seed.event.id ? "page" : undefined}
+                onClick={() => onEvent(e.id)}
+              >
+                {e.short}
+              </button>
+            ) : (
             <Link
               key={e.id}
               href={`?e=${e.id}`}
@@ -212,7 +226,8 @@ export function NeutralizeTicket({
             >
               {e.short}
             </Link>
-          ))}
+            ),
+          )}
         </nav>
         <div className={s.nowOdds}>
           <span className="small muted">Liq odds through the window now</span>

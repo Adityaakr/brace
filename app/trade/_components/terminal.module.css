@@ -1,0 +1,250 @@
+/*
+ * Trade terminal layout. Brace's Framer language (near-black page, graphite
+ * panels, cyan→coral accent, Inter Tight figures) tightened for a dense
+ * trading screen: 10px panel radius, 1px hairlines, 6px gutters, every
+ * figure tabular so columns never jitter while the book streams.
+ */
+
+:global(body:has([data-terminal])) :global(.app-main) > footer {
+  display: none;
+}
+
+.terminal {
+  --gap: 6px;
+  --panel: #111112;
+  --panel-2: #171718;
+  --hair: rgb(255 255 255 / 0.07);
+  --buy: #3ee0c5;
+  --sell: #ff6b6b;
+  --buy-bg: rgb(62 224 197 / 0.12);
+  --sell-bg: rgb(255 107 107 / 0.12);
+  display: grid;
+  gap: var(--gap);
+  padding: var(--gap);
+  max-width: 2200px;
+  margin: 0 auto;
+  grid-template-columns: minmax(0, 1fr) 300px 340px;
+  grid-template-rows: auto minmax(460px, calc(100vh - 470px)) minmax(300px, auto);
+  grid-template-areas:
+    "head head head"
+    "chart book ticket"
+    "bottom bottom account";
+  font-variant-numeric: tabular-nums;
+}
+@media (min-height: 900px) {
+  .terminal {
+    grid-template-rows: auto minmax(520px, calc(100vh - 440px)) minmax(320px, auto);
+  }
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+.chartPanel {
+  grid-area: chart;
+  overflow: hidden;
+}
+.bookPanel {
+  grid-area: book;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.ticketPanel {
+  grid-area: ticket;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.bottomPanel {
+  grid-area: bottom;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.accountPanel {
+  grid-area: account;
+}
+.chartLoading {
+  height: 100%;
+  min-height: 360px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.03), transparent) 0 0 / 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.mobileTabs,
+.mobileBar {
+  display: none;
+}
+
+/* Laptop: ticket beside the chart, book drops under it. */
+@media (max-width: 1279px) {
+  .terminal {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-rows: auto minmax(420px, 56vh) auto auto;
+    grid-template-areas:
+      "head head"
+      "chart ticket"
+      "book ticket"
+      "bottom account";
+  }
+  .bookPanel {
+    height: 420px;
+  }
+}
+
+/* Tablet and phone: one column with a section switcher and a sticky trade bar. */
+@media (max-width: 899px) {
+  .terminal {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: "head" "tabs" "pane" "bottom" "account";
+    padding-bottom: calc(var(--gap) + 64px);
+  }
+  .mobileTabs {
+    grid-area: tabs;
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: var(--panel);
+    border: 1px solid var(--hair);
+    border-radius: 10px;
+  }
+  .mobileTabs button {
+    flex: 1;
+    height: 34px;
+    border-radius: 7px;
+    color: var(--text-2);
+    font: 600 13px/1 var(--font-head);
+  }
+  .mobileTabs button[aria-pressed="true"] {
+    background: var(--panel-2);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--hair);
+  }
+  .chartPanel,
+  .bookPanel,
+  .ticketPanel {
+    grid-area: pane;
+    display: none;
+  }
+  .terminal[data-mobile-tab="chart"] .chartPanel {
+    display: block;
+    height: 62vh;
+    min-height: 360px;
+  }
+  .terminal[data-mobile-tab="book"] .bookPanel {
+    display: flex;
+    height: 68vh;
+    min-height: 420px;
+  }
+  .terminal[data-mobile-tab="trade"] .ticketPanel {
+    display: block;
+  }
+  .mobileBar {
+    position: fixed;
+    z-index: 30;
+    left: 0;
+    right: 0;
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 8px 10px;
+    background: linear-gradient(180deg, transparent, rgb(10 10 11 / 0.92) 30%);
+  }
+  .terminal[data-mobile-tab="trade"] .mobileBar {
+    display: none;
+  }
+  .mBuy,
+  .mSell {
+    height: 44px;
+    border-radius: 10px;
+    font: 650 15px/1 var(--font-head);
+  }
+  .mBuy {
+    background: var(--buy);
+    color: #04110e;
+  }
+  .mSell {
+    background: var(--sell);
+    color: #1a0606;
+  }
+}
+@media (max-width: 899px) and (min-width: 1024px) {
+  .mobileBar {
+    bottom: 0;
+  }
+}
+
+/* ---------- shared bits used by every terminal widget ---------- */
+
+.tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  border-bottom: 1px solid var(--hair);
+  padding: 0 8px;
+  min-height: 38px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: none;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+.tab {
+  position: relative;
+  padding: 0 10px;
+  font: 550 13px/1 var(--font-head);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.tab[aria-selected="true"] {
+  color: var(--text);
+}
+.tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--grad-brand);
+}
+.count {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.08);
+  color: var(--text-2);
+  font-size: 11px;
+}
+.up {
+  color: var(--buy);
+}
+.down {
+  color: var(--sell);
+}
+.muted {
+  color: var(--text-3);
+}
+.empty {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--text-3);
+  font-size: 13px;
+}

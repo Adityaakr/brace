@@ -12,6 +12,8 @@ import { memo } from "./cache";
 /** Market plus the wire detail needed to decode positions. */
 export interface MarketInfo extends Market {
   baseLotsDecimals: number;
+  /** Quote lots per base lot per tick; null when only the bundled snapshot loaded. */
+  tickSize?: number | null;
 }
 
 export function parseMarket(raw: RawMarket): MarketInfo {
@@ -40,6 +42,7 @@ export function parseMarket(raw: RawMarket): MarketInfo {
     isolatedOnly: raw.isolatedOnly ?? false,
     earningsDates: raw.metadata?.earningsDatesV2?.length ? raw.metadata.earningsDatesV2 : undefined,
     baseLotsDecimals: raw.baseLotsDecimals,
+    tickSize: typeof raw.tickSize === "number" && raw.tickSize > 0 ? raw.tickSize : null,
   };
 }
 
