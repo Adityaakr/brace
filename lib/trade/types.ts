@@ -124,20 +124,41 @@ export interface Ticket {
   caveats: string[];
 }
 
-/** Request to build one transaction for one leg. */
+/** Order types the terminal can send. Stops are position triggers (`tpsl`). */
+export type OrderType = "market" | "limit";
+
+/** A resting order to cancel, as Phoenix's trader state reports it. */
+export interface CancelRef {
+  priceInTicks: string;
+  orderSequenceNumber: string;
+}
+
+/** Request to build one transaction: a Neutralize leg or a terminal action. */
 export type BuildRequest =
   | {
       action: "order";
       authority: Address;
       symbol: string;
+      /** 0 = cross; > 0 = an existing isolated subaccount. Ignored when `isolatedCollateral` is set. */
       subaccountIndex: number;
       /** Order direction (the opposite of the position side for a cut). */
       side: "buy" | "sell";
       /** Base units. */
       size: number;
       reduceOnly: boolean;
-      /** Max adverse slippage vs mid, bps. */
+      /** Max adverse slippage vs mid, bps (market orders). */
       slippageBps: number;
+      /** Default "market". */
+      orderType?: OrderType;
+      /** Limit price, USD (limit orders). */
+      price?: number;
+      /** Limit orders only: never take liquidity. */
+      postOnly?: boolean;
+      /** Open a new isolated position funded with this much USDC from cross. */
+      isolatedCollateral?: number;
+      /** Attach position triggers (whole position) once filled. */
+      takeProfit?: number | null;
+      stopLoss?: number | null;
     }
   | {
       action: "transfer";
@@ -146,7 +167,32 @@ export type BuildRequest =
       toSubaccount: number;
       /** USD (USDC) to move. */
       amount: number;
-    };
+    }
+  | {
+      action: "cancel";
+      authority: Address;
+      symbol: string;
+      subaccountIndex: number;
+      /** Specific orders, or "all" for every order on this market and subaccount. */
+      orders: CancelRef[] | "all";
+    }
+  | {
+      /** Take-profit / stop-loss on an open position (whole size). */
+      action: "tpsl";
+      authority: Address;
+      symbol: string;
+      subaccountIndex: number;
+      /** The position's side. */
+      positionSide: Side;
+      takeProfit: number | null;
+      stopLoss: number | null;
+    }
+  | { action: "deposit"; authority: Address; /** USDC */ amount: number }
+  | { action: "withdraw"; authority: Address; /** USDC */ amount: number }
+  /** Register and activate a Phoenix trader account (Phoenix co-signs as onboarder). */
+  | { action: "activate"; authority: Address };
+
+export type BuildAction = BuildRequest["action"];
 
 export interface SimulationResult {
   ok: boolean;
@@ -172,6 +218,13 @@ export interface BuildResult {
   fees: { exchange: number; builder: number; networkLamports: number };
   flight: { routed: boolean; builder: string | null; feeBps: number };
   metrics: { buildMs: number; rpcCalls: number; phoenixCalls: number };
+  /**
+   * Where the signed transaction goes: Brace's relay, or Phoenix's onboarding
+   * endpoint (activation needs Phoenix's onboarder co-signature). Default "brace".
+   */
+  relay?: "brace" | "phoenix-onboard";
+  /** Short honest notes shown in the review (e.g. triggers placed separately). */
+  notes?: string[];
 }
 
 export type TxStatus =

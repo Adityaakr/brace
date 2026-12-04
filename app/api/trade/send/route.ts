@@ -1,7 +1,8 @@
 import { flight } from "@ellipsis-labs/rise";
 import { flightEnabled, readTradeConfig } from "@/lib/trade/config";
 import { getDefaultDeps, TradeError } from "@/lib/trade/server/build";
-import { inspectSigned, sendAndConfirm } from "@/lib/trade/server/send";
+import { inspectSigned, sendAndConfirm, sendViaPhoenixOnboarding } from "@/lib/trade/server/send";
+import { getTransactionDecoder, getBase64Encoder } from "@solana/kit";
 import { clientKey, rateLimiter } from "@/lib/trade/server/validate";
 
 export const maxDuration = 60;
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
   if (!limit(clientKey(request.headers))) {
     return Response.json({ error: "Too many requests. Wait a minute and try again." }, { status: 429 });
   }
-  let body: { transaction?: unknown; lastValidBlockHeight?: unknown };
+  let body: { transaction?: unknown; lastValidBlockHeight?: unknown; relay?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -31,9 +32,16 @@ export async function POST(request: Request) {
   }
   try {
     const { signature } = inspectSigned(body.transaction, extra);
-    const status = await sendAndConfirm(getDefaultDeps().rpc, body.transaction, signature, {
-      lastValidBlockHeight: BigInt(body.lastValidBlockHeight),
-    });
+    const lastValidBlockHeight = BigInt(body.lastValidBlockHeight);
+    if (body.relay === "phoenix-onboard") {
+      // The fee payer (first static key) is the trader authority being activated.
+      const tx = getTransactionDecoder().decode(new Uint8Array(getBase64Encoder().encode(body.transaction)));
+      const authority = Object.keys(tx.signatures)[0];
+      const sig = await sendViaPhoenixOnboarding(config.phoenixApiUrl, body.transaction, authority);
+      const status = await sendAndConfirm(getDefaultDeps().rpc, body.transaction, sig, { lastValidBlockHeight, broadcast: false });
+      return Response.json(status, { headers: { "cache-control": "no-store" } });
+    }
+    const status = await sendAndConfirm(getDefaultDeps().rpc, body.transaction, signature, { lastValidBlockHeight });
     return Response.json(status, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     if (e instanceof TradeError) return Response.json({ error: e.message, code: e.code }, { status: e.status });

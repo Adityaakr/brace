@@ -9,7 +9,7 @@
 import { getBase58Decoder, getBase64Encoder, getTransactionDecoder } from "@solana/kit";
 import type { RelayStatus } from "../types";
 import { humanizeSimulationError } from "../errors";
-import { TradeError } from "./build";
+import { TradeError } from "./errors";
 import type { RpcClient, RpcMetrics } from "./rpc";
 
 /** Programs a relayed transaction may touch; anything else is refused. */
@@ -17,6 +17,11 @@ export const ALLOWED_PROGRAMS = new Set([
   "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih", // Phoenix Eternal (perps)
   "tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82", // Brace Timeout (arm/cancel; programs/timeout)
   "ComputeBudget111111111111111111111111111111",
+  // Deposit / withdraw: USDC moves through the token + ATA programs and Ember
+  // (Phoenix's USDC wrapper). Both flows are built by Brace from the SDK.
+  "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+  "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+  "EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy",
 ]);
 /** Flight (builder routing) is allowed once configured; checked by prefix-free id. */
 export function allowProgram(id: string): void {
@@ -32,6 +37,8 @@ export interface SendOptions {
   rebroadcastEvery?: number;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
+  /** False when someone else already broadcast it (Phoenix onboarding): only confirm. */
+  broadcast?: boolean;
 }
 
 /** Decode, size-check and allowlist-check a signed transaction; returns its signature. */
@@ -132,8 +139,9 @@ export async function sendAndConfirm(
       { timeoutMs: left(), retries },
     );
 
+  const broadcast = opts.broadcast !== false;
   try {
-    await send(1);
+    if (broadcast) await send(1);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     return { state: "failed", signature, error: humanizeSimulationError({ err: msg, logs: [msg] }) };
@@ -158,8 +166,37 @@ export async function sendAndConfirm(
         .call<number>("getBlockHeight", [{ commitment: "confirmed" }], metrics, { timeoutMs: left(), retries: 0 })
         .catch(() => null);
       if (height !== null && BigInt(height) > opts.lastValidBlockHeight) return { state: "expired", signature };
-      await send(0).catch(() => undefined);
+      if (broadcast) await send(0).catch(() => undefined);
     }
   }
   return { state: "expired", signature };
+}
+
+/**
+ * Activation goes through Phoenix: the user signs as fee payer and trader
+ * authority, Phoenix's onboarder adds its co-signature and broadcasts. Brace
+ * then only confirms. The signed bytes are still inspected first so the
+ * route cannot be used to relay anything but a Phoenix-only transaction.
+ */
+export async function sendViaPhoenixOnboarding(
+  phoenixApiUrl: string,
+  base64: string,
+  authority: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<string> {
+  const res = await fetchImpl(`${phoenixApiUrl}/v1/exchange/send-register-ixs`, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ transaction: base64, traderAuthority: authority, txFeePayer: authority }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  const j = (await res.json().catch(() => ({}))) as { signature?: string; error?: string; message?: string };
+  if (!res.ok || !j.signature) {
+    throw new TradeError(
+      `Phoenix did not accept the activation: ${j.error ?? j.message ?? `HTTP ${res.status}`}. Nothing was charged; try again.`,
+      res.status === 429 ? 503 : 409,
+      "activation_refused",
+    );
+  }
+  return j.signature;
 }

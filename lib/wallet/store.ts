@@ -51,6 +51,40 @@ let current: { wallet: Wallet; account: WalletAccount } | null = null;
 let init: Promise<void> | null = null;
 let offChange: (() => void) | null = null;
 
+/**
+ * A wallet that lives outside Wallet Standard: Privy's embedded Solana wallet
+ * (or an external wallet Privy linked). The auth layer attaches it with
+ * `attachExternalWallet` once the user signs in and detaches it (null) on
+ * sign-out; while attached it is the signer for every Brace transaction.
+ * The provider SDK stays in the auth layer's lazy chunk; this store only
+ * holds the two callbacks.
+ */
+export interface ExternalWallet {
+  /** Label shown in the account menu, e.g. "Privy wallet" or "Phantom (via Privy)". */
+  name: string;
+  icon?: string;
+  address: string;
+  /** Sign one serialized transaction; return the signed wire bytes. */
+  signTransaction(tx: Uint8Array): Promise<Uint8Array>;
+  /** Optional: sign and broadcast; return the signature bytes. */
+  signAndSendTransaction?(tx: Uint8Array): Promise<Uint8Array>;
+  /** Called when the user disconnects from Brace's menu. */
+  disconnect?(): Promise<void> | void;
+}
+let external: ExternalWallet | null = null;
+
+/** Attach (or with null, detach) the signed-in user's external wallet. */
+export function attachExternalWallet(w: ExternalWallet | null): void {
+  external = w;
+  if (w) {
+    set({ status: "connected", name: w.name, icon: w.icon ?? null, address: w.address, error: null });
+  } else if (current) {
+    set({ status: "connected", name: current.wallet.name, icon: current.wallet.icon, address: current.account.address });
+  } else {
+    set({ status: "idle", name: null, icon: null, address: null, error: null });
+  }
+}
+
 function set(patch: Partial<WalletState>) {
   state = { ...state, ...patch };
   for (const l of listeners) l();
@@ -113,7 +147,7 @@ export async function connect(name: string, opts: { silent?: boolean } = {}): Pr
     current = { wallet, account };
     watch(wallet);
     safeSet(LAST_KEY, wallet.name);
-    set({ status: "connected", name: wallet.name, icon: wallet.icon, address: account.address, error: null });
+    if (!external) set({ status: "connected", name: wallet.name, icon: wallet.icon, address: account.address, error: null });
     return account.address;
   } catch (e) {
     if (opts.silent) {
@@ -136,11 +170,18 @@ function watch(wallet: Wallet) {
       const next = accounts[0];
       if (!next) return void disconnect();
       current = { wallet, account: next };
-      set({ address: next.address });
+      if (!external) set({ address: next.address });
     }) ?? null;
 }
 
 export async function disconnect(): Promise<void> {
+  if (external) {
+    const ext = external;
+    external = null;
+    await Promise.resolve(ext.disconnect?.()).catch(() => undefined);
+    attachExternalWallet(null);
+    if (current) return;
+  }
   const w = current?.wallet;
   current = null;
   offChange?.();
@@ -156,6 +197,7 @@ export async function disconnect(): Promise<void> {
  * bytes. Throws if no wallet is connected or the wallet cannot sign.
  */
 export async function signTransaction(tx: Uint8Array): Promise<Uint8Array> {
+  if (external) return external.signTransaction(tx);
   if (!current) throw new Error("Wallet not connected.");
   const f = current.wallet.features as Record<string, { signTransaction?: (...i: unknown[]) => Promise<readonly { signedTransaction: Uint8Array }[]> }>;
   const sign = f["solana:signTransaction"]?.signTransaction;
@@ -167,6 +209,7 @@ export async function signTransaction(tx: Uint8Array): Promise<Uint8Array> {
 
 /** Fallback for wallets that only sign-and-send: returns the base58 signature bytes. */
 export async function signAndSendTransaction(tx: Uint8Array): Promise<Uint8Array> {
+  if (external?.signAndSendTransaction) return external.signAndSendTransaction(tx);
   if (!current) throw new Error("Wallet not connected.");
   const f = current.wallet.features as Record<string, { signAndSendTransaction?: (...i: unknown[]) => Promise<readonly { signature: Uint8Array }[]> }>;
   const send = f["solana:signAndSendTransaction"]?.signAndSendTransaction;
@@ -177,6 +220,7 @@ export async function signAndSendTransaction(tx: Uint8Array): Promise<Uint8Array
 }
 
 export function canSignCurrent(): { sign: boolean; signAndSend: boolean } {
+  if (external) return { sign: true, signAndSend: !!external.signAndSendTransaction };
   const f = (current?.wallet.features ?? {}) as Record<string, unknown>;
   return { sign: "solana:signTransaction" in f, signAndSend: "solana:signAndSendTransaction" in f };
 }

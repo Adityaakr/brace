@@ -78,7 +78,8 @@ describe("parseBuildRequest", () => {
     expect(parseBuildRequest({ ...order, side: "long" })).toMatch(/side/);
     expect(parseBuildRequest({ ...order, size: "1" })).toMatch(/size/);
     expect(parseBuildRequest({ ...order, reduceOnly: "yes" })).toMatch(/reduceOnly/);
-    expect(parseBuildRequest({ ...order, action: "withdraw" })).toMatch(/action/);
+    expect(parseBuildRequest({ ...order, action: "launch" })).toMatch(/action/);
+    expect(parseBuildRequest({ ...order, action: "withdraw" })).toMatch(/amount/);
     expect(parseBuildRequest({ action: "transfer", authority: "x", fromSubaccount: 0 })).toMatch(/required/);
   });
 });

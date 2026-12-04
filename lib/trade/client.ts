@@ -85,11 +85,15 @@ export async function signAndRelay(build: BuildResult): Promise<TxStatus> {
     }
     return postJson<TxStatus>(
       "/api/trade/send",
-      { transaction: toBase64(signed), lastValidBlockHeight: build.lastValidBlockHeight },
+      {
+        transaction: toBase64(signed),
+        lastValidBlockHeight: build.lastValidBlockHeight,
+        ...(build.relay === "phoenix-onboard" ? { relay: "phoenix-onboard" } : {}),
+      },
       "send",
     );
   }
-  if (caps.signAndSend) {
+  if (caps.signAndSend && build.relay !== "phoenix-onboard") {
     try {
       const sig = await signAndSendTransaction(tx);
       return { state: "sent", signature: toBase58(sig) };
