@@ -815,6 +815,6 @@ Every page at each width was checked (`/`, `/app`, events, an event, markets, a 
   - Eight market cards were cut to four on phones.
 - **Left as is:**
   - `/terms`: the table of contents is sticky beside a long body; that is intended.
-  - `/trade/SOL` at 1024: the chart panel is shorter than the ticket. That is the terminal's layout (brace-terminal), and it was reported to them.
+  - (Fixed later the same day) `/trade/SOL` from 900 to 1279 px: the ticket spanned both the chart and book rows and ended about 300 px early. The ticket now sits beside the chart (the row grows to fit it) and the account sits beside the book, with positions full width. From 1280 up, the chart row is at least 560 px, so the ticket's sign-in button is no longer hidden inside its scroll area.
 
 Before and after screens: [before/app-home-blank-space-desktop.jpg](screens/before/app-home-blank-space-desktop.jpg) → [app-desktop.jpg](screens/app-desktop.jpg); [before/market-sol-blank-space-desktop.jpg](screens/before/market-sol-blank-space-desktop.jpg) → [market-sol-desktop.jpg](screens/market-sol-desktop.jpg); landing at [home-desktop.jpg](screens/home-desktop.jpg) and [home-phone.jpg](screens/home-phone.jpg).

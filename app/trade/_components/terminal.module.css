@@ -24,7 +24,9 @@
   max-width: 2200px;
   margin: 0 auto;
   grid-template-columns: minmax(0, 1fr) 300px 340px;
-  grid-template-rows: auto minmax(460px, calc(100vh - 470px)) minmax(300px, auto);
+  /* The chart row is at least as tall as the signed-out ticket (560px), so the
+   * ticket's call to action is never hidden inside its own scroll area. */
+  grid-template-rows: auto minmax(560px, calc(100vh - 470px)) minmax(300px, auto);
   grid-template-areas:
     "head head head"
     "chart book ticket"
@@ -33,7 +35,7 @@
 }
 @media (min-height: 900px) {
   .terminal {
-    grid-template-rows: auto minmax(520px, calc(100vh - 440px)) minmax(320px, auto);
+    grid-template-rows: auto minmax(560px, calc(100vh - 440px)) minmax(320px, auto);
   }
 }
 
@@ -86,19 +88,27 @@
   display: none;
 }
 
-/* Laptop: ticket beside the chart, book drops under it. */
+/* Laptop: ticket beside the chart, the book beside the account, positions full
+ * width. The chart row grows to the ticket (capped), and the book and account
+ * share one row, so neither column ends in an empty block. */
 @media (max-width: 1279px) {
   .terminal {
     grid-template-columns: minmax(0, 1fr) 320px;
-    grid-template-rows: auto minmax(420px, 56vh) auto auto;
+    grid-template-rows: auto minmax(460px, auto) 360px auto;
     grid-template-areas:
       "head head"
       "chart ticket"
-      "book ticket"
-      "bottom account";
+      "book account"
+      "bottom bottom";
   }
-  .bookPanel {
-    height: 420px;
+}
+@media (min-width: 900px) and (max-width: 1279px) {
+  .ticketPanel {
+    max-height: max(460px, 82vh);
+  }
+  .accountPanel {
+    overflow: auto;
+    overscroll-behavior: contain;
   }
 }
 
