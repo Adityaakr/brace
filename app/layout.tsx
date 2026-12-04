@@ -7,9 +7,10 @@ import "./globals.css";
 
 // The template's two faces, both SIL Open Font License (web use allowed).
 // Inter Tight sets every heading and every figure (tabular numerals); Archivo sets running text.
-// Both are variable files; only Inter Tight is preloaded, since it paints the hero headline (the LCP).
+// Both are variable files and both are preloaded: on most routes the LCP element is a paragraph of
+// body text, and without the preload Archivo arrives late enough to push LCP past one second.
 const display = Inter_Tight({ variable: "--font-display", subsets: ["latin"], display: "swap" });
-const body = Archivo({ variable: "--font-body", subsets: ["latin"], display: "swap", preload: false });
+const body = Archivo({ variable: "--font-body", subsets: ["latin"], display: "swap" });
 
 const SITE =
   process.env.NEXT_PUBLIC_SITE_URL ??

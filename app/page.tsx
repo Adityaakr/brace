@@ -78,11 +78,11 @@ function Hero() {
         <Suspense fallback={<HeroTag />}>
           <NextEventTag />
         </Suspense>
-        <h1 id="hero-h" className={`${s.h1} rise rise-2`}>
+        <h1 id="hero-h" className={`${s.h1} rise-text`}>
           <span className="sr-only">Brace: </span>
           Know Your Liquidation Odds Before The Print
         </h1>
-        <p className={`${s.heroSub} rise rise-3`}>
+        <p className={`${s.heroSub} rise-text`}>
           The jobs report, the Fed and CPI move leveraged perps in minutes. Brace prices the odds each one liquidates every position you hold, and gives
           you one button to take that risk off.
         </p>

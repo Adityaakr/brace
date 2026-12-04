@@ -845,6 +845,18 @@ select {
 .rise-4 {
   animation-delay: 270ms;
 }
+/* Hero copy: the same rise and de-blur, but painted from the first frame. A
+ * fade from opacity 0 holds the largest text back from LCP by the stagger
+ * plus a few throttled frames (1.1 s against 0.6 s on a slow phone). */
+@keyframes rise-text {
+  from {
+    transform: translateY(18px);
+    filter: blur(6px);
+  }
+}
+.rise-text {
+  animation: rise-text 900ms var(--spring) both;
+}
 
 /* Scroll reveal, as the template's sections slide up on entry. CSS scroll
  * timelines: no observer, no JS; browsers without them just show the content. */
