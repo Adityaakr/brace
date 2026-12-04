@@ -1,0 +1,199 @@
+# Design reference: the Nebulink Framer template
+
+Brace's site and app are rebuilt on the Nebulink Framer template. The layout, type, colour, components and motion follow the template. The words, data, name, logo and imagery are Brace's own.
+
+- **Template project:** `framer.com/projects/Nebulink-copy--bLcNg63jNSSacTvSbOAN-1y5lu`
+- **Published site:** `nebulink.framer.website`
+- **Measured on:** Dec 3–4 2026, from the published site.
+- **Why not the project file:** the Framer MCP needs an OAuth sign-in this session could not complete. Every number below was measured from the rendered DOM and its computed styles, at 1440, 810 and 390 px wide.
+
+Where to find the evidence:
+- [framer-ref/](framer-ref/) holds the reference captures: home at desktop, tablet and phone, plus the pricing, integration and about pages.
+- [framer-ref/compare/](framer-ref/compare/) holds side-by-side shots of the landing page, with the template on the left and Brace on the right.
+- [screens/](screens/) has every Brace page at desktop and phone.
+
+| | Desktop | Phone |
+|---|---|---|
+| Hero, first viewport | [landing-hero-desktop.jpg](framer-ref/compare/landing-hero-desktop.jpg) | [landing-hero-phone.jpg](framer-ref/compare/landing-hero-phone.jpg) |
+| Whole page, section by section | [landing-full-desktop.jpg](framer-ref/compare/landing-full-desktop.jpg) | [landing-full-phone.jpg](framer-ref/compare/landing-full-phone.jpg) |
+
+## What was kept and what was changed
+
+**Kept from the template:**
+- tokens, gradients and grain
+- the type scale and tracking
+- the floating pill nav
+- the tag pills
+- the hero with its light leaks and the dashboard under a glowing top line
+- the bento, the alternating feature rows, the three-up benefit cards and the integration "portal"
+- the three plan cards with a highlighted middle card, the FAQ rows and the arrow-card carousel
+- the split CTA and the four-part footer
+- the section order and spacing
+
+**Changed:**
+- **Content.** Every word and number is Brace's. The landing hero dashboard, the coverage chips, the plan prices and the carousel are live data from `lib/`. The one exception is the problem bento's spike chart, which is labelled illustrative.
+- **Brand.** Nothing of Nebulink's appears in Brace: no name, logo, stock image or icon. The brace mark is new, set on a coin in the template's cyan-to-coral treatment.
+- **Fonts.** The template's two families are kept, because both are open source (see [Fonts](#fonts)).
+- **Product pages.** The template has no app screens, so the product pages use its parts (tag pills, cards, buttons, stat tiles, tables) and its centred inner-page hero with light leaks.
+
+## Tokens
+
+All tokens live in `app/globals.css` (`:root`).
+
+| Token | Value | Template use | Brace use |
+|---|---|---|---|
+| `--bg` | `#0e0e0e` | page | page |
+| `--surface` / `--surface-2` / `--surface-3` | `#171717` / `#1e1e1e` / `#2b2b2b` | card fills, rules | same, plus table rows and seg tracks |
+| `--text` | `#fff` | headings | headings, figures |
+| `--text-2` | `rgb(255 255 255 / .6)` (`#fff9`) | body copy | body copy |
+| `--text-3` | `rgb(255 255 255 / .42)` | captions | captions, axis labels |
+| `--line` / `--line-strong` | white at 8% / 14% | hairlines | hairlines, card borders |
+| `--cyan` | `#40f1f0` | accent, plan chip text | accent, calm band, "up" |
+| `--cyan-hi` | `#6effff` | dashboard glow | dashboard glow, mark coin |
+| `--coral` | `#ff8b73` | end of the brand gradient | end of the brand gradient, danger band |
+| `--amber` | `#eb9f2d` | right-hand light leak | right-hand light leak, watch band |
+| `--teal-deep` / `--teal` | `#054645` / `#048282` | plan chip fill | plan chip, icon tiles |
+
+The risk ramp maps the template's palette onto liquidation odds:
+
+| Band | Colour |
+|---|---|
+| calm | cyan |
+| watch | amber `#eb9f2d` |
+| danger | coral `#ff8b73` |
+| critical | `#ff5b61` |
+
+Direction uses cyan for up and `#ff6b6b` for down.
+
+### Gradients
+
+| Token | Value | Where |
+|---|---|---|
+| `--grad-brand` | `linear-gradient(90deg, #4af9f9 56.3%, #ff8b73 100%)` | primary button (dark label) |
+| `--grad-pill` | `linear-gradient(180deg, #515151, #232323)` | secondary button |
+| `--grad-nav` | `linear-gradient(180deg, #1a1a1a, #070707)` | nav pill, dropdowns |
+| `--grad-tag` | `linear-gradient(204deg, #222, #0e0e0e)` | tag pills, next-print chip |
+| `--grad-card` | `linear-gradient(204deg, #1e1e1e -12%, #171717)` | cards |
+| `--grad-line` | `linear-gradient(90deg, #0e0e0e 13.5%, #6effff 33.2%, #fff4da 72%, #0e0e0e 86.5%)` | 4 px glow line on top of the dashboard |
+| `--grad-text` | white to `#fff4da` | gradient words in headings (`.serif`, `.dim`) |
+
+**Grain.** The template lays an SVG `feTurbulence` noise over its cards.
+- `--noise` is that grain at full strength, used on landing cards.
+- `--noise-soft` is the same grain at about a third of the strength, used on large in-app cards. At full strength, a 900 px wallet card turns grey.
+
+### Radii
+
+| Token | Value | Where |
+|---|---|---|
+| `--radius` | 20 px | cards, FAQ rows, bento wrapper |
+| `--radius-sm` | 12 px | icon tiles |
+| `--radius-xs` | 8 px | chips |
+| `--radius-pill` | 62 px | buttons |
+
+The nav pill is 88 px, the dashboard is 22 px and the coverage container is 32 px.
+
+## Fonts
+
+| Role | Template | Brace | Licence |
+|---|---|---|---|
+| Headings, figures, numerals | Inter Tight 600 / 500 | Inter Tight, via `next/font/google`, preloaded | SIL Open Font License 1.1 |
+| Body | Archivo 400 / 500 | Archivo, via `next/font/google`, `preload: false` | SIL Open Font License 1.1 |
+
+Both families are OFL, which allows self-hosting and web use. `next/font` self-hosts them from the app's own origin, so nothing loads from Google at runtime.
+
+The old faces were removed: Instrument Sans, Instrument Serif and JetBrains Mono. Numerals now use Inter Tight's tabular figures (`.num`).
+
+## Type scale
+
+Sizes are font size / line height in px, with tracking in brackets.
+
+| Style | ≥ 1440 | 810–1439 | < 810 | Notes |
+|---|---|---|---|---|
+| h1 (hero) | 76 / 76 (−0.76) | 60 | 40 | Inter Tight 600, title case on the landing |
+| h2 (section) | 64 / 76.8 (−1.5) | 48 | 32 | |
+| h3 (CTA) | 56 | 44 | 28 | |
+| h4 (feature row) | 48 / 57.6 | 40 | 32 | |
+| h6 (card title) | 24 / 33.6 | 20 | 18 | Inter Tight 500 |
+| body | 16 / 27.2 | 16 | 16 | Archivo, `rgb(255 255 255 / .6)` |
+| tag | 14 | 14 | 13 | Archivo 500 |
+
+## Breakpoints and grid
+
+The template has three breakpoints: ≥ 1440, 810–1439 and < 810. Brace adds two of its own for the app:
+- 1024: wallet card grid and the "More" menu
+- 1200: header links
+
+| | Value |
+|---|---|
+| Page width | `--page` 1240 px |
+| Gutter, phone | 20 px |
+| Gutter, tablet | 40 px |
+| Gutter, desktop | 100 px |
+| Section rhythm | 120–160 px desktop, 80 px phone |
+
+## Components
+
+| Component | Template measurements | Brace class |
+|---|---|---|
+| Nav pill | 745 × 67 at top 24, radius 88, padding 8 8 8 13, gap 72, `--grad-nav` | `SiteHeader.module.css` `.pill`; landing fixed (`.mHeader`), app sticky (`.aHeader`) |
+| Tag pill | sparkle chip + label, `--grad-tag`, 1 px inner line | `.eyebrow` (`[data-center]` centres) |
+| Primary button | height 55, radius 62, brand gradient, dark label, arrow | `.btn.btn-primary.btn-lg` |
+| Secondary button | graphite pill gradient, white label | `.btn` |
+| Card | `--grad-card` + grain, radius 20, 1 px line | `.card`, `.panel` |
+| Stat tile | separate tiles with grain | `.stats` / `.stat` |
+| Plan chip | `#054645` fill, cyan text, radius 6 | `.chip[data-tone=accent]` |
+| FAQ row | 1000 wide, 74 tall, radius 20, gap 20 | `landing.module.css` `.faq` |
+| Carousel | 174 / 853 / 174 arrow-card / slide / arrow-card, 377 tall | `landing/Carousel.tsx` |
+| Footer | brand + blurb, three link columns, newsletter field, legal row | `SiteFooter` |
+| Inner-page hero | centred tag, h1 with gradient words, cyan and amber light leaks | `.page-head` |
+
+## Landing: section by section
+
+| # | Template section | Template layout (1440) | Brace section | Brace content |
+|---|---|---|---|---|
+| 1 | Hero | tag, h1, sub, two buttons; light leaks 854 × 863 at ±44°, opacity .1, blur 100 | Hero | live countdown tag to the next print, "Know Your Liquidation Odds Before The Print", demo book + app |
+| 2 | Dashboard | 1188 wide, radius 22, 4 px glow line, `0 -31px 266px -9px` cyan / peach glows | Live dashboard | SOL / BTC / ETH marks and Phoenix open interest, a SOL daily candle chart with release lines, the wallet checker, and the slate with demo-book odds |
+| 3 | Features bento | 2 × 2, 514 / 638 cards (11 / 14 of 25 columns), gap 16, wrapper radius 20 | The problem | four sourced numbers ($200M, $716M, $1.11B, ~$150B) with their illustrations |
+| 4 | Infrastructure rows | container radius 32, rows of 400 text + 625 × 648 visual, gap 56, alternating | How it works | the slate, liq odds per position, one button to take it off |
+| 5 | Benefits | 3 × 400 × 400 cards | Who it's for | active perp traders, small wallets, wallets and venues (API) |
+| 6 | Integration portal | 574 × 500 beams + floating logos | Coverage | Phoenix market coins over a Brace base; live counts of markets, macro prints and earnings |
+| 7 | Pricing | 3 × 400 × 619, highlighted middle | Three plays | Hedge, Timeout (highlighted), Floor, priced live on the demo book's SOL position |
+| 8 | FAQ | 1000-wide rows | FAQ | how the odds are built, wallets, coverage, accuracy |
+| 9 | Testimonials | arrow cards and slide | Proof | live slides: the board, Phoenix open interest, Fed odds (only when `KALSHI_PUBLIC_DISPLAY` is on) or the next earnings, and the track record |
+| 10 | CTA | h3 56 + panel 614 × 476 | CTA | "Check Your Book Before The Next Print Does", tour + app, the demo book panel |
+| 11 | Footer | 4 parts | Footer | Product, Proof, Build, alerts field, legal |
+
+## Product pages
+
+Every app route uses the same system: the sticky pill nav, the centred `.page-head`, grain cards, pill buttons and tag pills. Phones get a floating tab bar (Today, Events, Markets, My risk, More).
+
+| Page | What changed beyond the restyle |
+|---|---|
+| Today | The next-print hero card with countdown and odds, a prediction-market card, the week's slate and Phoenix movers in the template's card language |
+| Events | A dated fixture list in tag-pill rows, with filters for macro, earnings and priced-on-Kalshi |
+| Markets | Every Phoenix perp in one table with stat tiles and per-market next release and odds |
+| My risk / wallet | A next-up hero, the slate, per-position cards with the liq bar and odds, and scenarios |
+| Neutralize ticket | The four plays as tabs, the live quote in stat tiles, and the cut and restore timeline |
+| Board | New: **live leverage heat** between snapshots. For the largest markets it shows the next release and the liq odds at 5x/10x/20x long and short, plus safe leverage. |
+| Receipts / receipt | State chips (awaiting snapshot, settled, not tracked) on grain rows |
+| Accuracy | Stat tiles and the calibration chart |
+| Alerts | New: three explainer cards (before not after, only past your line, one tap to act) and the live slate of when pings would go out |
+| Guided tour | A ringed spotlight and a card in the template's dark glass |
+
+## Motion
+
+| Template | Brace |
+|---|---|
+| Spring appear: `translateY(100px)`, `translateX(±150px)` or `scale(.7)` | `.reveal`, `.reveal-left`, `.reveal-right`, `.reveal-scale`, on CSS `animation-timeline: view()` |
+| Hero dashboard rises from y 200 | `.rise` (blur + translate on `--spring`) |
+| Nav drops in | `nav-in` keyframes |
+
+All scroll motion sits behind `@supports (animation-timeline: view())` and `prefers-reduced-motion: no-preference`, so it is off for anyone who asks for less motion. It ships no JavaScript.
+
+Static screenshots are taken with reduced motion on, so every section is visible.
+
+## Dark only
+
+The template has one theme. The light theme and the theme toggle are gone, and `<html data-theme="dark">` is fixed.
+
+The e2e test `the site is the template's dark theme, with no toggle` asserts this.

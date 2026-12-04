@@ -33,6 +33,22 @@ pnpm install
 pnpm dev            # http://localhost:3000
 ```
 
+No keys are needed to run it locally. With no `.env` at all, every page renders from live public data:
+- Phoenix markets, trader state and candles;
+- the BLS, Fed and BEA calendars;
+- Kalshi's public odds.
+
+The demo book (`/w/demo`) and any pasted Phoenix wallet work read-only.
+
+Keys only turn on the write and outbound paths:
+- Blob storage for receipts and the board;
+- push, email and Telegram alerts;
+- the Timeout keeper.
+
+Without a key, each of those shows its empty or "pending" state instead of failing.
+
+The site follows the Nebulink Framer template: tokens, type, components and section map are in [docs/DESIGN-FRAMER.md](docs/DESIGN-FRAMER.md). Screens of every page are in [docs/screens/](docs/screens/), named `<page>-<desktop|phone>.jpg`.
+
 | Command | What it does |
 |---|---|
 | `pnpm check` | typecheck + lint + unit tests (the pre-push gate) |
@@ -40,6 +56,7 @@ pnpm dev            # http://localhost:3000
 | `pnpm bench` | vitest benchmarks (odds engine, parsers, receipts loop, markets, alert fan-out, ticket repricing) |
 | `pnpm receipts quote <event-id>` | quote the live Phoenix book for an event; `snapshot`, `settle`, `tick`, `calibration` run the loop ([docs/RECEIPTS.md](docs/RECEIPTS.md)) |
 | `pnpm build && pnpm e2e` | production build + Playwright smoke (desktop + mobile) |
+| `node scripts/measure-ui.mjs http://localhost:3000` | route budget against `pnpm start`: HTML, JS, CSS and font bytes, and LCP on a throttled phone ([docs/PERF.md](docs/PERF.md)) |
 
 ## Layout
 

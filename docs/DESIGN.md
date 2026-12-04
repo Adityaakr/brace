@@ -8,6 +8,16 @@ How Brace looks and why. This covers three things:
 
 Screens of every page are in [`docs/screens/`](screens/), and the tokens live in [`app/globals.css`](../app/globals.css).
 
+> **Dec 4 2026: the visual system is now the Nebulink Framer template.** See [DESIGN-FRAMER.md](DESIGN-FRAMER.md) for tokens, type, components, motion and the section map.
+>
+> **What changed:**
+> - Inter Tight and Archivo replace Instrument Sans, Instrument Serif and JetBrains Mono.
+> - Cyan, coral and amber replace the monochrome palette.
+> - The sidebar shell became a floating pill nav, with a tab bar on phones.
+> - The light theme is gone.
+>
+> **What still holds:** §1, §2 and §4 (the bar, the lessons, the information architecture), and the rules in §3 that are not about colour or type.
+
 ## 1. The bar: what makes the reference sites feel made
 
 These notes come from [roster.finance](https://roster.finance), [useaccord.tech](https://useaccord.tech), [fanout](https://fanout-three.vercel.app) and [adibuilds.in](https://www.adibuilds.in). They were taken from screenshots at 1440×900 and from each project's source.
@@ -157,7 +167,7 @@ These are the research report's §7.3 rules, as applied. The one departure is th
 
 ## 4. Information architecture
 
-This follows the research report's §8 (information architecture) and §7.2's ranked engagement features. Built here: the Today feed, a Neutralize action on every risky row, the who's-exposed board, receipts, crowd odds per event, event history on each market's chart, a guided demo, and a calibration page that shows the 2026 backtest until live entries exist. Screens for each row are in `docs/screens/`, named `<page>-<desktop|phone>-<dark|light>.jpg`.
+This follows the research report's §8 (information architecture) and §7.2's ranked engagement features. Built here: the Today feed, a Neutralize action on every risky row, the who's-exposed board, receipts, crowd odds per event, event history on each market's chart, a guided demo, and a calibration page that shows the 2026 backtest until live entries exist. Screens for each row are in `docs/screens/`, named `<page>-<desktop|phone>.jpg`.
 
 | Section | Route | What it answers | Data |
 |---|---|---|---|
@@ -168,10 +178,10 @@ This follows the research report's §8 (information architecture) and §7.2's ra
 | Prediction markets | `/markets/predictions` | Rates path, inflation, jobs, crypto, game day | Kalshi (see licence note) |
 | My risk | `/risk`, `/w/[address]` | My positions' liq odds through each release, and the ticket to take it off | Phoenix trader state |
 | Neutralize | `/w/[address]/n/[pos]` | Timeout, Shield, Hedge and Floor, priced | Phoenix, the Timeout program, quotes |
-| Board | `/board` | How much Phoenix OI is one print from liquidation | Pre-print snapshot (Blob) |
+| Board | `/board` | How much Phoenix OI is one print from liquidation, and where leverage breaks into the next print (live, between snapshots) | Pre-print snapshot (Blob); Phoenix stats and Brace's odds model |
 | Receipts | `/receipts`, `/r/[id]` | What was quoted, and what happened | Receipts pipeline |
 | Accuracy | `/calibration` | Does 10% mean 10%? | Live tally; the 2026 backtest until then |
-| Alerts | `/alerts` | A heads-up before the print | Web push, email, Telegram |
+| Alerts | `/alerts` | A heads-up before the print, and when the next pings would go out | Web push, email, Telegram; the slate |
 
 **Owned elsewhere.** The odds sources and the calendar beyond the slate belong to brace-data (Polymarket, Hyperliquid and Kalshi behind one interface), as do multi-venue positions and prediction positions. The UI reads them through `app/_lib/catalog.ts` and `app/_lib/data.ts`, so swapping a source does not touch pages.
 

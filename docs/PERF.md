@@ -303,6 +303,49 @@ New routes, after only:
 | The ticket's event chips listed releases through 2028 (the upstream slate grew) | 6 chips, repeating Jobs/CPI/Fed | next 14 days, at least 3 |
 | Market chart history: Phoenix `candles_v2`, 45 days × 1 h, memoised 5 min per symbol, stale-on-error | none | one upstream call per symbol per 5 min |
 
+## Framer redesign (app/, Nebulink template) — brace-framer
+
+**How measured.** Run `node scripts/measure-ui.mjs <base>` against `next build && next start`. The script is now in the repo; it replaces the earlier, unchecked-in `measure.mjs`. It measures in the same way:
+- Bytes are as transferred (gzip), read from the Chrome DevTools Protocol.
+- LCP is the median of three cold loads, on a 390×844 phone with about 1.6 Mbps down, 150 ms latency and a 4× CPU throttle.
+- Server time is the median of five warm fetches.
+
+"Before" is `origin/main` at `d798ded` (the Instrument redesign), extracted with `git archive`, built, and served next to this build on the same laptop on Dec 4 2026. Neither build had a `.env`: both used live public data with no keys.
+
+| Route | HTML gz | Client JS | CSS | Fonts | LCP |
+|---|---|---|---|---|---|
+| `/` | 29.7 → 44.0 KB | 153 → 155 KB | 19.1 → 25.8 KB | 112 → **79 KB** | 608 → 772 ms |
+| `/today` | 18.0 → 18.5 KB | 154 → 157 KB | 20.2 → 25.7 KB | 96 → **79 KB** | 588 → 756 ms |
+| `/events` | 15.8 → 16.3 KB | 154 → 157 KB | 20.2 → 25.7 KB | 96 → **79 KB** | 584 → 620 ms |
+| `/e/jobs-2026-12-04` | 17.1 → 17.8 KB | 154 → 157 KB | 20.2 → 25.7 KB | 96 → 101 KB | 612 → 712 ms |
+| `/markets` (every Phoenix perp) | 42.4 → 42.9 KB | 154 → 157 KB | 20.2 → 25.7 KB | 96 → **79 KB** | 656 → 680 ms |
+| `/markets/SOL` | 28.7 → 29.1 KB | 154 → 157 KB | 21.4 → 26.9 KB | 96 → **79 KB** | 604 → 772 ms |
+| `/markets/predictions` | 15.9 → 16.3 KB | 154 → 157 KB | 20.2 → 25.7 KB | 96 → **79 KB** | 576 → 628 ms |
+| `/risk` | 12.9 → 13.3 KB | 155 → 157 KB | 21.1 → 25.7 KB | 96 → **79 KB** | 584 → 688 ms |
+| `/w/demo` | 21.6 → 22.0 KB | 160 → 162 KB | 20.2 → 25.7 KB | 96 → **79 KB** | 1004 → 1056 ms |
+| `/w/demo/n/SOL-1` (ticket) | 14.8 → 15.1 KB | 173 → 176 KB | 20.2 → 25.7 KB | 96 → **79 KB** | 580 → 696 ms |
+| `/board` (+ live leverage heat) | 12.5 → 17.1 KB | 155 → 158 KB | 21.1 → 26.8 KB | 96 → **79 KB** | 588 → 632 ms |
+| `/receipts` | 12.5 → 12.9 KB | 154 → 157 KB | 22.1 → 27.9 KB | 96 → **79 KB** | 568 → 624 ms |
+| `/r/cpi-2026-11-10` | 14.9 → 15.3 KB | 155 → 158 KB | 20.2 → 25.7 KB | 96 → **79 KB** | 972 → **748 ms** |
+| `/calibration` | 15.3 → 15.7 KB | 154 → 157 KB | 21.2 → 26.7 KB | 96 → **79 KB** | 976 → 1060 ms |
+| `/alerts` (+ live slate) | 11.8 → 14.1 KB | 158 → 160 KB | 22.1 → 25.7 KB | 56 → 79 KB | 580 → 684 ms |
+
+**Reading it.**
+- **Fonts are lighter.** The two OFL variable faces total 79 KB (Inter Tight 44 KB and Archivo 34 KB). Before, Instrument Sans with its width axis, JetBrains Mono and Instrument Serif came to 96–112 KB. `/e/[id]` loads a third, 22 KB file: Inter Tight's Greek subset, pulled in by the σ in its "Release jump, 1σ" row.
+- **CSS grew by about 5.5 KB gzip.** The causes are the template's gradient tokens, the grain data URIs (two inline SVGs), the tag pill, the reveal keyframes and the light leaks. The landing's own module adds its bento, rows, portal, plans, FAQ and carousel.
+- **Client JS grew by about 2.5 KB.** That is the header's "More" dropdown, the phone tab bar's sheet and the landing carousel. Everything new on the landing (dashboard chart, bento, portal, plans, proof slides) and on Board (heat table) is server-rendered.
+- **HTML on `/`** is +14 KB gzip, for the eleven template sections. All of them carry live data except the illustrative spike chart.
+- **LCP stays under the 2.5 s "good" line** on every route on this throttled phone. The worst routes are `/w/demo` and `/calibration`. On both, the LCP element is a paragraph streamed in with data, so they track the data and not the design; they were the two slowest before as well.
+
+**Fixed while measuring.**
+
+| Change | Before | After |
+|---|---|---|
+| Landing hero copy faded in from opacity 0 behind a 90–180 ms stagger, so the hero subtitle (the LCP element) was held back | `/` LCP 1272 ms | **772 ms**. The hero h1 and subtitle now rise and de-blur from the first frame (`.rise-text`), with no opacity fade. Tag and buttons keep the fade. |
+| Archivo was not preloaded, but body text is the LCP element on most routes | `/calibration` 1256 ms, `/` 1272 ms | Both faces preloaded: `/calibration` 1060 ms; combined with the row above, `/` 772 ms |
+| Full-bleed light leaks widened the phone layout viewport (412 → 804 px), so the tab bar's "More" sat off screen and failed its e2e test | horizontal scroll on phones | `overflow-x: clip` on `.app-body` and the landing root; no route overflows at 390 or 1440 (checked on every page in `docs/screens/`) |
+| A stale `next start` kept serving a rebuilt `.next` and returned 404 for the new CSS hashes. Pages fell back to Times, which gave a falsely fast 484 ms LCP. | — | Not shipped. Kill the listener on the port before restarting; `measure-ui.mjs` numbers here are from a clean start. |
+
 ## Timeout program and client (programs/timeout, lib/timeout) — brace-timeout
 
 **Hot paths.**
