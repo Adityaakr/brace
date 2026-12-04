@@ -12,7 +12,7 @@ import { HeroChart } from "./_components/landing/HeroChart";
 import { LeverageExplainer } from "./_components/landing/LeverageExplainer";
 import { MarketLogo } from "./_components/markets/MarketLogo";
 import { MarketingHeader } from "./_components/SiteHeader";
-import { CATEGORY_LABEL, byDay } from "@/lib/calendar";
+import { byDay } from "@/lib/calendar";
 import { SOURCE_LABEL } from "@/lib/crowd";
 import { getCalibration } from "./_lib/data";
 import { getMarketDetail, kalshiShown, type MarketRow } from "./_lib/catalog";
@@ -255,7 +255,6 @@ async function DashSide() {
                     <i />
                     <i />
                   </span>
-                  <span className={s.status}>{CATEGORY_LABEL[r.category]}</span>
                 </span>
               </Link>
             </li>

@@ -287,6 +287,13 @@
     grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
   }
 }
+/* The side column is narrow below 1280px: show the next events only, so the
+ * chart card is not stretched into an empty block beside it. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .dashSide > :nth-child(n + 2) {
+    display: none;
+  }
+}
 .dashMain,
 .dashSide {
   display: flex;
@@ -364,11 +371,7 @@
   font-size: 14px;
   line-height: 1.3;
 }
-@media (max-width: 809px) {
-  .tileTotal {
-    grid-column: span 2;
-  }
-}
+/* Below 810px the three tiles and the total make a 2×2 grid (one column on phones). */
 @media (min-width: 810px) and (max-width: 1023px) {
   .tileTotal {
     grid-column: span 3;
