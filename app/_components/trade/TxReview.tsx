@@ -19,12 +19,15 @@ export function TxReview({
   onCancel,
   onRetry,
   signLabel = "Sign in wallet",
+  blocked = null,
 }: {
   state: LegState;
   onSign: () => void;
   onCancel: () => void;
   onRetry: () => void;
   signLabel?: string;
+  /** Why signing is not possible yet (e.g. the owner's wallet is not connected); the review still shows. */
+  blocked?: string | null;
 }) {
   if (state.phase === "idle") return null;
   if (state.phase === "building") {
@@ -119,9 +122,10 @@ export function TxReview({
             className="btn btn-primary"
             type="button"
             onClick={state.phase === "error" ? onRetry : onSign}
-            disabled={!sim.ok || state.phase === "signing"}
+            disabled={!sim.ok || state.phase === "signing" || (Boolean(blocked) && state.phase !== "error")}
+            title={blocked ?? undefined}
           >
-            {state.phase === "signing" ? "Waiting for wallet…" : state.phase === "error" ? "Review again" : signLabel}
+            {state.phase === "signing" ? "Waiting for wallet…" : state.phase === "error" ? "Review again" : blocked ? "Connect the wallet to sign" : signLabel}
           </button>
           <button className="btn btn-ghost" type="button" onClick={onCancel} disabled={state.phase === "signing"}>
             Cancel

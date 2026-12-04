@@ -1,0 +1,185 @@
+{
+ "authority": "BraceTestWa11et1111111111111111111111111111",
+ "traderPdaIndex": 0,
+ "slot": 477365211,
+ "slotIndex": 242,
+ "snapshot": {
+  "version": 1,
+  "capabilities": {
+   "flags": 62,
+   "state": "cold",
+   "capabilities": {
+    "placeLimitOrder": {
+     "immediate": false,
+     "viaColdActivation": true
+    },
+    "placeMarketOrder": {
+     "immediate": true
+    },
+    "riskIncreasingTrade": {
+     "immediate": true
+    },
+    "riskReducingTrade": {
+     "immediate": true
+    },
+    "depositCollateral": {
+     "immediate": true
+    },
+    "withdrawCollateral": {
+     "immediate": true
+    }
+   }
+  },
+  "makerFeeOverrideMultiplier": 1.0,
+  "takerFeeOverrideMultiplier": 1.0,
+  "subaccounts": [
+   {
+    "subaccountIndex": 0,
+    "sequence": 0,
+    "collateral": "997888",
+    "spotCollaterals": [
+     {
+      "assetIndex": 4294901760,
+      "symbol": "SOL",
+      "balance": "0",
+      "decimals": 9,
+      "maxBalance": "1000000000000"
+     }
+    ],
+    "lockedDeposit": {
+     "lockedQuoteLots": "0",
+     "consumedQuoteLots": "0"
+    },
+    "escrowRequests": [],
+    "cooldownStatus": {
+     "lastDepositSlot": 477361892,
+     "cooldownPeriodInSlots": 0
+    },
+    "margin": {
+     "effectiveCollateral": {
+      "value": 958288,
+      "decimals": 6,
+      "ui": "0.958288"
+     },
+     "effectiveCollateralForWithdrawals": {
+      "value": 958288,
+      "decimals": 6,
+      "ui": "0.958288"
+     },
+     "withdrawableQuoteCollateral": {
+      "value": 718528,
+      "decimals": 6,
+      "ui": "0.718528"
+     },
+     "lockedDepositRemaining": {
+      "value": 0,
+      "decimals": 6,
+      "ui": "0.000000"
+     },
+     "unrealizedPnl": {
+      "value": -39600,
+      "decimals": 6,
+      "ui": "-0.039600"
+     },
+     "discountedUnrealizedPnl": {
+      "value": -39600,
+      "decimals": 6,
+      "ui": "-0.039600"
+     },
+     "unsettledFundingOwed": {
+      "value": 0,
+      "decimals": 6,
+      "ui": "0.000000"
+     },
+     "accumulatedFunding": {
+      "value": 0,
+      "decimals": 6,
+      "ui": "0.000000"
+     },
+     "portfolioValue": {
+      "value": 958288,
+      "decimals": 6,
+      "ui": "0.958288"
+     },
+     "maintenanceMargin": {
+      "value": 119880,
+      "decimals": 6,
+      "ui": "0.119880"
+     },
+     "cancelMargin": {
+      "value": 179820,
+      "decimals": 6,
+      "ui": "0.179820"
+     },
+     "initialMargin": {
+      "value": 239760,
+      "decimals": 6,
+      "ui": "0.239760"
+     },
+     "initialMarginForWithdrawals": {
+      "value": 239760,
+      "decimals": 6,
+      "ui": "0.239760"
+     },
+     "riskState": "healthy",
+     "riskTier": "safe",
+     "positions": {
+      "SOL": {
+       "positionValue": {
+        "value": 5994000,
+        "decimals": 6,
+        "ui": "5.994000"
+       },
+       "positionInitialMargin": {
+        "value": 239760,
+        "decimals": 6,
+        "ui": "0.239760"
+       },
+       "initialMargin": {
+        "value": 239760,
+        "decimals": 6,
+        "ui": "0.239760"
+       },
+       "maintenanceMargin": {
+        "value": 119880,
+        "decimals": 6,
+        "ui": "0.119880"
+       },
+       "backstopMargin": {
+        "value": 47952,
+        "decimals": 6,
+        "ui": "0.047952"
+       },
+       "limitOrderMargin": {
+        "value": 0,
+        "decimals": 6,
+        "ui": "0.000000"
+       },
+       "liquidationPrice": {
+        "value": 570900,
+        "decimals": 4,
+        "ui": "57.0900"
+       }
+      }
+     }
+    },
+    "positions": [
+     {
+      "symbol": "SOL",
+      "positionSequenceNumber": "1",
+      "basePositionLots": "9",
+      "entryPriceTicks": "6704",
+      "entryPriceUsd": "67.04",
+      "virtualQuotePositionLots": "-6033600",
+      "unsettledFundingQuoteLots": "0",
+      "accumulatedFundingQuoteLots": "0",
+      "takeProfitTriggers": [],
+      "stopLossTriggers": [],
+      "conditionalTakeProfitTriggers": [],
+      "conditionalStopLossTriggers": []
+     }
+    ]
+   }
+  ]
+ }
+}

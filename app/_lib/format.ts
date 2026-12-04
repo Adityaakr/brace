@@ -12,7 +12,10 @@ const num = new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 });
 
 export function fmtUsd(v: number, opts: { cents?: boolean; sign?: boolean } = {}): string {
   const abs = Math.abs(v);
-  const body = (opts.cents || abs < 100 ? usd2 : usd0).format(abs);
+  const cents = opts.cents || abs < 100;
+  const body = (cents ? usd2 : usd0).format(abs);
+  // A sign on a figure that rounds to zero ("−$0.00") reads as a loss that is not there.
+  if (abs < (cents ? 0.005 : 0.5)) return body;
   if (v < 0) return `−${body}`;
   return opts.sign && v > 0 ? `+${body}` : body;
 }

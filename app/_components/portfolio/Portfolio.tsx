@@ -2,16 +2,18 @@ import Link from "next/link";
 import { getAccount } from "@/lib/phoenix";
 import type { Account } from "@/lib/types";
 import { walletBalances } from "../../_lib/balances";
-import { getMarketsView } from "../../_lib/catalog";
 import { getWalletView } from "../../_lib/data";
-import { band, fmtLev, fmtMove, fmtPrice, fmtProb, fmtUsd, fmtUsdCompact, shortAddr } from "../../_lib/format";
-import { neutralizeHref, tradeHref } from "../../_lib/links";
+import { fmtPrice, fmtUsd, fmtUsdCompact, shortAddr } from "../../_lib/format";
+import { liveDataFor } from "../../_lib/live";
+import { tradeHref } from "../../_lib/links";
 import type { EventExposure, Position } from "../../_lib/model";
 import { getFills, getFunding, getOrders, getSummary, getTransfers, RANGES, volumeSince, type Range } from "../../_lib/portfolio";
 import { RiskMatrix } from "../book/RiskMatrix";
 import { PnlChart } from "../charts/PnlChart";
-import { MarketLogo } from "../markets/MarketLogo";
-import { FundsButtons, type FundsMode, type Sub } from "./FundsDialog";
+import { AccountCard, PnlEmpty, type WindowStats } from "./AccountCard";
+import type { FundsMode } from "./figures";
+import { LiveAccount, PositionCount } from "./live";
+import { PositionCards } from "./PositionCards";
 import s from "./portfolio.module.css";
 
 export const TABS = [
@@ -39,14 +41,6 @@ function when(ms: number): string {
   return new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/New_York" });
 }
 
-/** Subaccounts as the funds dialog lists them: cross (0) and each isolated position's own. */
-function subsOf(a: Account): Sub[] {
-  const out: Sub[] = [];
-  if (a.cross) out.push({ index: 0, label: "Cross", equity: a.cross.equity });
-  for (const p of a.positions) if (p.marginMode === "isolated" && !out.some((x) => x.index === p.subaccountIndex)) out.push({ index: p.subaccountIndex, label: `Isolated ${p.symbol}`, equity: p.collateral });
-  return out;
-}
-
 /**
  * One trader's whole Phoenix account, the way an exchange portfolio reads:
  * equity, PnL, volume, fees and funding over a window, a PnL chart, and tabs
@@ -56,25 +50,30 @@ function subsOf(a: Account): Sub[] {
  * wallet) drop the funds buttons and Neutralize actions.
  */
 export async function Portfolio({ address, now, tab, range, base, readOnly, action }: { address: string; now: number; tab: Tab; range: Range; base: string; readOnly: boolean; action?: FundsMode | null }) {
-  const [view, account, summary, bal, fills, mv] = await Promise.all([
+  const [view, account, summary, bal, fills] = await Promise.all([
     getWalletView(address, now),
+    // null = Phoenix did not answer (throttled or down), not "no account": the browser reads it live then.
     getAccount(address).catch(() => null),
     getSummary(address, range),
     readOnly ? Promise.resolve(null) : walletBalances(address),
     getFills(address, 200),
-    getMarketsView(now).catch(() => null),
   ]);
-  const logos = new Map((mv?.rows ?? []).map((r) => [r.symbol, { uri: r.logoUri, color: r.color }]));
-  const active = Boolean(account && !account.empty);
   const positions: Position[] = view.ok ? view.data.wallet.positions : [];
   const exposures: EventExposure[] = view.ok ? view.data.exposures : [];
-  const equity = account?.totalEquity ?? 0;
-  const upnl = (account?.positions ?? []).reduce((a, p) => a + p.unrealizedPnl, 0);
-  const withdrawable = account?.cross ? Math.max(0, account.cross.equity - account.cross.initialMargin) : 0;
   const pnl = summary.pnl;
   const last = pnl?.at(-1);
   const since = now - (range === "24h" ? DAY : range === "7d" ? 7 * DAY : 30 * DAY);
   const vol = volumeSince(fills ?? [], since, (fills?.length ?? 0) < 200);
+  const stats: WindowStats = {
+    range,
+    pnl: last ? last.pnl : null,
+    fees: last ? last.fees : null,
+    funding: last ? last.funding : null,
+    feesFromFills: fills ? fills.filter((f) => f.at >= since).reduce((a, f) => a + f.fee, 0) : null,
+    volume: fills ? `${vol.partial ? "≥ " : ""}${fmtUsdCompact(vol.usd)}` : null,
+    netDeposits: summary.totals ? summary.totals.deposited - summary.totals.withdrawn : null,
+  };
+  const live = await liveDataFor(address, now);
   const href = (t: Tab, r: Range = range) => {
     const q = new URLSearchParams();
     if (t !== "positions") q.set("tab", t);
@@ -82,114 +81,78 @@ export async function Portfolio({ address, now, tab, range, base, readOnly, acti
     const qs = q.toString();
     return qs ? `${base}?${qs}` : base;
   };
-  const worst = new Map<string, { odds: number; ev: EventExposure }>();
-  for (const x of exposures) for (const o of x.odds) {
-    const k = `${o.market}|${o.side}`;
-    if (!worst.has(k) || worst.get(k)!.odds < o.withEvent) worst.set(k, { odds: o.withEvent, ev: x });
-  }
-  const counts: Partial<Record<Tab, number>> = { positions: positions.length, risk: exposures.filter((x) => x.odds.length).length };
+  const counts: Partial<Record<Tab, number>> = { risk: exposures.filter((x) => x.odds.length).length };
 
   return (
-    <div className={s.wrap}>
-      <section className={s.top} aria-label="Account summary">
-        <div className={`box ${s.stats}`}>
-          <div className={s.acct}>
-            <span className={s.avatar} aria-hidden="true" />
-            <span className="num">{shortAddr(address)}</span>
-            {readOnly ? <span className="tag">Read only</span> : <span className="tag" data-tone="accent">Your account</span>}
+    <LiveAccount data={live} readOnly={readOnly}>
+      <div className={s.wrap}>
+        <section className={s.top} aria-label="Account summary">
+          <div className={`box ${s.stats}`}>
+            <div className={s.acct}>
+              <span className={s.avatar} aria-hidden="true" />
+              <span className="num" title={address}>
+                {shortAddr(address)}
+              </span>
+              {readOnly ? <span className="tag">Read only</span> : <span className="tag" data-tone="accent">Your account</span>}
+              <a href={`https://solscan.io/account/${address}`} target="_blank" rel="noreferrer" className="link tiny">
+                Solscan ↗
+              </a>
+            </div>
+            <AccountCard stats={stats} wallet={bal} initial={action ?? null} />
           </div>
-          <div className={s.equity}>
-            <span className="kicker">Account equity</span>
-            <strong className="num">{fmtUsd(equity, { cents: true })}</strong>
-            <span className={`num small ${upnl >= 0 ? "up" : "down"}`}>{fmtUsd(upnl, { cents: true, sign: true })} unrealized</span>
+          <div className={`box ${s.chartBox}`}>
+            <div className="box-head">
+              <h2>PnL</h2>
+              <nav className="pills" aria-label="Chart range">
+                {(Object.keys(RANGES) as Range[]).map((r) => (
+                  <Link key={r} href={href(tab, r)} aria-current={r === range ? "page" : undefined} scroll={false} prefetch={false}>
+                    {r.toUpperCase()}
+                  </Link>
+                ))}
+              </nav>
+            </div>
+            <div className={s.chart}>
+              {pnl && pnl.length > 1 ? (
+                <PnlChart points={pnl} />
+              ) : (
+                <PnlEmpty readOnly={readOnly} />
+              )}
+            </div>
           </div>
-          <dl className={s.kv}>
-            <div>
-              <dt>PnL ({range})</dt>
-              <dd className={`num ${last ? (last.pnl >= 0 ? "up" : "down") : ""}`}>{last ? fmtUsd(last.pnl, { cents: true, sign: true }) : "—"}</dd>
-            </div>
-            <div>
-              <dt>Volume ({range})</dt>
-              <dd className="num">
-                {fills ? `${vol.partial ? "≥ " : ""}${fmtUsdCompact(vol.usd)}` : "—"}
-              </dd>
-            </div>
-            <div>
-              <dt>Fees ({range})</dt>
-              <dd className="num">{last ? fmtUsd(last.fees, { cents: true }) : "—"}</dd>
-            </div>
-            <div>
-              <dt>Funding ({range})</dt>
-              <dd className={`num ${last ? (last.funding >= 0 ? "up" : "down") : ""}`}>{last ? fmtUsd(last.funding, { cents: true, sign: true }) : "—"}</dd>
-            </div>
-            <div>
-              <dt>Margin used</dt>
-              <dd className="num">{account?.cross && account.cross.equity > 0 ? `${((account.cross.maintenanceMargin / account.cross.equity) * 100).toFixed(1)}% maint.` : "—"}</dd>
-            </div>
-            <div>
-              <dt>Net deposits</dt>
-              <dd className="num">{summary.totals ? fmtUsd(summary.totals.deposited - summary.totals.withdrawn) : "—"}</dd>
-            </div>
-          </dl>
-          {readOnly ? null : (
-            <FundsButtons address={address} usdc={bal?.usdc ?? null} withdrawable={withdrawable} subs={account ? subsOf(account) : []} active={active} initial={action ?? null} />
-          )}
-        </div>
-        <div className={`box ${s.chartBox}`}>
-          <div className="box-head">
-            <h2>PnL</h2>
-            <nav className="pills" aria-label="Chart range">
-              {(Object.keys(RANGES) as Range[]).map((r) => (
-                <Link key={r} href={href(tab, r)} aria-current={r === range ? "page" : undefined} scroll={false} prefetch={false}>
-                  {r.toUpperCase()}
-                </Link>
-              ))}
-            </nav>
-          </div>
-          <div className={s.chart}>
-            {pnl && pnl.length > 1 ? (
-              <PnlChart points={pnl} />
-            ) : (
-              <div className="empty">
-                <strong>{active ? "No PnL history for this window yet." : "No Phoenix account yet."}</strong>
-                <p>{active ? "Phoenix publishes hourly PnL once the account has traded." : readOnly ? "This wallet has never deposited on Phoenix." : "Deposit USDC to activate your account and start trading."}</p>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="box" aria-label="Account detail">
-        <nav className={`tabs-line ${s.tabs}`} aria-label="Portfolio views">
-          {TABS.map((t) => (
-            <Link key={t.k} href={href(t.k)} aria-current={t.k === tab ? "page" : undefined} scroll={false} prefetch={false}>
-              {t.label}
-              {counts[t.k] ? <span className="tab-count">{counts[t.k]}</span> : null}
-            </Link>
-          ))}
-        </nav>
-        {tab === "positions" ? (
-          <Positions address={address} positions={positions} worst={worst} readOnly={readOnly} logos={logos} />
-        ) : tab === "risk" ? (
-          <div className="box-body">
-            {positions.length ? (
-              <>
-                <p className="small muted" style={{ margin: "0 0 12px" }}>
-                  Modeled liq odds for every position through every upcoming release that moves it. {readOnly ? "" : "Tap a cell to hedge, cut or step aside before it."}
-                </p>
-                <RiskMatrix address={address} positions={positions} exposures={exposures} now={now} maxEvents={8} maxRows={30} caption="Liq odds per position per upcoming event" />
-              </>
-            ) : (
-              <Empty title="No open positions." body="Event risk appears here for every position you hold." />
-            )}
-          </div>
-        ) : tab === "balances" ? (
-          <Balances account={account} bal={bal} totals={summary.totals} />
-        ) : (
-          <History tab={tab} address={address} fills={fills} />
-        )}
-      </section>
-    </div>
+        <section className="box" aria-label="Account detail">
+          <nav className={`tabs-line ${s.tabs}`} aria-label="Portfolio views">
+            {TABS.map((t) => (
+              <Link key={t.k} href={href(t.k)} aria-current={t.k === tab ? "page" : undefined} scroll={false} prefetch={false}>
+                {t.label}
+                {t.k === "positions" ? <PositionCount /> : counts[t.k] ? <span className="tab-count">{counts[t.k]}</span> : null}
+              </Link>
+            ))}
+          </nav>
+          {tab === "positions" ? (
+            <PositionCards emptyHint={readOnly ? "This wallet holds nothing on Phoenix right now." : undefined} />
+          ) : tab === "risk" ? (
+            <div className="box-body">
+              {positions.length ? (
+                <>
+                  <p className="small muted" style={{ margin: "0 0 12px" }}>
+                    Modeled liq odds for every position through every upcoming release that moves it. {readOnly ? "" : "Tap a cell to hedge, cut or step aside before it."}
+                  </p>
+                  <RiskMatrix address={address} positions={positions} exposures={exposures} now={now} maxEvents={8} maxRows={30} caption="Liq odds per position per upcoming event" />
+                </>
+              ) : (
+                <Empty title={view.ok ? "No open positions." : "Phoenix did not answer."} body={view.ok ? "Event risk appears here for every position you hold." : "Event risk shows again on the next refresh; your positions load live on the Positions tab."} />
+              )}
+            </div>
+          ) : tab === "balances" ? (
+            <Balances account={account} bal={bal} totals={summary.totals} />
+          ) : (
+            <History tab={tab} address={address} fills={fills} />
+          )}
+        </section>
+      </div>
+    </LiveAccount>
   );
 }
 
@@ -198,125 +161,6 @@ function Empty({ title, body }: { title: string; body: string }) {
     <div className="empty">
       <strong>{title}</strong>
       <p>{body}</p>
-    </div>
-  );
-}
-
-function Positions({
-  address,
-  positions,
-  worst,
-  readOnly,
-  logos,
-}: {
-  address: string;
-  positions: Position[];
-  worst: Map<string, { odds: number; ev: EventExposure }>;
-  readOnly: boolean;
-  logos: Map<string, { uri?: string; color?: string }>;
-}) {
-  if (!positions.length) return <Empty title="No open positions." body={readOnly ? "This wallet holds nothing on Phoenix right now." : "Open one from any market; it shows here with its liq odds through the next event."} />;
-  return (
-    <div className="tbl-wrap">
-      <table className="tbl">
-        <caption className="sr-only">Open positions</caption>
-        <thead>
-          <tr>
-            <th scope="col">Market</th>
-            <th scope="col" className="r">
-              Size
-            </th>
-            <th scope="col" className="r">
-              Value
-            </th>
-            <th scope="col" className="r">
-              Entry
-            </th>
-            <th scope="col" className="r">
-              Mark
-            </th>
-            <th scope="col" className="r">
-              Liq price
-            </th>
-            <th scope="col" className="r">
-              PnL
-            </th>
-            <th scope="col" className="r">
-              Margin
-            </th>
-            <th scope="col">Next event</th>
-            <th scope="col">
-              <span className="sr-only">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {positions.map((p) => {
-            const w = worst.get(`${p.market}|${p.side}`);
-            // Neutralize where it matters: 1% liq odds or more through the next release.
-            const nz = w && !readOnly && w.odds >= 0.01 ? neutralizeHref(address, p.id, w.ev.event.slug) : undefined;
-            const logo = logos.get(p.market);
-            const roe = p.collateral > 0 ? p.unrealizedPnl / (p.notional / Math.max(p.leverage, 1)) : 0;
-            return (
-              <tr key={p.id}>
-                <td>
-                  <Link href={tradeHref(p.market)} className="sym" prefetch={false}>
-                    <MarketLogo symbol={p.market} uri={logo?.uri} color={logo?.color} size={22} />
-                    <strong>{p.market}</strong>
-                    <span className="side" data-side={p.side}>
-                      {p.side}
-                    </span>
-                    <span className="num tiny faint">{fmtLev(p.leverage)}</span>
-                  </Link>
-                </td>
-                <td className="r num">{p.size.toLocaleString("en-US", { maximumFractionDigits: 4 })}</td>
-                <td className="r num">{fmtUsd(p.notional)}</td>
-                <td className="r num">{fmtPrice(p.entryPrice)}</td>
-                <td className="r num">{fmtPrice(p.markPrice)}</td>
-                <td className="r num">
-                  {p.liqPrice > 0 && p.liqDistance < 1 ? (
-                    <>
-                      {fmtPrice(p.liqPrice)} <span className="tiny faint">{fmtMove(p.side === "long" ? -p.liqDistance : p.liqDistance, 1)}</span>
-                    </>
-                  ) : (
-                    <span className="faint" title="No reachable liquidation price at current equity">
-                      none
-                    </span>
-                  )}
-                </td>
-                <td className={`r num ${p.unrealizedPnl >= 0 ? "up" : "down"}`}>
-                  {fmtUsd(p.unrealizedPnl, { cents: true, sign: true })} <span className="tiny">{fmtMove(roe, 1)}</span>
-                </td>
-                <td className="r num">{p.marginMode === "isolated" ? fmtUsd(p.collateral) : <span className="faint">cross</span>}</td>
-                <td>
-                  {w ? (
-                    <Link href={`/e/${w.ev.event.slug}`} className={s.ev} prefetch={false}>
-                      <span>{w.ev.event.short}</span>
-                      <span className="num" data-band-text={band(w.odds)}>
-                        {fmtProb(w.odds)}
-                      </span>
-                    </Link>
-                  ) : (
-                    <span className="faint tiny">none soon</span>
-                  )}
-                </td>
-                <td className="r">
-                  <span className={s.acts}>
-                    <Link href={tradeHref(p.market)} className="btn btn-sm" prefetch={false}>
-                      Trade
-                    </Link>
-                    {nz ? (
-                      <Link href={nz} className="btn btn-sm btn-primary" prefetch={false}>
-                        Neutralize
-                      </Link>
-                    ) : null}
-                  </span>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
     </div>
   );
 }

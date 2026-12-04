@@ -1,0 +1,59 @@
+/* A transaction sheet: the modal that builds, simulates, reviews and signs one transaction. */
+.sheet {
+  width: min(480px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--line-strong, var(--line));
+  border-radius: 16px;
+  background: var(--bg-raise);
+  color: var(--text);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.6);
+  overflow: auto;
+}
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(3px);
+}
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-raise);
+}
+.head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.x {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-3);
+  font-size: 20px;
+  cursor: pointer;
+}
+.x:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+.body {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+.notes {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-3);
+  font-size: 12px;
+}

@@ -8,8 +8,12 @@ import { Spark } from "../_components/charts/Spark";
 import { Countdown } from "../_components/Countdown";
 import { HeroCarousel } from "../_components/home/HeroCarousel";
 import { MarketLogo } from "../_components/markets/MarketLogo";
+import { LiveAccount } from "../_components/portfolio/live";
+import { PositionCards } from "../_components/portfolio/PositionCards";
 import { PredictionCard } from "../_components/predictions/PredictionCard";
-import { getSavedBook } from "../_lib/book";
+import { savedBookAddress } from "../_lib/book";
+import { getWalletView } from "../_lib/data";
+import { liveDataFor } from "../_lib/live";
 import { CATEGORY_LABEL, byDay } from "@/lib/calendar";
 import { SOURCE_LABEL } from "@/lib/crowd";
 import { band, fmtDayEt, fmtEt, fmtLev, fmtMove, fmtPrice, fmtProb, fmtUsd, fmtUsdCompact, plural } from "../_lib/format";
@@ -373,8 +377,8 @@ function Ticker({ home }: { home: HomeData }) {
 /* ---------- Your book ---------- */
 
 async function YourBook({ now }: { now: number }) {
-  const book = await getSavedBook(now);
-  if (!book) {
+  const address = await savedBookAddress();
+  if (!address) {
     return (
       <section className={`box ${s.cta}`}>
         <div>
@@ -394,18 +398,14 @@ async function YourBook({ now }: { now: number }) {
       </section>
     );
   }
-  const res = book.res;
-  if (!res.ok) {
+  const [res, live] = await Promise.all([getWalletView(address, now), liveDataFor(address, now)]);
+  if (!res.ok && res.error.kind === "not-found") {
     return (
       <section className={`box ${s.cta}`}>
         <div>
           <p className="kicker">Your book into the next events</p>
-          <h2 className={s.ctaTitle}>{res.error.kind === "not-found" ? "No Phoenix positions yet." : "Phoenix didn't answer for your account."}</h2>
-          <p className={s.ctaText}>
-            {res.error.kind === "not-found"
-              ? "Deposit USDC and open a position: Brace will price it through every upcoming event here."
-              : res.error.message}
-          </p>
+          <h2 className={s.ctaTitle}>No Phoenix positions yet.</h2>
+          <p className={s.ctaText}>Deposit USDC and open a position: Brace will price it through every upcoming event here.</p>
         </div>
         <div className={s.ctaActions}>
           <Link href="/portfolio?action=deposit" className="btn btn-primary btn-lg">
@@ -418,31 +418,28 @@ async function YourBook({ now }: { now: number }) {
       </section>
     );
   }
-  const { wallet, exposures } = res.data;
+  const wallet = res.ok ? res.data.wallet : null;
   return (
-    <section className="box" style={{ marginTop: 16 }}>
+    <section className="box" style={{ marginTop: 16 }} aria-label="Your book">
       <div className="box-head">
         <div>
           <h2>Your book into the next events</h2>
           <p className="tiny faint">
-            {fmtUsd(wallet.equity)} equity · {plural(wallet.positions.length, "position")} · liq odds through each release vs a quiet day
+            {wallet ? `${fmtUsd(wallet.equity)} equity · ${plural(wallet.positions.length, "position")} · ` : ""}liq odds through each release vs a quiet day
           </p>
         </div>
-        <Link href="/portfolio?tab=risk">Event risk ›</Link>
+        <Link href="/portfolio">Portfolio ›</Link>
       </div>
-      {wallet.positions.length ? (
-        <div className="box-body">
-          <RiskMatrix address={wallet.address} positions={wallet.positions} exposures={exposures} now={now} maxEvents={8} caption="Your positions through every upcoming event" />
-        </div>
-      ) : (
-        <div className="empty">
-          <strong>No open positions.</strong>
-          <p>Open one and it shows up here, priced through every upcoming event.</p>
-          <Link href={tradeHref("SOL")} className="btn btn-sm btn-primary">
-            Trade
-          </Link>
-        </div>
-      )}
+      <div className="box-body">
+        <LiveAccount data={live} readOnly={false}>
+          <PositionCards compact limit={3} emptyHint="Open one and it shows up here, priced through every upcoming event." />
+        </LiveAccount>
+        {wallet && wallet.positions.length ? (
+          <div style={{ marginTop: 16 }}>
+            <RiskMatrix address={wallet.address} positions={wallet.positions} exposures={res.ok ? res.data.exposures : []} now={now} maxEvents={8} caption="Your positions through every upcoming event" />
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }

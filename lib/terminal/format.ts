@@ -43,12 +43,14 @@ export function qty(v: number, decimals: number): string {
 export function usd(v: number | null | undefined, cents = true): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return "—";
   const s = fmt(cents ? 2 : 0).format(Math.abs(v));
-  return `${v < 0 ? "−" : ""}$${s}`;
+  return `${v < 0 && Math.abs(v) >= (cents ? 0.005 : 0.5) ? "−" : ""}$${s}`;
 }
 
+/** Signed dollars; a figure that rounds to zero carries no sign (never "−$0.00"). */
 export function signedUsd(v: number): string {
   if (!Number.isFinite(v)) return "—";
-  return `${v > 0 ? "+" : v < 0 ? "−" : ""}$${fmt(2).format(Math.abs(v))}`;
+  const zero = Math.abs(v) < 0.005;
+  return `${zero ? "" : v > 0 ? "+" : "−"}$${fmt(2).format(Math.abs(v))}`;
 }
 
 export function compactUsd(v: number | null | undefined): string {
@@ -60,7 +62,8 @@ export function compactUsd(v: number | null | undefined): string {
 
 export function signedPct(f: number | null | undefined, digits = 2): string {
   if (f === null || f === undefined || !Number.isFinite(f)) return "—";
-  return `${f > 0 ? "+" : f < 0 ? "−" : ""}${fmt(digits).format(Math.abs(f) * 100)}%`;
+  const zero = Math.abs(f) * 100 < 0.5 * 10 ** -digits;
+  return `${zero ? "" : f > 0 ? "+" : "−"}${fmt(digits).format(Math.abs(f) * 100)}%`;
 }
 
 /** Funding as a percent with enough digits for hourly rates (0.0012%). */

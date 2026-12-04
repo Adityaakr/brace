@@ -4,13 +4,13 @@
  * candles per timeframe, tape 2 s). The browser then goes live on Phoenix's
  * WebSocket and never asks this page again.
  */
-import { calendarEvents } from "@/lib/events";
 import { DEFAULT_TF } from "@/lib/terminal/candles";
 import { getCandles, getOrderbook, getTrades, type Candle } from "@/lib/phoenix/marketdata";
 import { getMarkets } from "@/lib/phoenix/markets";
 import type { Book, Print } from "@/lib/terminal/market";
-import type { AssetClass, EventKind } from "@/lib/types";
+import type { AssetClass } from "@/lib/types";
 import { getMarketsView, type MarketRow } from "../../_lib/catalog";
+import { liveEvents, specRows, type LiveEvent } from "../../_lib/live";
 import type { BarRow, SpecRow } from "./wire";
 
 /*
@@ -19,7 +19,6 @@ import type { BarRow, SpecRow } from "./wire";
  * whole calendar into the browser bundle.
  */
 
-const DAY = 86_400_000;
 
 /** One row of the market picker. */
 export interface PickerRow {
@@ -38,16 +37,7 @@ export interface PickerRow {
 }
 
 /** An event the terminal draws and prices (macro, rates, central banks, earnings…). */
-export interface TerminalEvent {
-  id: string;
-  kind: EventKind;
-  short: string;
-  title: string;
-  releaseAt: number;
-  moves: AssetClass[];
-  symbol?: string;
-  sourceZone: string;
-}
+export type TerminalEvent = LiveEvent;
 
 export interface TerminalData {
   symbol: string;
@@ -75,26 +65,8 @@ export async function getTerminalData(symbol: string, now: number): Promise<Term
     getTrades(sym, 40).catch(() => []),
   ]);
 
-  const specs: SpecRow[] = [];
-  const classes: Record<string, AssetClass> = {};
-  for (const m of markets.values()) {
-    classes[m.symbol] = m.assetClass;
-    // Past the first 1x tier every tier is 1x too: two tiers price every size the ticket can send.
-    const firstOne = m.tiers.findIndex((t) => t.maxLeverage <= 1);
-    const tiers = (firstOne < 0 ? m.tiers : m.tiers.slice(0, firstOne + 1)).map((t): [number, number] => [t.maxLeverage, t.maxSizeBase]);
-    specs.push([m.symbol, m.baseLotsDecimals, m.tickSize ?? 0, m.takerFee, m.makerFee, m.maintenanceFactor, m.isolatedOnly ? 1 : 0, tiers]);
-  }
-
-  const events: TerminalEvent[] = calendarEvents({ from: now - 14 * DAY, to: now + 30 * DAY, markets: markets.values() }).map((e) => ({
-    id: e.id,
-    kind: e.kind,
-    short: e.kind === "earnings" && e.symbol ? `${e.symbol} earnings` : e.short,
-    title: e.title,
-    releaseAt: e.releaseAt,
-    moves: e.moves,
-    ...(e.symbol ? { symbol: e.symbol } : {}),
-    sourceZone: e.sourceZone,
-  }));
+  const { specs, classes } = specRows(markets.values());
+  const events: TerminalEvent[] = liveEvents(now, markets.values());
 
   return {
     symbol: sym,

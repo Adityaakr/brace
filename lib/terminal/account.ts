@@ -67,6 +67,8 @@ export interface TerminalAccount {
   riskTier: string;
   orders: OpenOrder[];
   triggers: Record<string, PositionTriggers>;
+  /** Settled funding per position (`symbol:subaccount`), USD; positive = received. */
+  funding: Record<string, number>;
   fetchedAt: number;
 }
 
@@ -139,6 +141,7 @@ export function parseTerminalAccount(raw: RawTraderState, specs: Map<string, Mar
 
   const orders: OpenOrder[] = [];
   const triggers: Record<string, PositionTriggers> = {};
+  const funding: Record<string, number> = {};
   for (const sub of subs) {
     for (const group of sub.orders ?? []) {
       const spec = specs.get(group.symbol);
@@ -169,6 +172,8 @@ export function parseTerminalAccount(raw: RawTraderState, specs: Map<string, Mar
       const tp = triggerPrice(p.conditionalTakeProfitTriggers, spec) ?? triggerPrice(p.takeProfitTriggers, spec);
       const sl = triggerPrice(p.conditionalStopLossTriggers, spec) ?? triggerPrice(p.stopLossTriggers, spec);
       if (tp !== null || sl !== null) triggers[`${p.symbol}:${sub.subaccountIndex}`] = { takeProfit: tp, stopLoss: sl };
+      const paid = Number(p.accumulatedFundingQuoteLots);
+      if (Number.isFinite(paid) && paid !== 0) funding[`${p.symbol}:${sub.subaccountIndex}`] = paid / 1e6;
     }
   }
   orders.sort((a, b) => a.symbol.localeCompare(b.symbol) || b.price - a.price);
@@ -186,6 +191,7 @@ export function parseTerminalAccount(raw: RawTraderState, specs: Map<string, Mar
     riskTier: String(m.riskTier ?? account.cross?.riskTier ?? "safe"),
     orders,
     triggers,
+    funding,
     fetchedAt: now,
   };
 }
@@ -219,13 +225,60 @@ export interface AccountHandle {
 const MIN_GAP_MS = 1_500;
 const DEBOUNCE_MS = 600;
 const POLL_MS = 20_000;
+/** Backoff after a throttled or failed read: 2 s, 4 s, 8 s … capped at the poll interval. */
+const BACKOFF_MS = 2_000;
+
+/** Phoenix read failed with an HTTP status; `retryAfterMs` from Retry-After when it sent one. */
+export class PhoenixHttpError extends Error {
+  constructor(
+    readonly status: number,
+    readonly retryAfterMs: number | null,
+  ) {
+    super(phoenixMessage(status));
+    this.name = "PhoenixHttpError";
+  }
+}
+
+/** What a trader should read for a failed account read (never a bare "429"). */
+export function phoenixMessage(status: number | null): string {
+  if (status === 429) return "Phoenix is rate-limiting reads right now; retrying shortly. Your positions are unaffected.";
+  if (status !== null && status >= 500) return "Phoenix's API is having trouble; retrying. Your positions are unaffected.";
+  if (status === 404) return "Phoenix has no account for this wallet.";
+  return "Could not reach Phoenix; retrying.";
+}
+
+/** Retry-After in ms (seconds or an HTTP date), null when absent or unparsable. */
+export function retryAfterMs(header: string | null, now = Date.now()): number | null {
+  if (!header) return null;
+  const s = Number(header);
+  if (Number.isFinite(s)) return Math.max(0, s * 1000);
+  const at = Date.parse(header);
+  return Number.isFinite(at) ? Math.max(0, at - now) : null;
+}
+
+/** Delay before the next read after `failures` consecutive failures (honours Retry-After). */
+export function nextDelay(failures: number, retryAfter: number | null): number {
+  const exp = Math.min(POLL_MS, BACKOFF_MS * 2 ** Math.max(0, failures - 1));
+  return Math.min(60_000, Math.max(exp, retryAfter ?? 0));
+}
+
+export interface AccountHandleOptions {
+  /** A snapshot the server already read: shown at once, and the first browser read waits for the poll. */
+  seed?: TerminalAccount | null;
+  /** Read at once even with a fresh seed (the seed lacks orders, triggers and funding). */
+  readNow?: boolean;
+  feed?: () => Feed;
+}
 
 /**
  * A handle on one trader's account. Creating it has no side effects (safe in
  * render); `start()` reads the state and listens for changes until stopped.
  */
-export function accountHandle(authority: string | null, specs: Map<string, MarketSpec>, f: () => Feed = feed): AccountHandle {
-  const status = slice<AccountStatus>(authority ? { phase: "loading", authority } : { phase: "signed-out" });
+export function accountHandle(authority: string | null, specs: Map<string, MarketSpec>, f: (() => Feed) | AccountHandleOptions = feed): AccountHandle {
+  const opts: AccountHandleOptions = typeof f === "function" ? { feed: f } : f;
+  const subscribeFeed = opts.feed ?? feed;
+  const seed = opts.seed && authority && opts.seed.authority === authority ? opts.seed : null;
+  const status = slice<AccountStatus>(seed ? { phase: "ready", data: seed } : authority ? { phase: "loading", authority } : { phase: "signed-out" });
   let kick: () => void = () => undefined;
   return {
     authority,
@@ -239,14 +292,18 @@ export function accountHandle(authority: string | null, specs: Map<string, Marke
       let poll: ReturnType<typeof setTimeout> | null = null;
       let inflight = false;
       let again = false;
+      let failures = 0;
+      let wait: number | null = null;
 
       const schedule = (delay = DEBOUNCE_MS) => {
         if (stopped || timer) return;
-        const wait = Math.max(delay, lastAt + MIN_GAP_MS - Date.now(), 0);
+        // After a throttled read, nothing (not even a WebSocket nudge) reads before the backoff ends.
+        const until = wait !== null ? lastAt + wait : lastAt + MIN_GAP_MS;
+        const ms = Math.max(delay, until - Date.now(), 0);
         timer = setTimeout(() => {
           timer = null;
           void read();
-        }, wait);
+        }, ms);
       };
 
       const read = async () => {
@@ -257,38 +314,46 @@ export function accountHandle(authority: string | null, specs: Map<string, Marke
         }
         inflight = true;
         lastAt = Date.now();
+        wait = null;
         try {
           const r = await fetch(`${PHOENIX_API}/v1/trader/state/${authority}`, { cache: "no-store" });
-          if (!r.ok) throw new Error(`Phoenix answered ${r.status}`);
-          const raw = (await r.json()) as RawTraderState;
-          if (!stopped) status.set({ phase: "ready", data: parseTerminalAccount(raw, specs) });
+          if (!r.ok) throw new PhoenixHttpError(r.status, retryAfterMs(r.headers.get("retry-after")));
+          const body = (await r.json()) as RawTraderState | { error?: string };
+          // Phoenix's edge sometimes answers a throttle as 200 {"error":"rate_limited"}.
+          if ("error" in body && body.error) throw new PhoenixHttpError(body.error === "rate_limited" ? 429 : 502, null);
+          failures = 0;
+          if (!stopped) status.set({ phase: "ready", data: parseTerminalAccount(body as RawTraderState, specs) });
         } catch (e) {
+          failures++;
+          const http = e instanceof PhoenixHttpError ? e : null;
+          wait = nextDelay(failures, http?.retryAfterMs ?? null);
           const cur = status.get();
           const last = cur.phase === "ready" ? cur.data : cur.phase === "error" ? cur.last : null;
           if (!stopped) {
-            status.set({
-              phase: "error",
-              authority,
-              message: e instanceof Error && /\d{3}/.test(e.message) ? e.message : "Could not reach Phoenix; retrying.",
-              last,
-            });
+            status.set({ phase: "error", authority, message: phoenixMessage(http?.status ?? null), last });
           }
         } finally {
           inflight = false;
-          if (again) {
+          if (again && wait === null) {
             again = false;
             schedule(0);
           }
           if (!stopped) {
             if (poll) clearTimeout(poll);
-            poll = setTimeout(() => schedule(0), POLL_MS);
+            const next = wait ?? POLL_MS;
+            poll = setTimeout(() => schedule(0), next);
           }
         }
       };
 
       kick = () => schedule(0);
-      void read();
-      const off = f().subscribe({ channel: "traderState", authority, traderPdaIndex: 0 }, () => schedule());
+      if (seed && !opts.readNow && Date.now() - seed.fetchedAt < POLL_MS) {
+        lastAt = seed.fetchedAt;
+        poll = setTimeout(() => schedule(0), Math.max(MIN_GAP_MS, POLL_MS - (Date.now() - seed.fetchedAt)));
+      } else {
+        void read();
+      }
+      const off = subscribeFeed().subscribe({ channel: "traderState", authority, traderPdaIndex: 0 }, () => schedule());
       return () => {
         stopped = true;
         kick = () => undefined;
