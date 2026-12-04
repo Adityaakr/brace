@@ -2303,6 +2303,17 @@ a.srcRow:hover .srcGo {
 .srcRow[data-stack] .srcText {
   flex: none;
 }
+@media (max-width: 759px) {
+  /* One column on phones: a single mark sits beside its line, as in the other cards. */
+  .srcRow[data-stack]:not(:has(> .srcTiles > :nth-child(2))) {
+    flex-direction: row;
+    align-items: center;
+    padding: 14px 0;
+  }
+  .srcRow[data-stack]:not(:has(> .srcTiles > :nth-child(2))) .srcText {
+    flex: 1;
+  }
+}
 .srcTile {
   position: relative;
   display: grid;

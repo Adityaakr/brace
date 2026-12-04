@@ -958,3 +958,29 @@ Same rig (local `next build && next start`, phone profile, LCP median of three c
 - **LCP moved within the rig's run-to-run spread.** The cards paint from the server's seed in the first flush; the browser's own read replaces it without a layout shift.
 - **Phoenix reads.** The server still reads the account once per 15 s per wallet, through the shared cache. The browser reads it again from the trader's own IP: once on load and then on WebSocket nudges. That keeps the figures live, and keeps a rate-limited server from rendering an empty account. On a 429, or a 200 `{"error":"rate_limited"}`, the reader backs off from 2 s up to the 20 s poll, and honours `Retry-After` up to 60 s. Meanwhile the page keeps the last good copy and says Phoenix is throttling.
 - **The `/trade/SOL` "before" server p50 on the older main (`67f95de`) measured 9.5 s.** That was a cold Phoenix markets read on the first fetch, not a regression. A rerun on `d64d3e3` gives 16 ms.
+
+## Landing: live week, event types, data source marks, one headline (`/`) — brace-landing-polish
+
+Events is now a live week (seven New York days, then the next events with countdown, impact, ET and local time and the perps each moves) above seven event-type cards. Data sources carries every publisher's official mark. One headline (`app/_lib/headline.ts`) feeds the h1, title, descriptions, OG card and footer. The hero trust row is gone.
+
+Rig: local `next build && next start`, `node scripts/measure-ui.mjs <base> /` (390 px phone, 1.6 Mbps, 150 ms, 4x CPU), Dec 4 2026. Baseline is `ce10464`, exported and built in the same session. Both servers were measured interleaved, three runs each, on the final build.
+
+| `/` | HTML gz | Server p50 | Client JS | CSS | LCP |
+|---|---|---|---|---|---|
+| Before (`ce10464`) | 67.4–69.2 KB | 27–41 ms | 173.2 KB | 46.8 KB | 1016–1032 ms |
+| First cut | 75.1 KB | 24–36 ms | 173.4 KB | 48.0 KB | 1044–1064 ms |
+| After | 73.8–74.0 KB | 25–40 ms | 173.4 KB | 48.1 KB | 1052–1068 ms |
+
+**Reading it.**
+- **No new data calls, no new client JS.** The week, the countdowns and the perps each event moves all read `home.calendar` and `home.markets`, which `getLanding` already had. The countdowns reuse `Countdown` (one shared 1 Hz clock) and the local times reuse `LocalTime`. Client JS moved by 0.2 KB of chunk regrouping. Server p50 is unchanged.
+- **HTML +6.4 KB gz.** An A/B build (this branch with the old Data sources markup) put about 5 KB of that on Data sources and about 1.5 KB on Events. Data sources is static, and Next sends a static section three times: once in the HTML and in two copies of the RSC flight data (checked: each source line appears at three offsets in the response). So its 19 tiles cost about three times their markup.
+- **Cut from the first cut (−1.1 KB gz HTML).**
+  - A class-wide event now names its classes ("crypto, stocks, commodities and FX") instead of three ticker logos with "and 112 more". That says more and drops 18 hashed Phoenix logo URLs per response.
+  - The 11 section icons moved to one cached sprite, `public/landing/icons.svg` (1.5 KB raw), so their path data is no longer sent three times in every response.
+  - Reveal delays moved from inline styles to CSS.
+- **LCP +30–50 ms.** The LCP element is still the hero paragraph. On warm runs its first paint lands about 20 ms after the response ends, so it moves with total bytes on the 1.6 Mbps link: the HTML, plus the CSS (+1.3 KB gz) and the sprite, which load in parallel. The A/B build without the new Data sources markup measured 1056–1076 ms, which is within this range. So no single part dominates, and the rest is the two sections being richer.
+- **Images are lazy and sized.** The 14 new marks are local files in `public/brands/`: 13 WebPs at 64 px, 0.6–2.6 KB each (18.8 KB in all), plus the NYSE mark as a 0.2 KB SVG. They load only when Data sources scrolls into view, each in a fixed 34 px tile.
+- **No layout shift.** CLS is 0 at 320, 390, 640, 768, 900, 1024, 1100, 1280 and 1440 px. There is no horizontal overflow at any of those widths (`scrollWidth − innerWidth = 0`). The Events and Data sources cards in each row have equal heights, so no card is left half empty.
+- **CPU.** `pnpm bench` (`app/_lib/week.bench.ts`): `weekDays` over the 8-day calendar takes 0.013 ms with one shared `Intl.DateTimeFormat`, against 2.8 ms when a new formatter is made per row. `movesSummary` for six events against 115 markets takes 0.017 ms.
+
+Screens: [landing-events-desktop.jpg](screens/landing-events-desktop.jpg), [landing-events-phone.jpg](screens/landing-events-phone.jpg), [landing-sources-desktop.jpg](screens/landing-sources-desktop.jpg), [landing-sources-phone.jpg](screens/landing-sources-phone.jpg), [landing-footer-desktop.jpg](screens/landing-footer-desktop.jpg), [landing-footer-phone.jpg](screens/landing-footer-phone.jpg) and the hero without the trust row at [landing-built-on-desktop.jpg](screens/landing-built-on-desktop.jpg) and [landing-built-on-phone.jpg](screens/landing-built-on-phone.jpg). Before: [before/landing-events-desktop.jpg](screens/before/landing-events-desktop.jpg), [before/landing-sources-desktop.jpg](screens/before/landing-sources-desktop.jpg). The whole page is at [home-desktop.jpg](screens/home-desktop.jpg) and [home-phone.jpg](screens/home-phone.jpg); the phone shot is now at 1x, because the page is too tall to encode at 2x.
