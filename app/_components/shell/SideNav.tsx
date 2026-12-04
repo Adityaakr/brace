@@ -121,14 +121,14 @@ function Tabs({ path, riskHref }: { path: string; riskHref: string }) {
 export function AlertsBell() {
   const path = usePathname() ?? "";
   return (
-    <Link href="/alerts" className={s.bell} aria-label="Alerts" title="Alerts: a heads-up before the print" aria-current={path === "/alerts" ? "page" : undefined}>
+    <Link href="/alerts" prefetch={false} className={s.bell} aria-label="Alerts" title="Alerts: a heads-up before the print" aria-current={path === "/alerts" ? "page" : undefined}>
       <Icon name="bell" size={18} />
     </Link>
   );
 }
 export function AlertsBellStatic() {
   return (
-    <Link href="/alerts" className={s.bell} aria-label="Alerts" title="Alerts: a heads-up before the print">
+    <Link href="/alerts" prefetch={false} className={s.bell} aria-label="Alerts" title="Alerts: a heads-up before the print">
       <Icon name="bell" size={18} />
     </Link>
   );

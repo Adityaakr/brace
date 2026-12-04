@@ -8,20 +8,20 @@ Game day for your whole book. Brace is an event risk screen for leveraged perp t
 - Positions, collateral and margin mode come from Phoenix's public API.
 - Liq odds = probability that price **touches** the liquidation level in a 90-minute window around the release, from a diffusion + release-jump model whose inputs are shown next to every number.
 
-Product brief: [docs/brief.md](docs/brief.md). Design system and its reasons: [docs/DESIGN.md](docs/DESIGN.md), with screens of every page in [docs/screens/](docs/screens/).
+Product brief: [docs/brief.md](docs/brief.md). Design system and its reasons: [docs/DESIGN.md](docs/DESIGN.md), with screens of every page in [docs/screens/](docs/screens/). How the product is structured (five sections, the Today command center) and why: [docs/PRODUCT-IA.md](docs/PRODUCT-IA.md).
 
 ## Pages
 
 | Route | What it is |
 |---|---|
 | `/` | Landing: the next print with its countdown, the demo book's odds, and every Phoenix market, all live |
-| `/today` | The next print, what it does to the demo book, the week's slate, Phoenix movers |
+| `/today` | The command center: your saved book (or the demo book) against the next releases, one tap to Neutralize, the next print, event cards, Phoenix movers |
 | `/events`, `/e/[id]` | Every release in the next 60 days (macro and earnings), and one event with the crowd's odds |
 | `/markets`, `/markets/[symbol]` | All Phoenix perps with OI, funding, safe leverage and the next release; a market's hourly chart with releases and liq lines marked; `?c=earnings` for upcoming earnings |
 | `/markets/predictions` | The Kalshi board: rates path, inflation, jobs, crypto, game day |
 | `/risk`, `/w/[address]` | Paste a wallet (or open the demo book); liq odds per position through each release. `/w/demo?tour=1` starts the guided tour |
 | `/w/[address]/n/[pos]` | The Neutralize ticket: Timeout, Shield, Hedge, Floor |
-| `/board` | How much Phoenix OI sits one print from liquidation (pre-print snapshot) |
+| `/board` | Markets › Liquidation board: how much Phoenix OI sits one print from liquidation (pre-print snapshot) |
 | `/receipts`, `/r/[id]` | What was quoted before each release and what happened |
 | `/calibration` | Accuracy: the live tally, and the 2026 backtest until it has data |
 | `/alerts` | Opt in to a heads-up before the print |
@@ -56,6 +56,7 @@ The site follows the Nebulink Framer template: tokens, type, components and sect
 | `pnpm bench` | vitest benchmarks (odds engine, parsers, receipts loop, markets, alert fan-out, ticket repricing) |
 | `pnpm receipts quote <event-id>` | quote the live Phoenix book for an event; `snapshot`, `settle`, `tick`, `calibration` run the loop ([docs/RECEIPTS.md](docs/RECEIPTS.md)) |
 | `pnpm build && pnpm e2e` | production build + Playwright smoke (desktop + mobile) |
+| `node scripts/screens.mjs http://localhost:3000` | desktop and phone screenshots of every product route into `docs/screens/` (`BOOK=<address>` for the personalised views) |
 | `node scripts/measure-ui.mjs http://localhost:3000` | route budget against `pnpm start`: HTML, JS, CSS and font bytes, and LCP on a throttled phone ([docs/PERF.md](docs/PERF.md)) |
 
 ## Layout

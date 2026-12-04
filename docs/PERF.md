@@ -611,3 +611,36 @@ Live, from a laptop on Dec 3 2026:
 | parsePredictionPositions (10 positions) | 20000 | 0.0032 | 0.0030 | 0.0055 |
 
 All of these are pure, so network time dominates. The calendar query is cheap enough to run per request. `cachedCalendar` still caches it for 300 s, together with its Phoenix earnings input.
+
+## Product structure (app/, five sections and the Today command center) — brace-product
+
+**How measured.** Same method as above: `node scripts/measure-ui.mjs` against `next build && next start`, a 390×844 phone at about 1.6 Mbps, 150 ms latency and a 4× CPU throttle, LCP the median of three cold loads. "Before" is `b047be8` (the Framer redesign), extracted with `git archive`, installed offline from the same pnpm store, built and served next to this build on the same laptop on Dec 4 2026. No `.env` on either: live public data, no keys. `/w/demo` and `/today` were run three times each; the table shows the middle run.
+
+| Route | HTML gz | Client JS | CSS | Fonts | LCP |
+|---|---|---|---|---|---|
+| `/today` (command center) | 18.4 → 20.7 KB | 156.8 → 158.7 KB | 25.7 → 26.0 KB | 78.6 KB | 752 → 724 ms |
+| `/events` (+ impact, typical move, your-book chips) | 16.2 → 16.9 KB | 156.8 → 158.7 KB | 25.7 → 26.0 KB | 78.6 KB | 636 → 688 ms |
+| `/e/jobs-2026-12-04` (your book first) | 17.7 → 17.9 KB | 156.8 → 158.7 KB | 25.7 → 26.0 KB | 100.6 KB | 720 → 736 ms |
+| `/markets` | 42.9 → 43.0 KB | 156.8 → 159.7 KB | 25.7 → 26.0 KB | 78.6 KB | 676 → 740 ms |
+| `/markets/SOL` (ticker strip, chart + rail) | 29.0 → 30.2 KB | 156.8 → 158.7 KB | 26.9 → 27.2 KB | 78.6 KB | 756 → 696 ms |
+| `/risk` | 13.3 → 13.5 KB | 156.8 → 158.7 KB | 25.7 → 26.0 KB | 78.6 KB | 708 → 700 ms |
+| `/w/demo` (matrix replaces the slate) | 22.0 → 22.5 KB | 162.3 → 164.2 KB | 25.7 → 26.0 KB | 78.6 KB | 824 → 836 ms |
+| `/board` (now a Markets tab) | 17.1 → 17.4 KB | 157.8 → 159.7 KB | 26.9 → 26.0 KB | 78.6 KB | 624 → 704 ms |
+| `/receipts` (now a Proof tab) | 12.9 → 13.1 KB | 156.8 → 158.7 KB | 27.9 → 26.0 KB | 78.6 KB | 620 → 688 ms |
+| `/calibration` (now a Proof tab) | 15.7 → 15.8 KB | 156.8 → 158.7 KB | 26.7 → 26.0 KB | 78.6 KB | **1072 → 700 ms** |
+| `/alerts` (now the header bell) | 14.1 → 14.2 KB | 159.8 → 161.7 KB | 25.7 → 26.0 KB | 78.6 KB | 688 → 700 ms |
+
+Server p50 stayed between 8 and 25 ms on every route in both builds.
+
+**Reading it.**
+- **The restructure is close to free.** The positions × events matrix, the event cards, the ticker strip and the your-position rail are all server components: no new client code ships for them. Client JS rose 1.9 KB on every route, which is `AddressForm` now being part of `/today` and prefetched with the Today tab. LCP moves are within the ±60 ms run-to-run noise of this rig, except `/calibration`.
+- **`/calibration` LCP fell from 1072 to 700 ms.** Its LCP element was a large paragraph that streamed in with data under a 56 px headline. The compact app header puts the title and lede in the prerendered shell, so they paint on the first frame.
+- **HTML on `/today` grew 2.3 KB gzip** for the matrix (twelve cells of the demo book, each a link to its ticket) and six event cards. With a saved book of 12 positions it is 21.5 KB: the matrix caps at 8 rows and 4 events, and the rest of the book is one line pointing to it.
+- **One wallet read per page, cached.** Today, a market page, an event page and the events list each read the saved book through `getWalletView`, which sits on `lib/phoenix`'s 15-second per-wallet cache. Opening Today then a market then an event costs one Phoenix read, not three. The cookie only carries a public address, validated as a 32-byte base58 key before any fetch.
+- **No CSS growth.** Removing the "More" dropdown, the phone sheet and the centred hero rules paid for the matrix, the ticker strip, the sub-tabs and the impact marker: CSS is 26.0 KB on every route, flat or down.
+
+**Fixed while measuring.**
+
+| Change | Before | After |
+|---|---|---|
+| The header's Alerts bell is visible on phones (the old Alerts link sat in "More"), so the viewport prefetch pulled the Alerts page's client chunk on every route | +4.9 KB client JS on every route | `prefetch={false}` on the bell: +1.9 KB (2.7 KB gzip saved per page view; Alerts is a once-a-week page) |

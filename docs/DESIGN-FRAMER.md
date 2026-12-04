@@ -120,8 +120,7 @@ Sizes are font size / line height in px, with tracking in brackets.
 ## Breakpoints and grid
 
 The template has three breakpoints: ≥ 1440, 810–1439 and < 810. Brace adds two of its own for the app:
-- 1024: wallet card grid and the "More" menu
-- 1200: header links
+- 1024: wallet card grid, and the header links replace the phone tab bar
 
 | | Value |
 |---|---|
@@ -165,7 +164,7 @@ The template has three breakpoints: ≥ 1440, 810–1439 and < 810. Brace adds t
 
 ## Product pages
 
-Every app route uses the same system: the sticky pill nav, the centred `.page-head`, grain cards, pill buttons and tag pills. Phones get a floating tab bar (Today, Events, Markets, My risk, More).
+Every app route uses the same system: the sticky pill nav, the centred `.page-head`, grain cards, pill buttons and tag pills. Phones get a floating tab bar with the same five sections as the header (Today, Events, Markets, My risk, Proof). The section structure and the page layouts are in [PRODUCT-IA.md](PRODUCT-IA.md).
 
 | Page | What changed beyond the restyle |
 |---|---|
