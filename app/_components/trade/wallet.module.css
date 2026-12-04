@@ -98,3 +98,42 @@
     display: inline;
   }
 }
+
+/* "Connect the owner's wallet to sign" prompt inside dialogs. */
+.gate {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--watch, var(--line-strong));
+  border-radius: var(--radius-sm);
+  background: var(--bg-raise);
+}
+.gate p {
+  margin: 0;
+}
+.gateList {
+  display: grid;
+  gap: 2px;
+}
+.view {
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sep {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--line);
+}
+.menuRow {
+  display: flex;
+  gap: 6px;
+}
+.menuRow > * {
+  flex: 1;
+  justify-content: center;
+}

@@ -116,14 +116,39 @@ export function initWallets(): Promise<void> {
       set({ ready: true, wallets: registry.map(info) });
     };
     refresh();
-    api.on("register", refresh);
+    api.on("register", () => {
+      refresh();
+      // Extensions often register after discovery starts: reconnect the last wallet when it shows up.
+      void reconnectLast();
+    });
     api.on("unregister", refresh);
-    // Silent reconnect to the last wallet, if it is still installed and trusts us.
-    const last = safeGet(LAST_KEY);
-    const w = last ? registry.find((x) => x.name === last) : undefined;
-    if (w) await connect(w.name, { silent: true }).catch(() => undefined);
+    await reconnectLast();
   })();
   return init;
+}
+
+let reconnecting = false;
+/**
+ * Silent reconnect to the last wallet used here, if it is installed and still
+ * trusts Brace. Runs at discovery and again whenever a wallet registers late
+ * (Phantom and Solflare inject after page scripts), at most once at a time.
+ */
+async function reconnectLast(): Promise<void> {
+  if (reconnecting || current || external) return;
+  const last = safeGet(LAST_KEY);
+  const w = last ? registry.find((x) => x.name === last) : undefined;
+  if (!w) return;
+  reconnecting = true;
+  try {
+    await connect(w.name, { silent: true }).catch(() => undefined);
+  } finally {
+    reconnecting = false;
+  }
+}
+
+/** The last wallet connected on this device (for "reconnect" prompts), or null. */
+export function lastWalletName(): string | null {
+  return safeGet(LAST_KEY);
 }
 
 export async function connect(name: string, opts: { silent?: boolean } = {}): Promise<string | null> {

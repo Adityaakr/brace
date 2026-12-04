@@ -32,7 +32,18 @@ export function useLastBook(): string | null {
 
 function readCookie(): string | null {
   const m = new RegExp(`(?:^|; )${BOOK_COOKIE}=([^;]*)`).exec(document.cookie);
-  return m ? decodeURIComponent(m[1]!) : null;
+  const v = m ? decodeURIComponent(m[1]!).trim() : "";
+  return v ? v : null;
+}
+
+/**
+ * The account server pages render as "yours" (the `brace_book` cookie), so
+ * the header can show the same account the page does. Null on the server and
+ * until hydration, then live: sign-in, connect and sign-out all dispatch the
+ * book event.
+ */
+export function useSavedBook(): string | null {
+  return useSyncExternalStore(subscribeBook, readCookie, () => null);
 }
 
 /**

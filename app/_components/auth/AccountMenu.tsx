@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { exportWallet, linkWallet, selectWallet, signIn, signOut, useAuth } from "@/lib/auth/store";
 import { Icon } from "../Icon";
+import { forgetBook, useSavedBook } from "../shell/SideNav";
 import { WalletMenu } from "../trade/WalletMenu";
 import s from "./account.module.css";
 
@@ -45,7 +47,9 @@ export function AccountMenu() {
   const ref = useRef<HTMLDivElement>(null);
   const menuId = useId();
   const active = auth.wallets.find((w) => w.address === auth.active) ?? null;
-  const bal = useBalances(active?.address ?? null, open);
+  const book = useSavedBook();
+  const router = useRouter();
+  const bal = useBalances(active?.address ?? book, open);
 
   useEffect(() => {
     if (!open) return;
@@ -59,10 +63,75 @@ export function AccountMenu() {
     };
   }, [open]);
 
-  if (!auth.configured) return <WalletMenu compact label="Connect wallet" primary />;
+  if (!auth.configured) return <WalletMenu compact header label="Connect wallet" primary />;
 
   if (!auth.authenticated) {
     const busy = auth.phase === "loading";
+    if (book) {
+      // Pages render this saved account as yours; say so here, with sign-in to act on it and a way out.
+      return (
+        <div className={s.wrap} ref={ref}>
+          <button
+            type="button"
+            className={s.acct}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            aria-controls={menuId}
+            onClick={() => setOpen((o) => !o)}
+            data-testid="account"
+            title="Your account, view only until you sign in"
+          >
+            <span className={s.avatar} aria-hidden="true" />
+            <span className={`num ${s.addr}`}>{short(book)}</span>
+            <span className={s.view}>{busy ? "Signing in…" : "View only"}</span>
+          </button>
+          {open ? (
+            <div className={s.menu} id={menuId} role="menu">
+              <div className={s.head}>
+                <span className={s.avatarLg} aria-hidden="true" />
+                <div className={s.who}>
+                  <strong className="num">{short(book)}</strong>
+                  <span className="tiny faint">View only: sign in to trade, deposit or withdraw</span>
+                </div>
+              </div>
+              <dl className={s.bal}>
+                <div>
+                  <dt>Phoenix equity</dt>
+                  <dd className="num">{bal?.phoenix ? (bal.phoenix.hasAccount ? usd(bal.phoenix.equity) : "No account yet") : "—"}</dd>
+                </div>
+                <div>
+                  <dt>Positions</dt>
+                  <dd className="num">{bal?.phoenix ? bal.phoenix.positions : "—"}</dd>
+                </div>
+              </dl>
+              <div className={s.actions}>
+                <button type="button" className="btn btn-sm btn-primary" onClick={() => signIn()} disabled={busy} data-testid="sign-in">
+                  {busy ? "Signing in…" : "Sign in"}
+                </button>
+                <Link href="/portfolio" className="btn btn-sm" onClick={() => setOpen(false)}>
+                  Portfolio
+                </Link>
+              </div>
+              <div className={s.group}>
+                <button
+                  role="menuitem"
+                  type="button"
+                  className={s.item}
+                  onClick={() => {
+                    setOpen(false);
+                    forgetBook();
+                    router.refresh();
+                  }}
+                  data-testid="sign-out"
+                >
+                  <Icon name="close" size={16} /> Sign out
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      );
+    }
     return (
       <button type="button" className={`btn btn-sm btn-primary ${s.signIn}`} onClick={() => signIn()} disabled={busy} data-testid="sign-in">
         {busy ? "Signing in…" : "Sign in"}
@@ -175,8 +244,12 @@ export function AccountMenu() {
               className={s.item}
               onClick={() => {
                 setOpen(false);
-                void signOut();
+                void signOut().then(() => {
+                  forgetBook();
+                  router.refresh();
+                });
               }}
+              data-testid="sign-out"
             >
               <Icon name="close" size={16} /> Sign out
             </button>
