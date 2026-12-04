@@ -241,7 +241,7 @@ export function MarketsTable({ rows, now, initialTab = "all", initialSort = "oi"
                       <span className="faint">—</span>
                     )}
                   </td>
-                  <td className="r num" data-band-text={r.risk !== null ? band(r.risk) : undefined} title={r.safe ? `Safe through it (under 1% liq odds): up to ${fmtLev(r.safe)}` : undefined}>
+                  <td className="r num" data-band-text={r.risk !== null ? band(r.risk) : undefined} title={r.safe ? `Under 1% liq odds through it up to ${fmtLev(r.safe)}` : undefined}>
                     {r.risk !== null ? fmtProb(r.risk) : "—"}
                   </td>
                   <td className={s.sparkCol}>

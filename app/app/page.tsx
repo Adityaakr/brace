@@ -282,7 +282,7 @@ function AtRiskPanel({ home }: { home: HomeData }) {
                 <span className="num" data-band-text={band(r.odds20)}>
                   {fmtProb(r.odds20)}
                 </span>
-                <span className="num tiny faint">at 20x · safe {fmtLev(r.safe)}</span>
+                <span className="num tiny faint">at 20x · under 1% up to {fmtLev(r.safe)}</span>
               </span>
             </Link>
           </li>
@@ -311,8 +311,8 @@ function Ticker({ home }: { home: HomeData }) {
       {home.crowdTicker.map((c) => (
         <a key={`c-${c.key}`} href={c.url} target="_blank" rel="noreferrer" className={s.tick} tabIndex={-1}>
           <strong>{c.title}</strong>
-          <span className="num">{c.headline}</span>
-          <span className="faint">{SOURCE_LABEL[c.source as keyof typeof SOURCE_LABEL] ?? c.source}</span>
+          <span className="num">{c.stale ? "Source unavailable" : c.headline}</span>
+          <span className="faint">{SOURCE_LABEL[c.source]}</span>
         </a>
       ))}
     </>
@@ -452,7 +452,7 @@ async function Watch({ home, now }: { home: HomeData; now: number }) {
               </span>
               {risk ? (
                 <span className={s.watchRisk}>
-                  <span className="tiny faint">Safe through it</span>
+                  <span className="tiny faint">Under 1% up to</span>
                   <span className="num tiny">
                     {fmtLev(risk.safeLeverage.long)} long · {fmtLev(risk.safeLeverage.short)} short
                   </span>

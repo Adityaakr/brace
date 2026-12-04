@@ -148,7 +148,7 @@ async function Heat() {
                   </th>
                 ))}
                 <th scope="col" className="r">
-                  Safe leverage
+                  Under 1% up to
                 </th>
               </tr>
             </thead>
@@ -196,8 +196,8 @@ async function Heat() {
           </table>
         </div>
         <p className={`tiny faint ${s.heatFoot}`}>
-          Modeled: a random walk at each market&apos;s volatility plus the release jump, over the 90-minute window. Safe leverage is the highest with liq odds
-          at or under 1%. Source: Phoenix public API.
+          Modeled: a random walk at each market&apos;s volatility plus the release jump, over the 90-minute window. &ldquo;Under 1% up to&rdquo; is the highest leverage
+          with liq odds at or under 1%. Source: Phoenix public API.
         </p>
       </div>
     </section>

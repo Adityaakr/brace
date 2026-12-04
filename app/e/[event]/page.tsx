@@ -272,7 +272,7 @@ function Impact({ page }: { page: EventPage }) {
                   Max lev
                 </th>
                 <th scope="col" className="r" title="Highest leverage with under 1% liq odds through it">
-                  Safe to
+                  Under 1% up to
                 </th>
                 <th scope="col" className="r">
                   Open interest
