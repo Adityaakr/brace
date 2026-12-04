@@ -3,6 +3,7 @@ import { Archivo, Inter_Tight } from "next/font/google";
 import { Suspense } from "react";
 import { AuthIsland } from "./_components/auth/AuthIsland";
 import { AppHeader, StatusBar } from "./_components/SiteHeader";
+import { Freshness } from "./_components/shell/Freshness";
 import { TabBar, TabBarStatic } from "./_components/shell/SideNav";
 import "./globals.css";
 import "./pro.css";
@@ -59,6 +60,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <TabBar />
         </Suspense>
         <AuthIsland />
+        {/* Re-reads the server when a page comes back from history or a background tab. */}
+        <Suspense fallback={null}>
+          <Freshness />
+        </Suspense>
       </body>
     </html>
   );
