@@ -5,7 +5,7 @@ import { requestNow } from "../_lib/time";
 import { Wordmark } from "./Brand";
 import { Countdown } from "./Countdown";
 import { Icon } from "./Icon";
-import { HeaderNav, HeaderNavStatic } from "./shell/SideNav";
+import { AlertsBell, AlertsBellStatic, HeaderNav, HeaderNavStatic } from "./shell/SideNav";
 import { PlayAlerts } from "./trade/PlayAlerts";
 import { WalletMenu } from "./trade/WalletMenu";
 import s from "./SiteHeader.module.css";
@@ -57,6 +57,9 @@ export function AppHeader() {
             <NextPrint />
           </Suspense>
           <PlayAlerts />
+          <Suspense fallback={<AlertsBellStatic />}>
+            <AlertsBell />
+          </Suspense>
           <WalletMenu compact />
         </div>
       </div>
@@ -85,12 +88,12 @@ const FOOT_COLS = [
       { href: "/events", label: "Events" },
       { href: "/markets", label: "Markets" },
       { href: "/risk", label: "My risk" },
+      { href: "/board", label: "Liquidation board" },
     ],
   },
   {
     title: "Proof",
     links: [
-      { href: "/board", label: "Board" },
       { href: "/receipts", label: "Receipts" },
       { href: "/calibration", label: "Accuracy" },
       { href: "/w/demo?tour=1", label: "Guided tour" },

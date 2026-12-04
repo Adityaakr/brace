@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { MOBILE_WALLETS, inWalletBrowser, isMobileUA } from "@/lib/wallet/deeplinks";
 import { connect, disconnect, useWallet } from "@/lib/wallet/store";
 import { humanizeWalletError } from "@/lib/trade/errors";
+import { useAdoptBook } from "../shell/SideNav";
 import s from "./wallet.module.css";
 
 function short(a: string) {
@@ -16,7 +17,7 @@ function short(a: string) {
  * browser; on a phone with none, offers to reopen Brace inside Phantom,
  * Solflare or Backpack. Pasting an address (read-only) keeps working without it.
  */
-export function WalletMenu({ compact = false, label = "Connect wallet" }: { compact?: boolean; label?: string }) {
+export function WalletMenu({ compact = false, label = "Connect wallet", primary = !compact }: { compact?: boolean; label?: string; primary?: boolean }) {
   const w = useWallet();
   const [open, setOpen] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -24,6 +25,7 @@ export function WalletMenu({ compact = false, label = "Connect wallet" }: { comp
   const [here, setHere] = useState("");
   const ref = useRef<HTMLDivElement>(null);
   const menuId = useId();
+  useAdoptBook(w.status === "connected" ? w.address : null);
 
   useEffect(() => {
     // Read the UA after mount so server and first client render agree.
@@ -103,7 +105,7 @@ export function WalletMenu({ compact = false, label = "Connect wallet" }: { comp
     <div className={s.menuWrap} ref={ref}>
       <button
         type="button"
-        className={`btn ${compact ? "btn-sm" : "btn-primary"}`}
+        className={`btn${compact ? " btn-sm" : ""}${primary ? " btn-primary" : ""}`}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}

@@ -971,44 +971,58 @@ select {
 }
 /* Product pages open with the template's inner-page hero: centred tag,
  * heading and subtitle over the two light leaks. */
+/*
+ * App page header. The template's inner-page hero is a centred 64px title in
+ * a 350px band; in a product that pushed every page's data below the fold.
+ * App pages now open the way trading screens do (Hyperliquid, Binance,
+ * Robinhood): a left-aligned title row with its actions on the right and the
+ * data straight under it. The light leaks stay, smaller and dimmer.
+ */
 .page-head {
   position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 18px;
-  padding-block: clamp(36px, 5vw, 64px) clamp(28px, 4vw, 48px);
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 24px;
+  padding-block: clamp(20px, 3vw, 36px) clamp(16px, 2vw, 24px);
 }
 .page-head > * {
   position: relative;
 }
-/* The template's inner-page light leaks, full-bleed behind the title. */
+.page-head > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  max-width: 760px;
+}
+/* The template's inner-page light leaks, behind the title. */
 .page-head::before,
 .page-head::after {
   content: "";
   position: absolute;
-  top: -260px;
-  width: 640px;
-  height: 640px;
-  opacity: 0.09;
+  top: -300px;
+  width: 560px;
+  height: 560px;
+  opacity: 0.07;
   filter: blur(100px);
   pointer-events: none;
 }
 .page-head::before {
-  left: calc(50% - 50vw - 260px);
+  left: calc(50% - 50vw - 300px);
   background: var(--cyan);
   transform: rotate(44deg);
 }
 .page-head::after {
-  right: calc(50% - 50vw - 260px);
+  right: calc(50% - 50vw - 300px);
   background: var(--amber);
   transform: rotate(-44deg);
 }
 .page-head h1 {
-  font-size: clamp(34px, 1.2rem + 3vw, 64px);
+  font-size: clamp(28px, 1rem + 2vw, 44px);
+  line-height: 1.08;
   letter-spacing: -0.025em;
-  max-width: 18ch;
   background: var(--grad-text);
   -webkit-background-clip: text;
   background-clip: text;
@@ -1016,14 +1030,10 @@ select {
 }
 .page-head p {
   color: var(--text-2);
-  max-width: 60ch;
-  margin-inline: auto;
+  max-width: 64ch;
 }
 .page-head .eyebrow {
-  align-self: center;
-}
-.page-head .row {
-  justify-content: center;
+  align-self: flex-start;
 }
 
 /* ---------- Filter input (the footer's newsletter field) ---------- */

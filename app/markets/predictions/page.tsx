@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
+import { SectionTabs } from "../../_components/shell/SectionTabs";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BoardCard } from "../../_components/markets/BoardCard";
 import { getPredictionsView, kalshiShown } from "../../_lib/catalog";
 import { fmtAgo } from "../../_lib/format";
 import { requestNow } from "../../_lib/time";
-import { MarketsTabs } from "../MarketsTabs";
 import s from "../markets.module.css";
 
 export const metadata: Metadata = {
@@ -29,8 +29,8 @@ export default function PredictionsPage() {
             how each event lands, and uses the event ones to size the move it models.
           </p>
         </div>
-        <MarketsTabs active="predictions" />
       </header>
+      <SectionTabs section="markets" path="/markets/predictions" />
       <Suspense fallback={<div className="card" style={{ minHeight: 520 }} aria-busy="true" />}>
         <Body />
       </Suspense>

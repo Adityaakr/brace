@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SectionTabs } from "../_components/shell/SectionTabs";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Countdown } from "../_components/Countdown";
@@ -13,7 +14,7 @@ import { requestNow } from "../_lib/time";
 import s from "./board.module.css";
 
 export const metadata: Metadata = {
-  title: "Board",
+  title: "Liquidation board",
   description: "How much Phoenix open interest carries liq odds above 25% into each scheduled print. Published before the event, scored after it.",
 };
 
@@ -22,7 +23,7 @@ export default function BoardPage() {
     <div className="page">
       <header className="page-head">
         <div>
-          <span className="eyebrow">Board</span>
+          <span className="eyebrow">Markets · liquidation board</span>
           <h1>
             Open interest at risk, <span className="dim">before the print.</span>
           </h1>
@@ -33,6 +34,7 @@ export default function BoardPage() {
         </div>
         <ShareButton title="The Brace board" text="How much Phoenix open interest is one print from liquidation" label="Share the board" />
       </header>
+      <SectionTabs section="markets" path="/board" />
       <Suspense fallback={<div className="card" style={{ minHeight: 420 }} aria-busy="true" />}>
         <Body />
       </Suspense>

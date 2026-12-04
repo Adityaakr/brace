@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SectionTabs } from "../_components/shell/SectionTabs";
 import Link from "next/link";
 import { Suspense } from "react";
 import { MarketLogo } from "../_components/markets/MarketLogo";
@@ -8,7 +9,6 @@ import { getUpcoming } from "../_lib/data";
 import { fmtAgo, fmtDayEt, fmtLev, fmtMove, fmtPct, fmtPrice, fmtUsdCompact } from "../_lib/format";
 import { requestNow } from "../_lib/time";
 import type { AssetClass } from "@/lib/types";
-import { MarketsTabs } from "./MarketsTabs";
 import s from "./markets.module.css";
 
 export const metadata: Metadata = {
@@ -30,8 +30,8 @@ export default function MarketsPage({ searchParams }: PageProps<"/markets">) {
           </h1>
           <p>Crypto, equities, commodities and FX on one exchange, one margin account. Prices, open interest and funding refresh every 30 seconds.</p>
         </div>
-        <MarketsTabs active="perps" />
       </header>
+      <SectionTabs section="markets" path="/markets" />
       <Suspense fallback={<MarketsSkeleton />}>
         <Body searchParams={searchParams} />
       </Suspense>

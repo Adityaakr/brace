@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Countdown } from "../_components/Countdown";
+import { SectionTabs } from "../_components/shell/SectionTabs";
 import { BACKTEST, BACKTEST_KIND_LABEL, pooled } from "../_lib/backtest";
 import { getCalibration, getUpcoming } from "../_lib/data";
 import { requestNow } from "../_lib/time";
@@ -17,14 +18,17 @@ export const metadata: Metadata = {
 export default function CalibrationPage() {
   return (
     <div className={`page ${s.wrap}`}>
-      <header className="stack rise" style={{ "--gap": "10px" } as React.CSSProperties}>
-        <span className="eyebrow">Track record</span>
-        <h1 className={s.title}>Does 10% mean 10%?</h1>
-        <p className={s.lede}>
-          Before each event Brace snapshots the liq odds it shows. After the window it checks every level against the real price path. If the
-          model is honest, positions quoted near 10% should be touched about one time in ten. This page keeps the score.
-        </p>
+      <header className="page-head">
+        <div>
+          <span className="eyebrow">Proof · accuracy</span>
+          <h1>Does 10% mean 10%?</h1>
+          <p>
+            Before each event Brace snapshots the liq odds it shows. After the window it checks every level against the real price path. If the
+            model is honest, positions quoted near 10% should be touched about one time in ten. This page keeps the score.
+          </p>
+        </div>
       </header>
+      <SectionTabs section="proof" path="/calibration" />
       <Suspense fallback={<div className="card" style={{ minHeight: 360 }} aria-busy="true" />}>
         <Body />
       </Suspense>

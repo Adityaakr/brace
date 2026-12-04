@@ -107,3 +107,70 @@
     display: none;
   }
 }
+
+/* ---------- Ticker strip ---------- */
+
+.ticker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 0;
+  border-radius: 16px;
+  background: var(--grad-card);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.ticker > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 20px;
+  border-right: 1px solid var(--line);
+  min-width: 0;
+}
+.ticker dt {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.ticker dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+}
+.tickNext {
+  flex: 1 1 auto;
+  border-right: 0 !important;
+}
+.tickLink:hover {
+  color: var(--cyan);
+}
+@media (max-width: 640px) {
+  .ticker > div {
+    flex: 1 1 33%;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tickNext {
+    flex-basis: 100% !important;
+  }
+}
+
+/* ---------- Chart + rail, the exchange layout ---------- */
+
+.trade {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 1100px) {
+  .trade {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    align-items: start;
+  }
+}
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}

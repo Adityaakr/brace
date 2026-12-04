@@ -10,18 +10,15 @@ import { ScenarioTable } from "../../_components/ScenarioTable";
 import { ShareButton } from "../../_components/ShareButton";
 import { RememberBook } from "../../_components/shell/SideNav";
 import { DemoTour, TourButton } from "../../_components/tour/DemoTour";
-import { Slate, SlateSkeleton, phaseOf } from "../../_components/Slate";
+import { SlateSkeleton, phaseOf } from "../../_components/Slate";
 import { getWalletView, type WalletError } from "../../_lib/data";
 import { requestNow } from "../../_lib/time";
 import { band, fmtAgo, fmtDayEt, fmtEt, fmtLev, fmtLiqMove, fmtMultiple, fmtProb, fmtUsd, shortAddr } from "../../_lib/format";
 import type { EventExposure, Position, PositionOdds } from "../../_lib/model";
-import { keyFromPositionId } from "@/lib/trade/seed";
+import { neutralizeHref } from "../../_lib/links";
+import { RiskMatrix } from "../../_components/book/RiskMatrix";
 import s from "./wallet.module.css";
 
-function neutralizeHref(address: string, positionId: string, eventSlug: string): string | undefined {
-  const key = keyFromPositionId(positionId);
-  return key ? `/w/${encodeURIComponent(address)}/n/${encodeURIComponent(key)}?e=${eventSlug}` : undefined;
-}
 
 export async function generateMetadata({ params }: PageProps<"/w/[address]">): Promise<Metadata> {
   const { address } = await params;
@@ -117,11 +114,23 @@ async function Wallet({ params, searchParams }: Pick<PageProps<"/w/[address]">, 
           <section aria-labelledby="slate-h" className={s.block} data-tour="slate">
             <div className="section-head">
               <h2 id="slate-h" className="h2">
-                The slate
+                Your book, print by print
               </h2>
-              <span className="tiny faint">Highest liq odds per event</span>
+              <Link href="/events" className="small link">
+                All events
+              </Link>
             </div>
-            <Slate events={exposures.map((x) => x.event)} exposures={exposures} now={now} hrefFor={(e) => href(e.slug)} />
+            <div className="card card-pad">
+              <RiskMatrix
+                address={address}
+                positions={wallet.positions}
+                exposures={exposures}
+                now={now}
+                maxEvents={5}
+                maxRows={12}
+                caption="Each position against each upcoming release: modeled liq odds through it, against a quiet day"
+              />
+            </div>
           </section>
 
           {selected ? (

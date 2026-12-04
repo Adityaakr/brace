@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SectionTabs } from "../_components/shell/SectionTabs";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "../_components/Icon";
@@ -18,7 +19,7 @@ export default function ReceiptsPage() {
     <div className="page">
       <header className="page-head">
         <div>
-          <span className="eyebrow">Receipts</span>
+          <span className="eyebrow">Proof · receipts</span>
           <h1>
             Quoted before. <span className="dim">Checked after.</span>
           </h1>
@@ -32,6 +33,7 @@ export default function ReceiptsPage() {
           </p>
         </div>
       </header>
+      <SectionTabs section="proof" path="/receipts" />
       <Suspense fallback={<div className="card" style={{ minHeight: 360 }} aria-busy="true" />}>
         <Body />
       </Suspense>

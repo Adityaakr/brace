@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useSyncExternalStore } from "react";
 import { Icon } from "../Icon";
-import { LAST_BOOK_KEY, NAV } from "./nav";
+import { BOOK_COOKIE, LAST_BOOK_KEY, NAV } from "./nav";
 import s from "./shell.module.css";
 
 const BOOK_EVENT = "brace:book";
@@ -30,6 +30,38 @@ export function useLastBook(): string | null {
   return useSyncExternalStore(subscribeBook, readBook, () => null);
 }
 
+function readCookie(): string | null {
+  const m = new RegExp(`(?:^|; )${BOOK_COOKIE}=([^;]*)`).exec(document.cookie);
+  return m ? decodeURIComponent(m[1]!) : null;
+}
+
+/**
+ * Saves the book on this device: localStorage for the nav, a first-party
+ * cookie (a public address, nothing secret) so server pages can render the
+ * trader's own exposure. Returns true when the saved book changed.
+ */
+export function rememberBook(address: string): boolean {
+  const changed = readCookie() !== address;
+  try {
+    localStorage.setItem(LAST_BOOK_KEY, address);
+  } catch {
+    /* private mode */
+  }
+  document.cookie = `${BOOK_COOKIE}=${encodeURIComponent(address)}; path=/; max-age=${60 * 60 * 24 * 180}; samesite=lax`;
+  window.dispatchEvent(new Event(BOOK_EVENT));
+  return changed;
+}
+
+export function forgetBook() {
+  try {
+    localStorage.removeItem(LAST_BOOK_KEY);
+  } catch {
+    /* private mode */
+  }
+  document.cookie = `${BOOK_COOKIE}=; path=/; max-age=0; samesite=lax`;
+  window.dispatchEvent(new Event(BOOK_EVENT));
+}
+
 /** "My risk" opens the last book viewed on this device, else the paste screen. */
 function useRiskHref() {
   const last = useLastBook();
@@ -37,11 +69,11 @@ function useRiskHref() {
 }
 
 /*
- * Section nav, in the template's floating pill. Desktop: links inside the
- * header pill (all eight from 1200px, five plus "More" below that). Phones:
- * a floating tab bar with the rest under "More". Both read the pathname for
- * the active item, so the layout renders them inside <Suspense> with the
- * *Static variants (same markup, nothing active) as the prerendered fallback.
+ * Section nav, in the template's floating pill. Desktop: the five sections
+ * inside the header pill. Phones: the same five in a floating tab bar. Both
+ * read the pathname for the active item, so the layout renders them inside
+ * <Suspense> with the *Static variants (same markup, nothing active) as the
+ * prerendered fallback.
  */
 
 export function HeaderNav() {
@@ -53,60 +85,13 @@ export function HeaderNavStatic() {
 }
 
 function HeaderLinks({ path, riskHref }: { path: string; riskHref: string }) {
-  const [openOn, setOpenOn] = useState<string | null>(null);
-  const open = openOn === path;
-  const ref = useRef<HTMLDivElement>(null);
-  const hrefOf = (h: string) => (h === "/risk" ? riskHref : h);
-  const more = NAV.filter((n) => !n.primary && n.href !== "/board");
-  const moreActive = more.some((n) => n.match(path));
-
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpenOn(null);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenOn(null);
-    document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
   return (
     <nav className={`app-nav ${s.links}`} aria-label="Sections">
       {NAV.map((n) => (
-        <Link
-          key={n.href}
-          href={hrefOf(n.href)}
-          className={s.link}
-          data-extra={!n.primary && n.href !== "/board" ? "" : undefined}
-          aria-current={n.match(path) ? "page" : undefined}
-          title={n.hint}
-        >
+        <Link key={n.href} href={n.href === "/risk" ? riskHref : n.href} className={s.link} aria-current={n.match(path) ? "page" : undefined} title={n.hint}>
           {n.label}
         </Link>
       ))}
-      <div className={s.moreWrap} ref={ref}>
-        <button type="button" className={s.link} aria-expanded={open} aria-current={moreActive ? "page" : undefined} onClick={() => setOpenOn(open ? null : path)}>
-          More
-          <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </button>
-        {open ? (
-          <div className={s.dropdown} role="menu">
-            {more.map((n) => (
-              <Link key={n.href} href={n.href} className={s.sheetLink} role="menuitem" aria-current={n.match(path) ? "page" : undefined}>
-                <Icon name={n.icon} />
-                <span className="stack" style={{ "--gap": "1px" } as React.CSSProperties}>
-                  <span>{n.label}</span>
-                  <span className="tiny faint">{n.hint}</span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        ) : null}
-      </div>
     </nav>
   );
 }
@@ -120,50 +105,50 @@ export function TabBarStatic() {
 }
 
 function Tabs({ path, riskHref }: { path: string; riskHref: string }) {
-  // The sheet is open only on the page it was opened from, so navigating closes it.
-  const [openOn, setOpenOn] = useState<string | null>(null);
-  const moreOpen = openOn === path;
-  const hrefOf = (h: string) => (h === "/risk" ? riskHref : h);
-  const more = NAV.filter((n) => !n.primary);
-  const moreActive = more.some((n) => n.match(path));
   return (
     <nav className={`app-nav ${s.tabs}`} aria-label="Sections">
-      {NAV.filter((n) => n.primary).map((n) => (
-        <Link key={n.href} href={hrefOf(n.href)} className={s.tab} aria-current={n.match(path) ? "page" : undefined}>
+      {NAV.map((n) => (
+        <Link key={n.href} href={n.href === "/risk" ? riskHref : n.href} className={s.tab} aria-current={n.match(path) ? "page" : undefined}>
           <Icon name={n.icon} size={20} />
           <span>{n.label}</span>
         </Link>
       ))}
-      <button type="button" className={s.tab} aria-expanded={moreOpen} aria-current={moreActive ? "page" : undefined} onClick={() => setOpenOn(moreOpen ? null : path)}>
-        <Icon name="more" size={20} />
-        <span>More</span>
-      </button>
-      {moreOpen ? (
-        <div className={s.sheet} role="menu">
-          {more.map((n) => (
-            <Link key={n.href} href={n.href} className={s.sheetLink} role="menuitem" aria-current={n.match(path) ? "page" : undefined}>
-              <Icon name={n.icon} />
-              <span className="stack" style={{ "--gap": "1px" } as React.CSSProperties}>
-                <span>{n.label}</span>
-                <span className="tiny faint">{n.hint}</span>
-              </span>
-            </Link>
-          ))}
-        </div>
-      ) : null}
     </nav>
   );
 }
 
-/** Remembers the book being viewed so "My risk" reopens it. Renders nothing. */
+/** The header bell: Alerts lives where every exchange keeps notifications. */
+export function AlertsBell() {
+  const path = usePathname() ?? "";
+  return (
+    <Link href="/alerts" className={s.bell} aria-label="Alerts" title="Alerts: a heads-up before the print" aria-current={path === "/alerts" ? "page" : undefined}>
+      <Icon name="bell" size={18} />
+    </Link>
+  );
+}
+export function AlertsBellStatic() {
+  return (
+    <Link href="/alerts" className={s.bell} aria-label="Alerts" title="Alerts: a heads-up before the print">
+      <Icon name="bell" size={18} />
+    </Link>
+  );
+}
+
+/** Remembers the book being viewed so "My risk" reopens it and Today, market and event pages show it. Renders nothing. */
 export function RememberBook({ address }: { address: string }) {
   useEffect(() => {
-    try {
-      localStorage.setItem(LAST_BOOK_KEY, address);
-      window.dispatchEvent(new Event(BOOK_EVENT));
-    } catch {
-      /* private mode */
-    }
+    rememberBook(address);
   }, [address]);
   return null;
+}
+
+/**
+ * A connected wallet is the trader saying "this is me": save it as the book
+ * and re-render the server page so Today, a market or an event shows it.
+ */
+export function useAdoptBook(address: string | null | undefined) {
+  const router = useRouter();
+  useEffect(() => {
+    if (address && rememberBook(address)) router.refresh();
+  }, [address, router]);
 }

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Countdown } from "../_components/Countdown";
 import { Icon } from "../_components/Icon";
-import { getMarketsView, getPredictionsView, kalshiShown, type BoardEvent, type MarketRow } from "../_lib/catalog";
+import { getMarketsView, getPredictionsView, kalshiShown, SERIES_FOR, type BoardEvent, type MarketRow } from "../_lib/catalog";
 import { getCalendar } from "../_lib/data";
 import { fmtDayEt, fmtEt, fmtIst, fmtMove, fmtPrice } from "../_lib/format";
 import type { SlateEvent } from "../_lib/model";
@@ -24,8 +24,6 @@ const FILTERS = [
 ] as const;
 type FilterKey = (typeof FILTERS)[number]["k"];
 
-/** Slate kinds → the Kalshi series that prices their outcome. */
-const SERIES_FOR: Partial<Record<SlateEvent["kind"], string>> = { fomc: "KXFEDDECISION", "fomc-presser": "KXFEDDECISION", jobs: "KXPAYROLLS", cpi: "KXCPI" };
 
 export default function EventsPage({ searchParams }: PageProps<"/events">) {
   return (

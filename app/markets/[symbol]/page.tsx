@@ -5,9 +5,12 @@ import { Suspense } from "react";
 import { Countdown } from "../../_components/Countdown";
 import { EventChart } from "../../_components/markets/EventChart";
 import { MarketLogo } from "../../_components/markets/MarketLogo";
-import { BandChip } from "../../_components/Odds";
-import { CLASS_LABEL, getMarketDetail, type ChartEvent, type MarketRow } from "../../_lib/catalog";
-import { fmtDayEt, fmtEt, fmtLev, fmtMove, fmtPct, fmtPrice, fmtProb, fmtUsdCompact } from "../../_lib/format";
+import { Icon } from "../../_components/Icon";
+import { CLASS_LABEL, getEventOdds, getMarketDetail, kalshiShown, type ChartEvent, type MarketRow } from "../../_lib/catalog";
+import { getSavedBook } from "../../_lib/book";
+import { RiskMatrix } from "../../_components/book/RiskMatrix";
+import { BoardCard } from "../../_components/markets/BoardCard";
+import { fmtDayEt, fmtEt, fmtLev, fmtMove, fmtPct, fmtPrice, fmtProb, fmtUsdCompact, shortAddr, band, BAND_LABEL } from "../../_lib/format";
 import { requestNow } from "../../_lib/time";
 import s from "./market.module.css";
 
@@ -45,7 +48,7 @@ async function Body({ params }: Pick<PageProps<"/markets/[symbol]">, "params">) 
   const lev = Math.min(20, r.maxLeverage);
 
   return (
-    <div className="stack" style={{ "--gap": "28px" } as React.CSSProperties}>
+    <div className="stack" style={{ "--gap": "18px" } as React.CSSProperties}>
       <header className={`${s.head} rise`}>
         <div className={s.ident}>
           <MarketLogo symbol={r.symbol} uri={r.logoUri} color={r.color} size={44} />
@@ -62,52 +65,141 @@ async function Body({ params }: Pick<PageProps<"/markets/[symbol]">, "params">) 
         </div>
       </header>
 
-      <dl className="stats">
-        <div className="stat">
+      {/* The exchange ticker strip (Binance, Hyperliquid): every market stat in one row, so the chart starts above the fold. */}
+      <dl className={s.ticker}>
+        <div>
           <dt>Open interest</dt>
-          <dd>{r.oiUsd ? fmtUsdCompact(r.oiUsd) : "—"}</dd>
-          <span className="stat-sub">one side, at mark</span>
+          <dd className="num">{r.oiUsd ? fmtUsdCompact(r.oiUsd) : "—"}</dd>
         </div>
-        <div className="stat">
+        <div>
           <dt>24h volume</dt>
-          <dd>{r.volume24hUsd ? fmtUsdCompact(r.volume24hUsd) : "—"}</dd>
-          <span className="stat-sub">taker fee {fmtPct(r.takerFee, 3)}</span>
+          <dd className="num">{r.volume24hUsd ? fmtUsdCompact(r.volume24hUsd) : "—"}</dd>
         </div>
-        <div className="stat">
+        <div>
           <dt>Funding APR</dt>
-          <dd className={r.fundingApr !== null && r.fundingApr < 0 ? "down" : undefined}>{r.fundingApr === null ? "—" : fmtPct(r.fundingApr, 1)}</dd>
-          <span className="stat-sub">{r.fundingApr === null ? "unavailable" : r.fundingApr >= 0 ? "longs pay shorts" : "shorts pay longs"}</span>
+          <dd className={`num ${r.fundingApr !== null && r.fundingApr < 0 ? "down" : ""}`} title={r.fundingApr === null ? undefined : r.fundingApr >= 0 ? "Longs pay shorts" : "Shorts pay longs"}>
+            {r.fundingApr === null ? "—" : fmtPct(r.fundingApr, 1)}
+          </dd>
         </div>
-        <div className="stat">
+        <div>
+          <dt>Taker fee</dt>
+          <dd className="num">{fmtPct(r.takerFee, 3)}</dd>
+        </div>
+        <div className={s.tickNext}>
           <dt>Next release</dt>
-          <dd>{next ? next.label : "—"}</dd>
-          <span className="stat-sub">
-            {next ? `${fmtDayEt(new Date(next.at).toISOString())}, ${fmtEt(new Date(next.at).toISOString())}` : "nothing scheduled in 30 days"}
-          </span>
+          <dd>
+            {next ? (
+              <Link href={`/e/${next.id}`} className={s.tickLink}>
+                {next.label} <span className="num faint">in</span> <Countdown to={new Date(next.at).toISOString()} serverNow={now} className="num" />
+              </Link>
+            ) : (
+              <span className="faint">none in 30 days</span>
+            )}
+          </dd>
         </div>
       </dl>
 
-      <section className="panel" aria-labelledby="chart-h">
-        <div className="panel-head">
-          <h2 id="chart-h" className="h3">
-            What moved {r.symbol}, and what is next
-          </h2>
-          <span className="tiny faint">Phoenix mark candles</span>
-        </div>
-        <div className={s.chartPad}>
-          {bars && bars.length > 24 ? (
-            <EventChart bars={bars} events={events} now={now} mark={r.mark} lev={lev} maintenanceRate={r.maintenanceRate} />
-          ) : (
-            <p className="small muted">Phoenix&apos;s candle history is unavailable right now; the table below still prices the next release.</p>
-          )}
-        </div>
-      </section>
+      <div className={s.trade}>
+        <section className="panel" aria-labelledby="chart-h">
+          <div className="panel-head">
+            <h2 id="chart-h" className="h3">
+              What moved {r.symbol}, and what is next
+            </h2>
+            <span className="tiny faint">Phoenix mark candles</span>
+          </div>
+          <div className={s.chartPad}>
+            {bars && bars.length > 24 ? (
+              <EventChart bars={bars} events={events} now={now} mark={r.mark} lev={lev} maintenanceRate={r.maintenanceRate} />
+            ) : (
+              <p className="small muted">Phoenix&apos;s candle history is unavailable right now; the table below still prices the next release.</p>
+            )}
+          </div>
+        </section>
+        <aside className={s.rail} aria-label={`Your ${r.symbol} exposure`}>
+          <Suspense fallback={<div className="panel" style={{ minHeight: 220 }} aria-busy="true" />}>
+            <YourPosition symbol={r.symbol} now={now} />
+          </Suspense>
+          {r.eventRisk && next ? <RiskTable r={r} next={next} now={now} /> : <NoEvent r={r} />}
+        </aside>
+      </div>
 
       <div className={s.split}>
-        {r.eventRisk && next ? <RiskTable r={r} next={next} now={now} /> : <NoEvent r={r} />}
         <Calendar upcoming={upcoming} past={past} symbol={r.symbol} />
+        {next && kalshiShown() ? (
+          <Suspense fallback={null}>
+            <MarketOdds next={next} />
+          </Suspense>
+        ) : null}
       </div>
     </div>
+  );
+}
+
+/**
+ * The trader's own position here, through each upcoming release, from the
+ * book saved on this device. A market page that knows what you hold, the way
+ * an exchange shows your position under the chart.
+ */
+async function YourPosition({ symbol, now }: { symbol: string; now: number }) {
+  const saved = await getSavedBook(now);
+  const view = saved?.res.ok ? saved.res.data : null;
+  const held = view ? view.wallet.positions.filter((p) => p.market === symbol) : [];
+  if (!saved || !view || !held.length) {
+    return (
+      <section className="panel" aria-labelledby="yours-h">
+        <div className="panel-head">
+          <h2 id="yours-h" className="h3">
+            Your {symbol} position
+          </h2>
+        </div>
+        <div className={s.body}>
+          <p className="small muted">
+            {!saved
+              ? `Paste or connect your wallet and Brace shows your ${symbol} position here, with its liq odds through every release below.`
+              : !view
+                ? `${shortAddr(saved.address)} could not be read from Phoenix just now.`
+                : `${shortAddr(saved.address)} holds no ${symbol}. The table below is what a new position would face.`}
+          </p>
+          <div className={s.actions}>
+            {!saved ? (
+              <Link href="/risk" className="btn btn-primary btn-sm">
+                Check my wallet
+              </Link>
+            ) : (
+              <Link href={`/w/${encodeURIComponent(saved.address)}`} className="btn btn-sm" prefetch={false}>
+                Open my book
+              </Link>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
+  return (
+    <section className="panel" aria-labelledby="yours-h">
+      <div className="panel-head">
+        <h2 id="yours-h" className="h3">
+          Your {symbol} position
+        </h2>
+        <Link href={`/w/${encodeURIComponent(saved.address)}`} className="tiny link" prefetch={false}>
+          Full book
+        </Link>
+      </div>
+      <div className={s.body}>
+        <RiskMatrix address={saved.address} positions={held} exposures={view.exposures} now={now} maxEvents={3} caption={`Your ${symbol} position through the next releases`} />
+      </div>
+    </section>
+  );
+}
+
+async function MarketOdds({ next }: { next: ChartEvent }) {
+  const ev = await getEventOdds(next.kind);
+  if (!ev) return null;
+  return (
+    <section className="stack" style={{ "--gap": "10px" } as React.CSSProperties} aria-label={`What the market prices for ${next.title}`}>
+      <span className="small faint">What the market prices for {next.title}</span>
+      <BoardCard ev={ev} />
+    </section>
   );
 }
 
@@ -130,7 +222,7 @@ function RiskTable({ r, next, now }: { r: MarketRow; next: ChartEvent; now: numb
         <table className="table">
           <thead>
             <tr>
-              <th scope="col">Isolated, opened now</th>
+              <th scope="col">New position, isolated</th>
               <th scope="col" className="r">
                 Long
               </th>
@@ -147,15 +239,13 @@ function RiskTable({ r, next, now }: { r: MarketRow; next: ChartEvent; now: numb
                   {o.leverage === r.maxLeverage ? <span className="faint small"> max</span> : null}
                 </th>
                 <td className="r">
-                  <span className={s.odds}>
-                    <span className="num">{fmtProb(o.long)}</span>
-                    <BandChip p={o.long} />
+                  <span className="num" data-band-text={band(o.long)} title={`${BAND_LABEL[band(o.long)]} risk`}>
+                    {fmtProb(o.long)}
                   </span>
                 </td>
                 <td className="r">
-                  <span className={s.odds}>
-                    <span className="num">{fmtProb(o.short)}</span>
-                    <BandChip p={o.short} />
+                  <span className="num" data-band-text={band(o.short)} title={`${BAND_LABEL[band(o.short)]} risk`}>
+                    {fmtProb(o.short)}
                   </span>
                 </td>
               </tr>
@@ -169,11 +259,8 @@ function RiskTable({ r, next, now }: { r: MarketRow; next: ChartEvent; now: numb
           <strong className="num">{fmtLev(risk.safeLeverage.short)}</strong> short.
         </p>
         <div className={s.actions}>
-          <Link href="/risk" className="btn btn-primary btn-sm">
-            Check my position
-          </Link>
           <Link href={`/e/${next.id}`} className="btn btn-sm">
-            The event
+            The event <Icon name="arrow" size={14} className="arrow" />
           </Link>
         </div>
         <p className="tiny faint">

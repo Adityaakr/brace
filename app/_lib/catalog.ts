@@ -182,3 +182,14 @@ export async function getFedOdds(): Promise<BoardEvent | null> {
   const board = await publicBoard();
   return board?.events.find((e) => e.series === "KXFEDDECISION") ?? null;
 }
+
+/** Slate kinds → the Kalshi series that prices their outcome. */
+export const SERIES_FOR: Partial<Record<EventKind, string>> = { fomc: "KXFEDDECISION", "fomc-presser": "KXFEDDECISION", jobs: "KXPAYROLLS", cpi: "KXCPI" };
+
+/** What the prediction market prices for this kind of release, or null (hidden, unpriced or not answering). */
+export async function getEventOdds(kind: EventKind): Promise<BoardEvent | null> {
+  const series = SERIES_FOR[kind];
+  if (!series) return null;
+  const board = await publicBoard();
+  return board?.events.find((e) => e.series === series) ?? null;
+}

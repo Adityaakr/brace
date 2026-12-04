@@ -26,8 +26,8 @@ const STEPS: Step[] = [
   },
   {
     sel: '[data-tour="slate"]',
-    title: "The week as a fixture list",
-    body: "Every event that can move this book: jobs, the Fed, CPI, earnings for stocks you hold. Each row shows the positions it moves and the worst liq odds.",
+    title: "Your book, print by print",
+    body: "One row per position, one column per release: jobs, the Fed, CPI, earnings for stocks you hold. Each cell is the liq odds through that print, shaded by risk. Tap one to neutralize it.",
   },
   {
     sel: '[data-tour="odds"] > :first-child',

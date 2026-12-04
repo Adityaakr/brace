@@ -1,0 +1,142 @@
+/* ---------- Risk matrix: positions × upcoming releases ---------- */
+
+.matrixWrap {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  margin-inline: -4px;
+  padding-inline: 4px;
+}
+.matrix {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: separate;
+  border-spacing: 4px;
+  font-size: 14px;
+}
+.matrix th,
+.matrix td {
+  text-align: left;
+  font-weight: 400;
+  vertical-align: middle;
+}
+.posHead,
+.evHead,
+.actHead {
+  padding: 0 10px 6px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.evHead {
+  min-width: 96px;
+}
+.evLink {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.evLink:hover .evName {
+  color: var(--cyan);
+}
+.evName {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+}
+.pos {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 150px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.posTop {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 3px;
+}
+.sym {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--text);
+}
+.sym:hover {
+  color: var(--cyan);
+}
+.cell {
+  padding: 0;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.025);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.cell[data-band="calm"] {
+  background: rgb(64 241 240 / 0.05);
+}
+.cell[data-band="watch"] {
+  background: var(--watch-bg);
+  color: var(--watch);
+}
+.cell[data-band="danger"] {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.cell[data-band="critical"] {
+  background: rgb(255 91 97 / 0.22);
+  color: #ff8a8e;
+}
+.cell[data-worst]:not([data-band="calm"]) {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.cell[data-empty] {
+  text-align: center;
+  background: transparent;
+  box-shadow: none;
+}
+.cellLink {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  transition: background 150ms;
+}
+a.cellLink:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+.quiet {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+.act {
+  padding-left: 6px;
+  text-align: right;
+  white-space: nowrap;
+}
+.more {
+  margin: 8px 6px 0;
+}
+@media (max-width: 640px) {
+  .matrix {
+    min-width: 0;
+    font-size: 13px;
+  }
+  .pos {
+    min-width: 112px;
+    padding: 8px;
+  }
+  .evHead {
+    min-width: 78px;
+  }
+  .cellLink {
+    padding: 8px 9px;
+    font-size: 15px;
+  }
+}

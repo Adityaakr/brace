@@ -142,3 +142,59 @@
 .sheetLink[aria-current="page"] svg {
   color: var(--cyan);
 }
+
+/* ---------- Alerts bell (header) ---------- */
+
+.bell {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--grad-tag);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-2);
+  transition: color 150ms, box-shadow 150ms;
+}
+.bell:hover,
+.bell[aria-current="page"] {
+  color: var(--cyan);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+/* ---------- Section sub-tabs (Markets: Perps / Liquidation board / Prediction odds; Proof: Receipts / Accuracy) ---------- */
+
+.subTabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-bottom: 8px;
+}
+.subTabs::-webkit-scrollbar {
+  display: none;
+}
+.subTab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 40px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-2);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: color 150ms, background 150ms, box-shadow 150ms;
+}
+.subTab:hover {
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.subTab[aria-current="page"] {
+  color: var(--bg);
+  background: var(--text);
+  box-shadow: none;
+}
