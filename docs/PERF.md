@@ -937,3 +937,24 @@ Same rig as above (local `next build && next start`). Before is `fd31c10`, measu
 - **HTML +3–4 KB gz** on `/trade/SOL`, `/markets` and `/app`: the deck, the event band, and the three prediction cards.
 - **measure-ui's CSS column grew by 5–9 KB on every route.** Most of that is prefetch: the header now links Predictions, and prefetching `/trade/SOL` pulls in the deck's stylesheet. Render-blocking CSS changed only on the routes that gained a component: the deck (+2.3 KB) and the home prediction cards (+1.3 KB).
 - **Unused CSS removed:** the old next-event chip in the terminal header.
+
+## Portfolio: live position cards, withdraw, header account (`/portfolio`, `/app`, `/trade/SOL`) — brace-portfolio-fix
+
+Same rig (local `next build && next start`, phone profile, LCP median of three cold loads). These are signed-in pages, so this branch adds `BOOK=<address>` to `scripts/measure-ui.mjs`; both columns are measured as the public wallet `J7cQ…NbrH`. Before is `d64d3e3` (main), after is this branch, measured back to back.
+
+| Route | HTML gz | Server p50 | Client JS | CSS | LCP |
+|---|---|---|---|---|---|
+| `/portfolio` | 22.9 → 24.6 KB | 121 → 103 ms | 168.3 → 186.7 KB | 35.2 → 38.3 KB | 724 → 768–900 ms |
+| `/app` | 45.0 → 47.7 KB | 27 → 28 ms | 165.6 → 187.0 KB | 36.9 → 39.9 KB | 864 → 848–1040 ms |
+| `/trade/SOL` | 33.5 → 33.4 KB | 16 → 16 ms | 263.3 → 262.4 KB | 40.4 → 43.4 KB | 828 → 812–864 ms |
+
+**Reading it.**
+- **Client JS +18–21 KB on `/portfolio` and `/app`.** That is the live account: the browser reads Phoenix itself, with the `traderState` WebSocket and a 20 s poll. It also includes the position cards, and the liq-odds engine behind each card's "Liq odds through" chips. On `/app` it adds the account reader to the "Your book" section. The first cut was +27 KB. Three changes brought it down:
+  - The trader-state parser moved to `lib/phoenix/parse.ts`, with no I/O, so the browser no longer bundles the market loader, the retry layer and the 75 KB markets snapshot.
+  - The funds dialog (review, signing, wallet gate) loads only when Deposit or Withdraw is pressed. So does the Close/Reduce/TP-SL sheet.
+  - The client islands go through one entry (`app/_components/portfolio/client.ts`). The bundler had copied the live-account code into two chunks.
+- **The HTML is +1.7 KB gz.** The first cut sent every market's spec and the whole 30-day calendar to the live account: +8.4 KB on `/portfolio` and +6.3 KB on `/app`. Now a server read that holds positions sends only those markets and their next three releases. When a position opens in another market, the page re-renders once the server sees it. An empty or failed read still sends everything.
+- **The terminal is unchanged.** It gained a Withdraw button that is always shown and the signer gate.
+- **LCP moved within the rig's run-to-run spread.** The cards paint from the server's seed in the first flush; the browser's own read replaces it without a layout shift.
+- **Phoenix reads.** The server still reads the account once per 15 s per wallet, through the shared cache. The browser reads it again from the trader's own IP: once on load and then on WebSocket nudges. That keeps the figures live, and keeps a rate-limited server from rendering an empty account. On a 429, or a 200 `{"error":"rate_limited"}`, the reader backs off from 2 s up to the 20 s poll, and honours `Retry-After` up to 60 s. Meanwhile the page keeps the last good copy and says Phoenix is throttling.
+- **The `/trade/SOL` "before" server p50 on the older main (`67f95de`) measured 9.5 s.** That was a cold Phoenix markets read on the first fetch, not a regression. A rerun on `d64d3e3` gives 16 ms.
