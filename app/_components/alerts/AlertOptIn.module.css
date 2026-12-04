@@ -34,6 +34,9 @@
   gap: 8px;
   min-width: 0;
 }
+.email input:focus-visible {
+  border-color: var(--cyan);
+}
 .email input {
   flex: 1;
   min-width: 0;

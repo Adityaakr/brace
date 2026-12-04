@@ -164,6 +164,19 @@
   box-sizing: border-box;
 }
 
+/*
+ * Tailwind's preflight zeroes every element's margin, which strips the
+ * browser's own `margin: auto` from a modal <dialog> and pins it to the
+ * top-left corner. Put the centring back in the same (base) layer, so a
+ * module that places its dialog (the Neutralize drawer docks right, phone
+ * sheets dock to the bottom) still wins.
+ */
+@layer base {
+  dialog:modal {
+    margin: auto;
+  }
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -233,10 +246,31 @@ select {
   color: inherit;
 }
 
-:focus-visible {
+/*
+ * One focus state per control. Text fields are the exception to the ring:
+ * the field box around them lights up (:focus-within, or the input's own
+ * border when it is the box), so a ring never sits inside a box.
+ */
+:focus-visible:where(:not(textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="reset"], [type="color"], [type="file"]))) {
   outline: none;
   box-shadow: var(--ring);
   border-radius: var(--radius-xs);
+}
+:where(textarea, input):focus-visible {
+  outline: none;
+}
+/* A bare text field (no field box around it). */
+.input {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  transition: border-color 150ms;
+}
+.input:focus-visible {
+  border-color: var(--cyan);
 }
 
 ::selection {

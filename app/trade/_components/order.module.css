@@ -80,6 +80,9 @@
   border: 1px solid var(--hair);
   font: 650 13px var(--font-head);
 }
+.levBox:focus-within {
+  border-color: rgb(64 241 240 / 0.5);
+}
 .levBox input {
   width: 100%;
   background: none;

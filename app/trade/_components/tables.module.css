@@ -230,6 +230,9 @@ a.sym:hover {
   color: var(--text);
   font: 600 13px var(--font-head);
 }
+.pop input:focus-visible {
+  border-color: rgb(64 241 240 / 0.5);
+}
 .popHead {
   margin: 0;
   color: var(--text);
