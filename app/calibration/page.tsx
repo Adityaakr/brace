@@ -12,7 +12,7 @@ import s from "./calibration.module.css";
 
 export const metadata: Metadata = {
   title: "Calibration record",
-  description: "Every liq-odds quote Brace published before an event, against whether the level was touched. Public, per event.",
+  description: "Every liq-odds quote Brace Markets published before an event, against whether the level was touched. Public, per event.",
 };
 
 export default function CalibrationPage() {

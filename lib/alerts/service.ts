@@ -95,7 +95,7 @@ export async function subscribe(
         subId: id,
         channel: "email",
         eventId: "confirm",
-        title: "Confirm your Brace alerts",
+        title: "Confirm your Brace Markets alerts",
         body: `Click below to get liq-odds alerts for ${input.wallet.slice(0, 4)}…${input.wallet.slice(-4)} before ${next ? next.title : "each macro release"}. If this wasn't you, ignore this email.`,
         url: confirmUrl,
         lines: [],

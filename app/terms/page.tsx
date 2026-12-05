@@ -4,7 +4,7 @@ import s from "./terms.module.css";
 
 export const metadata: Metadata = {
   title: "Terms and privacy",
-  description: "How Brace works with your wallet, what it stores, and what its numbers are and are not.",
+  description: "How Brace Markets works with your wallet, what it stores, and what its numbers are and are not.",
 };
 
 /** Plain-language terms and privacy. Static: prerendered with the shell. */
@@ -14,13 +14,13 @@ export default function TermsPage() {
       <header className="screen-head">
         <div>
           <h1>Terms and privacy</h1>
-          <p>In plain words: what Brace is, what it does with your wallet, and what it keeps.</p>
+          <p>In plain words: what Brace Markets is, what it does with your wallet, and what it keeps.</p>
         </div>
       </header>
 
       <div className={s.grid}>
         <nav className={`box ${s.toc}`} aria-label="On this page">
-          <a href="#what">What Brace is</a>
+          <a href="#what">What Brace Markets is</a>
           <a href="#keys">Your wallet and keys</a>
           <a href="#odds">Odds and data</a>
           <a href="#risk">Trading risk</a>
@@ -30,9 +30,9 @@ export default function TermsPage() {
 
         <article className={`box box-body ${s.doc}`}>
           <section id="what">
-            <h2>What Brace is</h2>
+            <h2>What Brace Markets is</h2>
             <p>
-              Brace is an interface to Phoenix perpetual futures on Solana. It shows live markets, an events calendar and the odds each event puts on
+              Brace Markets is an interface to Phoenix perpetual futures on Solana. It shows live markets, an events calendar and the odds each event puts on
               a position, and it builds orders, deposits and withdrawals for you to sign. Brace is not a broker, exchange or custodian; trades settle
               on Phoenix, on-chain.
             </p>

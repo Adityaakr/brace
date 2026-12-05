@@ -30,7 +30,7 @@ export default function BoardPage() {
             odds above 25%. The receipt says which levels were touched.
           </p>
         </div>
-        <ShareButton title="The Brace board" text="How much Phoenix open interest is one print from liquidation" label="Share the board" />
+        <ShareButton title="The Brace Markets board" text="How much Phoenix open interest is one print from liquidation" label="Share the board" />
       </header>
       <SectionTabs section="markets" path="/board" />
       <Suspense fallback={<div className="box" style={{ minHeight: 520 }} aria-busy="true" />}>

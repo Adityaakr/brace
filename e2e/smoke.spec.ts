@@ -54,14 +54,23 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
 test("one headline everywhere: hero, footer, title, description and social card", async ({ page, request }) => {
   const line = "Trade perps with every event priced in.";
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Brace: ${line}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Brace Markets: ${line}`);
   await expect(page.locator("footer").getByText(line, { exact: true })).toBeVisible();
-  await expect(page).toHaveTitle(`Brace: ${line}`);
+  await expect(page).toHaveTitle(`Brace Markets: ${line}`);
   for (const sel of ['meta[name="description"]', 'meta[property="og:description"]', 'meta[name="twitter:description"]']) {
     await expect(page.locator(sel), sel).toHaveAttribute("content", new RegExp(`^${line.replace(/\./g, "\\.")} `));
   }
-  await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", `Brace: ${line}`);
+  await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", `Brace Markets: ${line}`);
   expect((await request.get("/opengraph-image")).status()).toBe(200);
+  // The brand: favicons, the manifest and the lockup in the header.
+  for (const href of ["/icon.svg", "/favicon.ico", "/apple-icon.png", "/brand/icon-192.png", "/brand/logo-dark.png"]) {
+    expect((await request.get(href)).status(), href).toBe(200);
+  }
+  const manifest = await (await request.get("/manifest.webmanifest")).json();
+  expect(manifest).toMatchObject({ name: "Brace Markets", short_name: "Brace", start_url: "/app" });
+  await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest");
+  await expect(page.getByRole("link", { name: "Brace Markets home" }).first()).toContainText("Brace Markets");
   // The old taglines and the hero's trust row are gone.
   await expect(page.getByText(/Every trade has a next event|Phoenix perps on Solana, with every event/)).toHaveCount(0);
   await expect(page.getByText("Your keys, your wallet", { exact: true })).toHaveCount(0);

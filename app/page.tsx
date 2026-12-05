@@ -131,12 +131,12 @@ function Hero() {
           Phoenix perps on Solana
         </span>
         <h1 id="hero-h" className={`${s.h1} rise-text`}>
-          <span className="sr-only">Brace: </span>
+          <span className="sr-only">Brace Markets: </span>
           {HEADLINE}
         </h1>
         <p className={`${s.heroSub} rise-text`}>
           Something on the calendar moves your market almost every day: an earnings call, a token unlock, an options expiry, a central bank on the other side of the
-          world, a jobs report. Brace puts each one on the chart, shows what the crowd expects, and gives you the odds it liquidates your position before you trade.
+          world, a jobs report. Brace Markets puts each one on the chart, shows what the crowd expects, and gives you the odds it liquidates your position before you trade.
         </p>
         <Suspense fallback={<p className={s.heroLive} aria-hidden="true" />}>
           <HeroLive />
@@ -521,7 +521,9 @@ function Problem({ data }: { data: LandingData }) {
                 <i key={i} data-on={[0, 1, 4, 5, 6, 7, 10, 11, 14, 21, 24, 25, 28, 30, 31, 35].includes(i) ? "" : undefined} />
               ))}
               <span className={s.scanCoin}>
-                <BraceMark size={40} />
+                <span className={s.scanMark}>
+                  <BraceMark size={34} />
+                </span>
               </span>
             </span>
           </div>
@@ -1840,7 +1842,7 @@ function Roadmap() {
 
 const FAQ = [
   {
-    q: "What is Brace?",
+    q: "What is Brace Markets?",
     a: "A place to trade Phoenix perps on Solana (crypto, stocks, FX and commodities) with every scheduled event that moves them on one calendar, and the odds each event liquidates your position.",
   },
   {
@@ -2048,7 +2050,7 @@ function LandingFooter() {
       <Notes />
       <div className={s.footTop}>
         <div className={s.footBrand}>
-          <Wordmark size={28} />
+          <Wordmark size={30} />
           <p className={s.footLine}>{HEADLINE}</p>
         </div>
         <nav className={s.footCols} aria-label="Footer">
@@ -2075,7 +2077,7 @@ function LandingFooter() {
         </nav>
       </div>
       <p className={`tiny faint ${s.footLegal}`}>
-        Brace is an interface, not a broker or adviser, and nothing here is financial advice. Liq odds are estimates, not guarantees. Leveraged trading can lose your
+        Brace Markets is an interface, not a broker or adviser, and nothing here is financial advice. Liq odds are estimates, not guarantees. Leveraged trading can lose your
         entire margin. Phoenix and prediction markets are not available in every country.
       </p>
     </footer>

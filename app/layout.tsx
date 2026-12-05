@@ -5,6 +5,7 @@ import { AuthIsland } from "./_components/auth/AuthIsland";
 import { AppHeader, StatusBar } from "./_components/SiteHeader";
 import { Freshness } from "./_components/shell/Freshness";
 import { TabBar, TabBarStatic } from "./_components/shell/SideNav";
+import { BRAND_NAME, BRAND_SHORT } from "./_lib/brand";
 import { SITE_DESCRIPTION, SITE_TITLE } from "./_lib/headline";
 import "./globals.css";
 import "./pro.css";
@@ -22,10 +23,12 @@ const SITE =
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: SITE_TITLE, template: "%s · Brace" },
+  title: { default: SITE_TITLE, template: `%s · ${BRAND_NAME}` },
   description: SITE_DESCRIPTION,
-  applicationName: "Brace",
-  openGraph: { type: "website", siteName: "Brace" },
+  applicationName: BRAND_NAME,
+  // Favicons (app/icon.svg, app/favicon.ico, app/apple-icon.png) and the manifest are file conventions; see `pnpm brand`.
+  appleWebApp: { title: BRAND_SHORT, statusBarStyle: "black-translucent" },
+  openGraph: { type: "website", siteName: BRAND_NAME },
   twitter: { card: "summary_large_image" },
 };
 

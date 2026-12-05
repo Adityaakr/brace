@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/r/[event]">): Pro
   if (!e) return { title: "Receipt" };
   return {
     title: `Receipt: ${e.title}, ${fmtDayEt(e.at)}`,
-    description: `The liq odds Brace quoted before the ${e.title}, how far price moved, and which liquidation levels were touched.`,
+    description: `The liq odds Brace Markets quoted before the ${e.title}, how far price moved, and which liquidation levels were touched.`,
   };
 }
 
@@ -122,7 +122,7 @@ async function ReceiptBody({ params }: Pick<PageProps<"/r/[event]">, "params">) 
       </article>
 
       <div className="row wrap" style={{ "--gap": "10px" } as React.CSSProperties}>
-        <ShareButton title={`Brace receipt: ${e.title}`} text="Quoted liq odds vs what happened" label="Share receipt" />
+        <ShareButton title={`Brace Markets receipt: ${e.title}`} text="Quoted liq odds vs what happened" label="Share receipt" />
         <Link href={`/e/${e.slug}`} className="btn btn-sm btn-ghost">
           Event page
         </Link>

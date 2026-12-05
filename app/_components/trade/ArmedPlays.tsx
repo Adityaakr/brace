@@ -77,7 +77,7 @@ function PlanRow({ plan, now }: { plan: Plan; now: number }) {
     notified.current = next.leg.id;
     try {
       if (document.visibilityState !== "visible" && typeof Notification !== "undefined" && Notification.permission === "granted") {
-        new Notification(`Brace: ${next.leg.label}`, { body: `${plan.symbol} · ${plan.eventTitle}. Open Brace to sign.`, tag: next.leg.id });
+        new Notification(`Brace Markets: ${next.leg.label}`, { body: `${plan.symbol} · ${plan.eventTitle}. Open Brace to sign.`, tag: next.leg.id });
       }
     } catch {
       /* notifications unsupported */

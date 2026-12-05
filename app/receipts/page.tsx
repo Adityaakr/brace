@@ -11,7 +11,7 @@ import s from "../board/board.module.css";
 
 export const metadata: Metadata = {
   title: "Receipts",
-  description: "After every print: what Brace quoted, how far price moved, and which liquidation levels were touched.",
+  description: "After every print: what Brace Markets quoted, how far price moved, and which liquidation levels were touched.",
 };
 
 export default function ReceiptsPage() {

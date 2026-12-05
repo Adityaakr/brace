@@ -45,7 +45,7 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <div className="screen">
-      <h1 className="sr-only">Brace: {HEADLINE}</h1>
+      <h1 className="sr-only">Brace Markets: {HEADLINE}</h1>
       <Suspense fallback={<HomeSkeleton />}>
         <HomeBody />
       </Suspense>

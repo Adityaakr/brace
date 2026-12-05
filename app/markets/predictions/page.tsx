@@ -10,7 +10,7 @@ import s from "../markets.module.css";
 
 export const metadata: Metadata = {
   title: "Prediction markets",
-  description: "What Kalshi prices for the Fed path, inflation, jobs, crypto ranges and game day: the odds behind every event on Brace's slate.",
+  description: "What Kalshi prices for the Fed path, inflation, jobs, crypto ranges and game day: the odds behind every event on the Brace Markets slate.",
 };
 
 export default function PredictionsPage() {

@@ -34,6 +34,15 @@ async function pool<T>(items: T[], limit: number, fn: (x: T) => Promise<void>) {
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** The site's own origin, read from the message link, so the logo loads from the same deployment that sent it. */
+function originOf(url: string): string | null {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+}
+
 export function emailHtml(m: AlertMessage, unsubscribeUrl: string): string {
   const rows = m.lines
     .map(
@@ -41,12 +50,15 @@ export function emailHtml(m: AlertMessage, unsubscribeUrl: string): string {
         `<tr><td style="padding:6px 12px 6px 0">${esc(l.symbol)} ${l.side} ${l.leverage.toFixed(0)}x</td><td style="padding:6px 0;text-align:right;font-family:monospace"><b>${(l.withEvent * 100).toFixed(1)}%</b> <span style="color:#888">vs ${(l.quiet * 100).toFixed(2)}% quiet</span></td></tr>`,
     )
     .join("");
+  const origin = originOf(m.url);
+  // PNG, not SVG: most mail clients drop SVG images. Hidden from screen readers; the name follows it in text.
+  const logo = origin ? `<img src="${esc(origin)}/brand/icon-192.png" width="20" height="20" alt="" style="vertical-align:-5px;border-radius:5px;margin-right:8px">` : "";
   return `<div style="font-family:system-ui,sans-serif;max-width:520px;margin:auto;color:#111">
-<p style="font-size:13px;color:#666;margin:0 0 8px">Brace · pre-event alert</p>
+<p style="font-size:13px;color:#666;margin:0 0 8px">${logo}Brace Markets · pre-event alert</p>
 <h1 style="font-size:20px;margin:0 0 12px">${esc(m.title)}</h1>
 <p style="margin:0 0 12px">${esc(m.body)}</p>
 <table style="border-collapse:collapse;width:100%;font-size:14px">${rows}</table>
-<p style="margin:20px 0"><a href="${esc(m.url)}" style="background:#c8ff3d;color:#0a0d02;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:600">Open your ticket</a></p>
+<p style="margin:20px 0"><a href="${esc(m.url)}" style="background:#40f1f0;color:#0e0e0e;padding:10px 18px;border-radius:62px;text-decoration:none;font-weight:600">Open your ticket</a></p>
 <p style="font-size:12px;color:#888">Modeled liq odds: the chance price touches your liquidation level in the 90-minute window around the release. Not advice.<br><a href="${esc(unsubscribeUrl)}" style="color:#888">Stop these alerts</a></p></div>`;
 }
 

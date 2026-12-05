@@ -1,39 +1,72 @@
+import { useId } from "react";
+import { BRAND_NAME, MARK, MARK_TONE, MARK_VIEWBOX } from "../_lib/brand";
+
 /**
- * The mark: a pair of braces around a level line, i.e. a position braced for
- * an event, set on a cyan-to-peach coin in the template's logo treatment.
+ * The mark: two square brackets around a diamond, a position braced for the
+ * event on the chart (geometry and colours in app/_lib/brand.ts). The
+ * brackets take the text colour, so the mark follows its surroundings; the
+ * diamond carries the cyan-to-coral accent unless `mono` is set.
  */
-export function BraceMark({ size = 30 }: { size?: number }) {
-  // The coin is CSS, not an SVG gradient: a gradient <defs> inside a hidden copy
-  // of the header (the landing hides the app header) would blank every other copy.
+export function BraceMark({ size = 24, mono = false, title }: { size?: number; mono?: boolean; title?: string }) {
+  // Each copy gets its own gradient id: a shared id would resolve to the first
+  // copy in the document, and when that copy is hidden (the landing hides the
+  // app header) every other copy's diamond would go blank.
+  const id = `bm-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
-    <span
-      aria-hidden="true"
-      style={{
-        display: "inline-grid",
-        placeItems: "center",
-        flex: "none",
-        width: size,
-        height: size,
-        borderRadius: "50%",
-        background: "linear-gradient(135deg, #6effff 0%, #c9f4ee 58%, #ff8b73 100%)",
-        boxShadow: "inset 0 0 0 1.2px rgb(255 255 255 / 0.55)",
-      }}
+    <svg
+      width={size}
+      height={size}
+      viewBox={MARK_VIEWBOX}
+      fill="currentColor"
+      role={title ? "img" : undefined}
+      aria-hidden={title ? undefined : true}
+      aria-label={title}
+      style={{ flex: "none", display: "block" }}
     >
-      <svg width={size * 0.72} height={size * 0.72} viewBox="0 0 24 24" fill="none" stroke="#0e0e0e" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M8.5 3.5C6.6 3.5 6 4.4 6 6v3.2c0 1.4-.7 2.3-2.2 2.3v1c1.5 0 2.2.9 2.2 2.3V18c0 1.6.6 2.5 2.5 2.5" strokeWidth="2.1" />
-        <path d="M15.5 3.5c1.9 0 2.5.9 2.5 2.5v3.2c0 1.4.7 2.3 2.2 2.3v1c-1.5 0-2.2.9-2.2 2.3V18c0 1.6-.6 2.5-2.5 2.5" strokeWidth="2.1" />
-        <path d="M9.6 12h4.8" strokeWidth="2.5" />
-      </svg>
-    </span>
+      {mono ? null : (
+        <defs>
+          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            {MARK_TONE.dark.stops.map(([o, c]) => (
+              <stop key={o} offset={o} stopColor={c} />
+            ))}
+          </linearGradient>
+        </defs>
+      )}
+      <path d={MARK.brackets} />
+      <path d={MARK.diamond} fill={mono ? undefined : `url(#${id})`} />
+    </svg>
   );
 }
 
-export function Wordmark({ size = 30 }: { size?: number }) {
+/**
+ * Mark and name, "Brace Markets": the name in Inter Tight 600, "Markets" a
+ * step quieter so the short form still leads. `size` is the mark's height;
+ * the type is sized from it so every lockup keeps the same proportions.
+ */
+export function Wordmark({ size = 24 }: { size?: number }) {
+  const [first, ...rest] = BRAND_NAME.split(" ");
   return (
-    <span className="row" style={{ "--gap": "9px" } as React.CSSProperties}>
+    <span
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: Math.round(size * 0.4),
+        color: "var(--text)",
+      }}
+    >
       <BraceMark size={size} />
-      <span style={{ fontFamily: "var(--font-head)", fontWeight: 600, letterSpacing: "-0.02em", fontSize: Math.round(size * 0.9), lineHeight: 1, color: "var(--text)" }}>
-        Brace
+      <span
+        style={{
+          fontFamily: "var(--font-head)",
+          fontWeight: 600,
+          letterSpacing: "-0.025em",
+          fontSize: Math.round(size * 0.78),
+          lineHeight: 1,
+          whiteSpace: "nowrap",
+        }}
+      >
+        {first}
+        <span style={{ color: "var(--text-2)", fontWeight: 500 }}> {rest.join(" ")}</span>
       </span>
     </span>
   );

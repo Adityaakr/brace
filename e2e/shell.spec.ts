@@ -70,7 +70,7 @@ test("landing calls to action land in the app with every section one tap away", 
     // The terminal and its event deck stream in (Phoenix, the calendar and the crowd are cold in CI).
     if (region) await expect(page.getByRole("region", { name: region })).toBeVisible({ timeout: 20_000 });
     // And back: the brand returns to the app home.
-    await page.getByRole("link", { name: "Brace home" }).first().click();
+    await page.getByRole("link", { name: "Brace Markets home" }).first().click();
     await expect(page).toHaveURL(/\/app$/);
     await expect(page.getByRole("navigation", { name: "Sections" }).first()).toBeVisible();
   }

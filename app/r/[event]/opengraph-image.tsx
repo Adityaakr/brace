@@ -3,7 +3,7 @@ import { C, Frame, OG_SIZE, bandColor, ogOptions } from "../../_og/frame";
 import { getReceipt } from "../../_lib/data";
 import { fmtDayEt, fmtLev, fmtMove, fmtProb } from "../../_lib/format";
 
-export const alt = "Brace receipt: quoted liq odds against what happened";
+export const alt = "Brace Markets receipt: quoted liq odds against what happened";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { BRAND_NAME } from "../_lib/brand";
 import { getUpcoming } from "../_lib/data";
 import { requestNow } from "../_lib/time";
 import { AccountMenu } from "./auth/AccountMenu";
@@ -25,8 +26,8 @@ export function MarketingHeader() {
   return (
     <header className={s.mHeader}>
       <div className={s.pill}>
-        <Link href="/" className={s.brand} aria-label="Brace home">
-          <Wordmark size={26} />
+        <Link href="/" className={s.brand} aria-label={`${BRAND_NAME} home`}>
+          <Wordmark size={24} />
         </Link>
         <nav className={s.anchors} aria-label="On this page">
           {MARKETING_NAV.map((n) => (
@@ -54,8 +55,8 @@ export function AppHeader() {
   return (
     <header className={`app-header ${s.header}`}>
       <div className={s.bar}>
-        <Link href="/app" className={s.brand} aria-label="Brace home">
-          <Wordmark size={26} />
+        <Link href="/app" className={s.brand} aria-label={`${BRAND_NAME} home`}>
+          <Wordmark size={24} />
         </Link>
         <Suspense fallback={<HeaderNavStatic />}>
           <HeaderNav />
