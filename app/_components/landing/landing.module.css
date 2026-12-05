@@ -644,6 +644,10 @@
 .source:hover {
   color: var(--cyan);
 }
+.sourceSet {
+  font-size: 13px;
+  color: var(--text-3);
+}
 .bentoArt {
   position: relative;
   flex: 1;
@@ -2434,14 +2438,17 @@ a.srcRow:hover .srcTile {
   background: #0e0e0e;
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
-.refMark[data-initials] {
-  font-family: var(--font-head);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--cyan);
-  background: linear-gradient(160deg, #1f5254, #142c2e);
+.refMark[data-photo] {
+  overflow: hidden;
+  border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgb(110 255 255 / 0.3);
+}
+.refPhoto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
 }
 .refLogo {
   display: block;
@@ -3506,43 +3513,6 @@ a.roadItem:focus-visible .roadGo {
   min-height: 0;
   justify-content: space-between;
   padding: clamp(24px, 3vw, 40px);
-}
-
-/* Notes at the foot of the page */
-.notes {
-  display: grid;
-  gap: 6px;
-  padding-bottom: 28px;
-  border-bottom: 1px solid var(--line);
-}
-.notes > p {
-  margin: 0;
-}
-.notesList {
-  display: grid;
-  list-style: decimal;
-  gap: 6px;
-  margin: 8px 0 0;
-  padding-left: 22px;
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--text-3);
-}
-.notesList li {
-  scroll-margin-top: 96px;
-}
-.notesList li:target {
-  color: var(--text);
-}
-.notesList a {
-  color: var(--text-2);
-  text-decoration: underline;
-  text-decoration-color: rgb(255 255 255 / 0.2);
-  text-underline-offset: 3px;
-  overflow-wrap: anywhere;
-}
-.notesList a:hover {
-  color: var(--cyan);
 }
 
 /* ---------- The next events, priced ---------- */

@@ -1088,3 +1088,21 @@ Edge stripes: [edges-portfolio-card.jpg](screens/edges-portfolio-card.jpg), [edg
 - The reference cards are 3 up from 1100 px, 2 up from 680 px and one column on phones. Each card reveals on its own as it scrolls in.
 
 Screens: [landing-proof-desktop.jpg](screens/landing-proof-desktop.jpg), [landing-proof-phone.jpg](screens/landing-proof-phone.jpg), [landing-roadmap-desktop.jpg](screens/landing-roadmap-desktop.jpg), [landing-roadmap-phone.jpg](screens/landing-roadmap-phone.jpg). Before: [before/landing-proof-desktop.jpg](screens/before/landing-proof-desktop.jpg), [before/landing-proof-phone.jpg](screens/before/landing-proof-phone.jpg), [before/landing-roadmap-desktop.jpg](screens/before/landing-roadmap-desktop.jpg), [before/landing-roadmap-phone.jpg](screens/before/landing-roadmap-phone.jpg).
+
+**Follow-up: no notes list, real images.**
+- The numbered Notes list at the foot of the landing is gone. Each sourced figure now links its sources inline. The full list is kept in [PROOF-REFERENCES.md](PROOF-REFERENCES.md).
+- The reference cards show real images in place of initials:
+  - Kyle Samani's board photo from Forward Industries (1.2 KB WebP);
+  - Toly's X profile picture (2.8 KB);
+  - CoinGlass's own icon (0.7 KB).
+- All three are self-hosted, fixed at 40 px, and not lazy, so they never shift the layout.
+
+| | After the first change | After this follow-up |
+|---|---|---|
+| `/` HTML (raw / gz) | 527.9 KB / 81.7 KB | 526.2 KB / 81.7 KB |
+| Landing CSS chunk (raw / gz) | 61.7 KB / 11.7 KB | 61.2 KB / 11.6 KB |
+| Reference images | 2 marks | 2 marks + 4.7 KB of new WebP |
+
+- Five warm `GET /` on the local production build took 55–104 ms. The same machine was busy with a parallel build, so these are not comparable with the 30–47 ms above.
+
+Screens: [landing-problem-desktop.jpg](screens/landing-problem-desktop.jpg), [landing-problem-phone.jpg](screens/landing-problem-phone.jpg), [landing-footer-desktop.jpg](screens/landing-footer-desktop.jpg), [landing-footer-phone.jpg](screens/landing-footer-phone.jpg), and the updated [landing-proof-desktop.jpg](screens/landing-proof-desktop.jpg) and [landing-proof-phone.jpg](screens/landing-proof-phone.jpg).

@@ -18,6 +18,7 @@
  *                each site's own favicon, largest size it serves
  *   Bank of Japan  the emblem from the boj.or.jp header logo
  *   NYSE         the bracket of the NYSE logo on nyse.com, in its ICE blue (#71c5e8)
+ *   CoinGlass    coinglass.com's own icon (cdn.coinglasscdn.com/static/icon_200.png), 64 px WebP
  */
 
 export interface Brand {
@@ -55,5 +56,6 @@ export const BRANDS = {
   nyse: b("NYSE", "https://www.nyse.com", "/brands/nyse.svg"),
   defillama: b("DefiLlama", "https://defillama.com/unlocks", "/brands/defillama.webp"),
   deribit: b("Deribit", "https://www.deribit.com", "/brands/deribit.webp"),
+  coinglass: b("CoinGlass", "https://www.coinglass.com", "/brands/coinglass.webp"),
   espn: b("ESPN", "https://www.espn.com", "/brands/espn.webp", 18, { fill: true }),
 } satisfies Record<string, Brand>;

@@ -8,8 +8,11 @@ import { BRANDS, type Brand } from "./brands";
 export interface Reference {
   who: string;
   role: string;
-  /** Brand mark from brands.ts, else initials on a tile. */
-  mark: Brand | string;
+  /**
+   * A person's own public photo (self-hosted copy in public/people) or an
+   * organisation's official mark from brands.ts. Sources in docs/PROOF-REFERENCES.md.
+   */
+  mark: { photo: string } | Brand;
   /** Exactly as the source has it; a leading or trailing "…" marks a cut. */
   quote: string;
   /** The source's own sentence around the quote, copied verbatim, so a test can hold the quote to it. */
@@ -24,7 +27,7 @@ export const REFERENCES: Reference[] = [
   {
     who: "Kyle Samani",
     role: "Chairman, Forward Industries",
-    mark: "KS",
+    mark: { photo: "/people/kyle-samani.webp" },
     quote: "Fans managing many positions have a specific workflow that a general trading screen does not fully serve.",
     excerpt: "Prediction market primitives let teams concentrate on the experience around live events. Fans managing many positions have a specific workflow that a general trading screen does not fully serve.",
     context: "The Foundation's write-up of his request, “Game-day mode for prediction markets”: one live view of every open position, beside the action.",
@@ -34,8 +37,8 @@ export const REFERENCES: Reference[] = [
   },
   {
     who: "Toly",
-    role: "Co-founder, Solana",
-    mark: "T",
+    role: "Co-founder, Solana Labs",
+    mark: { photo: "/people/toly.webp" },
     quote: "…grow Solana’s share of perpetual trading and keep expanding across other markets.",
     excerpt: "Toly’s request is deliberately broad: grow Solana’s share of perpetual trading and keep expanding across other markets.",
     context: "The Foundation's write-up of his request, “Perps and onchain trading”: venues, trading products and infrastructure that earn real usage.",
@@ -57,7 +60,7 @@ export const REFERENCES: Reference[] = [
   {
     who: "CoinGlass",
     role: "Liquidation data",
-    mark: "CG",
+    mark: BRANDS.coinglass,
     quote: "…the largest liquidation event in crypto history…",
     excerpt: "It led to what data tracker Coinglass called “the largest liquidation event in crypto history,” the report added",
     context: "October 10, 2025: a tariff announcement, then more than $19 billion of leveraged positions wiped out and over 1.6 million traders liquidated.",
@@ -68,7 +71,7 @@ export const REFERENCES: Reference[] = [
   {
     who: "CoinGlass",
     role: "2025 liquidations report",
-    mark: "CG",
+    mark: BRANDS.coinglass,
     quote: "Systemic stress was targeted and concentrated in a few brief but acute crises.",
     excerpt: "Systemic stress was targeted and concentrated in a few brief but acute crises.",
     context: "Forced liquidations neared $150 billion in 2025, about $500 million a day, with the worst of it packed into a few days.",

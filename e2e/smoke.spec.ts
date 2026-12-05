@@ -6,7 +6,7 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
   // The exchange chrome is hidden; the landing has its own header with one way in.
   // Section anchors show from tablet width up; phones get the one button.
   if (!isMobile) await expect(page.getByRole("navigation", { name: "On this page" })).toBeVisible();
-  for (const id of ["markets", "events", "priced", "how", "tour", "odds", "solana", "security", "sources", "proof", "roadmap", "faq", "notes"]) {
+  for (const id of ["markets", "events", "priced", "how", "tour", "odds", "solana", "security", "sources", "proof", "roadmap", "faq"]) {
     await expect(page.locator(`section#${id}`), id).toBeAttached();
   }
   // "Built on" and "Odds from": each service's official mark, named and linked to its own site, every mark loaded.
@@ -87,6 +87,17 @@ test("the landing's proof quotes its references with sources, and the roadmap ma
     await expect(a).toHaveAttribute("target", "_blank");
   }
   await expect(refs.first()).toContainText("Kyle Samani");
+  // Real images on every card (photos and official marks, self-hosted), each loaded.
+  const imgs = proof.locator("ul[aria-labelledby] img");
+  await expect(imgs).toHaveCount(6);
+  for (const img of await imgs.all()) {
+    await expect(img).toHaveAttribute("src", /^\/(people|brands)\//);
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+  }
+  // No notes list at the foot: sources sit beside their figures.
+  await expect(page.locator("#notes")).toHaveCount(0);
+  await expect(page.locator('a[href^="#note-"]')).toHaveCount(0);
   const road = page.locator("section#roadmap ol > li");
   await expect(road).toHaveCount(3);
   await expect(road.first()).toContainText("Live now");

@@ -7,7 +7,7 @@ import { Spark } from "./_components/charts/Spark";
 import { Countdown } from "./_components/Countdown";
 import { BRANDS, type Brand } from "./_components/landing/brands";
 import { BuiltOn } from "./_components/landing/BuiltOn";
-import { REFERENCES } from "./_components/landing/references";
+import { REFERENCES, type Reference } from "./_components/landing/references";
 import { Icon, type IconName } from "./_components/Icon";
 import { HeroChart } from "./_components/landing/HeroChart";
 import { LeverageExplainer } from "./_components/landing/LeverageExplainer";
@@ -54,8 +54,8 @@ const REPO = "https://github.com/Adityaakr/brace";
  *   The whole venue       → every open Phoenix position priced into the next release (venue scan)
  *   Why Solana, Self-custody, Data sources, Who it's for
  *   Proof                 → four live receipts, then who has asked for this (quoted, linked)
- *   Roadmap, FAQ, final CTA, notes, footer
- * Every number is live data, live model output, or a sourced figure with its note.
+ *   Roadmap, FAQ, final CTA, footer
+ * Every number is live data, live model output, or a sourced figure with its source linked beside it.
  * Where a live value is unavailable the sentence that needs it is left out.
  */
 export default function Landing() {
@@ -100,12 +100,46 @@ function Head({ id, tag, title, sub }: { id: string; tag?: string; title: React.
   );
 }
 
-/** A reference to one of the notes at the foot of the page. */
-function NoteRef({ n, children }: { n: number; children?: React.ReactNode }) {
+/**
+ * Where each sourced figure on the page comes from, linked inline beside it.
+ * The full record, with what was read and when, is in docs/PROOF-REFERENCES.md.
+ */
+const SOURCES = {
+  cpiLongs: [
+    { href: "https://en.coinotag.com/hot-october-cpi-crypto-long-liquidations", text: "Coinotag" },
+    { href: "https://cryptobriefing.com/crypto-longs-liquidated-october-cpi/", text: "Crypto Briefing" },
+  ],
+  cpiFutures: [{ href: "https://www.tradingkey.com/news/cryptocurrencies/262299470-fxstr", text: "FXStreet, citing Coinglass" }],
+  hyperliquid: [
+    { href: "https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.AFT.2026.36", text: "Jia, Moallemi, Wang and Zeng" },
+    { href: "https://ssrn.com/abstract=7270041", text: "SSRN" },
+  ],
+  liq2025: [
+    { href: "https://forklog.com/en/forced-liquidations-in-2025-surpass-150-billion/", text: "CoinGlass 2025 report" },
+    { href: "https://bitcoinist.com/crypto-liquidations-150-billion-2025-coinglass/", text: "Bitcoinist" },
+  ],
+  pmVolume: [{ href: "https://defirate.com/prediction-markets/volume/snapshot/latest/", text: "DeFi Rate" }],
+  blsTimes: [{ href: "https://www.bls.gov/schedule/2026/12_sched_list.htm", text: "BLS schedule" }],
+  margin: [{ href: "https://docs.phoenix.trade/phoenix/margin-and-risk/margin-math", text: "Phoenix margin docs" }],
+} satisfies Record<string, { href: string; text: string }[]>;
+type SourceKey = keyof typeof SOURCES;
+
+/** A figure's sources, as small links beside it: "(Coinotag, Crypto Briefing)". */
+function Src({ k }: { k: SourceKey }) {
+  const list = SOURCES[k];
   return (
-    <a href={`#note-${n}`} className={s.source}>
-      {children ? <>{children} </> : null}(note {n})
-    </a>
+    <span className={s.sourceSet}>
+      (
+      {list.map((x, i) => (
+        <span key={x.href}>
+          {i ? ", " : null}
+          <a href={x.href} className={s.source} target="_blank" rel="noopener noreferrer">
+            {x.text}
+          </a>
+        </span>
+      ))}
+      )
+    </span>
   );
 }
 
@@ -419,7 +453,7 @@ function Strips({ data, now }: { data: LandingData; now: number }) {
         )}
       </Strip>
       <p className={`page tiny faint ${s.stripFoot}`}>
-        Prediction markets traded <span className="num">$160.5B</span> in the 30 days to December 2 <NoteRef n={5} />. Brace shows their odds as they are, with the
+        Prediction markets traded <span className="num">$160.5B</span> in the 30 days to December 2 <Src k="pmVolume" />. Brace shows their odds as they are, with the
         source and a link.
       </p>
     </div>
@@ -433,29 +467,25 @@ const PROBLEM = [
     value: "$200M",
     title: "in five minutes",
     body: "Crypto longs liquidated within five minutes of October's CPI print on November 10. Another tracker counts $178M in the first hour.",
-    source: "Coinotag; Crypto Briefing",
-    note: 1,
+    src: "cpiLongs" as SourceKey,
   },
   {
     value: "$716M",
     title: "in 24 hours",
     body: "Crypto futures liquidated around the same release, $589M of it longs.",
-    source: "FXStreet, citing Coinglass",
-    note: 2,
+    src: "cpiFutures" as SourceKey,
   },
   {
     value: "$1.11B",
     title: "lost on one venue",
     body: "Front-end traders on Hyperliquid lost $1.11B between March 2025 and June 2026, $725M of it in fees and $226M in liquidations.",
-    source: "Jia, Moallemi, Wang and Zeng",
-    note: 3,
+    src: "hyperliquid" as SourceKey,
   },
   {
     value: "~$150B",
     title: "in 2025",
     body: "Forced liquidations across crypto derivatives last year, about $400M to $500M a day. Not every shock is on a calendar. The ones that are, Brace prices.",
-    source: "CoinGlass 2025 report",
-    note: 4,
+    src: "liq2025" as SourceKey,
   },
 ];
 
@@ -556,7 +586,7 @@ function BentoCard({ item, narrow, children }: { item: (typeof PROBLEM)[number];
           <span className={`num ${s.bentoNum}`}>{item.value}</span> {item.title}
         </h3>
         <p>
-          {item.body} <NoteRef n={item.note}>{item.source}</NoteRef>
+          {item.body} <Src k={item.src} />
         </p>
       </div>
       <div className={s.bentoArt}>{children}</div>
@@ -716,7 +746,7 @@ function Week({ data, now }: { data: LandingData; now: number }) {
       <div className={`${s.wk} reveal`}>
         <div className={s.wkHead}>
           <p className={s.tblHead}>
-            <strong>This week</strong>, from the live calendar <NoteRef n={6}>US data times</NoteRef>
+            <strong>This week</strong>, from the live calendar <Src k="blsTimes" />
           </p>
           {upcoming.length ? (
             <span className={`num ${s.wkCount}`}>
@@ -1116,7 +1146,7 @@ function Odds({ data }: { data: LandingData }) {
         </ol>
       </div>
       <p className={`tiny faint ${s.oddsFoot}`}>
-        A modeled estimate, not a guarantee. Isolated margin at Phoenix&apos;s maintenance rate <NoteRef n={7} />.
+        A modeled estimate, not a guarantee. Isolated margin at Phoenix&apos;s maintenance rate <Src k="margin" />.
       </p>
     </section>
   );
@@ -1822,18 +1852,19 @@ async function ProofCards() {
   );
 }
 
-function RefMark({ mark }: { mark: Brand | string }) {
-  if (typeof mark === "string") {
+function RefMark({ who, mark }: { who: string; mark: Reference["mark"] }) {
+  if ("photo" in mark) {
     return (
-      <span className={s.refMark} data-initials="" aria-hidden="true">
-        {mark}
+      <span className={s.refMark} data-photo="">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a 1–3 KB self-hosted 96 px photo at a fixed 40 px. */}
+        <img src={mark.photo} alt={who} width={40} height={40} className={s.refPhoto} decoding="async" />
       </span>
     );
   }
   return (
-    <span className={s.refMark} aria-hidden="true">
+    <span className={s.refMark} data-fill={mark.fill ? "" : undefined}>
       {/* eslint-disable-next-line @next/next/no-img-element -- the same sub-3 KB local marks as the hero rows, at a fixed size. */}
-      <img src={mark.src} alt="" width={Math.round((mark.w * 20) / 18)} height={20} className={s.refLogo} decoding="async" />
+      <img src={mark.src} alt={`${mark.name} logo`} width={mark.fill ? 40 : Math.round((mark.w * 20) / 18)} height={mark.fill ? 40 : 20} className={s.refLogo} decoding="async" />
     </span>
   );
 }
@@ -1854,7 +1885,7 @@ function References() {
           <li key={r.href} className="reveal">
             <a href={r.href} className={s.refCard} target="_blank" rel="noopener noreferrer">
               <span className={s.refWho}>
-                <RefMark mark={r.mark} />
+                <RefMark who={r.who} mark={r.mark} />
                 <span className={s.refName}>
                   <strong>{r.who}</strong>
                   <span>{r.role}</span>
@@ -2104,59 +2135,7 @@ async function CtaTag() {
   );
 }
 
-/* ---------- Notes and footer ---------- */
-
-type NotePart = string | { href: string; text: string };
-const NOTES: NotePart[][] = [
-  [
-    { href: "https://en.coinotag.com/hot-october-cpi-crypto-long-liquidations", text: "Coinotag on October's CPI print" },
-    ", November 10, 2026, and ",
-    { href: "https://cryptobriefing.com/crypto-longs-liquidated-october-cpi/", text: "Crypto Briefing's one-hour count" },
-    ". Both read as search excerpts.",
-  ],
-  [{ href: "https://www.tradingkey.com/news/cryptocurrencies/262299470-fxstr", text: "FXStreet via TradingKey, citing Coinglass" }, ", November 10, 2026."],
-  [
-    { href: "https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.AFT.2026.36", text: "Jia, Moallemi, Wang and Zeng, AFT 2026" },
-    ". The $725M and $226M split comes from the ",
-    { href: "https://ssrn.com/abstract=7270041", text: "full paper on SSRN" },
-    ", read earlier as a search excerpt.",
-  ],
-  [
-    { href: "https://forklog.com/en/forced-liquidations-in-2025-surpass-150-billion/", text: "CoinGlass 2025 annual report, via ForkLog" },
-    " and ",
-    { href: "https://bitcoinist.com/crypto-liquidations-150-billion-2025-coinglass/", text: "Bitcoinist" },
-    ". Read as search excerpts.",
-  ],
-  [{ href: "https://defirate.com/prediction-markets/volume/snapshot/latest/", text: "DeFi Rate prediction market volume snapshot" }, ", December 3, 2026."],
-  [{ href: "https://www.bls.gov/schedule/2026/12_sched_list.htm", text: "US Bureau of Labor Statistics release schedule, December 2026" }, "."],
-  ["Brace's live model. Liquidation distances follow Phoenix's maintenance rate on isolated margin. Every quote is frozen before its event and scored after."],
-];
-
-function Notes() {
-  return (
-    <section id="notes" className={s.notes} aria-labelledby="notes-h">
-      <h2 id="notes-h" className={s.footHead}>
-        Notes
-      </h2>
-      <p className="tiny faint">Checked on December 4 unless marked.</p>
-      <ol className={s.notesList}>
-        {NOTES.map((parts, i) => (
-          <li key={i} id={`note-${i + 1}`}>
-            {parts.map((p, k) =>
-              typeof p === "string" ? (
-                p
-              ) : (
-                <a key={k} href={p.href} target="_blank" rel="noopener noreferrer">
-                  {p.text}
-                </a>
-              ),
-            )}
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
+/* ---------- Footer ---------- */
 
 function LandingFooter() {
   const cols = [
@@ -2167,7 +2146,6 @@ function LandingFooter() {
   ] as const;
   return (
     <footer className={`page ${s.foot}`}>
-      <Notes />
       <div className={s.footTop}>
         <div className={s.footBrand}>
           <Wordmark size={30} />
