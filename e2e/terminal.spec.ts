@@ -55,6 +55,9 @@ test.describe("trade terminal", () => {
     await card.getByRole("button", { name: "Fix my odds" }).click();
     await card.getByRole("radio", { name: "1%" }).click();
     await expect(card.getByText(/Cut to|already sits under|No leverage keeps/)).toBeVisible();
+    // Option (c): World cover for SOL (a Fed hedge or the release hour's round), live or saying why not.
+    await expect(card.getByTestId("world-fix")).toBeVisible({ timeout: 20_000 });
+    await expect(card.getByTestId("world-fix")).toContainText(/World/);
   });
 
   test("market picker searches and switches markets", async ({ page, isMobile }) => {

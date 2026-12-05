@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { MODEL_VERSION } from "@/config/models";
 import { CROWD_MISS_LABEL, crowdLiqOdds, disagrees, type Ladder } from "@/lib/crowd/implied";
@@ -9,6 +10,12 @@ import { bandOf, FIX_TARGETS as TARGETS, leverageForHold, type EventOdds, type V
 import type { AssetClass, Position, Side } from "@/lib/types";
 import { BAND_LABEL, fmtLev, fmtProb, fmtUsdCompact } from "../../_lib/format";
 import o from "./order.module.css";
+
+// Option (c), World cover: loaded only when Fix my odds opens.
+const WorldFix = dynamic(() => import("../../_components/world/WorldFix").then((m) => m.WorldFix), {
+  ssr: false,
+  loading: () => <p className={o.fine}>Asking World…</p>,
+});
 
 const ET = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
 
@@ -165,7 +172,7 @@ export function RiskCard(p: RiskCardProps) {
           ) : (
             <p className={o.riskSub}>No leverage keeps the odds under {target * 100}% through this hold. Wait for the window to pass, or skip this one.</p>
           )}
-          <p className={o.fine}>Hedge on World: next, once the World ticket ships.</p>
+          <WorldFix eventId={next.event.id} symbol={position.symbol} side={side} marginUsd={position.notional / Math.max(1, p.leverage)} className={o.fine} />
         </div>
       ) : null}
 

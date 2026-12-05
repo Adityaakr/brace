@@ -54,6 +54,8 @@ The browser talks only to Brace's `/api/world/*`. Those routes call World with `
 
 ## Fix my odds, option (c)
 
+The order ticket's risk card (`app/trade/_components/RiskCard.tsx`) offers World cover under "Fix my odds": `WorldFix` (`app/_components/world/WorldFix.tsx`), loaded only when the panel opens. On the Fed release it quotes the bracket that hurts the order's side (Hedge); on a release for SOL, BTC, ETH, XRP or HYPE it quotes that hour's Down round (Up for a short) as a Floor; otherwise it says World has no market. It is sized to pay back the order's margin (notional ÷ leverage), capped at the quote's max.
+
 The browser contract is `lib/world/browser.ts`: `quoteWorld`, `orderWorld`, `submitWorld`, `waitWorldConfirmed` and `worldCoverQuote`, the last of which maps a World quote onto the ticket math's `CoverQuote`.
 - A React surface can use `useWorldCoverPanel(args)` with `<WorldCoverDetails>` and `<WorldCoverAction>`.
 - `args` is `{ kind: "hedge" | "floor", eventId, side, symbol, payoutUsd }`.
