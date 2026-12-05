@@ -50,7 +50,14 @@ export async function preflight(rpc: RpcClient, rpcUrl: string, env: Record<stri
   } else problems.push("No BRACE_COMMIT_SECRET_KEY: quotes are frozen but not committed on Solana.");
   const ops = opsChannels(env);
   if (!ops.length) problems.push("No ops alert channel: set BRACE_OPS_TELEGRAM_CHAT_ID, BRACE_OPS_WEBHOOK_URL or BRACE_OPS_EMAIL.");
-  const world = { configured: worldConfig(env).configured };
+  let world: { configured: boolean; error?: string };
+  try {
+    world = { configured: worldConfig(env).configured };
+  } catch (err) {
+    // A bad WORLD_*_URL must not stop the watchdog from checking the releases.
+    world = { configured: false, error: err instanceof Error ? err.message : String(err) };
+    problems.push(`World config: ${world.error}`);
+  }
   const cron = { secret: !!env.CRON_SECRET };
   if (!cron.secret && env.VERCEL) problems.push("No CRON_SECRET: the cron and watch routes refuse every caller.");
   return { ok: problems.length === 0, problems, storage, rpcHost: host, commit, ops, world, cron };

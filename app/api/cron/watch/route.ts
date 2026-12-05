@@ -13,10 +13,15 @@ export const maxDuration = 60;
  * GET /api/cron/watch[?event=<id>][&at=<iso>]
  * The receipts loop's watchdog: for each release around now, is the snapshot
  * stored, the commitment confirmed on Solana and the receipt settled by its
- * due time? Late or missed steps page ops (deduped) and make this answer 500
- * so the GitHub Actions run fails too. Also reports deployment readiness.
- * `at` (local dev only) checks as of another time.
+ * due time? Late or missed steps page ops, and the answer is 500 (so the
+ * GitHub Actions run fails and pages too) while a step is late, which can
+ * still be fixed, or when a missed step has not reached anyone yet. A missed
+ * step is final: it pages once (deduped for a day, keyed by its state so
+ * late → missed still pages) instead of failing every run for a day. Also
+ * reports deployment readiness. `at` (local dev only) checks as of another time.
  */
+const MISSED_DEDUPE_MS = 24 * 3600_000;
+
 export async function GET(req: Request) {
   if (!authorized(req.headers.get("authorization"), [process.env.CRON_SECRET], isLocalDev())) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
@@ -38,19 +43,20 @@ export async function GET(req: Request) {
   const checks = await Promise.all(events.map((e) => checkEvent(e, store, now, { commitConfigured })));
   const origin = process.env.BRACE_URL ?? url.origin;
   const alerts = [];
+  let page = false;
   for (const c of checks) {
     for (const s of failing(c)) {
-      alerts.push(
-        await sendOpsAlert(
-          {
-            key: `${c.eventId}/${s.step}`,
-            title: `Brace receipts: ${s.step} ${s.state} for ${c.title}`,
-            body: `${c.eventId}, release ${new Date(c.releaseAt).toISOString()}: ${s.detail}. Due ${new Date(s.due).toISOString()}.`,
-            url: `${origin}/r/${c.eventId}`,
-          },
-          { store, now },
-        ),
+      const a = await sendOpsAlert(
+        {
+          key: `${c.eventId}/${s.step}/${s.state}`,
+          title: `Brace receipts: ${s.step} ${s.state} for ${c.title}`,
+          body: `${c.eventId}, release ${new Date(c.releaseAt).toISOString()}: ${s.detail}. Due ${new Date(s.due).toISOString()}.`,
+          url: `${origin}/r/${c.eventId}`,
+        },
+        { store, now, dedupeMs: s.state === "missed" ? MISSED_DEDUPE_MS : undefined },
       );
+      alerts.push(a);
+      if (s.state === "late" || !a.deduped) page = true;
     }
   }
   // A key that cannot pay for the next commitment is worth a page before the release, not after.
@@ -63,9 +69,9 @@ export async function GET(req: Request) {
       ),
     );
   }
-  const late = checks.some((c) => failing(c).length > 0);
+  const failingAny = checks.some((c) => failing(c).length > 0);
   return Response.json(
-    { ok: !late, at: new Date(now).toISOString(), preflight: ready, checks, alerts },
-    { status: late ? 500 : 200, headers: { "cache-control": "no-store" } },
+    { ok: !failingAny, paged: page, at: new Date(now).toISOString(), preflight: ready, checks, alerts },
+    { status: page ? 500 : 200, headers: { "cache-control": "no-store" } },
   );
 }

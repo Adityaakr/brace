@@ -34,7 +34,8 @@ on:
         required: false
 
 # Its own group: sharing receipts-tick's would let a queued 10-minute tick
-# cancel a pending judging run. Two ticks at once are safe (both idempotent).
+# cancel a pending judging run. A judging run overlapping the 10-minute tick
+# is safe: the Solana commitment is sent under a per-event store lease.
 concurrency:
   group: judging-week
   cancel-in-progress: false
@@ -79,6 +80,7 @@ jobs:
           code=$(curl -sS --max-time 60 -o watch.json -w "%{http_code}" \
             -H "Authorization: Bearer $CRON_SECRET" "$BRACE_URL/api/cron/watch$q" || echo 000)
           echo "HTTP $code"; cat watch.json 2>/dev/null; echo
+          # 500 while a step is late, or a missed step has not reached anyone yet (a missed step pages once a day, not every run).
           if [ "$code" != "200" ]; then
             echo "::error::Brace watchdog reports a late or missed step (HTTP $code)."
             exit 1

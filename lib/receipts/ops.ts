@@ -41,13 +41,13 @@ export interface OpsResult {
 
 export async function sendOpsAlert(
   msg: OpsMessage,
-  deps: { store: Store; now: number; env?: Record<string, string | undefined>; fetch?: typeof fetch },
+  deps: { store: Store; now: number; env?: Record<string, string | undefined>; fetch?: typeof fetch; dedupeMs?: number },
 ): Promise<OpsResult> {
   const env = deps.env ?? process.env;
   const f = deps.fetch ?? fetch;
   const k = dedupeKey(msg.key);
   const last = await deps.store.getJSON<{ at: number }>(k).catch(() => null);
-  if (last && deps.now - last.at < DEDUPE_MS) return { key: msg.key, sent: [], failed: [], deduped: true };
+  if (last && deps.now - last.at < (deps.dedupeMs ?? DEDUPE_MS)) return { key: msg.key, sent: [], failed: [], deduped: true };
   const text = `${msg.title}\n${msg.body}${msg.url ? `\n${msg.url}` : ""}`;
   const sent: OpsChannel[] = [];
   const failed: OpsChannel[] = [];
