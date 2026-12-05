@@ -38,11 +38,12 @@ describe("Neutralize view", () => {
   const timeout = timeoutTicket(ctx, { targetLeverage: 5 });
   const shield = shieldTicket(ctx, { amount: 700 });
 
-  it("labels Timeout as devnet-tested, never as running on mainnet", () => {
+  it("offers Timeout as signed Phoenix orders and keeps the sign-once program labelled devnet", () => {
     const st = playStatus("timeout", isolated);
-    expect(st.tone).toBe("devnet");
-    expect(st.label).toBe("Devnet-tested");
-    expect(st.note).toMatch(/not on mainnet yet/);
+    expect(st.tone).toBe("live");
+    expect(st.label).toBe("Available");
+    expect(st.note).toMatch(/^Timeout cuts your leverage now\. When the window closes, we'll send you a one-tap restore\./);
+    expect(st.note).toMatch(/sign-once Timeout program is on devnet only, not on mainnet yet/);
   });
 
   it("says why Shield cannot run on a cross position", () => {

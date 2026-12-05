@@ -1,16 +1,12 @@
-import { sendersFromEnv } from "@/lib/alerts/channels";
-import { dispatch } from "@/lib/alerts/dispatch";
-import { alertEvents } from "@/lib/alerts/events";
-import { walletRisk } from "@/lib/alerts/risk";
-import { siteUrl } from "@/lib/alerts/site";
+import { runMinute } from "@/lib/jobs/minute";
+import { minuteDeps } from "@/lib/jobs/production";
 import { authorized, isLocalDev } from "@/lib/receipts/auth";
-import { getStore } from "@/lib/receipts/store";
 
 /**
- * Pre-event alert run (Vercel Cron, see vercel.json). Idempotent: each
- * (event, lead) is alerted once however often this fires. Covers the macro
- * slate, every high-impact calendar release, and the medium-impact releases a
- * rule names ("Alert me before it").
+ * Pre-event alerts (Vercel Cron, see vercel.json, and the GitHub Actions
+ * backup). Runs the whole minute job, so the schedules already pointed here
+ * also deliver Timeout restore links. Idempotent: each (event, lead) and each
+ * restore is sent once however often this fires.
  */
 export const maxDuration = 120;
 
@@ -19,11 +15,9 @@ export async function GET(request: Request) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   try {
-    const now = Date.now();
-    const { events, broad } = alertEvents(now);
-    const report = await dispatch({ store: getStore(), events, broad, risk: walletRisk, senders: sendersFromEnv(), baseUrl: siteUrl(), now });
-    console.log("[alerts] dispatch", JSON.stringify(report));
-    return Response.json({ ok: true, report });
+    const report = await runMinute(await minuteDeps());
+    console.log("[alerts] minute job", JSON.stringify(report));
+    return Response.json({ ...report, report: "error" in report.alerts ? null : report.alerts }, { status: report.ok ? 200 : 500 });
   } catch (err) {
     console.error("[alerts] dispatch failed", err);
     return Response.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 500 });

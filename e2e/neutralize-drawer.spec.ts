@@ -76,11 +76,12 @@ test.describe("Neutralize dialog: a small cross SOL long", () => {
     await expect(d.getByText("Liq odds through the window, now")).toBeVisible();
     await expect(d.getByRole("img", { name: /3σ Fed move is \d+\.\d%\. Liquidation is \d+\.\d% away now/ })).toBeVisible();
 
-    // Cross margin: Shield cannot run, so Timeout is recommended, and labelled devnet-tested.
+    // Cross margin: Shield cannot run, so Timeout is recommended: a cut now, a one-tap restore later.
     const timeout = d.getByRole("tab", { name: /Timeout/ });
     await expect(timeout).toHaveAttribute("aria-selected", "true");
     await expect(timeout).toContainText("Recommended");
-    await expect(timeout).toContainText("Devnet-tested");
+    await expect(timeout).toContainText("Available");
+    await expect(d.getByText(/Timeout cuts your leverage now\. When the window closes, we'll send you a one-tap restore\./)).toBeVisible();
     await expect(d.getByText(/not on mainnet yet/)).toBeVisible();
     await expect(d.getByRole("tab", { name: /Shield/ })).toContainText("Isolated only");
 

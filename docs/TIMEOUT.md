@@ -1,5 +1,18 @@
 # Timeout
 
+> **Live today (v1): two orders you sign, and a one-tap restore.**
+> "Timeout cuts your leverage now. When the window closes, we'll send you a
+> one-tap restore." The cut is a reduce-only Phoenix order the trader signs on
+> the Neutralize ticket. Once it lands, the ticket asks where the restore link
+> should go (browser, Telegram, email, or an alert channel already set up) and
+> stores the size before the cut. At the window's end the minute job sends a
+> link to `/w/<wallet>/restore/<id>`, a restore ticket prefilled with the size
+> cut and the slippage cap; the trader reviews the simulation and signs. Brace
+> never sends a transaction. Details: [docs/MARKETS.md, Timeout restore
+> links](MARKETS.md#timeout-restore-links).
+>
+> The sign-once program below is the next step: devnet-tested, not on mainnet.
+
 Timeout is the Neutralize play that sits a position out of an event. Before the
 print it cuts the position to a safer leverage with a reduce-only order. After
 the window it buys back what it cut. The trader signs once, when they arm the

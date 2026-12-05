@@ -31,6 +31,8 @@ import {
 import { TxReview } from "./TxReview";
 import { upsertPlan } from "./usePlans";
 import { useLeg, type DoneStatus } from "./useLeg";
+import { RestoreReminder } from "./RestoreReminder";
+import { cutDoneOf, restoreOffset, type CutDone } from "./restore";
 import { toCoverQuote, useCover } from "./useCover";
 import { WalletMenu } from "./WalletMenu";
 import { worldCoverQuote } from "@/lib/world/browser";
@@ -158,6 +160,14 @@ export function NeutralizeTicket({
   const wallet = useWallet();
   const owner = wallet.address === seed.authority;
   const [armed, setArmed] = useState<string | null>(null);
+  const [cutDone, setCutDone] = useState<CutDone | null>(null);
+
+  // Timeout v1: the original size and when the one-tap restore link goes out.
+  const timeoutFacts = useMemo(() => {
+    if (play !== "timeout" || restoreWhen === "manual" || restoreTrigger.kind !== "clock") return undefined;
+    const offsetMin = restoreOffset(restoreTrigger.at - release);
+    return { originalSize: p.size, targetLeverage: target, eventShort: seed.event.short, offsetMin, restoreAt: release + offsetMin * MIN };
+  }, [play, restoreWhen, restoreTrigger, release, p.size, target, seed.event.short]);
 
   const basePlan = useCallback(
     (ls: PlanLeg[]): Plan => ({
@@ -172,8 +182,9 @@ export function NeutralizeTicket({
       slippageBps: slip,
       createdAt: Date.now(),
       legs: ls,
+      timeout: timeoutFacts,
     }),
-    [play, seed, p, slip],
+    [play, seed, p, slip, timeoutFacts],
   );
 
   const onFirstLegDone = useCallback(
@@ -182,6 +193,7 @@ export function NeutralizeTicket({
       const first = plan.legs[0];
       plan = updateLeg(plan, first.id, { status: "done", signature: status.signature, doneAt: Date.now() });
       if (first.kind === "cut" && build.fill) plan = boundRestore(plan, build.fill.filled);
+      if (first.kind === "cut" && plan.timeout) setCutDone(cutDoneOf(plan, build.fill?.filled ?? first.order?.size ?? 0, status.signature));
       if (plan.legs.length > 1) {
         upsertPlan(plan);
         setArmed(plan.id);
@@ -570,6 +582,7 @@ export function NeutralizeTicket({
                   />
                 </div>
               ) : null}
+              {cutDone ? <RestoreReminder cut={cutDone} /> : null}
             </section>
 
             <ArmedPlays authority={seed.authority} />

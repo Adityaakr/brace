@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { bindTelegram } from "@/lib/alerts/service";
+import { bindReminderTelegram } from "@/lib/restore/service";
 import { getStore } from "@/lib/receipts/store";
 
 /**
@@ -16,7 +17,10 @@ export async function POST(req: Request) {
   const text = update?.message?.text ?? "";
   const chat = update?.message?.chat?.id;
   if (!chat || !text.startsWith("/start")) return Response.json({ ok: true });
-  const ok = await bindTelegram(getStore(), text.slice(6), chat);
+  const arg = text.slice(6).trim();
+  // "r<id>_<token>" binds one Timeout restore reminder; "<id>_<token>" an alert rule.
+  const restore = arg.startsWith("r");
+  const ok = restore ? await bindReminderTelegram(getStore(), arg, chat) : await bindTelegram(getStore(), arg, chat);
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (token) {
     await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
@@ -25,8 +29,10 @@ export async function POST(req: Request) {
       body: JSON.stringify({
         chat_id: chat,
         text: ok
-          ? "You're set. Brace will message you before each macro release when your positions carry liq odds."
-          : "That link has expired. Open Brace and set up Telegram alerts again.",
+          ? restore
+            ? "You're set. When the window closes, Brace will message you here with a one-tap restore for the size Timeout cut."
+            : "You're set. Brace will message you before each release when your positions cross your liq-odds line."
+          : "That link has expired. Open Brace and set it up again.",
       }),
       signal: AbortSignal.timeout(5000),
     }).catch(() => {});

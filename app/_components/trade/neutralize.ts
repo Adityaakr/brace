@@ -46,9 +46,9 @@ export function playStatus(play: PlayKind, seed: Pick<TicketSeed, "demo" | "posi
   switch (play) {
     case "timeout":
       return {
-        tone: "devnet",
-        label: "Devnet-tested",
-        note: "The sign-once Timeout program runs on devnet only, not on mainnet yet. Here each step is a Phoenix order you sign when it is due.",
+        tone: "live",
+        label: "Available",
+        note: "Timeout cuts your leverage now. When the window closes, we'll send you a one-tap restore. Both are Phoenix orders you sign; the sign-once Timeout program is on devnet only, not on mainnet yet.",
       };
     case "shield": {
       const isolated = seed.position.marginMode === "isolated" && seed.position.subaccountIndex > 0;

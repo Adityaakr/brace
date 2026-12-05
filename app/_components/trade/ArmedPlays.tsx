@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { explorerTx } from "@/lib/trade/client";
 import { boundRestore, nextLeg, planComplete, updateLeg, type Plan, type PlanLeg } from "@/lib/trade/plans";
 import type { BuildRequest } from "@/lib/trade/types";
@@ -9,6 +9,8 @@ import { fmtEt } from "../../_lib/format";
 import { TxReview } from "./TxReview";
 import { removePlan, upsertPlan, usePlans, useWakeClock } from "./usePlans";
 import { useLeg } from "./useLeg";
+import { RestoreReminder } from "./RestoreReminder";
+import { cutDoneOf, type CutDone } from "./restore";
 import s from "./ticket.module.css";
 
 function requestFor(plan: Plan, l: PlanLeg): BuildRequest | null {
@@ -64,10 +66,13 @@ function PlanRow({ plan, now }: { plan: Plan; now: number }) {
   const next = nextLeg(plan, now);
   const done = planComplete(plan);
   const notified = useRef<string | null>(null);
+  // A Timeout cut signed here (armed for 5 or 15 minutes before): ask where the restore link goes.
+  const [cutDone, setCutDone] = useState<CutDone | null>(null);
   const leg = useLeg((req, build, status) => {
     if (!next) return;
     let p = updateLeg(plan, next.leg.id, { status: "done", signature: status.signature, doneAt: Date.now(), error: undefined });
     if (next.leg.kind === "cut" && build.fill) p = boundRestore(p, build.fill.filled);
+    if (next.leg.kind === "cut" && p.timeout) setCutDone(cutDoneOf(p, build.fill?.filled ?? next.leg.order?.size ?? 0, status.signature));
     upsertPlan(p);
   });
 
@@ -174,6 +179,7 @@ function PlanRow({ plan, now }: { plan: Plan; now: number }) {
           if (r) void leg.review(r);
         }}
       />
+      {cutDone ? <RestoreReminder cut={cutDone} /> : null}
     </li>
   );
 }

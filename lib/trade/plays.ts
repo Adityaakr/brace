@@ -164,7 +164,7 @@ export function timeoutTicket(ctx: TicketContext, opts: TimeoutOptions): Ticket 
 
   const caveats = [
     "Restoring buys back at the post-print price: you sit out the cut share of the move, in both directions.",
-    "Each leg needs your wallet's approval when it fires; keep Brace open or come back at the restore time.",
+    "Each leg is a Phoenix order you sign. When the window closes we send a one-tap restore by browser, Telegram or email; skip it and the lower size stays.",
   ];
   if (cutFill && !cutFill.complete) {
     caveats.unshift(`The visible book fills only ${cutFill.filled.toPrecision(3)} of ${cutSize.toPrecision(3)} ${p.symbol} inside your slippage cap.`);

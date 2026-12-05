@@ -29,6 +29,18 @@ export interface Plan {
   slippageBps: number;
   createdAt: number;
   legs: PlanLeg[];
+  /** Timeout only: what the restore reminder needs once the cut lands (absent on plans armed before v1). */
+  timeout?: TimeoutFacts;
+}
+
+/** The size before the cut and when the one-tap restore goes out. */
+export interface TimeoutFacts {
+  originalSize: number;
+  targetLeverage: number;
+  eventShort: string;
+  /** Minutes after the release: 30, 60 (the window's end) or 120. */
+  offsetMin: 30 | 60 | 120;
+  restoreAt: number;
 }
 
 /** External facts outcome/odds triggers wait on. */
