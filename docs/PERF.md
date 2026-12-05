@@ -1615,3 +1615,61 @@ What sets the server time:
 - The wallet lines: `phoenixLines` costs 1.4 ms per position (the hold, plus the hold after the suggested cut), so 35 ms for a 12-position book.
 - The CDN caches the embed and the card for 15 s, so that work runs at most once per wallet per 15 s.
 
+
+## World odds, Hedge/Floor, Solana commitments, judging-week watchdog — brace-judge-world
+
+### Routes (`scripts/measure-ui.mjs`, phone profile, same session, no World key)
+
+A is `9b44533` (before World), B is `c19fca4` (World UI as first shipped), C is this change (World stylesheet removed). Each row is the median of three loads; two runs per build. The load average was 4–6 throughout.
+
+| Route | | HTML gz | Server p50 | Client JS | CSS | Stylesheets | LCP (two runs) |
+|---|---|---|---|---|---|---|---|
+| `/e/fed-2026-12-09` | A | 30.4–33.5 KB | 19–31 ms | 183.2 KB | 54.0 KB | 7 | 908, 868 ms |
+| | B | 31.1 KB | 16 ms | 183.2 KB | 55.1 KB | 8 | 1000, 1000 ms |
+| | C | 29.7–33.1 KB | 15–18 ms | 180.0 KB | 56.2 KB | 7 | 860, 888 ms |
+| `/predictions` | A | 53.7–60.9 KB | 26–31 ms | 179.1 KB | 50.0 KB | 6 | 992, 840 ms |
+| | B | 54.2 KB | 25–28 ms | 179.1 KB | 51.1 KB | 7 | 1164, 1160 ms |
+| | C | 52.8–60.2 KB | 30–37 ms | 179.1 KB | 53.5 KB | 6 | 1016, 852 ms |
+
+C includes the other lanes' commits made since A, which is why its CSS bytes differ.
+
+The LCP element is the same in every build: the "What this means" paragraph on `/e` and the lead paragraph on `/predictions`. B's regression came from first paint, not from World's content. `world.module.css` was one more render-blocking stylesheet on a 150 ms RTT phone link, and it cost 100–300 ms. In C:
+- The odds card takes the event page's own crowd-list classes.
+- The strip and the portfolio list use globals and inline layout.
+
+Both routes load the stylesheets they had before World, and LCP is back in A's range.
+
+The World section itself never holds the shell:
+- It streams inside `<Suspense>`, racing World's API against 2.5 s.
+- With a key, the shared `HttpClient` caches the event read (TTL plus stale-while-revalidate) and coalesces concurrent page loads into one read.
+- Without a key it renders the "World quotes unavailable" state without a network call.
+
+### Fix my odds, option (c), on `/trade/[market]`
+
+| | Cost |
+|---|---|
+| JS on page load | 0 B. None of the 20 JS files `/trade/SOL` loads contains the World fix (checked in the browser). |
+| JS when Fix my odds opens | one chunk, 6.5 KB gz (16.8 KB raw), via `next/dynamic` |
+| Network while the panel is closed | none. The 5 s re-quote runs only while it is open and the tab is visible. |
+
+### Hot paths (`pnpm bench`, `lib/world/world.bench.ts`, `lib/receipts/commit.bench.ts`)
+
+| Case | p50 | p99 |
+|---|---|---|
+| `parseEvent` (World Fed event) | 0.0019 ms | — |
+| `defaultBracket` + `bracketOptions` + `sizeCover` | 0.0001 ms | — |
+| `worldCover`, cold client | 0.0485 ms | 0.26 ms |
+| `worldCover`, warm client (cached event and book) | 0.0099 ms (4.9× faster than cold) | — |
+| `worldCover`, no key (refusal) | 0.0012 ms | — |
+| `canonicalJson`, 720 positions (250 KB) | 1.56 ms | 2.7 ms |
+| `sha256Hex`, 250 KB (WebCrypto) | 0.12 ms | — |
+| `buildCommitTx` (memo, sign) | 0.14 ms | — |
+
+A Solana commitment adds under 2 ms of CPU to a snapshot tick, plus the RPC round trips:
+- a blockhash;
+- one send, rebroadcast every 3 s until confirmed;
+- one `getBlockTime`.
+
+The per-event lease adds one write, a 1.5 s wait and two reads, only when a send is due.
+
+Not 10×: nothing in this lane had a 10× to win. The page cost was the extra stylesheet, now gone. The World read was already cached by the shared client.
