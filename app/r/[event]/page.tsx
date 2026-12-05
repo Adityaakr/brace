@@ -205,7 +205,13 @@ function LinesTable({ lines }: { lines: ReceiptLine[] }) {
                     <span className="num faint">{fmtLev(l.leverage)}</span>
                   </span>
                   <span className="num tiny faint">
-                    {l.wallet}
+                    {l.address ? (
+                      <Link href={`/w/${l.address}`} prefetch={false} className={s.walletLink} title="This wallet on Phoenix, read-only">
+                        {l.wallet}
+                      </Link>
+                    ) : (
+                      l.wallet
+                    )}
                     {l.notional ? ` · ${fmtUsdCompact(l.notional)}` : ""}
                   </span>
                 </div>

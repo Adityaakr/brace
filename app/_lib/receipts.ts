@@ -38,6 +38,7 @@ export function receiptFromSnapshot(event: SlateEvent, snap: EventSnapshot): Rec
     .sort((a, b) => b.withEvent - a.withEvent)
     .map((l) => ({
       wallet: shortAddress(l.authority),
+      address: l.authority,
       market: l.symbol,
       side: l.side,
       leverage: l.leverage,
@@ -72,6 +73,7 @@ export function receiptFromReceipt(event: SlateEvent, r: EventReceipt): Receipt 
     .sort((a, b) => Number(b.touched) - Number(a.touched) || b.quotedWithEvent - a.quotedWithEvent)
     .map((l) => ({
       wallet: shortAddress(l.authority),
+      address: l.authority,
       market: l.symbol,
       side: l.side,
       leverage: l.leverage,

@@ -7,7 +7,7 @@ import fz from "./__fixtures__/state-FZws.json";
 import j7 from "./__fixtures__/state-J7cQ.json";
 import { parseMarkets } from "./markets";
 import { parseTraderState } from "./trader";
-import { getVenueRisk, refreshVenueRisk, scanVenue, VENUE_FRESH_MS, VENUE_KEY, VENUE_LOCK_KEY, venueRiskFrom, type ScanDeps } from "./venue";
+import { getVenueRisk, largestBooks, refreshVenueRisk, scanVenue, VENUE_FRESH_MS, VENUE_KEY, VENUE_LOCK_KEY, venueRiskFrom, type ScanDeps } from "./venue";
 
 const M = parseMarkets(markets as never);
 const ACCOUNTS = [
@@ -48,6 +48,19 @@ describe("venue risk", () => {
     expect(r.coverage).toMatchObject({ authorities: 3, fetched: 2, failed: 1, withPositions: 2 });
     expect(r.errors[0]).toContain("HTTP 429");
     expect(r.events).toHaveLength(1);
+    expect(r.largest?.map((b) => b.authority).sort()).toEqual(ACCOUNTS.map((a) => a.authority).sort());
+  });
+
+  it("keeps the largest books by open notional, largest first", () => {
+    const books = largestBooks(ACCOUNTS);
+    expect(books.length).toBe(2);
+    expect(books[0]!.notionalUsd).toBeGreaterThanOrEqual(books[1]!.notionalUsd);
+    for (const b of books) {
+      const acc = ACCOUNTS.find((a) => a.authority === b.authority)!.account;
+      expect(b.positions).toBe(acc.positions.filter((p) => p.notional > 0).length);
+      expect(b.notionalUsd).toBe(Math.round(acc.positions.reduce((s, p) => s + Math.max(0, p.notional), 0)));
+    }
+    expect(largestBooks(ACCOUNTS, 1)).toHaveLength(1);
   });
 
   it("stores scans, reports staleness, and never runs two scans at once", async () => {

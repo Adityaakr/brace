@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { AddressForm } from "../_components/address-form";
 import { SignInButton } from "../_components/auth/SignInButton";
 import { Portfolio, rangeOf, tabOf } from "../_components/portfolio/Portfolio";
 import { savedBookAddress } from "../_lib/book";
+import { storedVenueScan } from "../_lib/data";
+import { fmtUsdCompact, plural, shortAddr } from "../_lib/format";
 import { requestNow } from "../_lib/time";
 import s from "./page.module.css";
 
@@ -50,7 +53,37 @@ function SignedOut() {
         <h2 id="pw-h">Or look at any wallet, read-only</h2>
         <p className="small muted">Paste a Solana address that trades on Phoenix: its positions, PnL, history and event risk, nothing to sign.</p>
         <AddressForm compact />
+        <Suspense fallback={null}>
+          <SampleWallets />
+        </Suspense>
       </section>
+    </div>
+  );
+}
+
+/**
+ * Three live wallets to open without signing in: the largest books in
+ * Phoenix's trader index, from the last venue scan (read only, never starts
+ * one). Hidden until a scan has recorded them.
+ */
+async function SampleWallets() {
+  const books = (await storedVenueScan())?.largest?.slice(0, 3) ?? [];
+  if (!books.length) return null;
+  return (
+    <div className={s.samples}>
+      <span className="tiny faint">Try a live Phoenix wallet</span>
+      <ul>
+        {books.map((b) => (
+          <li key={b.authority}>
+            <Link href={`/w/${b.authority}`} prefetch={false} className={s.sample}>
+              <span className="num">{shortAddr(b.authority)}</span>
+              <span className="tiny faint">
+                {fmtUsdCompact(b.notionalUsd)} open · {plural(b.positions, "position")}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

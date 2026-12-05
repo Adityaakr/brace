@@ -29,3 +29,33 @@
   margin: 0;
   max-width: 60ch;
 }
+
+.samples {
+  display: grid;
+  gap: 8px;
+  padding-top: 4px;
+}
+.samples ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sample {
+  display: inline-grid;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-raise);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.sample:hover,
+.sample:focus-visible {
+  border-color: color-mix(in oklab, var(--accent) 60%, var(--line));
+  background: color-mix(in oklab, var(--accent) 6%, var(--bg-raise));
+}

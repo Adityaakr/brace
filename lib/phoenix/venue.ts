@@ -35,10 +35,23 @@ export interface VenueEventRisk {
   board: BoardAggregate;
 }
 
+/** One of the largest books in the trader index: a live wallet anyone can open read-only. */
+export interface VenueBook {
+  authority: Address;
+  /** Open notional across all positions, USD. */
+  notionalUsd: number;
+  positions: number;
+}
+
+/** How many of the largest books a scan keeps (the portfolio shows three). */
+export const LARGEST_BOOKS = 5;
+
 export interface VenueRisk {
   v: 1;
   scannedAt: number;
   coverage: { authorities: number; fetched: number; failed: number; withPositions: number; positions: number; oiUsd: number; slot: number | null };
+  /** The largest books by open notional (absent on scans stored before Dec 5, 2026). */
+  largest?: VenueBook[];
   events: VenueEventRisk[];
   perf: { ms: number; calls: number; retries: number };
   errors: string[];
@@ -142,10 +155,23 @@ export async function scanVenue(now = Date.now(), deps: ScanDeps = defaultScanDe
       oiUsd: Math.round(positions.reduce((s, p) => s + p.notional, 0) * 100) / 100,
       slot,
     },
+    largest: largestBooks(accounts),
     events: venueRiskFrom(accounts, deps.events(now)),
     perf: { ms: Math.round(performance.now() - t0), calls: stats.calls, retries: stats.retries },
     errors,
   };
+}
+
+/** Pure: the `n` wallets with the most open notional. */
+export function largestBooks(accounts: ScannedAccount[], n = LARGEST_BOOKS): VenueBook[] {
+  return accounts
+    .map(({ authority, account }) => {
+      const open = account.positions.filter((p) => p.notional > 0);
+      return { authority, notionalUsd: Math.round(open.reduce((s, p) => s + p.notional, 0)), positions: open.length };
+    })
+    .filter((b) => b.positions > 0)
+    .sort((a, b) => b.notionalUsd - a.notionalUsd)
+    .slice(0, n);
 }
 
 let inflight: Promise<VenueRisk | null> | null = null;

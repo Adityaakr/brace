@@ -119,6 +119,8 @@ export interface EventExposure {
 
 export interface ReceiptLine {
   wallet: string; // shortened or label
+  /** The full wallet, for a link to its read-only page (/w/). Positions on Phoenix are public. */
+  address?: string;
   market: string;
   side: Side;
   leverage: number;

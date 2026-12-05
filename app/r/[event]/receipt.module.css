@@ -98,6 +98,18 @@
   flex-direction: column;
   gap: 3px;
 }
+
+.walletLink {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  text-underline-offset: 2px;
+}
+
+.walletLink:hover {
+  color: var(--text);
+  text-decoration-color: currentColor;
+}
 .table tr[data-touched] td,
 .table tr[data-touched] th {
   background: var(--critical-bg);
