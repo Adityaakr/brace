@@ -1,6 +1,10 @@
 import type { Impact } from "@/lib/calendar";
 import type { CrowdSource } from "@/lib/crowd/types";
 import { SOURCE_LABEL } from "@/lib/crowd/types";
+import { braceAiOn } from "../../_lib/ai";
+import type { PredCard } from "../../_lib/predictions";
+import { AskAbout } from "../ai/AskBrace";
+import { AskBrace } from "../events/AskBrace";
 import { SourceBadge } from "../SourceBadge";
 import x from "./explorer.module.css";
 
@@ -27,4 +31,27 @@ export function VenueStack({ sources }: { sources: CrowdSource[] }) {
       ))}
     </span>
   );
+}
+
+/**
+ * Brace AI's "Ask about this" for a question: the event slot (app/_lib/ai.ts) when the question
+ * resolves on a calendar event; for a price target with no event, the assistant about its
+ * underlying market, only while Brace AI is on. Nothing otherwise.
+ */
+export function AskQuestion({ c }: { c: PredCard }) {
+  if (c.event) return <AskBrace about={{ kind: "event", id: c.event.id, title: c.event.title, at: c.event.at }} label="Ask about this" />;
+  if (c.underlying && braceAiOn()) {
+    const sym = c.underlying.symbol;
+    return (
+      <AskAbout
+        context={{ kind: "market", symbol: sym }}
+        label={sym}
+        prompt={`${c.title}: the crowd prices ${c.lead.headline}. Where does my ${sym} position liquidate against those levels?`}
+        data={{ "data-ask-brace": "market", "data-ask-id": sym, "data-ask-title": c.title }}
+      >
+        Ask about this
+      </AskAbout>
+    );
+  }
+  return null;
 }

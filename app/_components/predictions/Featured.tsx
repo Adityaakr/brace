@@ -16,11 +16,10 @@ import type { PredCard } from "../../_lib/predictions";
 import type { Trend } from "../../_lib/predtrends";
 import { OddsChart, SERIES_COLORS } from "../charts/OddsChart";
 import { Countdown } from "../Countdown";
-import { AskBrace } from "../events/AskBrace";
 import { Delta } from "../events/parts";
 import { MarketLogo } from "../markets/MarketLogo";
 import { SourceBadge } from "../SourceBadge";
-import { ImpactBars } from "./bits";
+import { AskQuestion, ImpactBars } from "./bits";
 import x from "./explorer.module.css";
 
 const iso = (t: number) => new Date(t).toISOString();
@@ -272,7 +271,7 @@ export function Featured({
             Event page →
           </Link>
         ) : null}
-        {c.event ? <AskBrace about={{ kind: "event", id: c.event.id, title: c.event.title, at: c.event.at }} label="Ask about this" /> : null}
+        <AskQuestion c={c} />
       </footer>
     </article>
   );

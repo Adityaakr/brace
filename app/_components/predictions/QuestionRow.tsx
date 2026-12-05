@@ -11,11 +11,10 @@ import { band, fmtDayEt, fmtEt, fmtLev, fmtPrice, fmtProb, fmtUsdCompact } from 
 import { tradeHref } from "../../_lib/links";
 import type { PredCard } from "../../_lib/predictions";
 import type { Trend } from "../../_lib/predtrends";
-import { AskBrace } from "../events/AskBrace";
 import { Delta, Spark } from "../events/parts";
 import { MarketLogo } from "../markets/MarketLogo";
 import { SourceBadge } from "../SourceBadge";
-import { ImpactBars, VenueStack } from "./bits";
+import { AskQuestion, ImpactBars, VenueStack } from "./bits";
 import x from "./explorer.module.css";
 
 const iso = (t: number) => new Date(t).toISOString();
@@ -168,7 +167,7 @@ export function QuestionRow({ c, now, trend }: { c: PredCard; now: number; trend
                 Trade {c.markets[0].symbol} →
               </Link>
             ) : null}
-            {c.event ? <AskBrace about={{ kind: "event", id: c.event.id, title: c.event.title, at: c.event.at }} label="Ask about this" /> : null}
+            <AskQuestion c={c} />
           </div>
         </div>
       </div>
