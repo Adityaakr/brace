@@ -1005,3 +1005,52 @@ Before is the live site at `303df50` (Dec 5 2026). After is this change: local m
 - The `.ico` holds PNG entries instead of the old bitmap ones, which is where most of the 91% went.
 - The header mark is inline SVG. It adds no request and has no web-font dependency, so it paints with the shell. Each copy gets its own gradient id (`useId`), so the hidden app header on the landing can no longer blank the other copies.
 - Tests: `app/_lib/brand.test.ts` (7 tests). Among them: the icon weight sits on whole pixels at 16 px, the committed SVGs match `brand.ts`, the `.ico` holds 16/32/48 PNGs, and each manifest icon exists at its stated size.
+
+## Neutralize: the ticket as a decision, and no edge stripes (`/trade/SOL` dialog, `/w/…/n/…`) — brace-neutralize-redesign
+
+The Neutralize ticket was rebuilt as one decision: the risk, the method (with a Recommended pick and its reason), before and after, a timeline, Advanced closed, and one pinned action bar. In the terminal it opens as a centred modal on desktop and a bottom sheet on phones, laid out by container queries. Separately, coloured edge stripes were removed from cards everywhere (position cards, the deck's picked event, the home and landing week cells, the OG card).
+
+Rig: local `next build`, Dec 5 2026. The baseline is `303df50`, built in the same worktree. `pnpm bench` runs on the e2e seed: the cross SOL long, the Fed release and a 40-level live SOL book.
+
+**CPU per control change** (`app/_components/trade/neutralize.bench.ts`, p50):
+
+| | p50 | p99 |
+|---|---|---|
+| Before: leverage tick (`timeoutTicket`) | 0.150 ms | 0.276 ms |
+| View only (recommend, rows, meter, verdict, timeline, bar) | 0.028 ms | 0.037 ms |
+| After: leverage tick (`timeoutTicket` + view) | 0.178 ms | 0.321 ms |
+| After: timing change (Timeout + Shield + view) | 0.463 ms | 0.619 ms |
+
+- A leverage tick costs 0.028 ms more. It still fits in about 1% of a 60 Hz frame.
+- Shield is priced next to Timeout so the method cards can show both plays' odds after and recommend one. It is memoized on its own inputs (amount, cut, restore), so it reprices only when timing changes, not on every slider tick.
+- The view model builds no `Intl` formatters. It reuses the cached ones in `app/_lib/format.ts`.
+
+**Bytes.** The ticket is lazy everywhere: a `dynamic(…, { ssr: false })` import in the terminal, and a route chunk on `/w/…/n/…`. It adds nothing to any page's first load.
+
+| Neutralize client chunks | raw | gz |
+|---|---|---|
+| Before (`303df50`) | 40.9 KB | 14.7 KB |
+| After | 54.7 KB | 18.5 KB |
+
+| Neutralize CSS (source, gz) | Before | After |
+|---|---|---|
+| Ticket (`ticket.module.css`, plus `neutralize.module.css` after) | 1.8 KB | 4.1 KB |
+| Dialog (`drawer.module.css`) | 0.7 KB | 1.0 KB |
+
+- **+3.8 KB gz of JS.** This is the view model plus the new parts: the distance meter, the before-and-after table, the timeline, the method cards and the action bar.
+- **No new requests.** Hedge and Floor quote exactly as before.
+- **`CoverPanel` split.** It became a state hook and two views, so the buy button can live in the action bar. It still sends the same single quote call.
+- **Smaller CSS.** `ticket.module.css` lost 24 dead selectors (the old two-column layout, tabs and grid), about 4 KB raw.
+- **Edge stripes.** Removing them was CSS only and shrinks the payload. On the landing, four `data-peak` box-shadow rules and the attribute on each day cell are gone.
+
+**Layout.**
+- Checked at 1440×900, 1180×800 and 390×844 (phone sheet).
+- There is no sideways overflow in the dialog at any of these sizes.
+- No method label wraps or clips, and every event chip stays inside its row (the chips wrap).
+- Every before-and-after figure fits its cell.
+- The action bar stays on screen while the body scrolls.
+- `e2e/neutralize-drawer.spec.ts` asserts all of this on desktop and on Pixel 7.
+
+Screens: [neutralize-desktop.jpg](screens/neutralize-desktop.jpg), [neutralize-advanced-desktop.jpg](screens/neutralize-advanced-desktop.jpg), [neutralize-laptop.jpg](screens/neutralize-laptop.jpg), [neutralize-phone.jpg](screens/neutralize-phone.jpg), [neutralize-phone-plan.jpg](screens/neutralize-phone-plan.jpg). Before: [before/neutralize-desktop.jpg](screens/before/neutralize-desktop.jpg), [before/neutralize-laptop.jpg](screens/before/neutralize-laptop.jpg), [before/neutralize-phone.jpg](screens/before/neutralize-phone.jpg).
+
+Edge stripes: [edges-portfolio-card.jpg](screens/edges-portfolio-card.jpg), [edges-trade-deck.jpg](screens/edges-trade-deck.jpg), [edges-landing-week.jpg](screens/edges-landing-week.jpg), against [before/edges-portfolio-card.jpg](screens/before/edges-portfolio-card.jpg), [before/edges-trade-deck.jpg](screens/before/edges-trade-deck.jpg), [before/edges-landing-week.jpg](screens/before/edges-landing-week.jpg).
