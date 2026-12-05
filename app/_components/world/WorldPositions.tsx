@@ -5,7 +5,10 @@ import { WORLD_FILLED_EVENT } from "@/lib/world/browser";
 import { usd } from "@/lib/world/hedge";
 import type { WorldPosition } from "@/lib/world/types";
 import { SourceBadge } from "../SourceBadge";
-import w from "./world.module.css";
+
+// Inline layout instead of a CSS module: the portfolio route loads no extra stylesheet for a list most wallets never show.
+const ROW: React.CSSProperties = { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", gap: "4px 14px", alignItems: "baseline", padding: "10px 0", borderTop: "1px solid var(--line)", fontSize: 14 };
+const LIST: React.CSSProperties = { display: "grid", margin: 0, padding: 0, listStyle: "none" };
 
 type Load =
   | { s: "loading" }
@@ -60,16 +63,16 @@ export function WorldPositions({ address }: { address: string }) {
       {load.s === "off" ? (
         <p className="tiny faint">{load.reason}</p>
       ) : (
-        <ul className={w.rows}>
-          {load.positions.map((p) => (
-            <li key={p.marketTicker + p.outcome}>
-              <a className={`${w.title} link`} href={p.url} target="_blank" rel="noreferrer">
+        <ul style={LIST}>
+          {load.positions.map((p, i) => (
+            <li key={p.marketTicker + p.outcome} style={i ? ROW : { ...ROW, borderTop: 0 }}>
+              <a className="link" style={{ minWidth: 0, overflowWrap: "anywhere" }} href={p.url} target="_blank" rel="noreferrer">
                 {p.title || p.marketTicker} <span className="tiny faint">{p.outcome.toUpperCase()}</span>
               </a>
               <span className="num small">
                 {p.contracts.toLocaleString("en-US", { maximumFractionDigits: 2 })} × {Math.round(p.avgEntry * 1000) / 10}¢
               </span>
-              <span className={`num small ${p.pnlUsd === null ? "" : p.pnlUsd >= 0 ? w.up : w.down}`}>
+              <span className={`num small ${p.pnlUsd === null ? "" : p.pnlUsd >= 0 ? "up" : "down"}`}>
                 {p.valueUsd !== null ? usd(p.valueUsd) : "—"}
                 {p.pnlUsd !== null ? ` (${p.pnlUsd >= 0 ? "+" : "−"}${usd(Math.abs(p.pnlUsd))})` : ""}
               </span>

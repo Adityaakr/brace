@@ -5,7 +5,6 @@ import { worldEventFor } from "@/lib/world/events";
 import type { WorldEvent } from "@/lib/world/types";
 import { fmtProb, fmtUsdCompact } from "../../_lib/format";
 import { SourceBadge } from "../SourceBadge";
-import w from "./world.module.css";
 
 /**
  * World's own market on a Brace event (the Fed: WXFEDTARGET-26DEC), read on
@@ -15,7 +14,20 @@ import w from "./world.module.css";
  *
  * Without the key, or when World does not answer within 2.5 s, it says so
  * and links to the market on world.xyz instead of guessing a number.
+ *
+ * No stylesheet of its own: the card takes the host page's crowd-list
+ * classes and the strip uses globals, so neither route loads one more
+ * render-blocking CSS file (that cost ~150 ms of first paint on a phone).
  */
+
+/** The host page's outcome-list classes (the event page passes its crowd list's). */
+export interface OddsClasses {
+  outs: string;
+  swatch: string;
+  label: string;
+  bar: string;
+  question: string;
+}
 
 const WAIT_MS = 2_500;
 
@@ -46,25 +58,27 @@ export function nextWorldEventId(now: number): string | null {
   return row?.id ?? null;
 }
 
+const STRIP: React.CSSProperties = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px", margin: "0 0 16px", padding: "10px 14px", fontSize: 13.5 };
+
 const pct = (x: number | null) => (x === null ? "—" : fmtProb(x));
 const cents = (x: number | null) => (x === null ? "—" : `${Math.round(x * 1000) / 10}¢`);
 
 /** Full card for the event page. Renders nothing when World lists no market for the event. */
-export async function WorldOdds({ eventId }: { eventId: string }) {
+export async function WorldOdds({ eventId, cls }: { eventId: string; cls: OddsClasses }) {
   const link = worldEventFor(eventId);
   if (!link) return null;
   const read = await readEvent(link.ticker);
   const url = worldEventUrl(link.ticker);
   return (
     <section className="box" id="world" aria-labelledby="world-h">
-      <div className={`box-head ${w.head}`}>
+      <div className="box-head">
         <h2 id="world-h">On World, settled on Solana</h2>
         <a href={url} target="_blank" rel="noreferrer" className="small link">
           <SourceBadge source="world" label="World" /> {link.ticker} ↗
         </a>
       </div>
       <div className="box-body">
-        {read.ok ? <Brackets ev={read.event} /> : <Off reason={read.reason} url={url} />}
+        {read.ok ? <Brackets ev={read.event} cls={cls} /> : <Off reason={read.reason} url={url} />}
         <p className="tiny faint" style={{ margin: 0 }}>
           World&apos;s outcomes are Solana tokens: a long through this decision can buy the hawkish bracket as a hedge from its ticket&apos;s Hedge option. It pays on
           the decision, not on the price move.
@@ -74,23 +88,21 @@ export async function WorldOdds({ eventId }: { eventId: string }) {
   );
 }
 
-function Brackets({ ev }: { ev: WorldEvent }) {
+function Brackets({ ev, cls }: { ev: WorldEvent; cls: OddsClasses }) {
   const shown = ev.markets.filter((m) => m.status === "active" || m.status === "");
   if (!shown.length) return <p className="small muted">World lists this market but nothing is trading on it right now.</p>;
   return (
     <>
-      <p className={w.question}>{ev.title}</p>
-      <ul className={w.outs}>
+      <p className={cls.question}>{ev.title}</p>
+      <ul className={cls.outs}>
         {shown.map((m) => (
-          <li key={m.ticker}>
-            <span className={w.label}>
-              {m.label}
-              <span className={w.quote}>
-                bid {cents(m.yesBid)} · ask {cents(m.yesAsk)}
-              </span>
+          <li key={m.ticker} title={`bid ${cents(m.yesBid)} · ask ${cents(m.yesAsk)}`}>
+            <span className={cls.swatch} style={{ background: "var(--surface-3)" }} />
+            <span className={cls.label}>
+              {m.label} <span className="tiny faint num">ask {cents(m.yesAsk)}</span>
             </span>
-            <span className={w.bar} aria-hidden="true">
-              <span style={{ width: `${Math.max(2, (m.prob ?? 0) * 100)}%` }} />
+            <span className={cls.bar} aria-hidden="true">
+              <span className="fill" style={{ width: `${Math.max(2, (m.prob ?? 0) * 100)}%` }} />
             </span>
             <span className="num">{pct(m.prob)}</span>
           </li>
@@ -106,7 +118,7 @@ function Brackets({ ev }: { ev: WorldEvent }) {
 
 function Off({ reason, url }: { reason: string; url: string }) {
   return (
-    <div className={w.off}>
+    <div className="stack" style={{ "--gap": "10px", justifyItems: "start" } as React.CSSProperties}>
       <p className="small muted">{reason}</p>
       <a href={url} target="_blank" rel="noreferrer" className="btn btn-sm">
         See the market on World ↗
@@ -124,11 +136,11 @@ export async function WorldOddsStrip({ now }: { now: number }) {
   const url = worldEventUrl(link.ticker);
   const top = read.ok ? [...read.event.markets].filter((m) => m.prob !== null).sort((a, b) => (b.prob ?? 0) - (a.prob ?? 0)).slice(0, 3) : [];
   return (
-    <aside className={w.strip} aria-label="World's market on the Fed decision">
+    <aside className="card" style={STRIP} aria-label="World's market on the Fed decision">
       <SourceBadge source="world" label="World" />
-      <span className={w.stripTitle}>{read.ok ? read.event.title : "Fed decision"}</span>
+      <span className="small muted">{read.ok ? read.event.title : "Fed decision"}</span>
       {top.length ? (
-        <span className={w.chips}>
+        <span style={{ display: "flex", flexWrap: "wrap", gap: 6, minWidth: 0 }}>
           {top.map((m) => (
             <span key={m.ticker} className="chip">
               {m.label} <span className="num">{pct(m.prob)}</span>
@@ -138,7 +150,7 @@ export async function WorldOddsStrip({ now }: { now: number }) {
       ) : (
         <span className="small muted">{read.ok ? "Nothing trading right now." : read.reason}</span>
       )}
-      <span className={w.grow} />
+      <span style={{ flex: "1 1 auto" }} />
       <a href={`/e/${eventId}#world`} className="small link">
         Fed page →
       </a>

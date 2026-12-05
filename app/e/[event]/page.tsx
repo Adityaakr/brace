@@ -162,7 +162,7 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
           {page.crowd ? <Crowd page={page} /> : null}
           {worldEventFor(row.id) ? (
             <Suspense fallback={<div className="box" style={{ minHeight: 220 }} aria-busy="true" />}>
-              <WorldOdds eventId={row.id} />
+              <WorldOdds eventId={row.id} cls={{ outs: s.outs, swatch: s.swatch, label: s.outLabel, bar: s.outBar, question: s.question }} />
             </Suspense>
           ) : null}
           <Impact page={page} />
