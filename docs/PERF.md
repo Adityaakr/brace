@@ -1264,3 +1264,69 @@ Same rig as above: local `next build && next start` on Dec 5 2026, baseline `57f
 That is under 1 ms of server render for a page's worth of marks.
 
 Screens (desktop and phone): [venue chips](screens/sources-predictions-venues-desktop.jpg) ([phone](screens/sources-predictions-venues-phone.jpg)), [prediction card](screens/sources-predictions-card-desktop.jpg), [sources footer](screens/sources-predictions-foot-desktop.jpg), [event row crowd line](screens/sources-events-crowd-line-desktop.jpg) ([phone](screens/sources-events-crowd-line-phone.jpg)), [event source buttons](screens/sources-events-rows-desktop.jpg), [event page crowd](screens/sources-event-crowd-desktop.jpg), [event source](screens/sources-event-source-desktop.jpg), [trade header](screens/sources-trade-header-desktop.jpg), [trade deck](screens/sources-trade-deck-desktop.jpg) ([phone](screens/sources-trade-deck-phone.jpg)), [Kalshi board](screens/sources-kalshi-board-desktop.jpg), [app crowd](screens/sources-app-crowd-desktop.jpg), [status bar](screens/sources-status-bar-desktop.jpg), [landing crowd strip](screens/sources-home-crowd-desktop.jpg), [landing proof](screens/sources-landing-proof-desktop.jpg).
+
+## Brace AI (lib/ai, /api/ai/chat, the event slot) — brace-ai
+
+**What changed.**
+- Brace AI, an in-app assistant ([AI.md](AI.md)), off unless `BRACE_AI_ENABLED`.
+- With the flag on there are three ways in: a header button (a floating button on phones), the Ask Brace AI slot on every event surface (`app/_lib/ai.ts`), and Ask about SOL on market pages.
+- No page markup changed. The slot stays the "Soon" chip while the flag is off.
+
+**Method.**
+- Before is `origin/main` at `57f7a17`. After is this branch, with the flag off at build and run time (the production configuration) and with it on.
+- All three are local production builds measured with `node scripts/measure-ui.mjs` on December 5, 2026.
+- The machine was shared with other builds: load average about 9 for main, 14 for off and 21 for on. LCP differences under about 80 ms, and all server timings, are noise here.
+
+| Route | `origin/main`: HTML gz / CSS / JS / LCP | Flag off | Flag on |
+|---|---|---|---|
+| `/events` | 29.3 KB / 41.3 KB / 165.9 KB / 812 ms | 29.3 / 41.6 / 166.5 / 800 | 29.5 / 44.2 / 172.7 / 808 |
+| `/markets` | 48.5 / 42.4 / 165.3 / 900 | 48.8 / 42.6 / 165.9 / 808 | 45.8 / 45.3 / 172.2 / 916 |
+| `/e/fed-2026-12-09` | 29.5 / 43.6 / 168.4 / 824 | 29.6 / 43.8 / 169.0 / 824 | 29.8 / 46.5 / 175.2 / 840 |
+| `/markets/SOL` | 30.9 / 41.3 / 165.2 / 788 | 30.9 / 41.6 / 165.8 / 872 | 31.3 / 44.2 / 172.1 / 892 |
+| `/app` | 41.6 / 41.3 / 187.1 / 1000 | 41.4 / 41.6 / 187.8 / 984 | 41.8 / 44.2 / 194.0 / 1060 |
+
+**Flag off.**
+- No AI markup, and `/api/ai/chat` answers 404.
+- Two costs still ship on every page:
+  - **+0.6 KB of JS:** the launcher module. The layout imports it, and Next ships a client component a server component imports even when it renders nothing (`next/dynamic` from a server component does not split it).
+  - **+0.3 KB of CSS:** the launcher rules in `pro.css`, kept global so they need no request of their own.
+- HTML differences are live data (the `/markets` list changes by the minute).
+
+**Flag on.**
+- The panel is a lazy chunk: 5.7 KB gz JS and 2.4 KB gz CSS. It loads on first open or on `requestIdleCallback`, which is the +6 KB JS and +2.7 KB CSS in the table, and it never blocks LCP.
+- The slot becomes a button: 0.1–0.3 KB more HTML where it renders.
+
+**Per question, server side.** `pnpm bench lib/ai` (115 markets, 300 calendar rows, model excluded), measured at load average 22:
+
+| case | p50 ms | p99 ms |
+|---|---|---|
+| parseChatRequest (15 turns, 21k chars) | 0.026 | 0.126 |
+| rate limiter check (20k distinct clients) | 0.0003 | 0.0018 |
+| toMessages + buildParams (15 turns) | 0.050 | 1.30 |
+| parseMarkdown (900-char answer with a table) | 0.009 | 0.199 |
+| hypotheticalOdds | 0.0008 | 0.006 |
+| tool list_events (60 days, 40 rows of 300) | 0.46 | 7.47 |
+| tool list_events (default) | 0.15 | 4.17 |
+| tool list_markets (top 25 of 115) | 0.16 | 5.18 |
+| tool get_market | 0.03 | 0.44 |
+
+- On a quiet machine the same p50s were 2 to 4 times lower: for example `list_events` with 40 rows took 0.15 ms.
+- Brace's own work per question stays under 1 ms at p50. An answer takes 8 to 16 s, nearly all of it the model.
+
+**Model input.**
+- **Cached prefix:** the system prompt and seven tools, 11,308 characters (about 2.8k tokens), identical on every request.
+- **Tool results:** `get_market` is about 220 tokens and `list_events` (default) about 1.9k. `list_events` with 40 rows, the cap, is about 3.4k, and `get_event` about 2k, with `pastReleases` adding about 650 characters.
+- **Hard limits per question:** whole-row trimming at 14k characters per result, 6 calls per step, and 60k characters of results.
+
+**Live runs** (`claude-sonnet-5-5`, effort low):
+
+| Question | Rounds | Tool calls | Cache read | Cache write | Uncached input | Output | Server time |
+|---|---|---|---|---|---|---|---|
+| The slot's own question on the Fed decision | 2 | `get_event`, `my_positions` | 4.7k | 7.8k (first request after the prompt changed) | 6 | 770 | 8.7 s |
+| The smoke test, first question | 3 | 4 | 14.1k | 1.8k | 8 | 775 | — |
+| The smoke test, second question | 2 | — | 8.9k | — | 6 | 554 | — |
+
+Screens:
+- [ai-panel-desktop.jpg](screens/ai-panel-desktop.jpg): `/events`, opened from the featured event's slot.
+- [ai-panel-empty-desktop.jpg](screens/ai-panel-empty-desktop.jpg): `/e/fed-2026-12-09`, with the slot's question filled in and not yet sent.
+- [ai-panel-phone.jpg](screens/ai-panel-phone.jpg): `/markets/SOL`.
