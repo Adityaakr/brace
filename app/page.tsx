@@ -14,6 +14,7 @@ import { LeverageExplainer } from "./_components/landing/LeverageExplainer";
 import { LocalTime } from "./_components/landing/LocalTime";
 import { MarketLogo } from "./_components/markets/MarketLogo";
 import { MarketingHeader } from "./_components/SiteHeader";
+import { Ticker } from "./_components/motion/Ticker";
 import { SourceBadge, SourceList } from "./_components/SourceBadge";
 import { CATEGORY_LABEL } from "@/lib/calendar";
 import { SOURCE_LABEL } from "@/lib/crowd";
@@ -283,7 +284,7 @@ async function Tiles() {
             <MarketLogo symbol={r.symbol} uri={r.logoUri} color={r.color} size={28} />
           </span>
           <span className={s.tileText}>
-            <span className={`num ${s.tileValue}`}>{r.mark !== null ? fmtPrice(r.mark) : "—"}</span>
+            <span className={`num ${s.tileValue}`}>{r.mark !== null ? <Ticker value={fmtPrice(r.mark)} on="load" /> : "—"}</span>
             <span className={s.tileLabel}>
               {r.symbol}
               {r.change24h !== null ? <span className={`num ${r.change24h >= 0 ? "up" : "down"}`}> {fmtMove(r.change24h, 2)}</span> : null}
@@ -293,7 +294,9 @@ async function Tiles() {
       ))}
       <Link href="/markets" className={`${s.tile} ${s.tileTotal}`}>
         <span className={s.tileLabel}>Open interest</span>
-        <span className={`num ${s.tileValue}`}>{fmtUsdCompact(oi)}</span>
+        <span className={`num ${s.tileValue}`}>
+          <Ticker value={fmtUsdCompact(oi)} on="load" />
+        </span>
         <span className={s.tileLabel}>{home.markets.length} markets</span>
       </Link>
     </div>
@@ -664,7 +667,7 @@ async function Markets({ data }: { data: LandingData }) {
           ))}
         </ul>
       ) : null}
-      <div className={`${s.mktGrid} reveal`}>
+      <div className={`${s.mktGrid} stagger`}>
         {rows.map((r) => {
           const under1 = r.eventRisk ? Math.min(r.eventRisk.safeLeverage.long, r.eventRisk.safeLeverage.short) : null;
           return (
@@ -995,7 +998,7 @@ function How({ data }: { data: LandingData }) {
                     <li key={a.row.symbol}>
                       <span className={s.phoneSym}>{a.row.symbol}</span>
                       <span className={s.phoneBar}>
-                        <span style={{ width: `${Math.max(4, (a.odds20 / max) * 100)}%` }} data-band={band(a.odds20)} />
+                        <span className="fill" style={{ width: `${Math.max(4, (a.odds20 / max) * 100)}%` }} data-band={band(a.odds20)} />
                       </span>
                       <span className="num" data-band-text={band(a.odds20)}>
                         {fmtProb(a.odds20)}
@@ -1170,7 +1173,7 @@ function Priced({ data, now }: { data: LandingData; now: number }) {
         title="The next events, priced"
         sub="When each one lands, what the prediction markets expect, and the liq odds it puts on the Phoenix markets it moves. The same live numbers as the app."
       />
-      <div className={`${s.pxGrid} reveal`}>
+      <div className={`${s.pxGrid} stagger`}>
         {heroes.map((h) => (
           <PricedCard key={h.row.id} h={h} now={now} />
         ))}
@@ -1376,7 +1379,7 @@ async function Venue() {
         title="Every open position, priced into the next event"
         sub="Phoenix positions are public on Solana. Brace reads every trader in Phoenix's index, prices each position through the next release, and publishes the totals. Wallets stay anonymous."
       />
-      <div className={`${s.vnGrid} reveal`}>
+      <div className={`${s.vnGrid} stagger`}>
         <div className={s.vnCard}>
           <p className={s.tblHead}>
             Into <strong>{v.event.title}</strong>, in <Countdown to={iso(v.event.at)} serverNow={now} className="num" />
@@ -1384,20 +1387,26 @@ async function Venue() {
           <dl className={s.vnStats}>
             <div>
               <dt>Traders</dt>
-              <dd className="num">{b.wallets.toLocaleString("en-US")}</dd>
+              <dd className="num">
+                <Ticker value={b.wallets.toLocaleString("en-US")} />
+              </dd>
             </div>
             <div>
               <dt>Open positions</dt>
-              <dd className="num">{b.positions.toLocaleString("en-US")}</dd>
+              <dd className="num">
+                <Ticker value={b.positions.toLocaleString("en-US")} />
+              </dd>
             </div>
             <div>
               <dt>Their open interest</dt>
-              <dd className="num">{fmtUsdCompact(b.notional)}</dd>
+              <dd className="num">
+                <Ticker value={fmtUsdCompact(b.notional)} />
+              </dd>
             </div>
             <div>
               <dt>Above 25% liq odds</dt>
               <dd className="num" data-band-text={b.notionalAbove25 > 0 ? "critical" : "calm"}>
-                {usd0(b.notionalAbove25)}
+                <Ticker value={usd0(b.notionalAbove25)} />
               </dd>
             </div>
           </dl>
@@ -1442,7 +1451,7 @@ async function Venue() {
                   <span className="tiny faint">{BAND_LABEL[x.band]}</span>
                 </span>
                 <span className={s.vnBar} data-band={x.band} aria-hidden="true">
-                  <span style={{ width: `${Math.max(x.notional > 0 ? 1.5 : 0, (x.notional / total) * 100).toFixed(1)}%` }} />
+                  <span className="fill" style={{ width: `${Math.max(x.notional > 0 ? 1.5 : 0, (x.notional / total) * 100).toFixed(1)}%` }} />
                 </span>
                 <span className={`num ${s.vnBandVal}`}>
                   {usd0(x.notional)}
@@ -1513,9 +1522,9 @@ function WhySolana() {
 
 function CardGrid({ cards }: { cards: { t: string; b: string; i: string }[] }) {
   return (
-    <div className={s.secGrid}>
-      {cards.map((x, i) => (
-        <article key={x.t} className={`${s.secCard} reveal`} style={{ animationDelay: `${i * 70}ms` }}>
+    <div className={`${s.secGrid} stagger`}>
+      {cards.map((x) => (
+        <article key={x.t} className={s.secCard}>
           <span className={s.secIcon}>
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d={x.i} />
@@ -1712,9 +1721,9 @@ function Who() {
         title="Built for whoever holds through the next event"
         sub="Whether you trade every day, are about to place your first leveraged trade, or run a wallet that wants this number on its own perps tab."
       />
-      <div className={s.whoGrid}>
+      <div className={`${s.whoGrid} stagger`}>
         {WHO.map((w, i) => (
-          <Link key={w.who} href={w.href} className={`${s.whoCard} reveal`} style={{ animationDelay: `${i * 80}ms` }}>
+          <Link key={w.who} href={w.href} className={s.whoCard}>
             <span className={s.whoTop}>
               <h3 className={s.h6}>{w.who}</h3>
               <span className={s.whoLine}>{w.line}</span>
@@ -1788,12 +1797,12 @@ async function ProofCards() {
   const crowd = home.crowdTicker.filter((c) => !c.stale);
   const sources = [...new Set(crowd.map((c) => c.source))].map((src) => ({ source: src, label: SOURCE_LABEL[src] }));
   return (
-    <div className={`${s.proofGrid} reveal`}>
+    <div className={`${s.proofGrid} stagger`}>
       <ProofCard href="/markets" icon="markets" foot={<span className="muted">Phoenix public API, refreshed every 15 seconds.</span>}>
         {home.markets.length ? (
           <>
-            <span className="num">{fmtUsdCompact(oi)}</span> of open interest and <span className="num">{fmtUsdCompact(vol)}</span> traded in 24 hours across{" "}
-            <span className="num">{home.markets.length}</span> Phoenix markets, each with its next event priced.
+            <Ticker className="num" value={fmtUsdCompact(oi)} /> of open interest and <Ticker className="num" value={fmtUsdCompact(vol)} /> traded in 24 hours
+            across <Ticker className="num" value={String(home.markets.length)} /> Phoenix markets, each with its next event priced.
           </>
         ) : (
           "Phoenix's public API did not answer just now. The figures come back as soon as it does."
@@ -1810,7 +1819,7 @@ async function ProofCards() {
       >
         {n > 0 ? (
           <>
-            <span className="num">{n.toLocaleString("en-US")}</span> quotes scored so far
+            <Ticker className="num" value={n.toLocaleString("en-US")} /> quotes scored so far
             {settled > 0 ? (
               <>
                 {" "}

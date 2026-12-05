@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { EventBand } from "../_components/markets/EventBand";
 import { MarketsTable, type TRow } from "../_components/markets/MarketsTable";
+import { Ticker } from "../_components/motion/Ticker";
 import { SectionTabs } from "../_components/shell/SectionTabs";
 import { getMarketsView } from "../_lib/catalog";
 import { oddsAt } from "../_lib/eventrisk";
@@ -79,15 +80,21 @@ async function Body({ searchParams }: { searchParams: PageProps<"/markets">["sea
       <dl className={s.strip}>
         <div>
           <dt>Open interest</dt>
-          <dd className="num">{fmtUsdCompact(t.oiUsd)}</dd>
+          <dd className="num">
+            <Ticker value={fmtUsdCompact(t.oiUsd)} />
+          </dd>
         </div>
         <div>
           <dt>Volume 24h</dt>
-          <dd className="num">{fmtUsdCompact(t.volume24hUsd)}</dd>
+          <dd className="num">
+            <Ticker value={fmtUsdCompact(t.volume24hUsd)} />
+          </dd>
         </div>
         <div>
           <dt>Markets</dt>
-          <dd className="num">{t.count}</dd>
+          <dd className="num">
+            <Ticker value={String(t.count)} />
+          </dd>
         </div>
         <div>
           <dt>Top gainer</dt>

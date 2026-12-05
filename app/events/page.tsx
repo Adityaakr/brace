@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import { CATEGORY_LABEL, type CalendarRow } from "@/lib/calendar";
 import { SOURCE_LABEL } from "@/lib/crowd";
 import { AskBrace } from "../_components/events/AskBrace";
@@ -236,27 +236,32 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
             </p>
           </div>
         ) : (
-          <div className={s.days}>
-            {days.map((d) => {
-              const hi = d.rows.filter((h) => h.row.impact === "high").length;
-              return (
-                <section key={d.key} id={`d-${d.key}`} aria-label={d.label} className={s.day}>
-                  <h3 className={s.dayHead}>
-                    <span>{d.key === dayKey(now) ? `Today · ${d.label}` : d.label}</span>
-                    <span className="tiny faint num">
-                      {plural(d.rows.length, "event")}
-                      {hi ? ` · ${hi} high` : ""}
-                    </span>
-                  </h3>
-                  <ol className={s.list}>
-                    {d.rows.map((h) => (
-                      <Row key={h.row.id} h={h} now={now} lev={lev} />
-                    ))}
-                  </ol>
-                </section>
-              );
-            })}
-          </div>
+          // A new filter (category, impact, day, span) swaps the list in place
+          // with a short fade and rise (app/motion.css, swap-in / swap-out).
+          // Only in a navigation: the first load and live re-reads never animate it.
+          <ViewTransition key={`${k}|${high}|${sel}|${all}`} enter="swap-in" exit="swap-out" default="none">
+            <div className={s.days}>
+              {days.map((d) => {
+                const hi = d.rows.filter((h) => h.row.impact === "high").length;
+                return (
+                  <section key={d.key} id={`d-${d.key}`} aria-label={d.label} className={s.day}>
+                    <h3 className={s.dayHead}>
+                      <span>{d.key === dayKey(now) ? `Today · ${d.label}` : d.label}</span>
+                      <span className="tiny faint num">
+                        {plural(d.rows.length, "event")}
+                        {hi ? ` · ${hi} high` : ""}
+                      </span>
+                    </h3>
+                    <ol className={s.list}>
+                      {d.rows.map((h) => (
+                        <Row key={h.row.id} h={h} now={now} lev={lev} />
+                      ))}
+                    </ol>
+                  </section>
+                );
+              })}
+            </div>
+          </ViewTransition>
         )}
         {sel && days.length ? (
           <div className={s.more}>

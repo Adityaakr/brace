@@ -97,7 +97,7 @@ export function CrowdOutcomes({ c, trend = false }: { c: CrowdRead; trend?: bool
           <li key={o.label}>
             <span className={s.outLabel}>{o.label}</span>
             <span className={s.outBar} aria-hidden="true">
-              <span style={{ width: cssPct(Math.max(0.02, o.prob)) }} />
+              <span className="fill" style={{ width: cssPct(Math.max(0.02, o.prob)) }} />
             </span>
             <b className="num">{fmtProb(o.prob)}</b>
           </li>

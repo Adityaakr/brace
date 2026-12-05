@@ -238,7 +238,7 @@ function MoveBars({ h }: { h: HeroEvent }) {
         <div key={m.symbol} className={s.barRow}>
           <span>{m.symbol}</span>
           <span className={s.barTrack}>
-            <span style={{ width: `${Math.round((m.move / max) * 100)}%` }} />
+            <span className="fill" style={{ width: `${Math.round((m.move / max) * 100)}%` }} />
           </span>
           <span className="num">±{(m.move * 100).toFixed(2)}%</span>
         </div>

@@ -60,7 +60,7 @@ export function MovesPanel({ id, moves, marketsMoved, oiMoved, href }: { id: str
                   <span className={m.move}>
                     <span className="num">±{pct(x.move)}</span>
                     <span className={m.band} aria-hidden="true">
-                      <i style={{ width: `${Math.max(6, Math.round((x.move / top) * 100))}%` }} />
+                      <i className="fill" style={{ width: `${Math.max(6, Math.round((x.move / top) * 100))}%` }} />
                     </span>
                     <span className="sr-only"> typical move</span>
                   </span>

@@ -229,7 +229,7 @@ function Crowd({ page }: { page: EventPage }) {
                     <span className={s.swatch} style={{ background: i >= 0 ? SERIES_COLORS[i] : "var(--surface-3)" }} />
                     <span className={s.outLabel}>{o.label}</span>
                     <span className={s.outBar} aria-hidden="true">
-                      <span style={{ width: `${Math.max(2, o.prob * 100)}%` }} />
+                      <span className="fill" style={{ width: `${Math.max(2, o.prob * 100)}%` }} />
                     </span>
                     <span className="num">{fmtProb(o.prob)}</span>
                   </li>

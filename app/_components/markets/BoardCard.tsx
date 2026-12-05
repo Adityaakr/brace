@@ -27,7 +27,7 @@ export function BoardCard({ ev }: { ev: BoardEvent }) {
           <li key={l.label} className={s.line}>
             <span className={s.label}>{l.label}</span>
             <span className={s.bar} aria-hidden="true">
-              <span style={{ width: `${Math.max(1.5, l.p * 100)}%` }} />
+              <span className="fill" style={{ width: `${Math.max(1.5, l.p * 100)}%` }} />
             </span>
             <span className={`num ${s.p}`}>{Math.round(l.p * 100)}%</span>
           </li>

@@ -113,6 +113,8 @@ export function MarketsTable({ rows, now, initialTab = "all", initialSort = "oi"
   const router = useRouter();
   const watch = useWatchlist();
   const [tab, setTab] = useState<Tab>(initialTab);
+  // Only a tab the reader picked eases in: the first paint never waits on it.
+  const [picked, setPicked] = useState(false);
   const [sort, setSort] = useState<{ k: SortKey; dir: 1 | -1 }>({ k: initialSort, dir: initialSort === "s" || initialSort === "ev" ? 1 : -1 });
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -172,7 +174,10 @@ export function MarketsTable({ rows, now, initialTab = "all", initialSort = "oi"
       <div className={s.toolbar}>
         <div className="pills" role="toolbar" aria-label="Filter markets">
           {TABS.map((t) => (
-            <button key={t.k} type="button" aria-pressed={tab === t.k} onClick={() => setTab(t.k)}>
+            <button key={t.k} type="button" aria-pressed={tab === t.k} onClick={() => {
+                setTab(t.k);
+                setPicked(true);
+              }}>
               {t.k === "watch" ? <span aria-hidden="true">★</span> : null}
               {t.label} <span className="n">{counts[t.k] ?? 0}</span>
             </button>
@@ -206,7 +211,8 @@ export function MarketsTable({ rows, now, initialTab = "all", initialSort = "oi"
               </th>
             </tr>
           </thead>
-          <tbody>
+          {/* Keyed on the tab: a tab switch eases the new rows in (app/motion.css, .swap). */}
+          <tbody key={tab} className={picked ? "swap" : undefined}>
             {shown.map((r) => {
               const starred = watch.includes(r.s);
               return (

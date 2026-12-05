@@ -83,7 +83,7 @@ function MarginCell({ left, pct, liquidated }: { left: number; pct: number; liqu
     <span className={s.margin}>
       <span className="num">{fmtUsd(left)}</span>
       <span className={s.meter} aria-label={`${fmtPct(pct, 0)} of buffer left`}>
-        <span data-band={b} style={{ width: `${Math.min(100, Math.max(2, pct * 100))}%` }} />
+        <span className="fill" data-band={b} style={{ width: `${Math.min(100, Math.max(2, pct * 100))}%` }} />
       </span>
     </span>
   );

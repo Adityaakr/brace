@@ -210,6 +210,12 @@
   color: transparent;
   font-variant-numeric: tabular-nums;
 }
+/* The countdown's digits drop in one by one (app/motion.css, .cd-d). A moving
+ * child falls out of a background-clip: text mask, so the countdown takes the
+ * gradient's end colour as a solid instead. */
+.tagText :global(time) {
+  color: var(--coral);
+}
 .tagLink {
   display: inline-flex;
   border-radius: 88px;
@@ -3820,4 +3826,18 @@ a.roadItem:focus-visible .roadGo {
 }
 .vnBar[data-band="critical"] span {
   background: #ff5b61;
+}
+
+/* Motion: the drawn bars grow as they scroll into view rather than at load,
+ * when most of them are below the fold and the animation is never seen
+ * (app/motion.css has the shared timings). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .cmpTrack span,
+    .phoneBar span,
+    .spikeBars span {
+      animation-timeline: view();
+      animation-range: entry 10% cover 40%;
+    }
+  }
 }
