@@ -5,6 +5,7 @@ import {
   ColorType,
   CrosshairMode,
   HistogramSeries,
+  LineSeries,
   LineStyle,
   createChart,
   type IChartApi,
@@ -14,7 +15,20 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { barFromFrame, barsFromApi, CHART_TFS, DEFAULT_TF, localSec, logicalOf, TF_SEC, type Bar, type ChartTf } from "@/lib/terminal/candles";
+import {
+  barFromFrame,
+  barsFromApi,
+  CHART_TFS,
+  DEFAULT_TF,
+  fitRange,
+  futureTimes,
+  localSec,
+  localTimes,
+  logicalOf,
+  TF_SEC,
+  type Bar,
+  type ChartTf,
+} from "@/lib/terminal/candles";
 import { feed } from "@/lib/terminal/feed";
 import { px, relTime } from "@/lib/terminal/format";
 import { ticketPreview } from "@/lib/terminal/preview";
@@ -27,6 +41,9 @@ import c from "./chart.module.css";
 const UP = "#3ee0c5";
 const DOWN = "#ff6b6b";
 const TF_KEY = "brace.chart.tf";
+/** The band drawn around each release: the odds' window, 30 minutes before to 60 after. */
+const BAND_BEFORE = 30 * 60;
+const BAND_AFTER = 60 * 60;
 const SRC_KEY = "brace.chart.src";
 
 type Source = "mark" | "last";
@@ -45,6 +62,9 @@ export function Chart() {
   const chartRef = useRef<IChartApi | null>(null);
   const candleRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const volRef = useRef<ISeriesApi<"Histogram"> | null>(null);
+  // Whitespace only: extends the time axis FUTURE_DAYS ahead so upcoming releases have coordinates.
+  const padRef = useRef<ISeriesApi<"Line"> | null>(null);
+  const fitRef = useRef<() => void>(() => undefined);
   const barsRef = useRef<Bar[]>([]);
   const seeded = useRef(false);
   const layoutRef = useRef<() => void>(() => undefined);
@@ -60,9 +80,18 @@ export function Chart() {
     () => eventsFor(symbol, data.row.assetClass, events, data.now - 13 * 86_400_000, 45 * 86_400_000),
     [symbol, data.row.assetClass, events, data.now],
   );
-  const nextReleaseRef = useRef<number | null>(null);
+  // The next release, and the last of the releases clustered with it (within 36 h, e.g. Fed then CPI):
+  // the chart opens wide enough for the cluster when the candles stay readable, else for the first.
+  const nextReleaseRef = useRef<{ first: number; last: number } | null>(null);
   useEffect(() => {
-    nextReleaseRef.current = marketEvents.find((e) => e.releaseAt > Date.now())?.releaseAt ?? null;
+    const ahead = marketEvents.filter((e) => e.releaseAt > Date.now()).map((e) => e.releaseAt);
+    if (!ahead.length) {
+      nextReleaseRef.current = null;
+      return;
+    }
+    let last = ahead[0]!;
+    for (const t of ahead.slice(1)) if (t - last <= 36 * 3_600_000) last = t;
+    nextReleaseRef.current = { first: ahead[0]!, last };
   }, [marketEvents]);
 
   // Create the chart once per market.
@@ -99,9 +128,17 @@ export function Chart() {
     });
     const vol = chart.addSeries(HistogramSeries, { priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
     chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
+    const pad = chart.addSeries(LineSeries, {
+      lineVisible: false,
+      pointMarkersVisible: false,
+      lastValueVisible: false,
+      priceLineVisible: false,
+      crosshairMarkerVisible: false,
+    });
     chartRef.current = chart;
     candleRef.current = candles;
     volRef.current = vol;
+    padRef.current = pad;
 
     chart.subscribeCrosshairMove((p) => {
       const lg = legend.current;
@@ -124,6 +161,7 @@ export function Chart() {
       chartRef.current = null;
       candleRef.current = null;
       volRef.current = null;
+      padRef.current = null;
     };
   }, [symbol, dp]);
 
@@ -144,16 +182,25 @@ export function Chart() {
       barsRef.current = bars;
       candleRef.current?.setData(bars.map((b) => toCandle(b, src)));
       volRef.current?.setData(bars.map((b) => volOf(b, src)));
-      if (fit) {
-        // Leave room on the right for the next release that moves this market (up to ~60 bars ahead).
-        const step = TF_SEC[tf];
-        const lastT = bars[bars.length - 1]?.t ?? 0;
-        const nextRel = nextReleaseRef.current;
-        const ahead = nextRel && lastT ? Math.ceil((nextRel / 1000 - lastT) / step) + 4 : 0;
-        const right = Math.min(60, Math.max(14, ahead));
-        chartRef.current?.timeScale().applyOptions({ rightOffset: right });
-        chartRef.current?.timeScale().setVisibleLogicalRange({ from: Math.max(0, bars.length - 140) as Logical, to: (bars.length + right) as Logical });
+      const step = TF_SEC[tf];
+      const lastT = bars[bars.length - 1]?.t ?? 0;
+      if (lastT) {
+        // Whitespace FUTURE_DAYS ahead on its own series: the candles keep streaming with update(),
+        // and each new bar lands on a time the axis already has.
+        const ahead = localTimes(futureTimes(lastT, step, Date.now() / 1000), localSec(lastT));
+        padRef.current?.setData(ahead.map((t) => ({ time: t as UTCTimestamp })));
       }
+      const fitNow = () => {
+        const n = barsRef.current.length;
+        const lt = barsRef.current[n - 1]?.t ?? 0;
+        if (!n || !lt) return;
+        const next = nextReleaseRef.current;
+        const both = fitRange(n, lt, step, next ? next.last / 1000 + BAND_AFTER : null);
+        const r = both.nextInView || !next ? both : fitRange(n, lt, step, next.first / 1000 + BAND_AFTER);
+        chartRef.current?.timeScale().setVisibleLogicalRange({ from: r.from as Logical, to: r.to as Logical });
+      };
+      fitRef.current = fitNow;
+      if (fit) fitNow();
       layoutRef.current();
       const lg = legend.current;
       const last = lastOHLC(bars, src);
@@ -199,7 +246,9 @@ export function Chart() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- data.candles is the first-paint seed only
   }, [symbol, tf, dp]);
 
-  // Event overlay: vertical markers positioned imperatively on every pan/zoom.
+  // Event overlay: each release as a shaded band over its odds window (30 min before to 60 after),
+  // positioned imperatively on every pan/zoom; the next release out of view becomes an edge chip that
+  // zooms to it, and a "Now" chip brings the last bar back.
   useEffect(() => {
     const ov = overlay.current;
     if (!ov) return;
@@ -209,8 +258,7 @@ export function Chart() {
       n.className = c.ev;
       n.href = `/e/${e.id}`;
       n.dataset.kind = e.kind;
-      n.dataset.future = String(e.releaseAt > Date.now());
-      n.title = `${e.title} · ${new Date(e.releaseAt).toLocaleString()}`;
+      n.title = `${e.title} · ${new Date(e.releaseAt).toLocaleString()} · shaded: 30 min before to 60 after, the odds' window`;
       const tag = document.createElement("span");
       tag.className = c.evTag;
       tag.textContent = e.short;
@@ -218,27 +266,103 @@ export function Chart() {
       ov.append(n);
       return { n, tag, e };
     });
+    const edge = document.createElement("button");
+    edge.type = "button";
+    edge.className = c.edge;
+    edge.hidden = true;
+    const home = document.createElement("button");
+    home.type = "button";
+    home.className = c.home;
+    home.textContent = "← Now";
+    home.title = "Back to the latest bar";
+    home.hidden = true;
+    home.onclick = () => fitRef.current();
+    ov.append(edge, home);
+    let edgeTarget: (typeof marketEvents)[number] | null = null;
+    edge.onclick = () => {
+      const chart = chartRef.current;
+      const bars = barsRef.current;
+      if (!chart || !bars.length || !edgeTarget) return;
+      const ts = chart.timeScale();
+      const step = TF_SEC[tf];
+      const end = logicalOf(bars, edgeTarget.releaseAt / 1000 + BAND_AFTER, step)!;
+      const n = bars.length;
+      // Zoom out to show now and the release together while bars stay at least 1 px wide; else jump to it.
+      const width = ov.clientWidth - (chart.priceScale("right").width() || 60);
+      const span = end + 8 - (n - 40);
+      if (span <= width) ts.setVisibleLogicalRange({ from: (n - 40) as Logical, to: (end + 8) as Logical });
+      else {
+        const rel = logicalOf(bars, edgeTarget.releaseAt / 1000, step)!;
+        const r = ts.getVisibleLogicalRange();
+        const w = r ? r.to - r.from : 160;
+        ts.setVisibleLogicalRange({ from: (rel - w * 0.6) as Logical, to: (rel + w * 0.4) as Logical });
+      }
+    };
     layoutRef.current = () => {
       const chart = chartRef.current;
       const bars = barsRef.current;
       if (!chart || !bars.length) return;
       const ts = chart.timeScale();
       const step = TF_SEC[tf];
-      const width = ov.clientWidth;
+      const plot = ov.clientWidth - (chart.priceScale("right").width() || 60);
       const now = Date.now();
-      for (const { n, tag, e } of nodes) {
-        const lg = logicalOf(bars, e.releaseAt / 1000, step);
-        const x = lg === null ? null : ts.logicalToCoordinate(lg as Logical);
-        if (x === null || x < 0 || x > width - 60) {
+      // logicalToCoordinate answers whole bars only (a fraction gives NaN): interpolate between neighbours.
+      const x = (sec: number) => {
+        const lg = logicalOf(bars, sec, step);
+        if (lg === null || !Number.isFinite(lg)) return null;
+        const i = Math.floor(lg);
+        const a = ts.logicalToCoordinate(i as Logical);
+        if (a === null || !Number.isFinite(a)) return null;
+        if (lg === i) return a;
+        const b = ts.logicalToCoordinate((i + 1) as Logical);
+        return b === null || !Number.isFinite(b) ? a : a + (lg - i) * (b - a);
+      };
+      let offRight: (typeof nodes)[number] | null = null;
+      // Tags that would overlap stack in rows (Fed and CPI a day apart on 1h share a few pixels).
+      const rows: [number, number][][] = [];
+      const fits = (span: [number, number]) => rows.findIndex((r) => r.every(([a, b]) => span[1] <= a || span[0] >= b));
+      for (const node of nodes) {
+        const { n, tag, e } = node;
+        const rel = e.releaseAt / 1000;
+        const x0 = x(rel - BAND_BEFORE);
+        const x1 = x(rel + BAND_AFTER);
+        const future = e.releaseAt > now;
+        if (x0 === null || x1 === null || x1 < 0 || x0 > plot) {
           n.style.display = "none";
+          if (future && x0 !== null && x0 > plot && (!offRight || e.releaseAt < offRight.e.releaseAt)) offRight = node;
           continue;
         }
+        const left = Math.max(0, x0);
+        const w = Math.max(3, Math.min(plot, x1) - left);
         n.style.display = "";
-        n.style.transform = `translateX(${Math.round(x)}px)`;
-        n.dataset.flip = String(x > width - 190);
-        n.dataset.future = String(e.releaseAt > now);
-        tag.textContent = e.releaseAt > now ? `${e.short} · ${relTime(e.releaseAt, now)}` : e.short;
+        n.style.transform = `translateX(${Math.round(left)}px)`;
+        n.style.width = `${Math.round(w)}px`;
+        const xr = x(rel);
+        n.style.setProperty("--rel", `${xr === null ? 0 : Math.round(Math.max(0, Math.min(w - 1, xr - left)))}px`);
+        n.dataset.flip = String(left > plot - 150);
+        n.dataset.future = String(future);
+        n.dataset.live = String(!future && now < e.releaseAt + BAND_AFTER * 1000);
+        tag.textContent = future ? `${e.short} · ${relTime(e.releaseAt, now)}` : e.short;
+        const tw = tag.offsetWidth + 6;
+        const flip = left > plot - 150;
+        const span: [number, number] = flip ? [left + w - 4 - tw, left + w - 4] : [left + 4, left + 4 + tw];
+        let row = fits(span);
+        if (row < 0) row = rows.push([]) - 1;
+        rows[row]!.push(span);
+        tag.style.top = `${28 + row * 22}px`;
       }
+      edgeTarget = offRight?.e ?? null;
+      if (edgeTarget) {
+        edge.hidden = false;
+        edge.style.right = `${Math.round(ov.clientWidth - plot + 6)}px`;
+        edge.textContent = `${edgeTarget.short} · ${relTime(edgeTarget.releaseAt, now)} →`;
+        edge.title = `Show ${edgeTarget.title} on the chart`;
+        const ew = edge.offsetWidth + 6;
+        const row = fits([plot - 6 - ew, plot]);
+        edge.style.top = `${28 + (row < 0 ? rows.length : row) * 22}px`;
+      } else edge.hidden = true;
+      const lastX = ts.logicalToCoordinate((bars.length - 1) as Logical);
+      home.hidden = lastX === null || !Number.isFinite(lastX) || (lastX >= 0 && lastX <= plot);
     };
     layoutRef.current();
     const t = setInterval(() => layoutRef.current(), 30_000);
@@ -314,7 +438,7 @@ export function Chart() {
           ))}
         </div>
         <span className={c.evKey}>
-          <i aria-hidden="true" /> Scheduled releases that move {symbol}
+          <i aria-hidden="true" /> Release windows that move {symbol}
         </span>
         {loading ? <span className={c.loading}>Loading…</span> : null}
         {err ? <span className={c.err}>{err}</span> : null}

@@ -76,3 +76,54 @@ export function logicalOf(bars: readonly Pick<Bar, "t">[], utcSec: number, step:
   const span = next ? next.t - bars[lo]!.t : step;
   return lo + Math.min(1, (utcSec - bars[lo]!.t) / span);
 }
+
+/** How far ahead the chart's time axis runs, so upcoming releases have coordinates. */
+export const FUTURE_DAYS = 14;
+/** Bars of history the chart opens on. */
+export const FIT_HISTORY = 140;
+/** A release more than this many history-widths ahead opens as an edge chip rather than squeezing the candles. */
+const FIT_AHEAD_RATIO = 2;
+
+/**
+ * Whitespace bar times (UTC seconds) from the bar after `lastT` to `FUTURE_DAYS`
+ * ahead of `nowSec`, on the timeframe's grid: a hidden series carries them so
+ * the time axis extends into the future while the candle series keeps
+ * streaming with update().
+ */
+export function futureTimes(lastT: number, step: number, nowSec: number, days = FUTURE_DAYS): number[] {
+  const end = Math.max(lastT, nowSec) + days * 86_400;
+  const n = Math.max(0, Math.floor((end - lastT) / step));
+  const out = new Array<number>(n);
+  for (let i = 0; i < n; i++) out[i] = lastT + (i + 1) * step;
+  return out;
+}
+
+/**
+ * The logical range the chart opens on: the last FIT_HISTORY bars plus room
+ * through the end of the next release's window when that fits within
+ * FIT_AHEAD_RATIO history-widths; otherwise a short margin (the release then
+ * shows as an edge chip that zooms to it).
+ */
+export function fitRange(n: number, lastT: number, step: number, nextEndSec: number | null): { from: number; to: number; nextInView: boolean } {
+  const hist = Math.min(FIT_HISTORY, n);
+  const from = Math.max(0, n - hist);
+  const margin = Math.max(14, Math.round(hist / 10));
+  if (nextEndSec === null || !(nextEndSec > lastT)) return { from, to: n + margin, nextInView: false };
+  const ahead = Math.ceil((nextEndSec - lastT) / step) + Math.max(6, Math.round(hist / 20));
+  if (ahead <= FIT_AHEAD_RATIO * FIT_HISTORY) return { from, to: n - 1 + Math.max(margin, ahead), nextInView: true };
+  return { from, to: n + margin, nextInView: false };
+}
+
+/** Local-time seconds for a list of UTC seconds, kept strictly increasing (a DST fold drops the repeated hour). */
+export function localTimes(utc: readonly number[], prev = -Infinity): number[] {
+  const out: number[] = [];
+  let last = prev;
+  for (const t of utc) {
+    const l = localSec(t);
+    if (l > last) {
+      out.push(l);
+      last = l;
+    }
+  }
+  return out;
+}
