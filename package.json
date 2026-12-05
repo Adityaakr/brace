@@ -26,6 +26,7 @@
     "trade:fork": "bash scripts/trade-fork.sh"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@ellipsis-labs/rise": "0.12.1",
     "@privy-io/react-auth": "3.52.2",
     "@solana-program/memo": "^0.16.0",

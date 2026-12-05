@@ -467,3 +467,83 @@
 .tbl td[data-band-text="critical"] {
   color: var(--critical);
 }
+
+/* ---------- Brace AI: ways in (header button, phone button, "Ask about this") ----------
+   Global and tiny so they ride in this stylesheet with no request of their own; the
+   panel's styles load with the panel on first open (app/_components/ai/ai.module.css). */
+.ai-launch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--text);
+  font: 600 13px/1 var(--font-head);
+  cursor: pointer;
+  transition: box-shadow 140ms, background 140ms;
+}
+.ai-launch svg {
+  color: var(--cyan);
+}
+.ai-launch:hover {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.45);
+}
+.ai-launch:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+@media (max-width: 719px) {
+  .ai-launch {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+  .ai-launch-label {
+    display: none;
+  }
+}
+/* Phones: the header is full (brand, search, alerts, connect); the floating button takes over. */
+@media (max-width: 479px) {
+  .ai-launch {
+    display: none;
+  }
+}
+.ai-fab {
+  display: none;
+}
+@media (max-width: 479px) {
+  .ai-fab {
+    position: fixed;
+    z-index: 41;
+    right: 16px;
+    bottom: calc(88px + env(safe-area-inset-bottom));
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--grad-brand);
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.12),
+      0 12px 28px -8px rgb(0 0 0 / 0.85);
+    color: var(--on-brand);
+    cursor: pointer;
+  }
+  .ai-fab[data-raised] {
+    bottom: calc(140px + env(safe-area-inset-bottom));
+  }
+  .ai-fab:focus-visible {
+    outline: none;
+    box-shadow: var(--ring);
+  }
+}
+.ai-about svg {
+  color: var(--cyan);
+}

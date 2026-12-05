@@ -109,7 +109,7 @@ export async function resolveRow(slug: string, now: number): Promise<{ row: Cale
   return def ? { row: rowFromEvent(def), rows } : null;
 }
 
-function impactLines(row: CalendarRow, markets: MarketRow[], info: Map<string, MarketInfo>): ImpactLine[] {
+export function impactLines(row: CalendarRow, markets: MarketRow[], info: Map<string, MarketInfo>): ImpactLine[] {
   return (
     movedMarkets(row, markets)
       .map((m): ImpactLine | null => {

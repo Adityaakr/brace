@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Inter_Tight } from "next/font/google";
 import { Suspense } from "react";
+import { aiEnabled } from "@/lib/ai/config";
+import { AskBraceHost } from "./_components/ai/AskBrace";
 import { AuthIsland } from "./_components/auth/AuthIsland";
 import { AppHeader, StatusBar } from "./_components/SiteHeader";
 import { Freshness } from "./_components/shell/Freshness";
@@ -64,6 +66,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <TabBar />
         </Suspense>
         <AuthIsland />
+        {/* Brace AI: nothing renders (and no chunk loads) unless BRACE_AI_ENABLED is on. */}
+        {aiEnabled() ? (
+          <Suspense fallback={null}>
+            <AskBraceHost />
+          </Suspense>
+        ) : null}
         {/* Re-reads the server when a page comes back from history or a background tab. */}
         <Freshness />
       </body>

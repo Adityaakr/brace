@@ -1,0 +1,488 @@
+/**
+ * Brace AI's tools: read-only windows onto Brace's own live data. None of
+ * them can place an order, sign, move funds or fetch an arbitrary URL; the
+ * worst a manipulated call can do is read public data.
+ *
+ * The list is a constant in a fixed order so the cached prompt prefix
+ * (tools, then system) is byte-identical on every request. Inputs are
+ * validated here (the model's output is untrusted), results are JSON with
+ * their source and read time, and every event or market a tool returns is
+ * remembered so the answer's cards can be built from what was actually read.
+ */
+import type Anthropic from "@anthropic-ai/sdk";
+import type { CalendarCategory, CalendarRow, Impact } from "@/lib/calendar/types";
+import type { CrowdMarket } from "@/lib/crowd/types";
+import type { Card, EventCard } from "./types";
+import { crowdFacts, eventCard, marketCard, marketFacts, odds20, pct, rowFacts, text, type MarketLike } from "./shape";
+
+/** A Phoenix market an event moves, with Brace's numbers through it. */
+export interface ImpactFacts {
+  symbol: string;
+  name: string;
+  mark: number | null;
+  change24h: number | null;
+  oiUsd: number;
+  maxLeverage: number;
+  /** 1σ release-minute move, fraction. */
+  move: number;
+  /** Worst-side odds by leverage, fractions. */
+  odds: { leverage: number; p: number }[];
+  odds20: number;
+  safe: number;
+}
+
+export interface EventDetail {
+  row: CalendarRow;
+  crowd: CrowdMarket | null;
+  impact: ImpactFacts[];
+  marketsMoved: number;
+  oiMovedUsd: number;
+  receipt: boolean;
+  sameDay: CalendarRow[];
+  /** How BTC, ETH and SOL moved in the hour after past releases of this kind (fractions), or null. */
+  history?: {
+    noun: string;
+    source: string;
+    assets: { asset: string; n: number; median: number; p75: number; max: number; quietMedian: number; ratio: number }[];
+  } | null;
+}
+
+export interface HypoOdds {
+  symbol: string;
+  side: "long" | "short";
+  leverage: number;
+  /** Leverage actually used (capped at the market max). */
+  usedLeverage: number;
+  maintenanceRate: number;
+  /** Price move to liquidation, fraction. */
+  distance: number;
+  withEvent: number;
+  quiet: number;
+  event: { id: string; title: string; at: number } | null;
+  inputs: { annualVol: number; jumpSd: number; windowMinutes: number };
+}
+
+export interface BookFacts {
+  address: string;
+  equityUsd: number | null;
+  positions: {
+    symbol: string;
+    side: "long" | "short";
+    size: number;
+    notionalUsd: number;
+    entryPrice: number;
+    markPrice: number;
+    leverage: number;
+    marginMode: "isolated" | "cross";
+    unrealizedPnlUsd: number;
+    liquidationPrice: number | null;
+    distanceToLiq: number;
+    next: { id: string; title: string; at: number; withEvent: number; quiet: number } | null;
+  }[];
+}
+
+/** Everything the tools read. The app wires it to lib/phoenix, lib/calendar and lib/crowd; tests use fakes. */
+export interface AiData {
+  calendar(from: number, to: number): Promise<CalendarRow[]>;
+  markets(): Promise<MarketLike[]>;
+  event(id: string): Promise<EventDetail | null>;
+  crowd(key: string): Promise<CrowdMarket | null>;
+  odds(q: { symbol: string; side: "long" | "short"; leverage: number; eventId?: string }): Promise<HypoOdds | { error: string }>;
+  /** The signed-in trader's book; null when signed out. */
+  book(): Promise<BookFacts | null>;
+}
+
+const CATEGORIES: CalendarCategory[] = ["rates", "inflation", "jobs-growth", "supply", "earnings", "crypto", "hours", "commodities", "politics", "sports"];
+const IMPACTS: Impact[] = ["low", "medium", "high"];
+export const CROWD_KEYS = [
+  "fed", "boc", "snb", "ecb", "boe", "boj", "cpi", "core-cpi", "core-pce", "payrolls", "unemployment", "gdp",
+  "sol-week", "btc-week", "eth-week", "sol-month", "btc-month", "eth-month", "avgo-eps", "shutdown", "nfl",
+] as const;
+
+type Tool = Anthropic.Beta.BetaTool;
+
+/** Tool list, fixed order (part of the cached prefix). */
+export const TOOLS: Tool[] = [
+  {
+    name: "list_events",
+    description:
+      "Brace's event calendar, soonest first: central-bank decisions, US data prints (CPI, PCE, jobs, GDP, claims, PPI, retail sales), Treasury auctions, earnings, token unlocks and expiries, commodities (EIA), market-hours changes, politics and sports. Each row has its time (ISO and ET), impact, consensus and prior where known, the asset classes and Phoenix symbols it moves, its crowd-odds key, its Brace page and its official source. Use it for any question about what is coming up, what moves a market, or what happened recently.",
+    input_schema: {
+      type: "object",
+      properties: {
+        days_ahead: { type: "integer", minimum: 0, maximum: 60, description: "How far ahead to look, days (default 7)." },
+        days_back: { type: "integer", minimum: 0, maximum: 30, description: "Also include rows from this many days ago (default 0)." },
+        category: { type: "string", enum: CATEGORIES, description: "Only this category." },
+        min_impact: { type: "string", enum: IMPACTS, description: "Minimum impact (default low = everything)." },
+        symbol: { type: "string", description: "Only rows that move this Phoenix market, e.g. SOL, NVDA, EURUSD." },
+        limit: { type: "integer", minimum: 1, maximum: 40, description: "Max rows (default 15)." },
+      },
+      additionalProperties: false,
+    },
+    eager_input_streaming: true,
+  },
+  {
+    name: "get_event",
+    description:
+      "One event in depth: its calendar row, what the prediction markets price (outcomes and probabilities, with source and read time), how many Phoenix perps it moves and their open interest, the markets it moves most with each one's typical release move and modeled liq odds at 5x/10x/20x/max, the highest leverage under 1% liq odds, how BTC, ETH and SOL moved in the hour after past releases of the same kind (measured, where Brace has the history), other events the same day, and whether a receipt (what Brace quoted vs what happened) exists. Pass the id from list_events.",
+    input_schema: {
+      type: "object",
+      properties: { event_id: { type: "string", description: "Event id, e.g. fed-2026-12-09 or cpi-2026-12-10." } },
+      required: ["event_id"],
+      additionalProperties: false,
+    },
+    eager_input_streaming: true,
+  },
+  {
+    name: "get_market",
+    description:
+      "One Phoenix perp market: mark price, 24h change, volume, open interest, funding APR, max leverage and maintenance margin, its next scheduled event with modeled isolated liq odds by leverage and the safe leverage under 1%, and the upcoming events (14 days) that move it.",
+    input_schema: {
+      type: "object",
+      properties: { symbol: { type: "string", description: "Phoenix symbol, e.g. SOL, BTC, ETH, NVDA, EURUSD, WTIOIL." } },
+      required: ["symbol"],
+      additionalProperties: false,
+    },
+    eager_input_streaming: true,
+  },
+  {
+    name: "list_markets",
+    description:
+      "Phoenix perp markets ranked by open interest, 24h volume, 24h move, or event risk (20x liq odds through the next event). Use it for market-wide questions: biggest markets, top movers, the markets most at risk into the next print.",
+    input_schema: {
+      type: "object",
+      properties: {
+        asset_class: { type: "string", enum: ["crypto", "equities", "fx", "commodities"], description: "Only this asset class." },
+        sort: { type: "string", enum: ["open_interest", "volume", "move", "event_risk"], description: "Ranking (default open_interest)." },
+        limit: { type: "integer", minimum: 1, maximum: 25, description: "Max rows (default 10)." },
+      },
+      additionalProperties: false,
+    },
+    eager_input_streaming: true,
+  },
+  {
+    name: "get_crowd_odds",
+    description:
+      "What a prediction market (Polymarket or Hyperliquid) prices for one question (for a calendar event, get_event already includes this): every outcome's probability, traded volume and when Brace read it. Keys: fed, boc, snb, ecb, boe, boj, cpi, core-cpi, core-pce, payrolls, unemployment, gdp, sol-week, btc-week, eth-week, sol-month, btc-month, eth-month, avgo-eps, shutdown, nfl. Calendar rows carry their crowdKey.",
+    input_schema: {
+      type: "object",
+      properties: { key: { type: "string", enum: [...CROWD_KEYS] } },
+      required: ["key"],
+      additionalProperties: false,
+    },
+    eager_input_streaming: true,
+  },
+  {
+    name: "liq_odds",
+    description:
+      "Brace's model for a hypothetical isolated position: the price move to liquidation at that leverage, the modeled probability price touches it in the 90-minute window around an event's release, the same window on a quiet day, and the model inputs. Defaults to the market's next event. For education and risk understanding only.",
+    input_schema: {
+      type: "object",
+      properties: {
+        symbol: { type: "string", description: "Phoenix symbol." },
+        side: { type: "string", enum: ["long", "short"] },
+        leverage: { type: "number", minimum: 1, maximum: 200 },
+        event_id: { type: "string", description: "Event id (optional; default the next event that moves the market)." },
+      },
+      required: ["symbol", "side", "leverage"],
+      additionalProperties: false,
+    },
+    eager_input_streaming: true,
+  },
+  {
+    name: "my_positions",
+    description:
+      "The signed-in user's open Phoenix positions, read-only: side, size, entry and mark, leverage, margin mode, unrealized PnL, liquidation price and distance, and modeled liq odds through the next event in 14 days that moves each one. Returns signedIn false when no wallet is saved on this device.",
+    input_schema: { type: "object", properties: {}, additionalProperties: false },
+    eager_input_streaming: true,
+  },
+];
+
+export const TOOL_LABEL: Record<string, string> = {
+  list_events: "Reading the event calendar",
+  get_event: "Opening the event",
+  get_market: "Reading the market",
+  list_markets: "Scanning Phoenix markets",
+  get_crowd_odds: "Checking the crowd's odds",
+  liq_odds: "Running the liq-odds model",
+  my_positions: "Reading your positions",
+};
+
+// ---------- input validation ----------
+
+class BadInput extends Error {}
+
+function obj(input: unknown): Record<string, unknown> {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new BadInput("input must be an object");
+  return input as Record<string, unknown>;
+}
+function optInt(v: unknown, name: string, min: number, max: number, def: number): number {
+  if (v === undefined || v === null) return def;
+  const n = typeof v === "string" ? Number(v) : v;
+  if (typeof n !== "number" || !Number.isFinite(n)) throw new BadInput(`${name} must be a number`);
+  return Math.min(max, Math.max(min, Math.round(n)));
+}
+function optEnum<T extends string>(v: unknown, name: string, allowed: readonly T[]): T | undefined {
+  if (v === undefined || v === null || v === "") return undefined;
+  if (typeof v !== "string" || !(allowed as readonly string[]).includes(v)) throw new BadInput(`${name} must be one of ${allowed.join(", ")}`);
+  return v as T;
+}
+function symbolOf(v: unknown): string {
+  if (typeof v !== "string") throw new BadInput("symbol must be a string");
+  const s = v.trim().toUpperCase().replace(/-PERP$/, "");
+  if (!/^[A-Z0-9]{1,16}$/.test(s)) throw new BadInput("symbol must look like SOL or NVDA");
+  return s;
+}
+function eventIdOf(v: unknown): string {
+  if (typeof v !== "string") throw new BadInput("event_id must be a string");
+  const s = v.trim().toLowerCase().replace(/^\/?e\//, "");
+  if (!/^[a-z0-9][a-z0-9-]{1,80}$/.test(s)) throw new BadInput("event_id must look like fed-2026-12-09");
+  return s;
+}
+
+// ---------- the registry behind the answer's cards ----------
+
+export class Registry {
+  readonly events = new Map<string, EventCard>();
+  readonly markets = new Map<string, Card>();
+  addEvent(c: EventCard) {
+    if (!this.events.has(c.id) || c.crowd || c.lead) this.events.set(c.id, c);
+  }
+  addMarket(m: MarketLike) {
+    this.markets.set(m.symbol, marketCard(m));
+  }
+}
+
+// ---------- execution ----------
+
+const DAY = 86_400_000;
+const MAX_RESULT_CHARS = 14_000;
+
+export interface ToolOutcome {
+  content: string;
+  isError: boolean;
+}
+
+function out(v: unknown, source: string, now: number): ToolOutcome {
+  const head = { source, readAt: new Date(now).toISOString() };
+  let s = JSON.stringify({ ...head, ...(v as object) });
+  if (s.length <= MAX_RESULT_CHARS) return { content: s, isError: false };
+  // Too big for one round: drop whole rows from the result's longest list (never cut JSON mid-value),
+  // and tell the model how many it is seeing.
+  const o: Record<string, unknown> = { ...(v as Record<string, unknown>) };
+  const key = Object.keys(o)
+    .filter((k) => Array.isArray(o[k]))
+    .sort((a, b) => (o[b] as unknown[]).length - (o[a] as unknown[]).length)[0];
+  if (key) {
+    let list = o[key] as unknown[];
+    const all = list.length;
+    while (list.length > 1 && s.length > MAX_RESULT_CHARS) {
+      list = list.slice(0, Math.max(1, Math.min(list.length - 1, Math.floor((list.length * MAX_RESULT_CHARS) / s.length))));
+      o[key] = list;
+      if (typeof o.count === "number") o.count = list.length;
+      o.trimmed = `Showing the first ${list.length} of ${all}; ask a narrower question for the rest.`;
+      s = JSON.stringify({ ...head, ...o });
+    }
+  }
+  if (s.length > MAX_RESULT_CHARS) return { content: JSON.stringify({ ...head, error: "The result was too large to read. Ask a narrower question." }), isError: true };
+  return { content: s, isError: false };
+}
+
+function leadOf(d: EventDetail): EventCard["lead"] {
+  const l = d.impact[0];
+  return l ? { symbol: l.symbol, move: l.move, odds20: l.odds20 } : undefined;
+}
+
+export async function runTool(name: string, input: unknown, data: AiData, reg: Registry, now: number): Promise<ToolOutcome> {
+  try {
+    const a = obj(input);
+    switch (name) {
+      case "list_events": {
+        const ahead = optInt(a.days_ahead, "days_ahead", 0, 60, 7);
+        const back = optInt(a.days_back, "days_back", 0, 30, 0);
+        const cat = optEnum(a.category, "category", CATEGORIES);
+        const minImp = optEnum(a.min_impact, "min_impact", IMPACTS) ?? "low";
+        const sym = a.symbol === undefined || a.symbol === null || a.symbol === "" ? undefined : symbolOf(a.symbol);
+        const limit = optInt(a.limit, "limit", 1, 40, 15);
+        const from = back ? now - back * DAY : now - 2 * 3600_000;
+        const rank = (i: Impact) => IMPACTS.indexOf(i);
+        let rows = (await data.calendar(from, now + ahead * DAY)).filter((r) => rank(r.impact) >= rank(minImp) && (!cat || r.category === cat));
+        if (sym) {
+          const ms = await data.markets();
+          const cls = ms.find((m) => m.symbol === sym)?.assetClass;
+          rows = rows.filter((r) => r.moves.symbols.includes(sym) || (cls !== undefined && r.moves.classes.includes(cls)));
+        }
+        const total = rows.length;
+        rows = rows.slice(0, limit);
+        for (const r of rows) reg.addEvent(eventCard(r, undefined, undefined));
+        return out({ count: rows.length, totalMatching: total, events: rows.map((r) => rowFacts(r, now)) }, "Brace calendar (official schedules: Fed, BLS, BEA, Treasury, central banks, company and Phoenix metadata, DefiLlama, EIA, leagues)", now);
+      }
+      case "get_event": {
+        const id = eventIdOf(a.event_id);
+        const d = await data.event(id);
+        if (!d) return { content: JSON.stringify({ error: `No event with id ${id}. Use list_events to find ids.` }), isError: true };
+        reg.addEvent(eventCard(d.row, d.crowd?.headline, leadOf(d)));
+        const ms = await data.markets();
+        for (const l of d.impact.slice(0, 6)) {
+          const m = ms.find((x) => x.symbol === l.symbol);
+          if (m) reg.addMarket(m);
+        }
+        return out(
+          {
+            event: rowFacts(d.row, now),
+            crowd: d.crowd ? crowdFacts(d.crowd) : null,
+            phoenix: {
+              marketsMoved: d.marketsMoved,
+              openInterestMovedUsd: Math.round(d.oiMovedUsd),
+              note: "typicalMovePct is the 1-sigma release-minute move; liq odds are isolated positions, worst side, modeled touch probability through the 90-minute window",
+              topMarkets: d.impact.slice(0, 10).map((l) => ({
+                symbol: l.symbol,
+                name: text(l.name, 40),
+                page: `/markets/${encodeURIComponent(l.symbol)}`,
+                mark: l.mark,
+                ...(l.change24h !== null ? { change24hPct: pct(l.change24h) } : {}),
+                openInterestUsd: Math.round(l.oiUsd),
+                typicalMovePct: pct(l.move),
+                liqOddsByLeverage: l.odds.map((o) => ({ leverage: o.leverage, pct: pct(o.p) })),
+                liqOdds20xPct: pct(l.odds20),
+                safeLeverageUnder1Pct: l.safe,
+                maxLeverage: l.maxLeverage,
+              })),
+            },
+            pastReleases: d.history
+              ? {
+                  of: text(d.history.noun, 40),
+                  source: text(d.history.source, 80),
+                  note: "largest move either way in the hour after each release; quiet = the same hour a week earlier",
+                  assets: d.history.assets.map((a) => ({
+                    asset: a.asset,
+                    releases: a.n,
+                    medianHourMovePct: pct(a.median),
+                    oneInFourPct: pct(a.p75),
+                    worstPct: pct(a.max),
+                    quietHourMedianPct: pct(a.quietMedian),
+                    timesQuiet: Math.round(a.ratio * 10) / 10,
+                  })),
+                }
+              : "not measured for this kind of event",
+            receipt: d.receipt ? { page: `/r/${encodeURIComponent(id)}`, note: "what Brace quoted before the release and what happened" } : null,
+            sameDay: d.sameDay.slice(0, 6).map((r) => ({ id: r.eventId ?? r.id, title: text(r.title, 80), at: new Date(r.at).toISOString() })),
+          },
+          "Brace event page (calendar + Polymarket/Hyperliquid + Phoenix markets + Brace odds model)",
+          now,
+        );
+      }
+      case "get_market": {
+        const sym = symbolOf(a.symbol);
+        const ms = await data.markets();
+        const m = ms.find((x) => x.symbol === sym);
+        if (!m) {
+          const near = ms.filter((x) => x.symbol.startsWith(sym.slice(0, 2))).slice(0, 6).map((x) => x.symbol);
+          return { content: JSON.stringify({ error: `No Phoenix market ${sym}.`, ...(near.length ? { didYouMean: near } : {}) }), isError: true };
+        }
+        reg.addMarket(m);
+        const rows = (await data.calendar(now - 2 * 3600_000, now + 14 * DAY)).filter((r) => r.moves.symbols.includes(sym) || r.moves.classes.includes(m.assetClass));
+        const upcoming = rows.filter((r) => r.impact !== "low").slice(0, 8);
+        for (const r of upcoming) reg.addEvent(eventCard(r, undefined, undefined));
+        return out(
+          { market: marketFacts(m, true), upcomingEvents: upcoming.map((r) => ({ id: r.eventId ?? r.id, title: text(r.title, 80), page: `/e/${encodeURIComponent(r.eventId ?? r.id)}`, at: new Date(r.at).toISOString(), impact: r.impact })) },
+          "Phoenix market data + Brace odds model + Brace calendar",
+          now,
+        );
+      }
+      case "list_markets": {
+        const cls = optEnum(a.asset_class, "asset_class", ["crypto", "equities", "fx", "commodities"] as const);
+        const sort = optEnum(a.sort, "sort", ["open_interest", "volume", "move", "event_risk"] as const) ?? "open_interest";
+        const limit = optInt(a.limit, "limit", 1, 25, 10);
+        let ms = (await data.markets()).filter((m) => !cls || m.assetClass === cls);
+        const key: Record<typeof sort, (m: MarketLike) => number> = {
+          open_interest: (m) => m.oiUsd,
+          volume: (m) => m.volume24hUsd,
+          move: (m) => Math.abs(m.change24h ?? 0),
+          event_risk: (m) => (odds20(m) ?? 0) * Math.log10(10 + m.oiUsd),
+        };
+        ms = [...ms].sort((x, y) => key[sort](y) - key[sort](x)).slice(0, limit);
+        for (const m of ms) reg.addMarket(m);
+        return out({ sort, count: ms.length, markets: ms.map((m) => marketFacts(m)) }, "Phoenix market data + Brace odds model", now);
+      }
+      case "get_crowd_odds": {
+        const key = optEnum(a.key, "key", CROWD_KEYS);
+        if (!key) throw new BadInput("key is required");
+        const c = await data.crowd(key);
+        if (!c) return out({ key, available: false, note: "No enabled prediction market answers this question right now." }, "Polymarket / Hyperliquid", now);
+        return out({ key, ...crowdFacts(c, 10) }, c.source, now);
+      }
+      case "liq_odds": {
+        const sym = symbolOf(a.symbol);
+        const side = optEnum(a.side, "side", ["long", "short"] as const);
+        if (!side) throw new BadInput("side is required");
+        const lev = typeof a.leverage === "number" ? a.leverage : Number(a.leverage);
+        if (!Number.isFinite(lev) || lev < 1 || lev > 200) throw new BadInput("leverage must be between 1 and 200");
+        const eventId = a.event_id === undefined || a.event_id === null || a.event_id === "" ? undefined : eventIdOf(a.event_id);
+        const r = await data.odds({ symbol: sym, side, leverage: lev, ...(eventId ? { eventId } : {}) });
+        if ("error" in r) return { content: JSON.stringify(r), isError: true };
+        const ms = await data.markets();
+        const m = ms.find((x) => x.symbol === sym);
+        if (m) reg.addMarket(m);
+        return out(
+          {
+            position: { symbol: r.symbol, side: r.side, leverageAsked: r.leverage, leverageUsed: r.usedLeverage, marginMode: "isolated" },
+            maintenanceMarginRatePct: pct(r.maintenanceRate),
+            moveToLiquidationPct: pct(r.distance),
+            event: r.event ? { id: r.event.id, title: text(r.event.title, 80), page: `/e/${encodeURIComponent(r.event.id)}`, at: new Date(r.event.at).toISOString() } : null,
+            liqOddsThroughReleaseWindowPct: pct(r.withEvent),
+            liqOddsSameWindowQuietDayPct: pct(r.quiet),
+            model: {
+              annualVolPct: pct(r.inputs.annualVol),
+              releaseJump1SigmaPct: pct(r.inputs.jumpSd),
+              windowMinutes: r.inputs.windowMinutes,
+              method: "closed-form first passage with a release jump; touch, not finish",
+            },
+          },
+          "Brace odds model (lib/odds) with Phoenix margin tiers",
+          now,
+        );
+      }
+      case "my_positions": {
+        const b = await data.book();
+        if (!b) return out({ signedIn: false, note: "No wallet is saved on this device. The user can sign in or paste an address on Portfolio." }, "Brace", now);
+        const ms = await data.markets();
+        for (const p of b.positions) {
+          const m = ms.find((x) => x.symbol === p.symbol);
+          if (m) reg.addMarket(m);
+        }
+        return out(
+          {
+            signedIn: true,
+            wallet: `${b.address.slice(0, 4)}…${b.address.slice(-4)}`,
+            ...(b.equityUsd !== null ? { equityUsd: Math.round(b.equityUsd) } : {}),
+            positions: b.positions.slice(0, 25).map((p) => ({
+              symbol: p.symbol,
+              side: p.side,
+              size: p.size,
+              notionalUsd: Math.round(p.notionalUsd),
+              entryPrice: p.entryPrice,
+              markPrice: p.markPrice,
+              leverage: Math.round(p.leverage * 10) / 10,
+              marginMode: p.marginMode,
+              unrealizedPnlUsd: Math.round(p.unrealizedPnlUsd * 100) / 100,
+              ...(p.liquidationPrice !== null ? { liquidationPrice: p.liquidationPrice } : {}),
+              moveToLiquidationPct: pct(p.distanceToLiq),
+              nextEvent: p.next
+                ? { id: p.next.id, title: text(p.next.title, 80), at: new Date(p.next.at).toISOString(), liqOddsPct: pct(p.next.withEvent), quietDayPct: pct(p.next.quiet) }
+                : null,
+            })),
+            portfolioPage: "/portfolio",
+          },
+          "Phoenix trader state (public, read-only) + Brace odds model",
+          now,
+        );
+      }
+      default:
+        return { content: JSON.stringify({ error: `Unknown tool ${name}.` }), isError: true };
+    }
+  } catch (err) {
+    if (err instanceof BadInput) return { content: JSON.stringify({ error: `Invalid input: ${err.message}` }), isError: true };
+    return { content: JSON.stringify({ error: "That data source did not answer. Say the number is unavailable rather than guessing." }), isError: true };
+  }
+}

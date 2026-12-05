@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { aiEnabled } from "@/lib/ai/config";
 import { BRAND_NAME } from "../_lib/brand";
 import { getUpcoming } from "../_lib/data";
 import { requestNow } from "../_lib/time";
+import { AskBraceButton } from "./ai/AskBrace";
 import { AccountMenu } from "./auth/AccountMenu";
 import { Wordmark } from "./Brand";
 import { Countdown } from "./Countdown";
@@ -66,6 +68,7 @@ export function AppHeader() {
           <Search />
         </div>
         <div className={s.actions}>
+          {aiEnabled() ? <AskBraceButton /> : null}
           <Suspense fallback={null}>
             <NextEvent />
           </Suspense>
