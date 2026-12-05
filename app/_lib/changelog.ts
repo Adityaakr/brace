@@ -38,6 +38,8 @@ export interface PlannedItem {
 
 /** Newest first. */
 export const LIVE: LiveItem[] = [
+  { text: "Timeout: cut leverage now, get a one-tap restore when the window closes", since: "2026-12-05", commit: "2ae5f71", href: "/portfolio" },
+  { text: "Custom alert rules per wallet: odds line, hold or window, lead time, channel", since: "2026-12-05", commit: "0befe9d", href: "/alerts" },
   { text: "Brace AI opens with a question about the page you're on", since: "2026-12-05", commit: "ebf3bf6" },
   { text: "The next two weeks of releases as a heat calendar", since: "2026-12-05", commit: "522af3f", href: "/events" },
   { text: "Prediction markets as a reader, every question filterable", since: "2026-12-05", commit: "3990d8f", href: "/predictions" },
@@ -56,13 +58,11 @@ export const LIVE: LiveItem[] = [
 ];
 
 export const NEXT: PlannedItem[] = [
-  { text: "Timeout: cut leverage now, get a one-tap restore when the window closes", target: "2026-12-06" },
-  { text: "Custom alert rules per wallet: odds line, lead time, channel", target: "2026-12-06", commit: "9ea080f", note: "fixed alerts live" },
-  { text: "A receipt after every high-impact release, scheduled with retries", target: "2026-12-07", commit: "85ee0d8", note: "macro releases live" },
+  { text: "A receipt after every high-impact release, scheduled with retries", target: "2026-12-07", commit: "ed0a041", note: "judging-week releases and a watchdog built" },
   { text: "Liq odds inside wallets: an embed card and a Blink", target: "2026-12-07" },
   { text: "Jupiter Perps positions priced by Brace, read-only", target: "2026-12-07", commit: "c181ae8", note: "positions read in the API" },
   { text: "Hedge and Floor bought on World from the ticket", target: "2026-12-07", commit: "cdeb7fd", note: "quotes priced" },
-  { text: "Quotes committed on Solana before each release", target: "2026-12-07" },
+  { text: "Quotes committed on Solana before each release", target: "2026-12-07", commit: "4e785b4", note: "built, waiting for the commit key" },
   { text: "Game day: World sports positions with a one-tap cash out", target: "2026-12-08" },
 ];
 
