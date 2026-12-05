@@ -491,7 +491,7 @@ function CrowdCard({ swap, deck, e, side, lev, p, now }: { swap: boolean; deck: 
             ) : null}
           </div>
           <span className={`${d.track} ${d.leadTrack}`} aria-hidden="true">
-            <span className={`fill ${d.bar}`} style={{ width: `${Math.max(2, lead.prob * 100)}%` }} />
+            <span className={`fill ${d.barFill}`} style={{ width: `${Math.max(2, lead.prob * 100)}%` }} />
           </span>
           {rest.length ? (
             <ul className={d.bars} aria-label={`${c.title}: other outcomes`}>
@@ -500,7 +500,7 @@ function CrowdCard({ swap, deck, e, side, lev, p, now }: { swap: boolean; deck: 
                   <span className={d.barLabel}>{o.label}</span>
                   <span className={d.barProb}>{fmtProb(o.prob)}</span>
                   <span className={d.track} aria-hidden="true">
-                    <span className={`fill ${d.bar}`} style={{ width: `${Math.max(1.5, o.prob * 100)}%` }} />
+                    <span className={`fill ${d.barFill}`} style={{ width: `${Math.max(1.5, o.prob * 100)}%` }} />
                   </span>
                 </li>
               ))}
@@ -597,7 +597,7 @@ function TouchLadder({ symbol, t, side, lev, distance }: { symbol: string; t: De
               <b>{fmtProb(l.prob)}</b>
             </span>
             <span className={d.lvTrack} aria-hidden="true">
-              <span className={`fill ${d.bar}`} style={{ width: `${Math.max(3, l.prob * 100)}%` }} />
+              <span className={`fill ${d.barFill}`} style={{ width: `${Math.max(3, l.prob * 100)}%` }} />
             </span>
           </li>
         ))}

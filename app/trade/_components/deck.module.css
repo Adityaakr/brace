@@ -669,7 +669,7 @@
   background: rgb(255 255 255 / 0.06);
   overflow: hidden;
 }
-.bar {
+.barFill {
   /* Grows and glides through the shared .fill primitive (app/motion.css). */
   display: block;
   height: 100%;
@@ -679,7 +679,7 @@
 .leadTrack {
   height: 6px;
 }
-.leadTrack .bar {
+.leadTrack .barFill {
   background: var(--grad-brand);
 }
 .bars {
@@ -750,7 +750,8 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 6px;
-  flex: 1 1 auto;
+  /* Takes the card's spare height, never sets it: the event card sizes the row. */
+  flex: 1 1 0;
   min-height: 72px;
   max-height: 150px;
   margin: 0;
@@ -859,10 +860,10 @@
   background: rgb(255 255 255 / 0.07);
   overflow: hidden;
 }
-.levels li[data-dir="up"] .bar {
+.levels li[data-dir="up"] .barFill {
   background: var(--up);
 }
-.levels li[data-dir="down"] .bar {
+.levels li[data-dir="down"] .barFill {
   background: var(--down);
 }
 .levels li[data-dir="up"] .lvStrike {
