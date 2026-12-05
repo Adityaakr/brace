@@ -16,6 +16,7 @@
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "brand": "tsx scripts/brand-assets.tsx",
     "receipts": "tsx scripts/receipts.ts",
+    "backtest": "tsx scripts/backtest.mts",
     "calendar:check": "tsx scripts/calendar-check.mts",
     "reactions": "tsx scripts/reactions.mts",
     "timeout:keeper": "tsx scripts/timeout-keeper.ts",
