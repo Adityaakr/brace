@@ -5,22 +5,31 @@
  *  - the typical release-minute jump for this market (the jump the odds engine uses),
  *  - the highest leverage that keeps liq odds through it under 1%,
  *  - what the prediction markets price for it, every venue side by side,
+ *  - how the crowd's lead outcome moved in the last day, and its week as a spark,
+ *  - the Phoenix open interest in this market riding into it, and the part of
+ *    it above the at-risk line (the venue scan, real positions),
  * plus the crowd's price-target ladder for the underlying (SOL, BTC, ETH).
  * The browser prices the ticket's own leverage through each event with the
  * same engine (lib/odds), so the deck follows the slider without a request.
  *
  * Server-only (import types only from client code). Inputs are all cached
  * upstream: the crowd board 60 s across visitors, the calendar 5 min, the
- * markets 10 min, engine results memoised per (market, event). `buildDeck`
- * is pure and unit-tested.
+ * markets 10 min, the crowd's price history 5 min, the venue scan 30 s memo,
+ * engine results memoised per (market, event). `buildDeck` is pure and
+ * unit-tested.
  */
 import { classifySymbol, jumpSdFor } from "@/config/models";
 import { CATEGORY_LABEL, rowMoves, type CalendarRow, type Impact } from "@/lib/calendar";
 import { cachedCalendar } from "@/lib/calendar/cached";
 import { cachedCrowdBoard } from "@/lib/crowd/cached";
 import type { CrowdBoard, CrowdMarket, CrowdSource } from "@/lib/crowd";
+import type { PricePoint } from "@/lib/crowd/polymarket";
 import { getMarkets, type MarketInfo } from "@/lib/phoenix";
+import type { VenueRisk } from "@/lib/phoenix/venue";
 import type { AssetClass, EventDef } from "@/lib/types";
+import { crowdHistory } from "../../_lib/crowd";
+import { getVenueScan } from "../../_lib/data";
+import { dayChange, leaderRef, leadOutcome, thin } from "../../_lib/eventinsight";
 import { defForRow, riskThrough } from "../../_lib/eventrisk";
 import { eventHref } from "../../_lib/links";
 import { closeGap, outcomesOf, rankVenues, RESOLVE_WINDOW, type PredOutcome } from "../../_lib/predictions";
@@ -31,6 +40,10 @@ export const DECK_HORIZON = 14 * DAY;
 const MAX_EVENTS = 8;
 /** A release stays on the deck for its window (an hour) after it prints. */
 const LIVE_AFTER = 60 * 60_000;
+/** Points in the crowd spark: a week of hourly prices thinned to a 30-point line (it ships in the HTML). */
+const SPARK_POINTS = 30;
+/** The longest the deck waits on the crowd's price history; past it the deck renders without the 24 h move. */
+const HISTORY_BUDGET_MS = 1200;
 
 export interface DeckVenue {
   source: CrowdSource;
@@ -46,6 +59,24 @@ export interface DeckCrowd extends DeckVenue {
   outcomes: PredOutcome[];
   /** The same question on the other venues. */
   others: DeckVenue[];
+  /** The outcome the 24 h move and the spark follow: the favourite, or a binary question's own side. */
+  lead: string;
+  /** The lead's change over the last day, in probability (0.021 = 2.1 pts); null without a day of history. */
+  change24h: number | null;
+  /** The lead's price over the last week, oldest first; null when the venue keeps no history (only Polymarket does). */
+  spark: number[] | null;
+}
+
+/** Real Phoenix open interest in this market riding into the event, from the venue scan. */
+export interface DeckVenueRisk {
+  oiUsd: number;
+  positions: number;
+  /** The part whose liq odds through the release exceed `threshold`. */
+  atRiskUsd: number;
+  threshold: number;
+  /** Modeled USD liquidated through the release, and through a quiet hour. */
+  expectedLiqUsd: number;
+  expectedLiqUsdQuiet: number;
 }
 
 export interface DeckEvent {
@@ -68,6 +99,8 @@ export interface DeckEvent {
   /** Highest leverage under 1% isolated liq odds through it, per side. */
   safe: { long: number; short: number };
   crowd: DeckCrowd | null;
+  /** This market's positions through it, when the last venue scan quoted the event; null otherwise. */
+  venue: DeckVenueRisk | null;
 }
 
 export interface DeckTouch {
@@ -87,13 +120,17 @@ export interface Deck {
   touch: DeckTouch | null;
   /** When the crowd board was read (epoch ms), null when no venue answered. */
   crowdAt: number | null;
+  /** When the venue scan behind `DeckEvent.venue` ran (epoch ms), null without one. */
+  venueAt: number | null;
   now: number;
 }
 
-function crowdOf(list: CrowdMarket[]): DeckCrowd | null {
+function crowdOf(list: CrowdMarket[], histories: ReadonlyMap<string, PricePoint[]> | undefined): DeckCrowd | null {
   if (!list.length) return null;
   const sorted = rankVenues(list);
   const lead = sorted[0]!;
+  const ref = leaderRef(lead);
+  const hist = (ref && histories?.get(ref)) || [];
   return {
     source: lead.source,
     headline: lead.headline,
@@ -104,6 +141,9 @@ function crowdOf(list: CrowdMarket[]): DeckCrowd | null {
     closesAt: lead.closesAt,
     outcomes: outcomesOf(lead).slice(0, 4),
     others: sorted.slice(1, 3).map((m) => ({ source: m.source, headline: m.headline, url: m.url })),
+    lead: leadOutcome(lead)?.label ?? "",
+    change24h: dayChange(hist),
+    spark: hist.length > 1 ? thin(hist, SPARK_POINTS) : null,
   };
 }
 
@@ -114,24 +154,65 @@ export interface DeckInputs {
   board: CrowdBoard | null;
   mark: number | null;
   now: number;
+  /** The crowd leaders' price history by outcome token (see `deckHistoryRefs`); absent or partial is fine. */
+  histories?: ReadonlyMap<string, PricePoint[]>;
+  /** The last venue-wide scan, null when none exists. */
+  venue?: VenueRisk | null;
+}
+
+type Picked = { row: CalendarRow; crowd: CrowdMarket[] };
+
+/** The rows the deck shows and, per row, the crowd questions that resolve on it. Pure. */
+function pick({ symbol, rows, board, now }: Pick<DeckInputs, "symbol" | "rows" | "board" | "now">): Picked[] {
+  const byKey = new Map<string, CrowdMarket[]>();
+  for (const sec of board?.sections ?? []) for (const m of sec.markets) byKey.set(m.key, [...(byKey.get(m.key) ?? []), m]);
+  return rows
+    .filter((r) => r.at > now - LIVE_AFTER && r.at <= now + DECK_HORIZON && r.impact !== "low" && rowMoves(r, symbol))
+    .slice(0, MAX_EVENTS)
+    .map((row) => {
+      // Only questions that resolve on this release: a venue's "fed" series rolls to the next meeting
+      // once this one closes, and a rule-made GDP row must not show the next quarter's question. A
+      // question with no close date can't be placed, so it only pairs with a release still to come.
+      const resolvesHere = (m: CrowdMarket) => (m.closesAt === null ? row.at > now : m.closesAt > now - LIVE_AFTER && closeGap(row, m.closesAt) <= RESOLVE_WINDOW);
+      return { row, crowd: row.crowdKey ? (byKey.get(row.crowdKey) ?? []).filter(resolvesHere) : [] };
+    });
+}
+
+/** The outcome tokens whose history the deck's crowd lines follow: one per event with a Polymarket lead, deduplicated. Pure. */
+export function deckHistoryRefs(inputs: Pick<DeckInputs, "symbol" | "rows" | "board" | "now">): string[] {
+  const refs = new Set<string>();
+  for (const { crowd } of pick(inputs)) {
+    const ref = crowd.length ? leaderRef(rankVenues(crowd)[0]!) : null;
+    if (ref) refs.add(ref);
+  }
+  return [...refs];
+}
+
+/** This market's line in the venue scan for one event, or null when the scan did not quote it (or holds no position in it). */
+function venueOf(scan: VenueRisk | null | undefined, row: CalendarRow, symbol: string, now: number): DeckVenueRisk | null {
+  const v = scan?.events.find((e) => e.event.id === (row.eventId ?? row.id));
+  if (!v || v.event.releaseAt <= now - LIVE_AFTER) return null;
+  const s = v.board.bySymbol.find((x) => x.symbol === symbol);
+  if (!s || s.positions <= 0) return null;
+  return {
+    oiUsd: s.oiUsd,
+    positions: s.positions,
+    atRiskUsd: s.atRiskUsd,
+    threshold: v.board.threshold,
+    expectedLiqUsd: s.expectedLiqUsd,
+    expectedLiqUsdQuiet: s.expectedLiqUsdQuiet,
+  };
 }
 
 /** The deck from its inputs. Pure. */
-export function buildDeck({ symbol, info, rows, board, mark, now }: DeckInputs): Deck {
+export function buildDeck({ symbol, info, rows, board, mark, now, histories, venue: scan }: DeckInputs): Deck {
   const assetClass = info.assetClass ?? classifySymbol(symbol);
-  const byKey = new Map<string, CrowdMarket[]>();
-  for (const sec of board?.sections ?? []) for (const m of sec.markets) byKey.set(m.key, [...(byKey.get(m.key) ?? []), m]);
 
-  const picked = rows.filter((r) => r.at > now - LIVE_AFTER && r.at <= now + DECK_HORIZON && r.impact !== "low" && rowMoves(r, symbol)).slice(0, MAX_EVENTS);
-
-  const events: DeckEvent[] = picked.map((row) => {
+  const events: DeckEvent[] = pick({ symbol, rows, board, now }).map(({ row, crowd: list }) => {
     const def = defForRow(row);
     const risk = riskThrough(row, { ...info, assetClass });
-    // Only questions that resolve on this release: a venue's "fed" series rolls to the next meeting
-    // once this one closes, and a rule-made GDP row must not show the next quarter's question. A
-    // question with no close date can't be placed, so it only pairs with a release still to come.
-    const resolvesHere = (m: CrowdMarket) => (m.closesAt === null ? row.at > now : m.closesAt > now - LIVE_AFTER && closeGap(row, m.closesAt) <= RESOLVE_WINDOW);
-    const crowd = row.crowdKey ? crowdOf((byKey.get(row.crowdKey) ?? []).filter(resolvesHere)) : null;
+    const crowd = crowdOf(list, histories);
+    const venue = venueOf(scan, row, symbol, now);
     return {
       id: row.id,
       href: eventHref(row),
@@ -149,6 +230,7 @@ export function buildDeck({ symbol, info, rows, board, mark, now }: DeckInputs):
       jumpSd: jumpSdFor(symbol, assetClass, def.kind, def.symbol),
       safe: { long: risk.safeLeverage.long, short: risk.safeLeverage.short },
       crowd,
+      venue,
     };
   });
 
@@ -174,6 +256,7 @@ export function buildDeck({ symbol, info, rows, board, mark, now }: DeckInputs):
     touch: ladder && levels.length ? { title: ladder.title, source: ladder.source, url: ladder.url, closesAt: ladder.closesAt, volumeUsd: ladder.volumeUsd, levels } : null,
     // The board keeps its timestamp when every venue fails; with no market at all, nothing answered.
     crowdAt: board && board.sections.some((s) => s.markets.length) ? board.asOf : null,
+    venueAt: events.some((e) => e.venue) ? scan!.scannedAt : null,
     now,
   };
 }
@@ -196,12 +279,31 @@ export type DeckSources = Omit<DeckInputs, "mark">;
  * the terminal's own data and await it later.
  */
 export async function loadDeck(symbol: string, now: number): Promise<DeckSources | null> {
-  const [markets, rows, board] = await Promise.all([
+  const [markets, rows, board, venue] = await Promise.all([
     getMarkets().catch(() => null),
     cachedCalendar({ from: now - 2 * 3600_000, to: now + DECK_HORIZON }).catch(() => [] as CalendarRow[]),
     cachedCrowdBoard().catch(() => null),
+    getVenueScan(now).catch(() => null),
   ]);
   const info = markets?.get(symbol);
-  return info ? { symbol, info, rows, board, now } : null;
+  if (!info) return null;
+  // The leaders' history (cached 5 min across visitors), within a budget: the 24 h move is extra,
+  // and a slow Polymarket must not hold the deck back.
+  const refs = deckHistoryRefs({ symbol, rows, board, now });
+  const histories = new Map<string, PricePoint[]>();
+  await Promise.all(
+    refs.map(async (ref) => {
+      const pts = await within(crowdHistory(ref), HISTORY_BUDGET_MS);
+      if (pts?.length) histories.set(ref, pts);
+    }),
+  );
+  return { symbol, info, rows, board, now, histories, venue };
+}
+
+/** The promise's value if it settles within `ms`, else null. The promise must not reject. */
+function within<T>(p: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((r) => (timer = setTimeout(() => r(null), ms)));
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
 }
 

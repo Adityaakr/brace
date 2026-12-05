@@ -6,7 +6,7 @@ import type { CrowdBoard, CrowdMarket, CrowdOutcome } from "@/lib/crowd";
 import type { RawMarket } from "@/lib/phoenix/api";
 import { parseMarkets } from "@/lib/phoenix/markets";
 import marketsJson from "@/lib/phoenix/__fixtures__/markets.json";
-import { buildDeck } from "../trade/_lib/deck";
+import { buildDeck, deckHistoryRefs } from "../trade/_lib/deck";
 import type { MarketRow } from "./catalog";
 import { buildPredictions, closeGap, isLadder, outcomesOf, rankVenues, resolveGroups, type PredCard } from "./predictions";
 import { trendOf } from "./predtrends";
@@ -318,5 +318,57 @@ describe("buildDeck (terminal event deck)", () => {
     expect(bare.events[0]!.crowd).toBeNull();
     expect(bare.touch).toBeNull();
     expect(bare.crowdAt).toBeNull();
+  });
+  it("follows the crowd lead's last day and week from its history, and only with history", async () => {
+    const b = await board();
+    const fed = find(b, "fed")[0]!;
+    const sol = info.get("SOL")!;
+    const rows = [row({ id: "fomc", kind: "fomc", at: (fed.closesAt ?? RECORDED_AT + 5 * 24 * H) - H, crowdKey: "fed" })];
+    const refs = deckHistoryRefs({ symbol: "SOL", rows, board: b, now: RECORDED_AT });
+    const plain = buildDeck({ symbol: "SOL", info: sol, rows, board: b, mark: 66, now: RECORDED_AT }).events[0]!.crowd!;
+    expect(plain.change24h).toBeNull();
+    expect(plain.spark).toBeNull();
+    expect(plain.lead).toBeTruthy();
+    if (plain.source !== "polymarket") {
+      // Only Polymarket keeps history: nothing to fetch.
+      expect(refs).toEqual([]);
+      return;
+    }
+    expect(refs).toHaveLength(1);
+    // Hourly for a week, rising 0.1 pt an hour: +2.4 pts over the last day.
+    const t0 = RECORDED_AT - 7 * 24 * H;
+    const pts = Array.from({ length: 7 * 24 + 1 }, (_, i) => ({ t: t0 + i * H, p: 0.5 + i * 0.001 }));
+    const c = buildDeck({ symbol: "SOL", info: sol, rows, board: b, mark: 66, now: RECORDED_AT, histories: new Map([[refs[0]!, pts]]) }).events[0]!.crowd!;
+    expect(c.change24h).toBeCloseTo(0.024, 4);
+    expect(c.spark!.length).toBeLessThanOrEqual(31);
+    expect(c.spark!.at(-1)).toBeCloseTo(pts.at(-1)!.p, 3);
+  });
+
+  it("carries this market's open interest at risk from the venue scan, for the scanned event only", async () => {
+    const sol = info.get("SOL")!;
+    const fomc = row({ id: "fomc", kind: "fomc", at: RECORDED_AT + 5 * H, eventId: "fed-x" });
+    const cpi = row({ id: "cpi", kind: "cpi", at: RECORDED_AT + 30 * H });
+    const sym = (symbol: string, oiUsd: number, atRiskUsd: number, positions = 4) => ({ symbol, positions, oiUsd, longUsd: oiUsd / 2, shortUsd: oiUsd / 2, atRiskUsd, expectedLiqUsd: atRiskUsd / 3, expectedLiqUsdQuiet: 1 });
+    const venue = {
+      v: 1 as const,
+      scannedAt: RECORDED_AT - 10 * 60_000,
+      coverage: { authorities: 1, fetched: 1, failed: 0, withPositions: 1, positions: 6, oiUsd: 3e6, slot: null },
+      events: [
+        {
+          event: { id: "fed-x", kind: "fomc" as const, title: "Fed", releaseAt: fomc.at },
+          board: { traders: 3, positions: 6, oiUsd: 3e6, atRiskUsd: 4e5, atRiskPositions: 2, atRiskTraders: 1, threshold: 0.25, expectedLiqUsd: 1e5, expectedLiqUsdQuiet: 1e3, expectedLiquidations: 1, expectedLiquidationsQuiet: 0, bands: [], bySymbol: [sym("BTC", 2e6, 1e5), sym("SOL", 1.2e6, 3e5)], top: [] },
+        },
+      ],
+      perf: { ms: 1, calls: 1, retries: 0 },
+      errors: [],
+    };
+    const deck = buildDeck({ symbol: "SOL", info: sol, rows: [fomc, cpi], board: null, mark: 66, now: RECORDED_AT, venue });
+    expect(deck.events[0]!.venue).toEqual({ oiUsd: 1.2e6, positions: 4, atRiskUsd: 3e5, threshold: 0.25, expectedLiqUsd: 1e5, expectedLiqUsdQuiet: 1 });
+    expect(deck.events[1]!.venue).toBeNull();
+    expect(deck.venueAt).toBe(venue.scannedAt);
+    // A market the scan holds no position in reads as no scan, not as zero.
+    const eth = buildDeck({ symbol: "ETH", info: info.get("ETH")!, rows: [fomc], board: null, mark: 3000, now: RECORDED_AT, venue });
+    expect(eth.events[0]?.venue ?? null).toBeNull();
+    expect(eth.venueAt).toBeNull();
   });
 });
