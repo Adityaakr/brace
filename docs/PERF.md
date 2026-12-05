@@ -1373,6 +1373,7 @@ Screens:
 Screens:
 - [ai-thinking-live.jpg](screens/ai-thinking-live.jpg): 2.2 s into the answer, reading the event.
 - [ai-thinking-done.jpg](screens/ai-thinking-done.jpg): the same kind of answer done, with its summary line opened.
+
 ## Predictions: the lead question, the reader panel, every question as a list (`/predictions`) — brace-predictions-page
 
 Local `next build && next start` on this laptop, measured the same session, A then B. A is `origin/main` at `3c5354f`; B is this branch rebased on it. Both were run at a load average of 6–14. The machine is shared, so other workers' builds were running.
@@ -1469,3 +1470,34 @@ Screens:
 - Phone: [deck-phone.jpg](screens/deck-phone.jpg), [deck-phone-crowd.jpg](screens/deck-phone-crowd.jpg), [deck-phone-list.jpg](screens/deck-phone-list.jpg).
 
 Every screen has a before shot under `screens/before/`.
+
+## Backtest dataset: two years of releases, frozen quotes, scored (`pnpm backtest`) — brace-proof-live-tools
+
+**What changed.** `scripts/backtest.mts` replays the live engine (`computeLiqOdds`, unchanged) on every CPI, jobs and Fed release from December 2024 to November 2026 (62 releases) for a ladder of isolated positions, on two price sources scored apart: Binance spot 1-minute klines (BTC, ETH, SOL, all 62 releases) and Phoenix's mark (8 markets, the 32 releases since listing). It commits a model-independent window dataset (`docs/calibration/backtest-windows.csv`), the scored quotes and the scores ([BACKTEST.md](BACKTEST.md)). No app code or page changed.
+
+**Method.** Wall time with `time`, Phoenix and Binance calls and bytes counted in the script's fetch layer, peak RSS from `process.resourceUsage()`. Dec 5 2026, this Mac, load average 14–20 (other workers building), Node 22, one IP shared with the other workers. Phoenix's public API answered 429 (`retry-after: 2`) to most back-to-back calls from this IP all session.
+
+**Fetch: one 15-minute call per market and release, instead of one 1-minute call per window.** Every window starts and ends on a 15-minute edge, so 15-minute mark candles give the same open, low, high and close (checked against Phoenix's 1-minute candles and in the tests). One call covers the quiet window and the release window together; each market's hourly history (the vol input) comes in 1,000-hour calls instead of one 30-day call per window.
+
+| | Before: 1-minute per window | After: 15-minute span per market and release |
+|---|---|---|
+| Phoenix calls for the 316 Phoenix windows with data (counted from the dataset) | 504 (316 one-minute + 188 thirty-day hourly) + 8 listing | **199** (159 spans + 32 thousand-hour hourly + 8 listing) |
+| Cold run, both sources | did not finish: two runs were stopped at 700 and 900 of 1,364 windows after 11 and 12.6 min, stalled in 429 backoff | **14 min 14 s** (fetch 853 s) |
+| Requests sent in the cold run | — | Phoenix 268 (191 answered, 77 rate-limited and retried; the 8 listing calls were already cached), Binance 496 (372 one-minute + 124 hourly, no retries) |
+| Bytes fetched | — | Phoenix 32.4 MB, Binance 21.5 MB |
+
+Retries now wait out Phoenix's `retry-after` and cap at 30 s instead of doubling to 102 s, and calls are spaced 2.5 s apart, one at a time.
+
+The dataset then gained 7- and 30-day realized vol for BTC and SOL too (they quote at config vol, but a live-vol model needs their history): 20 more Phoenix calls (10 thousand-hour chunks each) and 248 Binance calls, fetched in a second, incremental run in 2 min 5 s (45 Phoenix requests, 25 of them rate-limited). A cold run from scratch now needs 219 Phoenix calls and 744 Binance calls.
+
+**Reuse: a model change is rescored offline in seconds.** Before, the only record was the scored output, so testing a model change meant refetching Phoenix (above). Now `pnpm backtest --windows` re-quotes the committed windows with the current model:
+
+| Mode | Network | Wall | Score (11,392 quotes + 2,000-rep bootstrap) | Peak RSS |
+|---|---|---|---|---|
+| `pnpm backtest` (cold) | 764 requests | 14 min 14 s | 0.24 s* | 119 MB |
+| `pnpm backtest --offline` (disk cache) | none | 2.3–4.3 s | 1.5–3.4 s | 129–142 MB |
+| `pnpm backtest --windows` (committed CSV, no cache) | none | **1.6–4.7 s** | 1.3–4.1 s | **85–91 MB** |
+
+Ranges are repeat runs as the load average moved between 13 and 20. \* In the cold run the quoting happened inside the fetch phase; the later modes count it in scoring. All three produce identical scores and a byte-identical `backtest-quotes.csv`.
+
+**Committed size.** `backtest-windows.csv` 160 KB (1,364 rows), `backtest-quotes.csv` 884 KB (11,392 rows), `backtest.json` 36 KB, `backtest-excluded.txt` 40 KB. Nothing is bundled into a page.

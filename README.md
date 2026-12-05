@@ -78,6 +78,7 @@ The site follows the Nebulink Framer template: tokens, type, components and sect
 | `pnpm test` | vitest unit tests |
 | `pnpm bench` | vitest benchmarks (odds engine, parsers, receipts loop, markets, alert fan-out, ticket repricing) |
 | `pnpm receipts quote <event-id>` | quote the live Phoenix book for an event; `snapshot`, `settle`, `tick`, `calibration` run the loop ([docs/RECEIPTS.md](docs/RECEIPTS.md)) |
+| `pnpm backtest` | replay the liq-odds engine on every CPI, jobs and Fed release since Dec 2024 and score it; `--windows` re-quotes the committed window paths with the current model, offline ([docs/BACKTEST.md](docs/BACKTEST.md)) |
 | `pnpm build && pnpm e2e` | production build + Playwright smoke (desktop + mobile) |
 | `pnpm brand` | regenerate the favicons, app icons, badge, bare marks and lockups from `app/_lib/brand.ts` ([docs/BRAND.md](docs/BRAND.md)) |
 | `node scripts/screens.mjs http://localhost:3000` | desktop and phone screenshots of every product route into `docs/screens/` (`BOOK=<address>` for the personalised views) |
@@ -90,6 +91,7 @@ The site follows the Nebulink Framer template: tokens, type, components and sect
 | `lib/types.ts` | Shared domain types (Position, Market, Tier, EventDef, LiqOdds, Receipt) |
 | `lib/phoenix/` | Typed Phoenix REST client: trader state, markets, tiers, mark prices |
 | `lib/odds/` | Liq distance (isolated + cross) and the touch-probability engine |
+| `lib/backtest/` | Past release times, window replay and cluster-bootstrap scoring behind `pnpm backtest`, and a typed reader for its output ([docs/BACKTEST.md](docs/BACKTEST.md)) |
 | `lib/events/` | The slate: scheduled releases, time zones, countdowns |
 | `lib/markets/` | Prediction-market odds (Kalshi live, World behind a key), Hedge/Floor quote engine, geo gate ([docs/MARKETS.md](docs/MARKETS.md)) |
 | `lib/alerts/` | Opt-in pre-event alerts by web push, email and Telegram ([docs/MARKETS.md](docs/MARKETS.md#alerts)) |
