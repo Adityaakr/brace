@@ -1373,3 +1373,38 @@ Screens:
 Screens:
 - [ai-thinking-live.jpg](screens/ai-thinking-live.jpg): 2.2 s into the answer, reading the event.
 - [ai-thinking-done.jpg](screens/ai-thinking-done.jpg): the same kind of answer done, with its summary line opened.
+## Predictions: the lead question, the reader panel, every question as a list (`/predictions`) — brace-predictions-page
+
+Local `next build && next start` on this laptop, measured the same session, A then B. A is `origin/main` at `3c5354f`; B is this branch rebased on it. Both were run at a load average of 6–14. The machine is shared, so other workers' builds were running.
+
+**Route** (`node scripts/measure-ui.mjs`, phone rig, LCP median of three cold loads, three runs each)
+
+| | HTML gz | Server p50 (warm) | Client JS | CSS (incl. prefetch) | LCP |
+|---|---|---|---|---|---|
+| A `/predictions` | 32.9–33.0 KB | 18–28 ms | 166.3 KB | 43.3 KB | 804–848 ms |
+| B `/predictions` | 53.7–53.8 KB | 26–50 ms | 169.1 KB | 45.8 KB | 936–944 ms |
+| A `/app` | 44.2–44.3 KB | 25–58 ms | 189.1 KB | 43.3 KB | 1016–1044 ms |
+| B `/app` | 44.3 KB | 26–33 ms | 191.8 KB | 47.4 KB | 924–948 ms |
+
+**Cold path** (a fresh `next start`, then the first request, streamed; the ms at which each part arrived):
+
+| | Lead card | Its chart | The list | Whole page |
+|---|---|---|---|---|
+| First cut: one boundary, the list's history awaited before anything | 5329 ms | 5329 ms | 5490 ms | 5499 ms |
+| Shipped: the chart, the 24 h change and the list stream in their own boundaries | 2096 ms | 2175 ms | 2634 ms | 2645 ms |
+| Warm (any later view) | 55 ms | 62 ms | 62 ms | 65 ms |
+
+**Reading it.**
+- **LCP is the page header's paragraph, which is in the static shell.** It paints at first contentful paint, so the body's size does not move it. The +90–130 ms is render-blocking CSS: the page now loads its own sheet (`explorer.module.css`, 5.0 KB gz) and the shared events parts (`parts.module.css`, 4.2 KB gz). The parts sheet comes with `Delta`, `Spark` and the `AskBrace` slot, which the Brace AI contract makes the one entry point. The old page sheet (about 2.2 KB gz as source) no longer loads here. A single-shot baseline taken earlier at a load average of 22 read 876 ms.
+- **HTML +21 KB gz** buys three things:
+  - the lead card's chart, depth tiles, venue tiles and a perps table carrying all four leverages (the toggle is CSS, so every leverage ships);
+  - every question as a row with its week sparkline (28 points);
+  - row bodies with every outcome, venue and action.
+
+  App Router ships each row twice, as markup and as RSC payload. The first cut repeated each row's perps in the body; dropping that saved about 1.5 KB gz.
+- **Client JS +2.8 KB:** `QuestionExplorer`, which filters and sorts the server-rendered rows (rows arrive as `ReactNode` props, so no row markup is client code). The view transitions use the browser API, with no library.
+- **`/app` is unchanged in code.** Its CSS and JS columns grew only because the header prefetches `/predictions`. Its own sheet `predictions.module.css` lost the page-only rules (strip, chips, explainer, sections), and its LCP sat inside the noise.
+- **History reads:** each question's favourite costs one CLOB read, `use cache`'d per token for 5 minutes across visitors (`crowdHistory`). A cold list fans out at most 6 at a time and waits at most 2.5 s; what is still loading renders without a trend that once and comes from the cache next time. The lead card waits on none of it: its chart (3 tokens) and 24 h change stream separately, behind a chart-sized shimmer. That took the cold lead from 5.3 s to 2.1 s; most of what is left is the crowd board, calendar and markets reads, which were cold before this change too.
+- **Gamma fields:** reading 24 h volume, liquidity, rules and the resolution source added no new upstream calls. They come in the same event response Brace already fetched. Rules are cut to the first paragraph, at most 320 characters, before they ship.
+
+Screens: [predictions-desktop.jpg](screens/predictions-desktop.jpg), [predictions-phone.jpg](screens/predictions-phone.jpg).

@@ -8,12 +8,11 @@
  */
 import Link from "next/link";
 import { SOURCE_LABEL, TOPIC_LABEL } from "@/lib/crowd/types";
-import type { CrowdSeries } from "../../_lib/crowd";
 import { pickOdds, type Lev, type PerpLine } from "../../_lib/eventinsight";
 import { band, fmtDayEt, fmtEt, fmtLev, fmtPct, fmtProb, fmtUsdCompact, plural } from "../../_lib/format";
 import { tradeHref } from "../../_lib/links";
 import type { PredCard } from "../../_lib/predictions";
-import type { Trend } from "../../_lib/predtrends";
+import { cardTrend, leadSeries } from "../../_lib/predtrends";
 import { OddsChart, SERIES_COLORS } from "../charts/OddsChart";
 import { Countdown } from "../Countdown";
 import { Delta } from "../events/parts";
@@ -37,19 +36,21 @@ export function Featured({
   c,
   now,
   perps,
-  series,
-  trend,
+  chart,
+  delta,
 }: {
   c: PredCard;
   now: number;
   perps: { lines: PerpLine[]; moved: number; oiUsd: number } | null;
-  series: CrowdSeries[];
-  trend: Trend | null;
+  /** The week's odds chart and the 24 h change: streamed slots (LeadChart, LeadDelta), so a cold history read never holds the card. */
+  chart: React.ReactNode;
+  delta: React.ReactNode;
 }) {
   const max = Math.max(...c.outcomes.map((o) => o.prob), 0.0001);
   const top = Math.max(...c.outcomes.map((o) => o.prob), 0);
-  const charted = series.filter((s) => s.points.length > 1);
-  const colorOf = new Map(charted.map((s, i) => [s.label, SERIES_COLORS[i % SERIES_COLORS.length]]));
+  // The chart's outcomes and colours are known before its history arrives (see chartOutcomes).
+  const charted = chartOutcomes(c);
+  const colorOf = new Map(charted.map((o, i) => [o.label, SERIES_COLORS[i % SERIES_COLORS.length]]));
   const venues = [c.lead, ...c.others];
   const lines = perps?.lines ?? [];
   const name = `flev-${c.id}`;
@@ -79,7 +80,7 @@ export function Featured({
           <span className={x.featHeadline}>{c.lead.headline}</span>
           {c.historyRef ? (
             <span className={x.featDelta}>
-              <Delta d={trend?.change24h ?? null} />
+              {delta}
             </span>
           ) : null}
         </p>
@@ -107,9 +108,7 @@ export function Featured({
             <figcaption>
               Odds, last 7 days <span className={x.dim}>· {SOURCE_LABEL[c.lead.source]}</span>
             </figcaption>
-            <div className={x.chartDraw}>
-              <OddsChart series={charted} width={560} height={200} />
-            </div>
+            <div className={x.chartDraw}>{chart}</div>
           </figure>
         ) : null}
       </div>
@@ -275,4 +274,31 @@ export function Featured({
       </footer>
     </article>
   );
+}
+
+/** The outcomes the lead chart draws: the three most likely with a history token (Polymarket's), in colour order. */
+export function chartOutcomes(c: PredCard) {
+  return [...c.outcomes]
+    .filter((o) => o.ref)
+    .sort((a, b) => b.prob - a.prob)
+    .slice(0, 3);
+}
+
+/** The week's odds for the chart's outcomes; a quiet note when the venue's history does not answer. */
+export async function LeadChart({ c }: { c: PredCard }) {
+  const series = await leadSeries(c);
+  if (!series.some((s) => s.points.length > 1)) return <p className={x.note}>Price history is not answering right now.</p>;
+  // Every series, even an empty one, so each keeps its colour (OddsChart colours by position).
+  return <OddsChart series={series} width={560} height={200} />;
+}
+
+/** The favourite's change over the last day. */
+export async function LeadDelta({ c }: { c: PredCard }) {
+  const t = await cardTrend(c);
+  return <Delta d={t?.change24h ?? null} />;
+}
+
+/** Same footprint as the chart, while it streams. */
+export function ChartWait() {
+  return <div className={x.chartWait} aria-busy="true" />;
 }

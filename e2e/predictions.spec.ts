@@ -7,6 +7,8 @@ test.describe("predictions page", () => {
     await page.goto("/predictions");
     await expect(page.getByText(/Questions live|aren.t answering right now/).first()).toBeVisible({ timeout: 30_000 });
     test.skip(!(await page.getByRole("heading", { name: "Every question" }).count()), "no prediction venue answered");
+    // The list streams after the lead: wait for it whole before counting rows.
+    await expect(page.getByRole("radiogroup", { name: "Topic" })).toBeVisible({ timeout: 30_000 });
   });
 
   test("topic chips filter the list to their count, and search narrows it", async ({ page }) => {

@@ -1382,3 +1382,25 @@ a.perpChip:hover {
 .nextMore a:hover {
   color: var(--cyan);
 }
+.listWait {
+  min-height: 1400px;
+  border-radius: 14px;
+  background: linear-gradient(var(--surface) 0 0) top / 100% 58px repeat-y;
+  mask-image: repeating-linear-gradient(#000 0 58px, transparent 58px 64px);
+  opacity: 0.6;
+}
+.chartWait {
+  aspect-ratio: 560 / 200;
+  border-radius: 10px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.04), transparent) 0 0 / 200% 100%, rgb(255 255 255 / 0.02);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chartWait {
+    animation: shimmer 1.4s linear infinite;
+  }
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0, 0 0;
+  }
+}

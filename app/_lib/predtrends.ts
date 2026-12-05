@@ -48,8 +48,17 @@ export async function questionTrends(cards: PredCard[], budgetMs = 2500): Promis
   return within(budgetMs, work, () => ({ ...out }));
 }
 
+/** One card's trend, within the same budget. */
+export async function cardTrend(card: PredCard, budgetMs = 2500): Promise<Trend | null> {
+  if (!card.historyRef) return null;
+  let t: Trend | null = null;
+  const work = crowdHistory(card.historyRef).then((pts) => (t = trendOf(pts)));
+  return within(budgetMs, work, () => t);
+}
+
 /** The lead card's top outcomes (at most three) with their week, for the odds chart. */
 export async function leadSeries(card: PredCard, budgetMs = 2500): Promise<CrowdSeries[]> {
+  // Same pick as the lead card's colour keys (Featured's chartOutcomes).
   const outs = [...card.outcomes]
     .filter((o) => o.ref)
     .sort((a, b) => b.prob - a.prob)

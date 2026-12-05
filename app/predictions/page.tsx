@@ -3,14 +3,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SOURCE_LABEL, TOPIC_LABEL } from "@/lib/crowd/types";
 import { SourceBadge, SourceList } from "../_components/SourceBadge";
-import { Featured } from "../_components/predictions/Featured";
+import { ChartWait, Featured, LeadChart, LeadDelta } from "../_components/predictions/Featured";
 import { QuestionExplorer, type ExplorerRow } from "../_components/predictions/QuestionExplorer";
 import { QuestionRow } from "../_components/predictions/QuestionRow";
 import { ReaderPanel } from "../_components/predictions/ReaderPanel";
 import { SectionTabs } from "../_components/shell/SectionTabs";
 import { fmtAgo, fmtUsdCompact } from "../_lib/format";
-import { getPredictions, resolveGroups } from "../_lib/predictions";
-import { leadSeries, questionTrends } from "../_lib/predtrends";
+import { getPredictions, resolveGroups, type PredCard } from "../_lib/predictions";
+import { questionTrends } from "../_lib/predtrends";
 import { requestNow } from "../_lib/time";
 import x from "../_components/predictions/explorer.module.css";
 
@@ -58,22 +58,12 @@ async function Body() {
     );
   }
   const all = view.sections.flatMap((x) => x.cards);
-  // History reads are cached per outcome for five minutes across visitors; a cold page waits at most 2.5 s for them.
-  const [trends, series] = await Promise.all([questionTrends(all), view.next ? leadSeries(view.next) : Promise.resolve([])]);
+  // Price history streams in its own boundaries (the lead's chart and 24 h change, then the list's
+  // thirty-odd reads), so a cold history cache never holds the lead back. Each read is cached per
+  // token for five minutes across visitors and waits at most 2.5 s.
   const asOf = new Date(view.asOf).toISOString();
   const kalshiOff = !view.sources.some((v) => v.source === "kalshi" && v.enabled);
-  const rows: ExplorerRow[] = all.map((c) => {
-    const t = trends[c.id] ?? null;
-    return {
-      id: c.id,
-      topic: c.topic,
-      text: [c.title, c.lead.headline, TOPIC_LABEL[c.topic], ...c.outcomes.map((o) => o.label), ...c.markets.map((m) => m.symbol)].join(" ").toLowerCase(),
-      closesAt: c.closesAt,
-      volume: c.lead.volumeUsd ?? 0,
-      move: t?.change24h != null ? Math.abs(t.change24h) : -1,
-      node: <QuestionRow c={c} now={now} trend={t} />,
-    };
-  });
+  const topics = view.sections.map((sec) => ({ topic: sec.topic, label: sec.label, count: sec.cards.length }));
   return (
     <>
       <dl className={x.strip}>
@@ -109,7 +99,21 @@ async function Body() {
 
       {view.next ? (
         <section className={x.lead} aria-label="Next to resolve">
-          <Featured c={view.next} now={now} perps={view.nextPerps} series={series} trend={trends[view.next.id] ?? null} />
+          <Featured
+            c={view.next}
+            now={now}
+            perps={view.nextPerps}
+            chart={
+              <Suspense fallback={<ChartWait />}>
+                <LeadChart c={view.next} />
+              </Suspense>
+            }
+            delta={
+              <Suspense fallback={null}>
+                <LeadDelta c={view.next} />
+              </Suspense>
+            }
+          />
           <ReaderPanel groups={resolveGroups(all, now, { skip: view.next.id, limit: 10 })} now={now} kalshiOff={kalshiOff} />
         </section>
       ) : null}
@@ -119,7 +123,9 @@ async function Body() {
           <h2 id="all-h">Every question</h2>
           <p>Filter by topic, search, or sort by volume and the day&apos;s move. Open a row for every outcome, venue and perp.</p>
         </div>
-        <QuestionExplorer rows={rows} topics={view.sections.map((sec) => ({ topic: sec.topic, label: sec.label, count: sec.cards.length }))} />
+        <Suspense fallback={<div className={x.listWait} aria-busy="true" />}>
+          <AllQuestions all={all} now={now} topics={topics} />
+        </Suspense>
       </section>
 
       <p className={x.foot}>
@@ -130,4 +136,22 @@ async function Body() {
       </p>
     </>
   );
+}
+
+/** Every question with its 24 h change and week line; streams after the lead on a cold cache. */
+async function AllQuestions({ all, now, topics }: { all: PredCard[]; now: number; topics: { topic: string; label: string; count: number }[] }) {
+  const trends = await questionTrends(all);
+  const rows: ExplorerRow[] = all.map((c) => {
+    const t = trends[c.id] ?? null;
+    return {
+      id: c.id,
+      topic: c.topic,
+      text: [c.title, c.lead.headline, TOPIC_LABEL[c.topic], ...c.outcomes.map((o) => o.label), ...c.markets.map((m) => m.symbol)].join(" ").toLowerCase(),
+      closesAt: c.closesAt,
+      volume: c.lead.volumeUsd ?? 0,
+      move: t?.change24h != null ? Math.abs(t.change24h) : -1,
+      node: <QuestionRow c={c} now={now} trend={t} />,
+    };
+  });
+  return <QuestionExplorer rows={rows} topics={topics} />;
 }
