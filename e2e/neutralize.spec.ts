@@ -23,9 +23,16 @@ test("a live position opens a Neutralize ticket and switches plays", async ({ pa
   // The cut size and its steps depend on the live position's leverage, so they are
   // covered by lib/trade's unit tests; here the ticket must open, price and switch plays.
 
-  // Hedge asks brace-markets for a live quote and renders either a quote or a reason.
+  // Hedge asks for a live quote (World for the Fed and the hourly rounds, brace-markets otherwise)
+  // and renders either a quote or a reason. Only visible text counts: the basis-risk notes are collapsed.
   await page.getByRole("tab", { name: /Hedge/ }).click();
-  await expect(page.getByRole("tabpanel").getByText(/Quoting live depth|No live quote|Quote only|Demo book|venue|contract/i).first()).toBeVisible();
+  await expect(
+    page
+      .getByRole("tabpanel")
+      .getByText(/Quoting World|World quotes unavailable|on World|Quoting live depth|No live quote|Quote only|Demo book|venue|contract/i)
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
 
   expect(errors).toEqual([]);
 });

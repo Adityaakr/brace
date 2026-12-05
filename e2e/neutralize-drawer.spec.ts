@@ -10,6 +10,7 @@ import { expect, test, type Page } from "@playwright/test";
  * Fed release and a live SOL book. Its release times are shifted so the Fed
  * print is always four days out. Nothing here can sign or move funds.
  */
+const WORLD_PENDING = "World quotes unavailable: Brace's World API key is pending.";
 const STATE = readFileSync(join(process.cwd(), "lib/phoenix/__fixtures__/state-cross-sol.json"), "utf8");
 const OWNER = (JSON.parse(STATE) as { authority: string }).authority;
 const SEED = JSON.parse(readFileSync(join(process.cwd(), "e2e/fixtures/neutralize-seed.json"), "utf8")) as {
@@ -34,6 +35,14 @@ async function openDrawer(page: Page, baseURL: string, button: "Neutralize" | "F
     r.fulfill({ status: 200, contentType: "application/json", body: STATE, headers: { "access-control-allow-origin": "*" } }),
   );
   await page.route(/\/api\/trade\/seed/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(shiftedSeed()) }));
+  // The Fed hedge quotes on World (lib/world/cover); answer as a deployment without a World key does.
+  await page.route(/\/api\/world\/quote/, (r) =>
+    r.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ state: "unavailable", kind: "hedge", eventId: "fed-2026-12-09", reason: WORLD_PENDING, fallback: null }),
+    }),
+  );
   await page.route(/\/api\/markets\/quote/, (r) =>
     r.fulfill({
       status: 200,
@@ -156,7 +165,7 @@ test.describe("Neutralize dialog: a small cross SOL long", () => {
     await expect(bar.getByRole("button", { name: /Shield/ })).toBeDisabled();
 
     await d.getByRole("tab", { name: /Hedge/ }).click();
-    await expect(d.getByRole("tabpanel").getByText("No venue lists a contract for this yet.")).toBeVisible();
-    await expect(bar).toContainText("No live quote to buy.");
+    await expect(d.getByRole("tabpanel").getByText(WORLD_PENDING)).toBeVisible();
+    await expect(bar).toContainText(WORLD_PENDING);
   });
 });
