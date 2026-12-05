@@ -20,12 +20,15 @@ import {
   barsFromApi,
   CHART_TFS,
   DEFAULT_TF,
+  FIT_AHEAD_BARS,
+  FIT_HISTORY,
   fitRange,
   futureTimes,
   localSec,
   localTimes,
   logicalOf,
   TF_SEC,
+  tfReaching,
   type Bar,
   type ChartTf,
 } from "@/lib/terminal/candles";
@@ -285,18 +288,18 @@ export function Chart() {
       if (!chart || !bars.length || !edgeTarget) return;
       const ts = chart.timeScale();
       const step = TF_SEC[tf];
-      const end = logicalOf(bars, edgeTarget.releaseAt / 1000 + BAND_AFTER, step)!;
       const n = bars.length;
-      // Zoom out to show now and the release together while bars stay at least 1 px wide; else jump to it.
-      const width = ov.clientWidth - (chart.priceScale("right").width() || 60);
-      const span = end + 8 - (n - 40);
-      if (span <= width) ts.setVisibleLogicalRange({ from: (n - 40) as Logical, to: (end + 8) as Logical });
-      else {
-        const rel = logicalOf(bars, edgeTarget.releaseAt / 1000, step)!;
-        const r = ts.getVisibleLogicalRange();
-        const w = r ? r.to - r.from : 160;
-        ts.setVisibleLogicalRange({ from: (rel - w * 0.6) as Logical, to: (rel + w * 0.4) as Logical });
+      const aheadSec = edgeTarget.releaseAt / 1000 + BAND_AFTER - bars[n - 1]!.t;
+      // The chart can only scroll about a screen past the last candle (whitespace does not count), so
+      // a release in reach is zoomed to with the recent candles; one beyond it switches to the finest
+      // timeframe that reaches it, which opens fitted to the release (fitRange).
+      if (Math.ceil(aheadSec / step) + 8 <= FIT_AHEAD_BARS) {
+        const end = logicalOf(bars, edgeTarget.releaseAt / 1000 + BAND_AFTER, step)!;
+        ts.setVisibleLogicalRange({ from: Math.max(0, n - FIT_HISTORY) as Logical, to: (end + 8) as Logical });
+        return;
       }
+      const to = tfReaching(aheadSec);
+      if (to && to !== tf) setTf(to);
     };
     layoutRef.current = () => {
       const chart = chartRef.current;
@@ -356,7 +359,8 @@ export function Chart() {
         edge.hidden = false;
         edge.style.right = `${Math.round(ov.clientWidth - plot + 6)}px`;
         edge.textContent = `${edgeTarget.short} · ${relTime(edgeTarget.releaseAt, now)} →`;
-        edge.title = `Show ${edgeTarget.title} on the chart`;
+        const reach = Math.ceil((edgeTarget.releaseAt / 1000 + BAND_AFTER - bars[bars.length - 1]!.t) / step) + 8 <= FIT_AHEAD_BARS ? tf : tfReaching(edgeTarget.releaseAt / 1000 + BAND_AFTER - bars[bars.length - 1]!.t);
+        edge.title = reach && reach !== tf ? `Show ${edgeTarget.title} on the ${reach} chart` : `Show ${edgeTarget.title} on the chart`;
         const ew = edge.offsetWidth + 6;
         const row = fits([plot - 6 - ew, plot]);
         edge.style.top = `${28 + (row < 0 ? rows.length : row) * 22}px`;

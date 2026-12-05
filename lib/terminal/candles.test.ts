@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FIT_HISTORY, FUTURE_DAYS, fitRange, futureTimes, localSec, localTimes, logicalOf, TF_SEC } from "./candles";
+import { FIT_AHEAD_BARS, FIT_HISTORY, FUTURE_DAYS, fitRange, futureTimes, localSec, localTimes, logicalOf, TF_SEC, tfReaching } from "./candles";
 
 const NOW = Date.UTC(2026, 11, 5, 12) / 1000;
 const FED_END = Date.UTC(2026, 11, 9, 20) / 1000; // 2:00 PM ET release + 60 min
@@ -43,5 +43,17 @@ describe("the chart's future axis", () => {
     expect(localTimes([10, 20, 30], localSec(20))).toEqual([localSec(30)]);
     const t = localTimes([1, 2, 3, 4]);
     expect(t.every((x, i) => i === 0 || x > t[i - 1]!)).toBe(true);
+  });
+});
+
+describe("tfReaching: the timeframe an edge chip switches to", () => {
+  it("is the finest timeframe whose reach covers the release", () => {
+    const H = 3600;
+    expect(tfReaching(2 * H)).toBe("1m"); // 120 bars ahead
+    expect(tfReaching(4.3 * 24 * H)).toBe("1h"); // 15m would need ~413 bars
+    expect(tfReaching(2.5 * 24 * H)).toBe("15m"); // 240 bars
+    expect(tfReaching(14 * 24 * H)).toBe("4h");
+    expect(tfReaching(400 * 24 * H)).toBe(null);
+    expect(FIT_AHEAD_BARS).toBe(280);
   });
 });

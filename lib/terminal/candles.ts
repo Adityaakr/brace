@@ -83,6 +83,21 @@ export const FUTURE_DAYS = 14;
 export const FIT_HISTORY = 140;
 /** A release more than this many history-widths ahead opens as an edge chip rather than squeezing the candles. */
 const FIT_AHEAD_RATIO = 2;
+/**
+ * Bars past the last candle the chart can show a release at. lightweight-charts
+ * clamps scrolling to about one screen right of the last real bar (whitespace
+ * does not count), so a release further out needs a coarser timeframe.
+ */
+export const FIT_AHEAD_BARS = FIT_AHEAD_RATIO * FIT_HISTORY;
+
+/**
+ * The finest timeframe, from `tfs`, on which a moment `aheadSec` after the last
+ * bar fits the chart's reach (FIT_AHEAD_BARS); null when none does.
+ */
+export function tfReaching(aheadSec: number, tfs: readonly ChartTf[] = CHART_TFS): ChartTf | null {
+  for (const t of tfs) if (Math.ceil(Math.max(0, aheadSec) / TF_SEC[t]) + Math.max(6, Math.round(FIT_HISTORY / 20)) <= FIT_AHEAD_BARS) return t;
+  return null;
+}
 
 /**
  * Whitespace bar times (UTC seconds) from the bar after `lastT` to `FUTURE_DAYS`
