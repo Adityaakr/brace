@@ -17,7 +17,7 @@ test("actions.json maps Brace's Actions and wallet pages, with CORS on", async (
   expect(body.rules).toContainEqual({ pathPattern: "/w/*", apiPath: "/api/actions/odds/w/*" });
 });
 
-test("the Action answers preflight and serves its intro card", async ({ request, baseURL }) => {
+test("the Action answers preflight and serves its intro card", async ({ request }) => {
   const pre = await request.fetch("/api/actions/odds", { method: "OPTIONS" });
   expect(pre.status()).toBe(204);
   expect(pre.headers()).toMatchObject(CORS);
@@ -30,12 +30,26 @@ test("the Action answers preflight and serves its intro card", async ({ request,
   const card = (await res.json()) as { type: string; icon: string; title: string; links: { actions: { type: string; href: string }[] } };
   expect(card.type).toBe("action");
   expect(card.title).toMatch(/liq odds/i);
-  expect(card.icon).toBe(`${baseURL}/api/actions/odds/image`);
-  expect(card.links.actions).toEqual([expect.objectContaining({ type: "post", href: `${baseURL}/api/actions/odds?do=check` })]);
+  // Links are absolute, on the origin the server knows itself by (next start says
+  // localhost where the runner asked 127.0.0.1; on Vercel it is the public host).
+  const icon = new URL(card.icon);
+  expect(icon.protocol).toMatch(/^https?:$/);
+  expect(icon.pathname).toBe("/api/actions/odds/image");
+  expect(card.links.actions).toHaveLength(1);
+  expect(card.links.actions[0].type).toBe("post");
+  expect(card.links.actions[0].href).toBe(`${icon.origin}/api/actions/odds?do=check`);
 
+  // The icon URL the card gives is the one that must load.
+  const png = await request.get(card.icon);
+  expect(png.status()).toBe(200);
+  expect(png.headers()["content-type"]).toBe("image/png");
+});
+
+test("the intro icon is the generic card, cached for a day", async ({ request }) => {
   const icon = await request.get("/api/actions/odds/image");
   expect(icon.status()).toBe(200);
   expect(icon.headers()["content-type"]).toBe("image/png");
+  expect(icon.headers()["cache-control"]).toContain("s-maxage=86400");
 });
 
 const SIGNER = "J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH";
