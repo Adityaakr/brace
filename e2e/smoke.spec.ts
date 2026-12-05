@@ -76,7 +76,7 @@ test("one headline everywhere: hero, footer, title, description and social card"
   await expect(page.getByText("Your keys, your wallet", { exact: true })).toHaveCount(0);
 });
 
-test("the landing's proof quotes its references with sources, and the roadmap marks what is live", async ({ page }) => {
+test("the landing's proof quotes its references with sources, and the changelog dates what is live", async ({ page }) => {
   await page.goto("/");
   const proof = page.locator("section#proof");
   await expect(proof).not.toContainText(/Built during the hackathon/i);
@@ -98,10 +98,15 @@ test("the landing's proof quotes its references with sources, and the roadmap ma
   // No notes list at the foot: sources sit beside their figures.
   await expect(page.locator("#notes")).toHaveCount(0);
   await expect(page.locator('a[href^="#note-"]')).toHaveCount(0);
-  const road = page.locator("section#roadmap ol > li");
-  await expect(road).toHaveCount(3);
-  await expect(road.first()).toContainText("Live now");
-  await expect(road.first().getByRole("link")).toHaveCount(5);
+  // What's live and what's next is a dated changelog: shipped lines by day, each
+  // linking the commit that shipped it, and planned lines with a target date.
+  const road = page.locator("section#roadmap");
+  await expect(road.locator('[data-state="live"]').first()).toContainText("Live");
+  await expect(road.locator("time").first()).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}$/);
+  const commits = road.getByRole("link", { name: /^Commit [0-9a-f]{7} on GitHub$/ });
+  expect(await commits.count()).toBeGreaterThan(5);
+  await expect(commits.first()).toHaveAttribute("href", /^https:\/\/github\.com\/Adityaakr\/brace\/commit\/[0-9a-f]{7}$/);
+  await expect(road.getByText(/^Target [A-Z][a-z]{2} \d{1,2}$/).first()).toBeVisible();
 });
 
 test("the landing's events show the live week and its sources show their marks", async ({ page, request }) => {
