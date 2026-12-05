@@ -19,6 +19,7 @@ import { SOURCE_LABEL } from "@/lib/crowd";
 import { getCalendar, getCalibration, getVenueScan } from "./_lib/data";
 import { getMarketDetail, kalshiShown, type MarketRow } from "./_lib/catalog";
 import { BAND_LABEL, band, fmtAgo, fmtDateNumEt, fmtDayEt, fmtDowEt, fmtEt, fmtMove, fmtMultiple, fmtPrice, fmtProb, fmtUsdCompact, plural } from "./_lib/format";
+import { pickOdds } from "./_lib/eventinsight";
 import type { HeroEvent } from "./_lib/home";
 import { getLanding, rungAt, venueNow, type Ladder, type LandingData } from "./_lib/landing";
 import { eventHref, tradeHref } from "./_lib/links";
@@ -1242,20 +1243,23 @@ function PricedCard({ h, now }: { h: HeroEvent; now: number }) {
               </tr>
             </thead>
             <tbody>
-              {moves.map((m) => (
-                <tr key={m.symbol}>
-                  <th scope="row">
-                    <Link href={tradeHref(m.symbol)} className={s.pxSym}>
-                      <MarketLogo symbol={m.symbol} uri={m.logoUri} size={16} />
-                      {m.symbol}
-                    </Link>
-                  </th>
-                  <td className="num">±{pctMove(m.move)}</td>
-                  <td className="num" data-band-text={band(m.odds20)}>
-                    {fmtProb(m.odds20)}
-                  </td>
-                </tr>
-              ))}
+              {moves.map((m) => {
+                const o = pickOdds(m.ladder, 20);
+                return (
+                  <tr key={m.symbol}>
+                    <th scope="row">
+                      <Link href={tradeHref(m.symbol)} className={s.pxSym}>
+                        <MarketLogo symbol={m.symbol} uri={m.logoUri} size={16} />
+                        {m.symbol}
+                      </Link>
+                    </th>
+                    <td className="num">±{pctMove(m.move)}</td>
+                    <td className="num" data-band-text={o ? band(o.worst) : undefined}>
+                      {o ? fmtProb(o.worst) : "—"}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         ) : null}

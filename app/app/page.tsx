@@ -7,6 +7,7 @@ import { OddsChart, SERIES_COLORS } from "../_components/charts/OddsChart";
 import { Spark } from "../_components/charts/Spark";
 import { Countdown } from "../_components/Countdown";
 import { HeroCarousel } from "../_components/home/HeroCarousel";
+import { MovesPanel } from "../_components/home/MovesPanel";
 import { MarketLogo } from "../_components/markets/MarketLogo";
 import { LiveAccount, PositionCards } from "../_components/portfolio/client";
 import { PredictionCard } from "../_components/predictions/PredictionCard";
@@ -34,7 +35,8 @@ export const metadata: Metadata = {
  * Home, for leveraged traders, in the spirit of a prediction-market front
  * page (Polymarket, Kalshi) turned toward the perps a trader actually holds:
  *   1. The next high-impact events, each with the crowd's odds and history,
- *      and what it does to the markets it moves (typical move, 20x liq odds).
+ *      and what it does to the markets it moves (typical move, liq odds at
+ *      5x / 10x / 20x).
  *   2. Breaking moves and the markets most at risk into their next print.
  *   3. A live ticker of marks and crowd odds.
  *   4. Signed in: your book into every upcoming event, one tap to Neutralize.
@@ -220,34 +222,7 @@ function HeroSlide({ h, now }: { h: HeroEvent; now: number }) {
         </div>
       </div>
 
-      <footer className={s.heroFoot}>
-        <p className="kicker">How it moves your markets</p>
-        <div className={s.moveRow}>
-          {h.moves.slice(0, 4).map((m) => (
-            <Link key={m.symbol} href={tradeHref(m.symbol)} className={s.moveCell} prefetch={false}>
-              <span className={s.moveSym}>
-                <MarketLogo symbol={m.symbol} uri={m.logoUri} size={18} />
-                <strong>{m.symbol}</strong>
-                {m.mark !== null ? <span className="num faint">{fmtPrice(m.mark)}</span> : null}
-              </span>
-              <span className="num">
-                ±{(m.move * 100).toFixed(m.move < 0.01 ? 2 : 1)}% <span className="faint">typical</span>
-              </span>
-              <span className="num tiny" data-band-text={band(m.odds20)}>
-                {fmtProb(m.odds20)} liq odds at 20x
-              </span>
-            </Link>
-          ))}
-          <div className={s.moveSum}>
-            <span className="fig">{h.marketsMoved}</span>
-            <span className="tiny faint">Phoenix {h.marketsMoved === 1 ? "market" : "markets"} it moves</span>
-            <span className="num tiny">{fmtUsdCompact(h.oiMoved)} open interest</span>
-            <Link href={h.href} className="btn btn-sm">
-              Event details
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <MovesPanel id={h.row.id} moves={h.moves} marketsMoved={h.marketsMoved} oiMoved={h.oiMoved} href={h.href} />
     </article>
   );
 }

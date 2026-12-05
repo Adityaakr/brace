@@ -1,0 +1,354 @@
+/* "How it moves your markets" (MovesPanel): tight market cards and a separate summary. */
+
+.panel {
+  display: grid;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+
+/* ---------- Head: title and the leverage toggle ---------- */
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-width: 0;
+}
+.head h3 {
+  margin: 0;
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.2;
+}
+.lev {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.lev legend {
+  float: left;
+  padding: 0;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: rgb(0 0 0 / 0.28);
+  border: 1px solid var(--line);
+}
+.opt {
+  position: relative;
+  display: inline-flex;
+}
+.opt input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.opt label {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 6px;
+  color: var(--text-3);
+  font-family: var(--font-head);
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
+}
+.opt:hover label {
+  color: var(--text);
+}
+.opt input:checked + label {
+  background: var(--surface-3);
+  color: var(--text);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+.opt input:focus-visible + label {
+  outline: 2px solid var(--cyan);
+  outline-offset: 1px;
+}
+
+/* ---------- Body: the market grid, then the summary ---------- */
+
+.body {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+@media (min-width: 810px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr) 188px;
+    gap: 10px;
+  }
+}
+.grid {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+@media (min-width: 560px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.grid > li {
+  min-width: 0;
+}
+
+/* One market: logo | symbol, price / ± band | liq odds, meter and word. */
+.cell {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "logo name odds"
+    "logo move odds";
+  align-items: center;
+  align-content: center;
+  column-gap: 12px;
+  row-gap: 7px;
+  min-width: 0;
+  height: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.025);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color 0.15s, box-shadow 0.15s;
+}
+.cell:hover {
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.cell:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+.cell > :first-child {
+  grid-area: logo;
+  align-self: center;
+}
+.name {
+  grid-area: name;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.name b {
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.name .num {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+/* The typical move as a ± band around zero, scaled to the largest move shown. */
+.move {
+  grid-area: move;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+.move .num {
+  flex: none;
+  min-width: 46px;
+}
+.band {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  flex: 1;
+  max-width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.06);
+}
+.band::after {
+  /* Zero. */
+  content: "";
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 50%;
+  width: 1px;
+  background: var(--text-3);
+}
+.band i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgb(64 241 240 / 0.15), rgb(64 241 240 / 0.55) 50%, rgb(64 241 240 / 0.15));
+}
+
+/* Liq odds at the checked leverage. Every leverage is rendered; the checked one shows. */
+.odds {
+  grid-area: odds;
+  display: none;
+  justify-items: end;
+  gap: 5px;
+  text-align: right;
+}
+.panel:has(input[value="5"]:checked) .odds[data-lev="5"],
+.panel:has(input[value="10"]:checked) .odds[data-lev="10"],
+.panel:has(input[value="20"]:checked) .odds[data-lev="20"] {
+  display: grid;
+}
+@supports not selector(:has(*)) {
+  .lev {
+    display: none;
+  }
+  .odds[data-lev="20"] {
+    display: grid;
+  }
+}
+.fig {
+  font-family: var(--font-head);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.risk {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.meter {
+  display: inline-flex;
+  gap: 2px;
+}
+.meter i {
+  width: 9px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.1);
+}
+.word {
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.cap {
+  font-weight: 400;
+}
+.odds[data-band="calm"] {
+  --b: var(--calm);
+}
+.odds[data-band="watch"] {
+  --b: var(--watch);
+}
+.odds[data-band="danger"] {
+  --b: var(--danger);
+}
+.odds[data-band="critical"] {
+  --b: var(--critical);
+}
+.odds[data-band] .fig,
+.odds[data-band] .word {
+  color: var(--b);
+}
+.odds[data-band] .cap {
+  color: var(--text-3);
+}
+.meter i[data-on] {
+  background: var(--b);
+}
+
+.none {
+  margin: 0;
+  padding: 14px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+/* ---------- Summary: every market it moves ---------- */
+
+.sum {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgb(64 241 240 / 0.045), rgb(64 241 240 / 0.01));
+  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.14);
+}
+.sum dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.sum dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+.sum dt {
+  color: var(--text-3);
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+.sum dd {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.cta {
+  width: 100%;
+  white-space: nowrap;
+}
+@media (min-width: 810px) {
+  .sum {
+    align-content: space-between;
+    padding: 14px;
+  }
+  .sum dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+}
+
+.foot {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 11.5px;
+  line-height: 1.45;
+}

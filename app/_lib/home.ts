@@ -26,19 +26,12 @@ import {
   type PerpLine,
   type VenueRead,
 } from "./eventinsight";
-import { movedMarkets, oddsAt, riskThrough, typicalMove } from "./eventrisk";
+import { oddsAt } from "./eventrisk";
 import { eventHref } from "./links";
 
-export interface MoveLine {
-  symbol: string;
-  name: string;
-  logoUri?: string;
+/** A market the event moves, with its liq-odds ladder (5x / 10x / 20x / max) from the engine. */
+export interface MoveLine extends PerpLine {
   mark: number | null;
-  /** 1σ release-minute move, as a fraction. */
-  move: number;
-  /** Isolated liq odds through the event at 20x (or the market max), worst side. */
-  odds20: number;
-  oiUsd: number;
 }
 
 export interface HeroEvent {
@@ -77,27 +70,14 @@ export interface HomeData {
 const DAY = 86_400_000;
 const TICKER_KEYS = ["fed", "cpi", "payrolls", "core-pce", "boe", "ecb", "boj", "btc-week", "sol-week", "eth-week", "shutdown"];
 
-function lines(row: CalendarRow, markets: MarketRow[], info: Map<string, MarketInfo>, n = 4): MoveLine[] {
-  // Rank by dollars a typical move shakes: open interest × the 1σ release move.
-  return movedMarkets(row, markets)
-    .map((m) => ({ m, w: m.oiUsd * typicalMove(row, m.symbol, m.assetClass) }))
-    .sort((a, b) => b.w - a.w)
-    .slice(0, n)
-    .map(({ m }) => {
-      const mi = info.get(m.symbol);
-      const risk = mi ? riskThrough(row, mi) : null;
-      const o = risk ? oddsAt(risk, Math.min(20, m.maxLeverage)) : null;
-      return {
-        symbol: m.symbol,
-        name: m.name,
-        logoUri: m.logoUri,
-        mark: m.mark,
-        move: typicalMove(row, m.symbol, m.assetClass),
-        odds20: o ? Math.max(o.long, o.short) : 0,
-        oiUsd: m.oiUsd,
-      };
-    })
-    .filter((l) => l.move > 0);
+/**
+ * The markets a row moves most (top `n` by open interest × the 1σ release move), each with the
+ * engine's ladder so the hero's leverage toggle needs no further compute, plus the count and
+ * open interest of every market it moves. One pass over the markets.
+ */
+export function moveLines(row: CalendarRow, markets: MarketRow[], info: Map<string, MarketInfo>, mark: Map<string, number | null>, n = 4) {
+  const { lines, moved, oiUsd } = perpLines(row, markets, info, n);
+  return { moves: lines.map((l): MoveLine => ({ ...l, mark: mark.get(l.symbol) ?? null })), moved, oiUsd };
 }
 
 /** Next high-impact rows: one per kind, soonest first, so the carousel is not four CPIs. */
@@ -126,16 +106,17 @@ export async function getHome(now: number): Promise<HomeData> {
   const heroRows = pickHeroes(rows, now, 6);
   const crowds = await Promise.all(heroRows.map((r) => (r.crowdKey ? crowdFor(r.crowdKey) : Promise.resolve(null))));
   const series = await Promise.all(crowds.map((c) => (c ? crowdSeries(c) : Promise.resolve([]))));
+  const marks = new Map(markets.map((m) => [m.symbol, m.mark]));
   const heroes: HeroEvent[] = heroRows.map((row, i) => {
-    const moved = movedMarkets(row, markets);
+    const { moves, moved, oiUsd } = moveLines(row, markets, info, marks);
     return {
       row,
       href: eventHref(row),
       crowd: crowds[i] ?? null,
       series: series[i] ?? [],
-      moves: lines(row, markets, info),
-      marketsMoved: moved.length,
-      oiMoved: moved.reduce((a, m) => a + m.oiUsd, 0),
+      moves,
+      marketsMoved: moved,
+      oiMoved: oiUsd,
     };
   });
 
