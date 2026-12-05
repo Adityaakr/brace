@@ -6,7 +6,7 @@ import { BRAND_NAME } from "./brand";
  * social card, the footer, the sign-in sheet). Change it here, nowhere else;
  * e2e/smoke.spec.ts checks the hero, footer, title and description agree.
  */
-export const HEADLINE = "Trade perps with every event priced in.";
+export const HEADLINE = "Liquidation risk has a calendar.";
 
 /** The page title: the brand, then the line. */
 export const SITE_TITLE = `${BRAND_NAME}: ${HEADLINE}`;

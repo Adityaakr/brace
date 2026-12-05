@@ -14,7 +14,7 @@ Everything here comes from one file, [`app/_lib/brand.ts`](../app/_lib/brand.ts)
 | **Brace** | Running copy after that, possessives, and compound names | "Brace never holds a key", "Brace's model", "Brace wallet", "Brace receipt", "Brace event risk" |
 | **Brace** | Labels that home screens cut short | the manifest `short_name` and the iOS home-screen title (both cut near twelve characters) |
 
-The headline stays as it is: "Trade perps with every event priced in." ([`headline.ts`](../app/_lib/headline.ts)). The page title is the name, then the headline.
+The headline stays as it is: "Liquidation risk has a calendar." ([`headline.ts`](../app/_lib/headline.ts)). The page title is the name, then the headline.
 
 ## The mark
 

@@ -165,8 +165,8 @@ function Hero() {
           {HEADLINE}
         </h1>
         <p className={`${s.heroSub} rise-text`}>
-          Your market has a calendar. Earnings, token unlocks, options expiries, central banks on the other side of the world, jobs
-          reports: something scheduled moves it almost every day. Brace Markets marks each one on the chart, shows you what the crowd
+          Earnings, token unlocks, options expiries, central banks on the other side of the world, jobs reports: something
+          scheduled moves your market almost every day. Brace Markets marks each one on the chart, shows you what the crowd
           expects, and tells you the odds it liquidates your position before you place&nbsp;the&nbsp;trade.
         </p>
         <Suspense fallback={<p className={s.heroLive} aria-hidden="true" />}>

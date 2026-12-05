@@ -2,7 +2,7 @@
   "name": "brace",
   "version": "0.1.0",
   "private": true,
-  "description": "Trade perps with every event priced in.",
+  "description": "Liquidation risk has a calendar.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
