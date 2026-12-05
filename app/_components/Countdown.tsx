@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { type ReactNode, useSyncExternalStore } from "react";
 import { fmtCountdown } from "../_lib/format";
 
 /*
@@ -55,7 +55,32 @@ export function Countdown({ to, serverNow, className }: { to: string; serverNow?
   );
   return (
     <time dateTime={to} className={className} suppressHydrationWarning>
-      {t === null ? "--:--:--" : fmtCountdown(new Date(to).getTime() - t)}
+      {t === null ? "--:--:--" : <Digits text={fmtCountdown(new Date(to).getTime() - t)} />}
     </time>
   );
+}
+
+/*
+ * Each digit is a span keyed on its place and value, so a tick remounts only
+ * the digits that changed and those drop in (app/motion.css, .cd-d); the rest
+ * of the string, the separators and units, are plain text and never move.
+ * textContent is the same string as before.
+ */
+function Digits({ text }: { text: string }) {
+  const out: ReactNode[] = [];
+  let run = "";
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c >= "0" && c <= "9") {
+      if (run) out.push(run);
+      run = "";
+      out.push(
+        <span key={`${text.length - i}:${c}`} className="cd-d">
+          {c}
+        </span>,
+      );
+    } else run += c;
+  }
+  if (run) out.push(run);
+  return out;
 }

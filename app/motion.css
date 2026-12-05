@@ -1,0 +1,443 @@
+/* Brace motion primitives (see docs/DESIGN-FRAMER.md, "Motion").
+ *
+ * One file for every shared animation, so pages and other workers reuse the
+ * same timings instead of inventing their own. Rules of the layer:
+ * - transform and opacity only (and `translate`/`scale`, which compose with a
+ *   transform an element already has), so motion stays on the compositor;
+ * - nothing loops except live indicators and skeletons, and a live value that
+ *   ticks every second never re-runs an entrance;
+ * - first paint is never held back: entrances either start visible
+ *   (rise-text) or only run on client navigation / scroll;
+ * - prefers-reduced-motion: the global rule in globals.css cuts every
+ *   animation and transition to 1 ms, and the scroll and route layers below
+ *   are off unless the user allows motion.
+ *
+ * Primitives:
+ *   route change     app/template.tsx, <ViewTransition> classes page-in/page-out
+ *   .stagger         children reveal one after another as the parent scrolls in
+ *   .lift            hover lift and press for a card-like link (a.card gets it)
+ *   .press           press-down for any tappable element
+ *   .fill / .fill-y  a bar or meter grows to its value on entry
+ *   .swap            content that replaces other content (tab, filter) eases in
+ *   .shimmer         skeleton block; [aria-busy=true]:empty boxes get it free
+ *   <Ticker>         app/_components/motion/Ticker.tsx, odometer digits
+ *   <Countdown>      changed digits roll in (app/_components/Countdown.tsx)
+ *   dialogs          every <dialog> fades out on close
+ */
+
+:root {
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
+  --dur-4: 600ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* ---------- Route change ---------- */
+
+/* React's <ViewTransition> in app/template.tsx tags the page on client
+ * navigations only: the first load has no transition, so LCP is untouched,
+ * and router.refresh() keeps the same template, so live re-reads never animate.
+ * The old page leaves fast; the new one settles up into place. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(root) {
+  animation-duration: 0s;
+}
+::view-transition-old(.page-out) {
+  animation: m-page-out var(--dur-1) var(--ease-in) both;
+}
+::view-transition-new(.page-in) {
+  animation: m-page-in var(--dur-3) var(--ease-out) 60ms both;
+}
+@keyframes m-page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes m-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* ---------- Staggered scroll reveal ---------- */
+
+/* Each child of .stagger rides the same view() timeline as .reveal, with its
+ * entry range pushed back by its index, so a grid fills in left to right as it
+ * scrolls up instead of arriving as one block. Up to 12 children step; later
+ * ones share the last step. Browsers without scroll timelines show it at once. */
+.stagger > * {
+  --i: 11;
+}
+.stagger > :nth-child(1) {
+  --i: 0;
+}
+.stagger > :nth-child(2) {
+  --i: 1;
+}
+.stagger > :nth-child(3) {
+  --i: 2;
+}
+.stagger > :nth-child(4) {
+  --i: 3;
+}
+.stagger > :nth-child(5) {
+  --i: 4;
+}
+.stagger > :nth-child(6) {
+  --i: 5;
+}
+.stagger > :nth-child(7) {
+  --i: 6;
+}
+.stagger > :nth-child(8) {
+  --i: 7;
+}
+.stagger > :nth-child(9) {
+  --i: 8;
+}
+.stagger > :nth-child(10) {
+  --i: 9;
+}
+.stagger > :nth-child(11) {
+  --i: 10;
+}
+@keyframes m-stagger {
+  from {
+    opacity: 0;
+    transform: translateY(36px) scale(0.98);
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .stagger > * {
+      animation: m-stagger linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--i) * 4%) entry calc(55% + var(--i) * 4%);
+    }
+  }
+}
+
+/* ---------- Hover and press ---------- */
+
+/* Card-like links lift a little and brighten their hairline; on touch they
+ * press in. `translate` composes with any transform a reveal is running. */
+@media (hover: hover) {
+  a.card,
+  a.box,
+  a.panel,
+  .lift {
+    transition:
+      translate var(--dur-2) var(--ease-out),
+      border-color var(--dur-2) var(--ease-out),
+      box-shadow var(--dur-3) var(--ease-out);
+  }
+  a.card:hover,
+  a.box:hover,
+  a.panel:hover,
+  .lift:hover {
+    translate: 0 -3px;
+    border-color: var(--line-strong);
+    box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.9), 0 0 0 1px rgb(110 255 255 / 0.06);
+  }
+}
+a.card:active,
+a.box:active,
+a.panel:active,
+.lift:active,
+.press:active {
+  scale: 0.985;
+  transition: scale var(--dur-1) var(--ease-out);
+}
+.press {
+  transition: scale var(--dur-1) var(--ease-out);
+}
+
+/* Chips that are links or buttons brighten on hover and press in. */
+a.chip,
+button.chip {
+  transition:
+    background-color var(--dur-2),
+    border-color var(--dur-2),
+    color var(--dur-2),
+    scale var(--dur-1) var(--ease-out);
+}
+a.chip:hover,
+button.chip:hover {
+  border-color: rgb(255 255 255 / 0.24);
+  color: var(--text);
+}
+a.chip:active,
+button.chip:active,
+.seg > :active {
+  scale: 0.96;
+}
+.seg > * {
+  transition:
+    color 140ms,
+    background-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out),
+    scale var(--dur-1) var(--ease-out);
+}
+
+/* Disclosure rows open with their body easing down. */
+@media (prefers-reduced-motion: no-preference) {
+  details[open] > :not(summary) {
+    animation: m-swap var(--dur-2) var(--ease-out);
+  }
+}
+
+/* ---------- Fills ---------- */
+
+/* A bar or meter grows from its start to its value. Put .fill on the element
+ * whose width (or transform) is the value; it scales from zero on entry and
+ * glides when the value changes. */
+@keyframes m-fill {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes m-fill-y {
+  from {
+    scale: 1 0;
+  }
+}
+.fill {
+  transform-origin: left center;
+  transition:
+    width var(--dur-4) var(--ease-out),
+    scale var(--dur-4) var(--ease-out);
+}
+.fill-y {
+  transform-origin: center bottom;
+  transition:
+    height var(--dur-4) var(--ease-out),
+    scale var(--dur-4) var(--ease-out);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fill {
+    animation: m-fill 900ms var(--spring) both;
+  }
+  .fill-y {
+    animation: m-fill-y 900ms var(--spring) both;
+  }
+  @supports (animation-timeline: view()) {
+    .fill,
+    .fill-y {
+      animation-timeline: view();
+      animation-range: entry 10% cover 35%;
+      animation-timing-function: var(--ease-out);
+    }
+  }
+}
+
+/* ---------- Content swap ---------- */
+
+/* New content after a tab or filter change: key the element on the choice
+ * (React remounts it) and it eases in instead of popping. */
+@keyframes m-swap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.swap {
+  animation: m-swap var(--dur-3) var(--ease-out) both;
+}
+
+/* ---------- Skeletons ---------- */
+
+/* A light band sweeps across. Only the band's transform animates, so a page of
+ * skeletons is one compositor layer each, with no repaint per frame. Streaming
+ * fallbacks that are empty boxes marked aria-busy get it with no extra markup. */
+.shimmer,
+.box[aria-busy="true"]:empty,
+.card[aria-busy="true"]:empty,
+.panel[aria-busy="true"]:empty,
+div[aria-busy="true"]:empty {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.box[aria-busy="true"]:empty,
+.card[aria-busy="true"]:empty,
+.panel[aria-busy="true"]:empty,
+div[aria-busy="true"]:empty {
+  border-radius: var(--radius, 14px);
+  background-color: rgb(255 255 255 / 0.02);
+}
+.shimmer::after,
+.box[aria-busy="true"]:empty::after,
+.card[aria-busy="true"]:empty::after,
+.panel[aria-busy="true"]:empty::after,
+div[aria-busy="true"]:empty::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.045) 45%, rgb(255 255 255 / 0.08) 50%, rgb(255 255 255 / 0.045) 55%, transparent 100%);
+  transform: translateX(-100%);
+  animation: m-shimmer 1.6s var(--ease-out) infinite;
+  pointer-events: none;
+}
+@keyframes m-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shimmer::after,
+  [aria-busy="true"]:empty::after {
+    animation: none;
+    display: none;
+  }
+}
+
+/* ---------- Ticker (odometer digits) ---------- */
+
+/* Markup from <Ticker>: each digit is a .tk-d holding the real digit in an
+ * invisible span (so copy, find, screen readers and tests read the true
+ * number) under a ::before strip of 0-9 that slides to it. Width and baseline
+ * come from the real digit and tabular figures, so nothing shifts as the strip
+ * rolls; clip-path (not overflow) keeps the digit on the text baseline. */
+.tk {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tk-d {
+  position: relative;
+  display: inline-block;
+  clip-path: inset(0);
+}
+.tk-d > span {
+  opacity: 0;
+}
+.tk-d::before {
+  content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9" / "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  white-space: pre;
+  text-align: center;
+  transform: translateY(calc(var(--d) * -10%));
+  transition: transform 900ms var(--spring) calc(var(--p, 0) * 45ms);
+}
+.tk[data-armed] .tk-d::before {
+  transform: translateY(0);
+  transition: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tk[data-on="load"] .tk-d::before {
+    animation: m-tk-roll 1100ms var(--spring) backwards;
+    animation-delay: calc(120ms + var(--p, 0) * 55ms);
+  }
+}
+@keyframes m-tk-roll {
+  from {
+    transform: translateY(0);
+  }
+}
+
+/* ---------- Countdown digits ---------- */
+
+/* <Countdown> keys each digit on its value, so only a digit that changed
+ * remounts and drops in; the rest of the string stays still. */
+.cd-d {
+  display: inline-block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cd-d {
+    animation: m-digit 360ms var(--ease-out) both;
+  }
+}
+@keyframes m-digit {
+  from {
+    opacity: 0.15;
+    transform: translateY(-0.42em);
+  }
+}
+
+/* ---------- Dialogs and sheets ---------- */
+
+/* Entrances live with each dialog (pop on desktop, rise on phones). The exit
+ * is shared: a closing dialog and its backdrop fade and drop slightly before
+ * leaving the top layer, instead of vanishing. */
+@media (prefers-reduced-motion: no-preference) {
+  dialog {
+    transition:
+      opacity 160ms var(--ease-in),
+      translate 160ms var(--ease-in),
+      overlay 160ms allow-discrete,
+      display 160ms allow-discrete;
+  }
+  dialog:not([open]) {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  dialog::backdrop {
+    transition:
+      opacity 200ms var(--ease-out),
+      overlay 200ms allow-discrete,
+      display 200ms allow-discrete;
+  }
+  dialog:not([open])::backdrop {
+    opacity: 0;
+  }
+  @starting-style {
+    dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+/* ---------- Toasts and inline confirmations ---------- */
+
+/* A status line that appears after an action (copied, sent, saved) pops in.
+ * Key it on the message so each new message replays. */
+@keyframes m-toast {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+.toast-in {
+  animation: m-toast 280ms var(--spring) both;
+}
+
+/* ---------- In-place swap on navigation ---------- */
+
+/* For a list that a filter link replaces on the same route: wrap it in
+ * <ViewTransition key={filter} enter="swap-in" exit="swap-out" default="none">.
+ * The old list fades quickly, the new one rises a few pixels into place. */
+::view-transition-old(.swap-out) {
+  animation: m-page-out var(--dur-1) var(--ease-in) both;
+}
+::view-transition-new(.swap-in) {
+  animation: m-swap var(--dur-3) var(--ease-out) 40ms both;
+}
+
+/* Tabs anywhere ease their selected state instead of snapping. */
+[role="tab"] {
+  transition:
+    color var(--dur-2) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out),
+    border-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out),
+    scale var(--dur-1) var(--ease-out);
+}
+[role="tab"]:active {
+  scale: 0.97;
+}

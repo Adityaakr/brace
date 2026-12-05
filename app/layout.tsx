@@ -11,6 +11,7 @@ import { BRAND_NAME, BRAND_SHORT } from "./_lib/brand";
 import { SITE_DESCRIPTION, SITE_TITLE } from "./_lib/headline";
 import "./globals.css";
 import "./pro.css";
+import "./motion.css";
 
 // The template's two faces, both SIL Open Font License (web use allowed).
 // Inter Tight sets every heading and every figure (tabular numerals); Archivo sets running text.

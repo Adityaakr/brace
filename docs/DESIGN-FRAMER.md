@@ -200,6 +200,31 @@ Cards never carry a coloured bar on one edge (left, top or bottom) to signal sid
 
 All scroll motion sits behind `@supports (animation-timeline: view())` and `prefers-reduced-motion: no-preference`, so it is off for anyone who asks for less motion. It ships no JavaScript.
 
+### Shared motion primitives
+
+Every shared animation lives in one file, `app/motion.css`, with two small components in `app/_components/motion/`. Reuse these instead of writing new keyframes in a page's module.
+
+| Primitive | Use it for | How |
+|---|---|---|
+| Route change | moving between sections | `app/template.tsx` wraps every page in React's `<ViewTransition>`: the old page fades up and out in 120 ms, and the new one rises 14 px into place over 320 ms. It runs on client navigations only. The first load, a `router.refresh()` and a move inside one section (`/trade/SOL` → `/trade/BTC`) never animate, so LCP and the terminal's sockets are untouched |
+| `.stagger` | a grid of cards | Put it on the grid. Each child rides the `view()` timeline with its entry pushed back by its index (up to 12 steps), so the grid fills in card by card as it scrolls up. Use it instead of `.reveal` on a grid, not on top of it |
+| `<Ticker value="$164.7M" />` | a headline figure | It renders odometer digits, one 0–9 strip per digit. `on="load"` rolls on first paint in CSS only, for figures above the fold. `on="view"` (the default) zeroes a figure that is off screen at hydration and rolls it when it scrolls in. A live re-read rolls from the old digits to the new ones. Pass the server-formatted string: `textContent` stays the true figure, for copy, find, screen readers and tests. Do not use it on a price that ticks every second |
+| `<Countdown>` | every countdown | Each digit is keyed on its place and value, so only the digits that change drop in. The separators stay still |
+| `.fill` / `.fill-y` | a bar or meter whose `width` is its value | It scales from zero as it scrolls in, and glides when the value changes. It is not for a control the reader drags, such as the leverage slider |
+| `<ViewTransition key={filter} enter="swap-in" exit="swap-out" default="none">` | a list that a filter link replaces on the same route | The old list fades out fast and the new one rises in. It runs in navigations only. The `/events` list uses it |
+| `.swap` | client-side tab content | Key the element on the tab and add the class only after the reader picks a tab, so first paint never waits on it. `/markets` uses it on the table body |
+| `a.card`, `a.box`, `a.panel`, `.lift` | a card that is a link | On hover it lifts 3 px and the hairline brightens; on press it scales to 0.985. It uses the `translate` and `scale` properties, so it composes with a reveal's `transform` |
+| `.press` | any other tappable element | It scales to 0.985 on press. `a.chip`, `button.chip` and segmented-control items press in on their own |
+| `.shimmer` | a skeleton block | A light band sweeps across it, and only the band's `transform` animates. An empty streaming fallback marked `aria-busy="true"` gets the shimmer with no extra markup |
+| `<dialog>` | every dialog and sheet | The entrance is the dialog's own. The exit is shared: the dialog and its backdrop fade and drop 10 px before leaving the top layer |
+| `.toast-in` | a confirmation that appears after an action | Key it on the message, so each new message pops in |
+
+The rules of the layer:
+- Only `transform`, `opacity`, `translate` and `scale` animate, plus `width` on a `.fill` bar when a live value changes.
+- Nothing loops except live indicators and skeletons.
+- Nothing holds back first paint.
+- Under `prefers-reduced-motion: reduce`, the global rule in `globals.css` cuts every animation and transition to 1 ms, and the route and scroll layers are off.
+
 Static screenshots are taken with reduced motion on, so every section is visible.
 
 ## Dark only
