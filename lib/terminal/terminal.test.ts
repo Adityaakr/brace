@@ -245,6 +245,13 @@ describe("rAF-batched slices", () => {
     expect(seen).toEqual([50]);
     expect(s.flushes()).toBe(1);
   });
+
+  it("remembers the value it was created with, for hydration", () => {
+    const s = slice<string | null>(null, () => undefined);
+    s.set("10x long, from your ticket");
+    expect(s.get()).toBe("10x long, from your ticket");
+    expect(s.initial()).toBeNull();
+  });
 });
 
 describe("shared websocket", () => {
