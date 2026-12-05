@@ -165,6 +165,7 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, emit: (e: Stream
     stats.stop = stop;
     const cards = stop === "refusal" ? [] : pickCards(answer, reg, focus);
     if (cards.length) emit({ t: "cards", cards });
+    if (stop !== "refusal" && stop !== "aborted" && reg.sources.size) emit({ t: "sources", sources: [...reg.sources].slice(0, 6) });
     if (stop !== "aborted") emit({ t: "done", stop: stop === "end" ? "end" : stop });
     return stats;
   };

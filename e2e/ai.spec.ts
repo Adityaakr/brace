@@ -12,6 +12,7 @@ const STREAM = [
     t: "cards",
     cards: [{ kind: "event", id: "fed-2026-12-09", href: "/e/fed-2026-12-09", title: "Fed decision", at: "2026-12-09T19:00:00.000Z", timeKnown: true, impact: "high", category: "rates" }],
   },
+  { t: "sources", sources: ["Federal Reserve", "polymarket", "phoenix", "Phoenix market (ANT)"] },
   { t: "done", stop: "end" },
 ];
 
@@ -41,6 +42,10 @@ test("Brace AI opens from the events page, streams a grounded answer with safe l
   await expect(panel.getByText("not a Brace link")).toBeVisible();
   await expect(panel.getByRole("link", { name: "not a Brace link" })).toHaveCount(0);
   expect(sent!.messages.at(-1)).toEqual({ role: "user", content: "What does the crowd price for the Fed?" });
+  // Sources as official marks (app/_lib/ai.ts contract), one per brand.
+  await expect(panel.getByText("Sources:")).toBeVisible();
+  await expect(panel.getByRole("img", { name: "Polymarket" })).toBeVisible();
+  await expect(panel.getByRole("img", { name: "Phoenix" })).toHaveCount(1);
 
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();

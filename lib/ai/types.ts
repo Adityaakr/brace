@@ -52,6 +52,8 @@ export type StreamEvent =
   | { t: "tool"; name: string; label: string }
   | { t: "text"; d: string }
   | { t: "cards"; cards: Card[] }
+  /** Where the answer's data came from (source names or ids, for source marks), in the order read. */
+  | { t: "sources"; sources: string[] }
   | { t: "done"; stop: "end" | "max_tokens" | "refusal" | "rounds" }
   | { t: "error"; code: ErrorCode; message: string };
 

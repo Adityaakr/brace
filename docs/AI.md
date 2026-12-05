@@ -16,9 +16,10 @@ Screens: [ai-panel-desktop.jpg](screens/ai-panel-desktop.jpg), [ai-panel-phone.j
 - Suggested questions per context.
 - Answers stream token by token, with chips showing which data it read.
 - Mini-cards for the events and markets the answer links to.
+- A "Sources:" line under each finished answer: where its data came from (the event's issuer, Polymarket, Phoenix), each as its official mark through `SourceBadge`, one per brand.
 - Stop, retry and new-chat controls.
 - The conversation lasts for the browser session.
-- The panel's code (5.7 KB gz JS and 2.4 KB gz CSS) loads on the first open, or when the browser is idle.
+- The panel's code (6.1 KB gz JS and 2.4 KB gz CSS) loads on the first open, or when the browser is idle.
 
 ## How it works
 
@@ -27,6 +28,7 @@ Screens: [ai-panel-desktop.jpg](screens/ai-panel-desktop.jpg), [ai-panel-phone.j
 - `tool` (a data read is running)
 - `text` (answer deltas)
 - `cards`
+- `sources` (where the data came from; none for a declined or stopped answer)
 - `done` or `error`
 
 **The model.** Claude via `@anthropic-ai/sdk`. The model id is `BRACE_AI_MODEL`, default `claude-sonnet-5-5`. Effort is `low`, and adaptive thinking is left on. A manual tool loop in [lib/ai/agent.ts](../lib/ai/agent.ts) runs at most 5 rounds, and independent tool calls run in parallel. Declined questions fall back server-side (`fallbacks: "default"`). After a mid-answer fallback, only the declined model's text goes back to the model: its thinking and tool calls are dropped, and the tool calls never run.

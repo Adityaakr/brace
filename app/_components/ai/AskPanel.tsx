@@ -6,6 +6,8 @@ import { parseMarkdown, type Block, type Inline } from "@/lib/ai/markdown";
 import type { Card, ChatContext, ChatTurn, StreamEvent } from "@/lib/ai/types";
 import { LIMITS } from "@/lib/ai/validate";
 import { band } from "../../_lib/format";
+import { brandFor } from "../../_lib/brands";
+import { SourceList } from "../SourceBadge";
 import { Icon } from "../Icon";
 import type { OpenRequest } from "./bus";
 import s from "./ai.module.css";
@@ -20,6 +22,7 @@ interface Msg {
   text: string;
   tools?: ToolStep[];
   cards?: Card[];
+  sources?: string[];
   status?: "streaming" | "done" | "error" | "stopped";
   error?: string;
   stop?: string;
@@ -38,6 +41,17 @@ const subscribeNarrow = (cb: () => void) => {
 };
 const MAX_Q = LIMITS.questionChars;
 const REFUSED = "I can't help with that one. Ask me about markets, events, liq odds or how Brace works.";
+
+/** One mark per source: "phoenix" and "Phoenix market (ANT)" are the same Phoenix mark. */
+function uniqueSources(names: string[]): string[] {
+  const seen = new Set<string>();
+  return names.filter((n) => {
+    const k = brandFor(n)?.name ?? n.toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
 
 /**
  * What the next question sends: questions and finished answers (a declined one as its plain sentence),
@@ -358,10 +372,12 @@ export default function AskPanel({ open, request, onClose }: { open: boolean; re
         else if (e.t === "cards") {
           flush();
           patch(aid, (m) => ({ ...m, cards: e.cards }));
+        } else if (e.t === "sources") {
+          patch(aid, (m) => ({ ...m, sources: e.sources }));
         } else if (e.t === "done") {
           flush();
           // A declined answer is replaced by one plain sentence, not kept half-written.
-          patch(aid, (m) => (e.stop === "refusal" ? { ...m, text: REFUSED, cards: undefined, status: "done", stop: e.stop } : { ...m, status: "done", stop: e.stop }));
+          patch(aid, (m) => (e.stop === "refusal" ? { ...m, text: REFUSED, cards: undefined, sources: undefined, status: "done", stop: e.stop } : { ...m, status: "done", stop: e.stop }));
         } else if (e.t === "error") {
           flush();
           patch(aid, (m) => ({ ...m, status: "error", error: e.message }));
@@ -503,6 +519,11 @@ export default function AskPanel({ open, request, onClose }: { open: boolean; re
                       <CardView key={c.kind === "event" ? `e${c.id}` : `m${c.symbol}`} c={c} onNav={onNav} />
                     ))}
                   </div>
+                ) : null}
+                {m.sources?.length && m.status === "done" ? (
+                  <p className={s.sources}>
+                    Sources: <SourceList items={uniqueSources(m.sources).map((x) => ({ source: x }))} />
+                  </p>
                 ) : null}
                 {m.status === "stopped" ? <p className={s.note}>Stopped.</p> : null}
                 {m.stop === "max_tokens" ? <p className={s.note}>The answer hit its length limit; ask a narrower question for the rest.</p> : null}

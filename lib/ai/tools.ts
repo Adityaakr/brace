@@ -245,11 +245,18 @@ function eventIdOf(v: unknown): string {
 export class Registry {
   readonly events = new Map<string, EventCard>();
   readonly markets = new Map<string, Card>();
+  /** Where this answer's data came from, in the order read: names the panel shows as source marks. */
+  readonly sources = new Set<string>();
+  addSource(name: string | null | undefined) {
+    const n = name?.trim();
+    if (n) this.sources.add(n.slice(0, 60));
+  }
   addEvent(c: EventCard) {
     if (!this.events.has(c.id) || c.crowd || c.lead) this.events.set(c.id, c);
   }
   addMarket(m: MarketLike) {
     this.markets.set(m.symbol, marketCard(m));
+    this.addSource("phoenix");
   }
 }
 
@@ -314,7 +321,10 @@ export async function runTool(name: string, input: unknown, data: AiData, reg: R
         }
         const total = rows.length;
         rows = rows.slice(0, limit);
-        for (const r of rows) reg.addEvent(eventCard(r, undefined, undefined));
+        for (const r of rows) {
+          reg.addEvent(eventCard(r, undefined, undefined));
+          reg.addSource(r.source.name);
+        }
         return out({ count: rows.length, totalMatching: total, events: rows.map((r) => rowFacts(r, now)) }, "Brace calendar (official schedules: Fed, BLS, BEA, Treasury, central banks, company and Phoenix metadata, DefiLlama, EIA, leagues)", now);
       }
       case "get_event": {
@@ -322,6 +332,10 @@ export async function runTool(name: string, input: unknown, data: AiData, reg: R
         const d = await data.event(id);
         if (!d) return { content: JSON.stringify({ error: `No event with id ${id}. Use list_events to find ids.` }), isError: true };
         reg.addEvent(eventCard(d.row, d.crowd?.headline, leadOf(d)));
+        reg.addSource(d.row.source.name);
+        reg.addSource(d.crowd?.source);
+        reg.addSource("phoenix");
+        if (d.history) reg.addSource("Binance");
         const ms = await data.markets();
         for (const l of d.impact.slice(0, 6)) {
           const m = ms.find((x) => x.symbol === l.symbol);
@@ -410,6 +424,7 @@ export async function runTool(name: string, input: unknown, data: AiData, reg: R
         if (!key) throw new BadInput("key is required");
         const c = await data.crowd(key);
         if (!c) return out({ key, available: false, note: "No enabled prediction market answers this question right now." }, "Polymarket / Hyperliquid", now);
+        reg.addSource(c.source);
         return out({ key, ...crowdFacts(c, 10) }, c.source, now);
       }
       case "liq_odds": {

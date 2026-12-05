@@ -375,6 +375,11 @@ describe("runChat", () => {
     expect(text).toMatch(/^The \[Fed decision\]/);
     const cards = events.find((e) => e.t === "cards") as { cards: { kind: string }[] };
     expect(cards.cards.map((c) => c.kind)).toEqual(["event", "market"]);
+    // Where the data came from, for the panel's source marks: the event's issuer first, then Phoenix.
+    const sources = events.find((e) => e.t === "sources") as { sources: string[] };
+    expect(sources.sources[0]).toBe("Federal Reserve");
+    expect(sources.sources).toContain("phoenix");
+    expect(new Set(sources.sources).size).toBe(sources.sources.length);
     expect(events.at(-1)).toEqual({ t: "done", stop: "end" });
     expect(stats).toMatchObject({ rounds: 2, tools: ["get_event", "get_market"], stop: "end" });
     expect(stats.usage).toEqual({ input: 200, output: 40, cacheRead: 100, cacheWrite: 20 });
@@ -463,8 +468,14 @@ describe("runChat", () => {
   });
 
   it("keeps no cards with a declined answer", async () => {
-    const { events } = await collect(scripted([message([{ type: "text", text: "The [SOL](/markets/SOL) mar" }], "refusal")]));
+    const { events } = await collect(
+      scripted([
+        message([{ type: "tool_use", id: "t1", name: "get_market", input: { symbol: "SOL" } }], "tool_use"),
+        message([{ type: "text", text: "The [SOL](/markets/SOL) mar" }], "refusal"),
+      ]),
+    );
     expect(events.some((e) => e.t === "cards")).toBe(false);
+    expect(events.some((e) => e.t === "sources")).toBe(false);
     expect(events.at(-1)).toEqual({ t: "done", stop: "refusal" });
   });
 
