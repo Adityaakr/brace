@@ -1,0 +1,56 @@
+/* Read-only positions on other venues (Jupiter Perps), under the Phoenix cards. */
+
+.rows {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1.6fr);
+  align-items: center;
+  gap: 4px 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.row:first-child {
+  border-top: 0;
+}
+.what,
+.liq,
+.odds {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.sym {
+  font-weight: 600;
+  font-size: 14px;
+}
+.sym [data-side] {
+  font-weight: 500;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.sym [data-side="long"] {
+  color: var(--up);
+}
+.sym [data-side="short"] {
+  color: var(--down);
+}
+
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .liq {
+    justify-items: end;
+    text-align: right;
+  }
+  .odds {
+    grid-column: 1 / -1;
+  }
+}

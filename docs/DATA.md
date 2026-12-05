@@ -96,6 +96,32 @@ On the model side:
 | BULK | `POST mainnet-api1.bulk.trade/api/v1/account {type:"fullAccount",user}` | `size` is signed. `fairPrice` is the mark. `iso` marks isolated rows. 404 means no account. The fixture is built from the docs, because no public account with positions could be found. |
 | Bullet | `GET tradingapi.bullet.xyz/fapi/v3/account?address=` | Binance FAPI shape. The OpenAPI spec is at `/docs/rest/openapi.json`. `leverage` is the user's maximum setting, so Brace computes effective leverage itself. Liquidation price `0` is flagged as "not proof of safety". 404 means no account. |
 
+### Liq odds on other venues (`lib/venues/odds.ts`)
+
+Jupiter Perps positions are priced by the same engine as Phoenix. The only
+difference is where the distance comes from. On Phoenix, Brace computes it from
+the margin state and tiers. On another venue it is the move from mark to that
+venue's own reported liquidation price. After that the numbers come straight
+from `lib/odds`:
+
+- the window figure is `eventTouch`;
+- the quiet day is `quietTouch`;
+- the hold figure is `holdForDistance`.
+
+They use the same vol, release jump, window and fat tails as every Phoenix
+number. Each position is priced through the next release that moves it. A
+release that does not move the asset leaves it at its quiet figure. A position
+with no liquidation price gets no odds; Brace never invents a level for it.
+
+Where it shows:
+
+- The wallet and portfolio pages show the Jupiter Perps positions read-only
+  under the Phoenix cards (`VenuePositions`).
+- `GET /api/v1/positions/{address}` returns `odds` on every non-Phoenix
+  position: `{ eventId, releaseAt, moved, distance, withEvent, quiet, hold }`.
+
+Neutralize and Timeout act on Phoenix only.
+
 Caching and failure handling:
 
 - Each venue has its own `HttpClient`: a 15 s fresh cache, up to 5 minutes stale-on-error, coalescing, retries and a breaker.

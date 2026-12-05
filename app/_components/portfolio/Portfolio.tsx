@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { getAccount } from "@/lib/phoenix";
 import type { Account } from "@/lib/types";
 import { walletBalances } from "../../_lib/balances";
@@ -12,6 +13,7 @@ import { RiskMatrix } from "../book/RiskMatrix";
 import { PnlChart } from "../charts/PnlChart";
 import type { WindowStats } from "./AccountCard";
 import { AccountCard, LiveAccount, PnlEmpty, PositionCards, PositionCount } from "./client";
+import { VenuePositions } from "./VenuePositions";
 import { WorldPositions } from "../world/WorldPositions";
 import type { FundsMode } from "./figures";
 import s from "./portfolio.module.css";
@@ -134,6 +136,9 @@ export async function Portfolio({ address, now, tab, range, base, readOnly, acti
             <>
               <PositionCards emptyHint={readOnly ? "This wallet holds nothing on Phoenix right now." : undefined} />
               <WorldPositions address={address} />
+              <Suspense fallback={null}>
+                <VenuePositions address={address} now={now} />
+              </Suspense>
             </>
           ) : tab === "risk" ? (
             <div className="box-body">
