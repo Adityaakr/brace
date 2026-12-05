@@ -51,16 +51,27 @@ export function typicalMove(row: CalendarRow, symbol: string, assetClass: AssetC
 type Risk = NonNullable<MarketBoardRow["eventRisk"]>;
 const memo = new Map<string, Risk>();
 
-/** Isolated liq odds through the row at 5x/10x/20x/max for one market. */
+/**
+ * Isolated liq odds through the row at 5x/10x/20x/max for one market.
+ *
+ * The engine's answer depends on the market (symbol, class, tiers,
+ * maintenance) and the event's kind and own symbol, never on when it
+ * happens or which row it is (the window is a fixed 90 minutes around any
+ * release). So the memo keys on exactly those: the nine weekly claims rows,
+ * every EIA Wednesday, every auction and every unmodeled central bank share
+ * one engine call per market instead of one each (~2.9 ms apiece).
+ */
 export function riskThrough(row: CalendarRow, m: MarketInfo): Risk {
-  const key = `${m.symbol}|${row.id}|${row.at}`;
+  const tiers = m.tiers.map((t) => `${t.maxLeverage}:${t.initialMarginRate}`).join(",");
+  const key = `${m.symbol}|${m.assetClass ?? ""}|${engineKind(row)}|${rowSymbol(row) ?? ""}|${tiers}|${m.maintenanceFactor}`;
   let v = memo.get(key);
   if (!v) {
     if (memo.size > 4000) memo.clear();
     v = eventRiskFor({ ...m, assetClass: m.assetClass ?? classifySymbol(m.symbol) }, defForRow(row));
     memo.set(key, v);
   }
-  return v;
+  const id = row.eventId ?? row.id;
+  return v.eventId === id ? v : { ...v, eventId: id };
 }
 
 /** Odds for a position of `leverage` (closest computed leverage not above it), worst side. */
@@ -72,4 +83,14 @@ export function oddsAt(risk: Risk, leverage: number): { long: number; short: num
 /** Markets this row moves, by open interest (largest first). */
 export function movedMarkets<T extends { symbol: string; assetClass: AssetClass; oiUsd: number }>(row: CalendarRow, rows: T[]): T[] {
   return rows.filter((r) => row.moves.symbols.includes(r.symbol) || row.moves.classes.includes(r.assetClass)).sort((a, b) => b.oiUsd - a.oiUsd);
+}
+
+/** Drop every memoised engine result (benchmarks measure the cold path with it). */
+export function clearRiskMemo(): void {
+  memo.clear();
+}
+
+/** How many distinct engine results are memoised (benchmarks and tests). */
+export function riskMemoSize(): number {
+  return memo.size;
 }
