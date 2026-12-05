@@ -11,6 +11,7 @@ import { SourceList } from "../SourceBadge";
 import { Icon } from "../Icon";
 import { ThinkingLive, ThinkingSummary } from "./Thinking";
 import type { OpenRequest } from "./bus";
+import { pageQuestions } from "./pages";
 import s from "./ai.module.css";
 
 interface ToolStep {
@@ -101,6 +102,10 @@ function save(msgs: Msg[]) {
 }
 
 function suggestions(ctx: Ctx | null): string[] {
+  if (ctx?.context.kind === "page") {
+    const q = pageQuestions(ctx.context.path);
+    return [q.prompt, ...q.more];
+  }
   if (ctx?.context.kind === "event") {
     return [
       "When is it, and what does the crowd price?",

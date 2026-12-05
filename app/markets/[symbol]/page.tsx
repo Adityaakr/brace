@@ -17,6 +17,7 @@ import { requestNow } from "../../_lib/time";
 import s from "./market.module.css";
 import { aiEnabled } from "@/lib/ai/config";
 import { AskAbout } from "../../_components/ai/AskBrace";
+import { pageQuestions } from "../../_components/ai/pages";
 
 export async function generateMetadata({ params }: PageProps<"/markets/[symbol]">): Promise<Metadata> {
   const { symbol } = await params;
@@ -66,7 +67,7 @@ async function Body({ params }: Pick<PageProps<"/markets/[symbol]">, "params">) 
         <div className={s.price}>
           <span className="num">{r.mark !== null ? fmtPrice(r.mark) : "—"}</span>
           {r.change24h !== null ? <span className={`num ${r.change24h >= 0 ? "up" : "down"}`}>{fmtMove(r.change24h, 2)} 24h</span> : null}
-          {aiEnabled() ? <AskAbout context={{ kind: "market", symbol: r.symbol }} label={r.symbol}>Ask about {r.symbol}</AskAbout> : null}
+          {aiEnabled() ? <AskAbout context={{ kind: "market", symbol: r.symbol }} label={r.symbol} prompt={pageQuestions(`/markets/${r.symbol}`).prompt}>Ask about {r.symbol}</AskAbout> : null}
         </div>
       </header>
 

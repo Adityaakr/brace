@@ -4,7 +4,8 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "../Icon";
-import { contextFromPath, OPEN_EVENT, openBraceAi, preloadPanel, type OpenRequest } from "./bus";
+import { OPEN_EVENT, openBraceAi, preloadPanel, type OpenRequest } from "./bus";
+import { openRequestFor } from "./pages";
 
 const AskPanel = dynamic(() => import("./AskPanel"), { ssr: false });
 
@@ -42,10 +43,7 @@ export function AskBraceHost() {
           type="button"
           className="ai-fab"
           data-raised={path?.startsWith("/trade") ? "" : undefined}
-          onClick={() => {
-            const context = contextFromPath(window.location.pathname);
-            openBraceAi(context ? { context, label: context.kind === "market" ? context.symbol : "This event" } : { context: null });
-          }}
+          onClick={() => openBraceAi(openRequestFor(window.location.pathname))}
           aria-label="Ask Brace AI"
         >
           <Icon name="spark" size={20} />
@@ -62,10 +60,7 @@ export function AskBraceButton() {
     <button
       type="button"
       className="ai-launch"
-      onClick={() => {
-        const context = contextFromPath(window.location.pathname);
-        openBraceAi(context ? { context, label: context.kind === "market" ? context.symbol : "This event" } : { context: null });
-      }}
+      onClick={() => openBraceAi(openRequestFor(window.location.pathname))}
       onPointerEnter={preloadPanel}
       onFocus={preloadPanel}
       aria-label="Ask Brace AI"
