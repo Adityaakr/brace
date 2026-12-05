@@ -1,0 +1,342 @@
+/* Event analysis parts, shared by the calendar, the event cards and the event page. */
+
+.lbl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.dim {
+  color: var(--text-3);
+}
+.none {
+  color: var(--text-3);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.sym {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+/* ---------- Sparkline and day change ---------- */
+
+.spark {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.spark path {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.spark circle {
+  fill: var(--cyan);
+}
+.delta {
+  font: 600 12px/1 var(--font-head);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.delta[data-dir="up"] {
+  color: var(--up);
+}
+.delta[data-dir="down"] {
+  color: var(--down);
+}
+.flat {
+  color: var(--text-3);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+/* ---------- Crowd ---------- */
+
+.crowd {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.lead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.leadLabel {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lead b {
+  margin-left: auto;
+  color: var(--cyan);
+  font: 650 18px/1 var(--font-head);
+  letter-spacing: -0.02em;
+}
+.crowdFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 28px;
+}
+
+.outs {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.q {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.outs ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.outs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px 48px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.outLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.outBar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.outBar span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--cyan);
+}
+.outs b {
+  text-align: right;
+  font-weight: 600;
+}
+
+/* ---------- Forecast ---------- */
+
+.fc {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.fc dt {
+  color: var(--text-3);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.fc dd {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 3px 0 0;
+  color: var(--text);
+  font: 600 17px/1.1 var(--font-head);
+  letter-spacing: -0.01em;
+}
+.dir {
+  font-size: 11px;
+}
+.dir[data-dir="up"] {
+  color: var(--up);
+}
+.dir[data-dir="down"] {
+  color: var(--down);
+}
+
+/* ---------- History ---------- */
+
+.hist {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.histRows {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.histRows li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.histRows b {
+  font: 650 12.5px/1 var(--font-head);
+}
+.bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 2px;
+  height: 18px;
+}
+.bars i {
+  width: 5px;
+  min-height: 2px;
+  border-radius: 1px;
+  background: var(--down);
+  opacity: 0.85;
+}
+.bars i[data-up] {
+  background: var(--up);
+}
+
+/* ---------- Perps at a leverage ---------- */
+
+.perps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.perp {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 52px 64px 56px;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12.5px;
+  white-space: nowrap;
+  transition: box-shadow 140ms;
+}
+.perps[data-nooi] .perp {
+  grid-template-columns: 18px minmax(0, 1fr) 52px 64px;
+}
+.perp:hover {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.perp b {
+  overflow: hidden;
+  font: 650 12.5px/1 var(--font-head);
+  text-overflow: ellipsis;
+}
+.perp > span {
+  text-align: right;
+}
+.odds {
+  font-weight: 600;
+  color: var(--calm);
+}
+.odds[data-band="watch"] {
+  color: var(--watch);
+}
+.odds[data-band="danger"] {
+  color: var(--danger);
+}
+.odds[data-band="critical"] {
+  color: var(--critical);
+}
+.oi {
+  color: var(--text-3);
+}
+
+/* ---------- Venue ---------- */
+
+.venue {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.venue dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.venue dt {
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+.venue dd {
+  margin: 2px 0 0;
+}
+.venue dd.num {
+  font: 650 16px/1.1 var(--font-head);
+  letter-spacing: -0.01em;
+}
+
+/* ---------- The read ---------- */
+
+.meaning {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--accent-bg);
+  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.22);
+  color: var(--text-soft);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.meaning .lbl {
+  color: var(--cyan);
+}
+
+/* ---------- Ask Brace AI slot ---------- */
+
+.ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ask svg {
+  color: var(--cyan);
+}
+span.ask {
+  cursor: default;
+}
+.soon {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--surface-3);
+  color: var(--text-3);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

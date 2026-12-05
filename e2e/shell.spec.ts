@@ -141,16 +141,56 @@ test("a market page charts the releases that move it and prices the next one", a
   await expect(page.getByRole("heading", { name: /nothing on the slate here/i })).toBeVisible();
 });
 
-test("the events hub filters by category and every event opens its own page", async ({ page }) => {
+test("the events hub shows the fortnight, filters, prices at a leverage and opens each event", async ({ page }) => {
   await page.goto("/events");
+  // Fourteen New York days with their load, and the next high-impact event opened up.
+  await expect(page.getByRole("list", { name: "Next fourteen days by impact" }).getByRole("listitem")).toHaveCount(14);
+  await expect(page.getByText("Next high impact", { exact: true })).toBeVisible();
+  await expect(page.getByText("What this means").first()).toBeVisible();
+
+  // Filters and the leverage choice keep each other.
   await page.getByRole("navigation", { name: "Event categories" }).getByRole("link", { name: /^Rates/ }).click();
   await expect(page).toHaveURL(/cat=rates/);
-  const first = page.locator("main ol li a").first();
-  const title = (await first.textContent())!.trim();
-  await first.click();
+  await page.getByRole("navigation", { name: "Liq odds at" }).getByRole("link", { name: "5x", exact: true }).click();
+  await expect(page).toHaveURL(/cat=rates/);
+  await expect(page).toHaveURL(/lev=5/);
+  await expect(page.getByRole("navigation", { name: "Liq odds at" }).getByRole("link", { name: "5x", exact: true })).toHaveAttribute("aria-current", "page");
+
+  // A row opens into its analysis without leaving the page, then into its event page.
+  const row = page.locator('section[id^="d-"] details').first();
+  await row.locator("summary").click();
+  await expect(row).toHaveAttribute("open", "");
+  await expect(row.getByText("What this means")).toBeVisible();
+  await expect(row.locator("[data-ask-brace=event]")).toHaveCount(1);
+  // Nothing on the page is wider than the screen with a row open.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  const open = row.getByRole("link", { name: /^Open the event: / });
+  const title = (await open.getAttribute("aria-label"))!.replace("Open the event: ", "");
+  await open.click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   await expect(page.getByRole("heading", { name: "How it moves Phoenix markets" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How it moved after past releases" })).toBeVisible();
   await expect(page.getByText(/sample/i)).toHaveCount(0);
+});
+
+test("an event page reads its numbers in one sentence and shows past releases", async ({ page }) => {
+  await page.goto("/e/fed-2026-12-09");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fed decision");
+  await expect(page.getByText("What this means")).toBeVisible();
+  const past = page.getByRole("region", { name: "How it moved after past releases" });
+  await expect(past.getByRole("row")).toHaveCount(4);
+  await expect(past.getByRole("cell", { name: "BTC", exact: true })).toBeVisible();
+  await expect(page.locator("[data-ask-brace=event][data-ask-id]")).toHaveCount(1);
+});
+
+test("the markets list leads with the events moving it, each analysed", async ({ page }) => {
+  await page.goto("/markets");
+  const band = page.getByRole("region", { name: "Events moving these markets" });
+  const cards = band.getByRole("listitem").filter({ hasText: "What this means" });
+  await expect(cards.first()).toBeVisible();
+  // Each card names the past-release history or says there is not enough of it.
+  await expect(cards.first().getByText(/After the last \d+|Not enough history/)).toBeVisible();
+  await expect(cards.first().locator('a[href^="/trade/"]').first()).toBeVisible();
 });
 
 test("portfolio asks a signed-out visitor to sign in, and any wallet opens read-only", async ({ page }) => {
