@@ -1674,3 +1674,71 @@ A Solana commitment adds under 2 ms of CPU to a snapshot tick, plus the RPC roun
 The per-event lease adds one write, a 1.5 s wait and two reads, only when a send is due.
 
 Not 10×: nothing in this lane had a 10× to win. The page cost was the extra stylesheet, now gone. The World read was already cached by the shared client.
+
+## Judging week, core: model v2.1, Fix my odds, the homepage split, usage counters — brace-judge-core
+
+### Homepage: six sections, the rest on `/how-it-works`, `/proof`, `/about`
+
+Before is the homepage at `d2ac541^`, with its header and stylesheet, built and served on the same machine in the same session as after (`806996e`). Both were measured on `next start`, warm, with Chrome on localhost, three loads per row. The curl figures are medians of five requests.
+
+| `/` | Before | After | |
+|---|---|---|---|
+| HTML, raw | 582,079 B | 206,692 B | 2.8× smaller |
+| HTML, gzip | 86.8 KB | 38.6 KB | 2.2× smaller |
+| DOM elements | 2,866 | 1,066 | 2.7× fewer |
+| Page height, 1440×900 | 23,786 px | 9,273 px | |
+| Page height, 390×844 | 36,695 px | 13,326 px | |
+| Server, full response (curl p50) | 27.4 ms | 18.5 ms | |
+| LCP, 1440 / 390 (local, p50) | 44 / 48 ms | 40 / 44 ms | same element, the hero |
+| Client JS / CSS | 173 / 51 KB | 173 / 51 KB | unchanged |
+
+The moved sections cost nothing until someone opens their page:
+
+| Page | HTML raw | DOM elements |
+|---|---|---|
+| `/how-it-works` | 234 KB | 1,430 |
+| `/proof` | 229 KB | 866 |
+| `/about` | 114 KB | 434 |
+
+The live parts stream as before: the slider and how it works share one `getLanding` read, the latest receipt and the Why Solana proofs share one per-request `cache`, and the This week strip streams in its own `<Suspense>`.
+
+### Usage counters (`lib/stats/usage.ts`, `/stats`)
+
+| Case | Cost |
+|---|---|
+| `usageHash` (HMAC-SHA256, 16 hex) | 0.9 µs |
+| `noteWalletView` (hash, count, schedule) | 1.3 µs, in the request |
+| Store writes | one per instance at most every 10 s, plus one per signature, all after the response (`after`) |
+| `usageWeek`: 7 days × 20 instances, 2,000 wallets each (140 shards, 38 KB each) | 31 ms CPU (memory store), then memoised 60 s |
+| `usageWeek` on Blob | 7 `list` calls and one `get` per shard, in parallel, at most once a minute per instance |
+| `/stats`, local fs, warm | 1.5–10 ms |
+
+Measured with a one-off `tsx` script against the module (not committed). The odds rows below were measured the same way.
+
+### Odds hot paths (model v2.1, same machine, load 2.7–4.1)
+
+| Case | p50 |
+|---|---|
+| `eventTouch`, Gaussian (v1's shape) | 0.11 ms |
+| `eventTouch`, Student-t(4) mixture (v2) | 0.23 ms (2.1× v1, 14 Gaussian touches per call) |
+| `quietTouch` | 0.0012 ms |
+| `holdForDistance`, 20,000 paths, two releases in the hold | 0.45 ms (draws cached; common random numbers) |
+| `leverageForHold` (Fix my odds solve: bisection on the hold) | 13.7 ms, on click, never per render |
+
+Live vol stays off the request path:
+- 2 Phoenix calls, about 2.3 MB, 1.5–3.4 s cold.
+- The result is cached for 30 minutes.
+- A request waits at most 4 s, then quotes on config vol, labelled.
+
+### Smaller items
+
+- **Neutralize page (`/w/[address]/n/[pos]`).**
+  - Before: every request logged a blocking-prerender error with a 20-line stack, because Phoenix's account cache read `Date.now()` while racing `requestNow()`.
+  - After: none, measured across four requests. `requestNow()` resolves at request time, so reading it first adds no measurable latency.
+- **Sample wallets on `/portfolio`.**
+  - The chips read the stored venue scan: zero Phoenix calls per page load.
+  - The scan itself reads 106 wallets in about 95 s, after the response.
+  - A sample `/w/` page renders in 0.9–1.8 s, bound by Phoenix.
+- **A far release on the chart.**
+  - Before: on 1m, 5m and 15m the edge chip did nothing. lightweight-charts will not scroll past the last real bar.
+  - After: it switches to the first timeframe whose 280-bar fit reaches the release. That costs one candle fetch on a path the timeframe buttons already use, and adds no whitespace points.
