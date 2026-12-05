@@ -46,8 +46,15 @@ test.describe("trade terminal", () => {
     await page.getByRole("radio", { name: "Isolated" }).click();
     await page.getByRole("textbox", { name: /Order size/ }).fill("500");
     await expect(page.getByText("Est. liquidation")).toBeVisible();
-    await expect(page.getByLabel("Event risk of this order")).toBeVisible();
-    await expect(page.getByText(/Liq odds through the next release/).first()).toBeVisible();
+    const card = page.getByLabel("Liquidation odds of this order");
+    await expect(card).toBeVisible();
+    await expect(card.getByText(/Through the hold/)).toBeVisible();
+    await expect(card.getByText("The release adds")).toBeVisible();
+    await expect(card.getByText("The crowd")).toBeVisible();
+    // Fix my odds sizes by risk: pick the odds you accept through the hold, get a leverage.
+    await card.getByRole("button", { name: "Fix my odds" }).click();
+    await card.getByRole("radio", { name: "1%" }).click();
+    await expect(card.getByText(/Cut to|already sits under|No leverage keeps/)).toBeVisible();
   });
 
   test("market picker searches and switches markets", async ({ page, isMobile }) => {

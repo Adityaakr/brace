@@ -122,7 +122,7 @@ function Positions({ rows, acct }: { rows: Position[]; acct: TerminalAccount | n
         <span className={g.r}>Liq. price</span>
         <span className={g.r}>PnL (ROE)</span>
         <span className={g.r}>Margin</span>
-        <span>Next release risk</span>
+        <span>Liq odds to next release</span>
         <span className={g.r}>Actions</span>
       </div>
       {rows.map((p) => {
@@ -135,9 +135,11 @@ function Positions({ rows, acct }: { rows: Position[]; acct: TerminalAccount | n
         const roe = margin > 0 ? pnl / margin : null;
         const tr = acct?.triggers[`${p.symbol}:${p.subaccountIndex}`];
         const cls: AssetClass = classes[p.symbol] ?? "crypto";
-        const risk = riskSummary({ ...p, markPrice: mark }, cls, events, now);
+        // Live vol for this page's market; config vol (labelled in the ticket) for the rest of the book.
+        const risk = riskSummary({ ...p, markPrice: mark }, cls, events, now, p.symbol === symbol ? data.vol : {});
         const nx = risk.next;
-        const band = nx ? bandOf(nx.withEvent) : "calm";
+        const hold = risk.hold;
+        const band = hold ? bandOf(hold.touch) : "calm";
         return (
           <div key={p.id} className={`${g.row} ${g.pos}`} role="row">
             <span className={g.mkt}>
@@ -171,8 +173,14 @@ function Positions({ rows, acct }: { rows: Position[]; acct: TerminalAccount | n
             </span>
             <span className={g.risk}>
               {nx ? (
-                <button type="button" className={g.riskBtn} data-band={band} onClick={() => neutralize(p, nx.event.id)} title="Neutralize this position before the release">
-                  <b>{fmtProb(nx.withEvent)}</b> {nx.event.short} <i>{BAND_LABEL[band]}</i>
+                <button
+                  type="button"
+                  className={g.riskBtn}
+                  data-band={band}
+                  onClick={() => neutralize(p, nx.event.id)}
+                  title={`Held from now through ${nx.event.short}: ${fmtProb(hold?.touch ?? nx.withEvent)}. In the release window alone: ${fmtProb(nx.withEvent)}. Neutralize this position before the release.`}
+                >
+                  <b>{fmtProb(hold?.touch ?? nx.withEvent)}</b> to {nx.event.short} <i>{BAND_LABEL[band]}</i>
                 </button>
               ) : (
                 <span className={t.muted}>No release soon</span>

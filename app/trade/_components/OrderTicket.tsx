@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import { compactUsd, px, relTime, usd } from "@/lib/terminal/format";
+import { compactUsd, px, usd } from "@/lib/terminal/format";
 import { ticketIntent, ticketPreview } from "@/lib/terminal/preview";
-import { bandOf, riskSummary } from "@/lib/terminal/risk";
+import { riskSummary } from "@/lib/terminal/risk";
 import { useSlice } from "@/lib/terminal/store";
 import { lotStep, previewTicket, roundLots, triggerErrors, type MarginMode, type TicketAccount } from "@/lib/terminal/ticket";
 import type { BuildRequest } from "@/lib/trade/types";
 import type { Side } from "@/lib/types";
-import { BAND_LABEL, fmtProb } from "../../_lib/format";
 import { useTerminal } from "./context";
+import { RiskCard } from "./RiskCard";
 import { SignInCta } from "./SignInCta";
 import { useNow } from "./useNow";
 import o from "./order.module.css";
@@ -99,7 +99,9 @@ export function OrderTicket() {
 
   const position = pv?.position ?? null;
   const assetClass = data.row.assetClass;
-  const risk = useMemo(() => (position ? riskSummary(position, assetClass, events, now) : null), [position, assetClass, events, now]);
+  // Live vol (Phoenix EWMA) when the page had it, else config vol, labelled on the card.
+  const vol = data.vol;
+  const risk = useMemo(() => (position ? riskSummary(position, assetClass, events, now, vol) : null), [position, assetClass, events, now, vol]);
 
   // Draw what this order would do on the chart.
   useEffect(() => {
@@ -197,8 +199,6 @@ export function OrderTicket() {
     };
   }
 
-  const nextOdds = risk?.next ?? null;
-  const band = nextOdds ? bandOf(nextOdds.withEvent) : "calm";
   const levMax = pv?.maxLeverage ?? spec.maxLeverage;
 
   return (
@@ -339,33 +339,29 @@ export function OrderTicket() {
       )}
 
       {kind !== "stop" && pv && pv.size > 0 ? (
-        <section className={o.risk} data-band={band} aria-label="Event risk of this order">
-          <div className={o.riskHead}>
-            <span className={o.riskEyebrow}>Liq odds through the next release</span>
-            {nextOdds ? <span className={o.chip} data-band={band}>{BAND_LABEL[band]}</span> : null}
-          </div>
-          {nextOdds ? (
-            <>
-              <div className={o.riskMain}>
-                <b>{fmtProb(nextOdds.withEvent)}</b>
-                <span>
-                  through <strong>{nextOdds.event.short}</strong> {relTime(nextOdds.event.releaseAt, now)}
-                </span>
-              </div>
-              <p className={o.riskSub}>
-                {fmtProb(nextOdds.quiet)} on a quiet day · liquidates on a {(nextOdds.distance * 100).toFixed(2)}% move against you
-                {risk?.worst && risk.worst.event.id !== nextOdds.event.id ? ` · ${fmtProb(risk.worst.withEvent)} through ${risk.worst.event.short} this week` : ""}
-              </p>
-              {band !== "calm" && lev > 2 ? (
-                <button type="button" className={o.safer} onClick={() => setLev(Math.max(1, Math.floor(lev / 2)))}>
-                  Try {Math.max(1, Math.floor(lev / 2))}x
-                </button>
-              ) : null}
-            </>
-          ) : (
+        risk?.next && risk.hold ? (
+          <RiskCard
+            position={position!}
+            assetClass={assetClass}
+            side={side}
+            leverage={lev}
+            maxLeverage={levMax}
+            mode={mode}
+            next={risk.next}
+            hold={risk.hold}
+            releases={risk.releases}
+            worst={risk.worst}
+            ladders={data.ladders}
+            mark={mark ?? 0}
+            vol={vol}
+            now={now}
+            onLeverage={(l) => setLev(clamp(l, 1, spec.maxLeverage))}
+          />
+        ) : (
+          <section className={o.risk} data-band="calm" aria-label="Liquidation odds of this order">
             <p className={o.riskSub}>No scheduled release moves {symbol} in the next 30 days.</p>
-          )}
-        </section>
+          </section>
+        )
       ) : null}
 
       {kind !== "stop" ? (

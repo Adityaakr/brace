@@ -4,13 +4,17 @@
  * candles per timeframe, tape 2 s). The browser then goes live on Phoenix's
  * WebSocket and never asks this page again.
  */
+import type { Ladder } from "@/lib/crowd/implied";
+import type { VolChoice } from "@/lib/phoenix/vol";
 import { DEFAULT_TF } from "@/lib/terminal/candles";
 import { getCandles, getOrderbook, getTrades, type Candle } from "@/lib/phoenix/marketdata";
 import { getMarkets } from "@/lib/phoenix/markets";
 import type { Book, Print } from "@/lib/terminal/market";
 import type { AssetClass } from "@/lib/types";
 import { getMarketsView, type MarketRow } from "../../_lib/catalog";
+import { crowdLadders } from "../../_lib/crowd";
 import { liveEvents, specRows, type LiveEvent } from "../../_lib/live";
+import { liveVolFor } from "../../_lib/vol";
 import type { BarRow, SpecRow } from "./wire";
 
 /*
@@ -49,6 +53,10 @@ export interface TerminalData {
   tape: Print[];
   /** Releases from two weeks back to 30 days ahead, every market (earnings included). */
   events: TerminalEvent[];
+  /** The vol this market's odds use: live EWMA of Phoenix marks, else config (labelled). */
+  vol: VolChoice;
+  /** Crowd "touches $K" ladders on this market (SOL, BTC, ETH), for the ticket's crowd odds. */
+  ladders: Ladder[];
   now: number;
 }
 
@@ -59,10 +67,13 @@ export async function getTerminalData(symbol: string, now: number): Promise<Term
   const info = markets.get(sym);
   if (!row || !info) return null;
 
-  const [candles, book, trades] = await Promise.all([
+  const [candles, book, trades, vol, ladders] = await Promise.all([
     getCandles(sym, { timeframe: DEFAULT_TF, limit: 300 }, now).catch(() => [] as Candle[]),
     getOrderbook(sym, 60).catch(() => null),
     getTrades(sym, 40).catch(() => []),
+    // A cold estimate gets 2.5 s; after that the page paints on config vol (labelled) and the next view is live.
+    liveVolFor(sym, info.assetClass ?? row.assetClass, 2_500),
+    crowdLadders(sym).catch(() => [] as Ladder[]),
   ]);
 
   const { specs, classes } = specRows(markets.values());
@@ -77,6 +88,8 @@ export async function getTerminalData(symbol: string, now: number): Promise<Term
     book: book ? { bids: book.bids, asks: book.asks, at: book.asOf } : null,
     tape: trades.map((t) => ({ at: t.at, price: t.price, size: t.size, side: t.side, sig: t.signature })),
     events,
+    vol,
+    ladders,
     now,
   };
 }

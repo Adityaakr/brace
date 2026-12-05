@@ -5,9 +5,12 @@
  * Brace number (lib/odds). Closed form, ~0.15 ms per position-event, so the
  * ticket reprices on every keystroke.
  */
-import { computeLiqOdds } from "@/lib/odds/engine";
+import { computeLiqOdds, holdThrough, type HoldRelease, type HoldThrough, type OddsOptions } from "@/lib/odds/engine";
 import { eventMoves } from "@/lib/events/slate";
 import type { AssetClass, EventDef, LiqOdds, Position } from "@/lib/types";
+
+/** The vol a terminal prices with (TerminalData.vol): live EWMA or config, labelled. */
+export type VolOpts = Pick<OddsOptions, "annualVol" | "volSource" | "vol">;
 
 export interface RiskEvent {
   id: string;
@@ -49,22 +52,42 @@ export interface EventOdds extends LiqOdds {
 }
 
 /** Odds through each upcoming release that moves this position. */
-export function oddsByEvent(position: Position, assetClass: AssetClass, events: readonly RiskEvent[], now: number, max = 8): EventOdds[] {
+export function oddsByEvent(position: Position, assetClass: AssetClass, events: readonly RiskEvent[], now: number, max = 8, vol: VolOpts = {}): EventOdds[] {
   const out: EventOdds[] = [];
   for (const e of eventsFor(position.symbol, assetClass, events, now)) {
-    out.push({ ...computeLiqOdds(position, asDef(e), { assetClass }), event: e });
+    out.push({ ...computeLiqOdds(position, asDef(e), { assetClass, ...vol }), event: e });
     if (out.length === max) break;
   }
   return out;
 }
 
-/** The next release and the worst odds over the coming week. */
-export function riskSummary(position: Position, assetClass: AssetClass, events: readonly RiskEvent[], now: number) {
-  const all = oddsByEvent(position, assetClass, events, now);
+/**
+ * Hold-through odds for this position from `now` to the end of `target`'s
+ * window, through every release before it that moves its market (lib/odds
+ * holdThrough, ~1 ms).
+ */
+export function holdFor(position: Position, assetClass: AssetClass, events: readonly RiskEvent[], target: RiskEvent, now: number, vol: VolOpts = {}): HoldThrough {
+  return holdThrough(position, asRelease(target), holdReleases(position.symbol, assetClass, events, target, now), now, { assetClass, ...vol });
+}
+
+const asRelease = (e: RiskEvent): HoldRelease => ({ id: e.id, releaseAt: e.releaseAt, kind: e.kind, symbol: e.symbol });
+
+/** The releases a hold to the end of `target`'s window passes through, for this market. */
+export function holdReleases(symbol: string, assetClass: AssetClass, events: readonly RiskEvent[], target: RiskEvent, now: number): HoldRelease[] {
+  return eventsFor(symbol, assetClass, events, now)
+    .filter((e) => e.releaseAt <= target.releaseAt)
+    .map(asRelease);
+}
+
+/** The next release (window odds and hold-through odds) and the worst window odds over the coming week. */
+export function riskSummary(position: Position, assetClass: AssetClass, events: readonly RiskEvent[], now: number, vol: VolOpts = {}) {
+  const all = oddsByEvent(position, assetClass, events, now, 8, vol);
   const next = all[0] ?? null;
   const week = all.filter((o) => o.event.releaseAt <= now + 7 * 86_400_000);
   const worst = week.reduce<EventOdds | null>((w, o) => (!w || o.withEvent > w.withEvent ? o : w), null);
-  return { next, worst, all };
+  const releases = next ? holdReleases(position.symbol, assetClass, events, next.event, now) : [];
+  const hold = next ? holdThrough(position, asRelease(next.event), releases, now, { assetClass, ...vol }) : null;
+  return { next, worst, all, hold, releases };
 }
 
 export type Band = "calm" | "watch" | "danger" | "critical";
