@@ -39,18 +39,21 @@
 /* React's <ViewTransition> in app/template.tsx tags the page on client
  * navigations only: the first load has no transition, so LCP is untouched,
  * and router.refresh() keeps the same template, so live re-reads never animate.
- * The old page leaves fast; the new one settles up into place. */
+ * The old page leaves fast; then the new one settles up into place. */
 ::view-transition {
   pointer-events: none;
 }
 ::view-transition-group(root) {
   animation-duration: 0s;
 }
+/* Nearly sequenced: two pages of text crossfading read as noise, and a full
+ * gap flashes an empty page. The old page drops most of its opacity in the
+ * first 50 ms (fast-start curve), which is when the new one starts to rise. */
 ::view-transition-old(.page-out) {
-  animation: m-page-out var(--dur-1) var(--ease-in) both;
+  animation: m-page-out 90ms var(--ease-out) both;
 }
 ::view-transition-new(.page-in) {
-  animation: m-page-in var(--dur-3) var(--ease-out) 60ms both;
+  animation: m-page-in 300ms var(--ease-out) 50ms both;
 }
 @keyframes m-page-out {
   to {
@@ -322,6 +325,13 @@ div[aria-busy="true"]:empty::after {
   position: relative;
   display: inline-block;
   clip-path: inset(0);
+  /* The window is one glyph tall, not one line: with the page's 1.4-1.7
+   * line-heights a whole-line window shows the neighbouring digits mid-roll.
+   * The baseline still comes from the hidden real digit, so text alignment is
+   * unchanged. The edges fade so digits slide in and out of view softly. */
+  line-height: 1.05;
+  -webkit-mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent);
 }
 .tk-d > span {
   opacity: 0;

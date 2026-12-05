@@ -40,8 +40,10 @@ for (const [vp, opts] of VIEWPORTS) {
 
   // A card grid filling in card by card as it scrolls up.
   await page.waitForLoadState("networkidle");
-  await scrollTo(page, ".stagger", 0.25);
-  await page.waitForTimeout(400);
+  // Scroll-linked, so the frame holds still: the grid's first row is just
+  // entering, mid-reveal. The wait lets the fixed header repaint after the jump.
+  await scrollTo(page, ".stagger", 0.15);
+  await page.waitForTimeout(1200);
   await shot(page, "landing-stagger", vp);
 
   // The markets strip rolling as it scrolls in.
@@ -55,7 +57,7 @@ for (const [vp, opts] of VIEWPORTS) {
   const nav = page.getByRole("navigation", { name: "Sections" }).first();
   await nav.getByRole("link", { name: "Events", exact: true }).click();
   await page.waitForURL(/\/events/);
-  await page.waitForTimeout(120);
+  await page.waitForTimeout(200);
   await shot(page, "route-change", vp);
 
   await ctx.close();

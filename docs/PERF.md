@@ -1501,3 +1501,73 @@ The dataset then gained 7- and 30-day realized vol for BTC and SOL too (they quo
 Ranges are repeat runs as the load average moved between 13 and 20. \* In the cold run the quoting happened inside the fetch phase; the later modes count it in scoring. All three produce identical scores and a byte-identical `backtest-quotes.csv`.
 
 **Committed size.** `backtest-windows.csv` 164 KB (1,364 rows), `backtest-quotes.csv` 889 KB (11,392 rows), `backtest.json` 36 KB, `backtest-excluded.txt` 39 KB. `lib/backtest/dataset.ts` imports `backtest.json` (36 KB), but no page imports the reader, so nothing reaches a bundle.
+
+## Motion layer (every page) — brace-motion
+
+The shared motion primitives are `app/motion.css`, `app/template.tsx` (route transitions), `<Ticker>` (odometer digits) and the rolling `<Countdown>` digits. [DESIGN-FRAMER.md](DESIGN-FRAMER.md#shared-motion-primitives) lists them, and they are applied to the landing, `/app`, `/markets`, `/events` and the bars across the product. What the layer is built to cost:
+- **No first-paint cost.** Route transitions run only on client navigations. Odometers above the fold roll in CSS on first paint, and the real digit holds the text, so the LCP text is never held at opacity 0. Below-fold figures roll when scrolled to.
+- **No per-tick work beyond a text change.** A countdown remounts only the digits that changed. A live re-read rolls a figure by changing one custom property per digit, and the transform transition runs on the compositor.
+- **Scroll reveals** use `view()` timelines, with no observer and no JS. They release their transform once in (`backwards` fill), so card hovers still apply.
+- **JS.** One client component, `Ticker`, about 0.6 KB gz with one shared IntersectionObserver. Everything else is CSS. `motion.css` adds 1.3 KB gz of CSS to every route.
+
+### Route budget, interleaved A/B (`scripts/measure-ui.mjs`, phone profile)
+
+Two production builds served side by side, measured alternately route by route, so both saw the same machine load (load average 9–41 during the runs):
+- **base:** current main with the three motion commits reverse-applied.
+- **motion:** current main.
+
+Each LCP cell is the median of three cold loads; the two figures are the two rounds.
+
+| Route | Client JS gz | CSS gz | LCP base | LCP motion | LCP element |
+|---|---|---|---|---|---|
+| `/` | 175.5 → 177.2 KB | 53.5 → 54.9 KB | 1028, 1028 ms | 1072, 1052 ms | hero copy |
+| `/app` | 189.1 → 190.2 KB | 43.5 → 44.8 KB | 1032, 1016 ms | 1096, 1076 ms | hero card |
+| `/predictions` | 166.3 → 166.9 KB | 43.5 → 44.8 KB | 860, 856 ms | 900, 868 ms | |
+| `/events` | 168.0 → 168.6 KB | 43.5 → 44.8 KB | 836, 820 ms | 832, 820 ms | |
+| `/markets` | 167.3 → 168.0 KB | 44.6 → 45.9 KB | 940, 908 ms | 1012, 996 ms | page-head paragraph (both builds) |
+| `/trade/SOL` | 265.0 → 265.6 KB | 47.0 → 48.3 KB | 860, 856 ms | 2588*, 856 ms | |
+
+\* Server time was 212 ms in that run, and Phoenix was rate-limiting the terminal's reads (429). The second round matched the base exactly.
+
+**Reading it.**
+- **Bytes.** +0.6 KB JS on every route, from the `Ticker` chunk and the countdown's digit spans. +1.1 to 1.7 KB on `/` and `/app`, which render odometers in server components. +1.3 KB CSS everywhere.
+- **LCP.** Within the ±100 ms band that earlier sections measured between identical builds on this machine. On `/app` (+60 ms) and `/markets` (+70–90 ms), though, both rounds leaned the same way, so read it as a possible small cost rather than none:
+  - `/markets`: the LCP element is the page-head paragraph in both builds, and the motion layer does not touch it.
+  - `/app`: the hero card's odometer digits paint from the first frame.
+  - A single traced load per build afterwards put the motion build ahead on both routes: `/markets` 848 against 968 ms, `/app` 940 against 1132 ms.
+- **Server time** swung from 15 ms to 4.8 s across runs, on both builds, under parallel lanes' load. The motion layer adds no server work beyond the digit spans' markup: HTML gz is +0.1 to 1.7 KB.
+
+### After load (`scripts/measure-motion.mjs`, desktop 1440 and a 4x-throttled phone)
+
+Run on each build at the time:
+- **Before:** baseline `6193d21`.
+- **After:** the motion build. Its "running animations" column counts time-based / scroll-linked separately; the baseline column was one total.
+
+| Route | Profile | CLS before → after | INP before → after | Long frames in scroll | Running animations before → after |
+|---|---|---|---|---|---|
+| `/` | desktop | 0.000 → 0.000 | 48 → 40 ms | 5 → 0 | 66 → 10 / 78 |
+| `/` | phone | 0.000 → 0.000 | 48 → 48 ms | 0 → 0 | 66 → 10 / 78 |
+| `/app` | desktop | 0.000 → 0.000 | 32 → 48 ms | 0 → 0 | 4 → 4 / 12 |
+| `/app` | phone | 0.000 → 0.000 | 16 → 48 ms | 0 → 0 | 3 → 3 / 6 |
+| `/events` | desktop | 0.001 → 0.001 | 56 → 72 ms | 0 → 0 | 2 → 19 / 0 |
+| `/events` | phone | 0.000 → 0.000 | 48 → 56 ms | 0 → 0 | 1 → 1 / 0 |
+| `/markets` | desktop | 0.001 → 0.001 | — | 0 → 0 | 1 → 1 / 0 |
+| `/markets` | phone | 0.000 → 0.000 | — | 1 → 1 | 0 → 0 / 0 |
+| `/trade/SOL` | desktop | 0.004 → 0.002 | 48 → 32 ms | 0 → 0 | 1 → 3 / 0 |
+| `/trade/SOL` | phone | 0.000 → 0.000 | 0 → 0 ms | 0 → 0 | 0 → 0 / 0 |
+
+**Reading it.**
+- **Scrolling stays smooth.** No route drops frames while the page scrolls: long animation frames are 0 everywhere except one on the `/markets` phone, the same as the baseline.
+- **INP stays at 16–72 ms**, well under the 200 ms "good" line. The clicks are disclosure rows and tabs, which now animate open. Those animations run on the compositor after the click's paint, so they add little to INP. The run-to-run swing is about ±16 ms.
+- **The extra running animations are scroll-linked.** The landing's 78 are `view()` timelines (staggered cards, fills), which do no work unless the page scrolls. The time-based count settles back to the page's own live dots and ticker.
+  - The 19 on `/events` desktop are countdown digits caught mid drop-in at the moment of counting. Each one lasts 360 ms.
+- **Fixed while measuring: a 0.12 CLS jump on `/markets`.** "Events moving these markets" streams into a 196 px box but lands at 594 px (665 on phones). When it arrived after first paint, the stats strip and table jumped 400 px. This was already the case before the motion layer; the earlier baseline happened to stream the band in the first flush. The band now streams into a skeleton of its own height (`EventBandSkeleton`), with the shared shimmer. CLS is 0.001, the median of three runs.
+
+Screens, a fixed time into each animation (`node scripts/motion-frames.mjs`):
+
+| | Desktop | Phone |
+|---|---|---|
+| Hero figures rolling on first paint | [hero odometer](screens/motion-hero-odometer-desktop.jpg) | [phone](screens/motion-hero-odometer-phone.jpg) |
+| A card grid revealing as it scrolls in | [landing stagger](screens/motion-landing-stagger-desktop.jpg) | [phone](screens/motion-landing-stagger-phone.jpg) |
+| The markets strip mid-roll | [markets odometer](screens/motion-markets-odometer-desktop.jpg) | [phone](screens/motion-markets-odometer-phone.jpg) |
+| A route change: the new page rising in, its list on the shimmer skeleton | [route change](screens/motion-route-change-desktop.jpg) | [phone](screens/motion-route-change-phone.jpg) |
