@@ -40,11 +40,12 @@ intervals that treat each release as one unit of evidence.
 - **Rescore a model change:** change `config/models.ts` or `lib/odds`, run
   `pnpm backtest --windows`, compare `backtest.json` before and after. Same
   windows, same releases, same bootstrap seed, so a difference is the model's.
-- **Score another vol source:** `scoreWindow` (`scripts/backtest.mts`) quotes
-  SOL and BTC at config vol and every other market at its `vol`. A live-vol
-  model is scored by passing the window's `rv7` or `rv30` (or a blend) as
-  `annualVol` there: both are measured on the hours before the window, so
-  nothing later leaks in.
+- **Score another vol source:** `--vol=rv7`, `--vol=rv30` or `--vol=ewma`
+  quotes every market at that column (`ewma_3d` is the live v2 estimator,
+  `ewmaVol` in `lib/phoenix/vol.ts`, run on the window's hourly closes rather
+  than 1-minute marks). All three are measured on the hours before the
+  window, so nothing later leaks in. `--out=<dir>` writes the scores
+  somewhere other than `docs/calibration`, so variants can sit side by side.
 - **Fit from it:** `parseWindows` (`lib/backtest/windows.ts`) returns typed
   window records. The release window's excursions (`low/open − 1`,
   `high/open − 1`) against the quiet window's for the same market and release
@@ -77,11 +78,11 @@ the live engine's isolated distance.
 
 **The quote.** `computeLiqOdds` (`lib/odds`), the function behind every live
 quote, frozen at the window's open, 30 minutes before the release, with the
-model's 90-minute window. Inputs, exactly as the live engine would have had
-them then:
+model's 90-minute window. Inputs, from data available at the time:
 
-- vol: SOL 70% and BTC 45% from config (the brief's fixed defaults, which the
-  live engine uses); every other market its realized 30-day vol from hourly
+- vol (the default, `--vol=config`): SOL 70% and BTC 45% from config (the
+  brief's fixed defaults, which the engine falls back to without a live
+  estimate); every other market its realized 30-day vol from hourly
   closes, rounded to 1%, the method behind the live snapshot in
   `config/models.ts` (`scripts/realized-vols.mjs`), recomputed from the 30
   days before each window so no later price leaks in;
@@ -133,74 +134,102 @@ mark, so it touches slightly more often than Phoenix would have.
 
 ## Results
 
-Run on December 5, 2026, with the model as of `e793c55` (SOL 70% and BTC 45%
-vol, brief jumps). 11,392 scored quotes from 1,364 windows; 676 windows left
-out, all on Phoenix, all because the market was not listed yet (two of them
-quiet windows that fall before a market's first day).
+Run on December 5, 2026: 11,392 quotes from 1,364 windows. 676 windows were
+left out, all on Phoenix and all because the market was not listed yet (two
+of them are quiet windows before a market's first day). The committed scores
+(`backtest.json`) are those of the model in this tree: **v2.0.0**, with
+Student-t(4) diffusion and release jumps fitted on 2026's releases with a
+floor. Its inputs are the backtest's defaults: SOL and BTC at config vol, the
+other markets at realized 30-day vol. For comparison, the same script and
+dataset were run against **v1.0.0**, the engine before `798d01e` (Gaussian
+diffusion, the brief's jumps). Its quotes match the first committed
+`backtest-quotes.csv` byte for byte.
 
 | | Binance spot (reference) | Phoenix mark |
 |---|---|---|
 | Markets | BTC, ETH, SOL | BTC, ETH, SOL, HYPE, GOLD, NVDA, SPY, QQQ |
 | Releases | 62 (23 CPI, 23 jobs, 16 Fed), Dec 2024 – Nov 2026 | 32 (12 CPI, 12 jobs, 8 Fed), Dec 2025 – Nov 2026 |
 | Release windows, quotes | 186 windows, 3,224 quotes | 159 windows, 2,482 quotes |
-| Brier (95% interval) | 0.0266 (0.0209–0.0332) | 0.0163 (0.0106–0.0231) |
-| Brier skill vs the base rate | 0.13 | 0.08 |
-| Touched / expected, all quotes | 102 / 135.2 (ratio 0.75, 0.54–0.99) | 45 / 70.8 (0.64, 0.33–0.96) |
-| Quotes of 1% or more | 1,074: 102 touched / 134.3 expected | 602: 43 / 70.1 |
-| Quiet control, touched / expected | 41 / 11.9 of 3,224 (3.4×, 1.7–5.8) | 19 / 5.2 of 2,462 (3.7×, 0.8–7.5) |
 
-Reliability, release windows (quoted mean → touched share, its 95%
-interval, and the number of quotes):
+**Touched against expected.** Ratio 1 is calibrated, under 1 means the model
+overstated the odds, over 1 means it understated them. Intervals are 95%,
+resampling whole releases.
+
+| | v1 | v2 (committed) | v2 at live-style vol (`--vol=ewma`) |
+|---|---|---|---|
+| **Binance, release windows** | 102 / 135.2 (0.75, 0.54–0.99) | 102 / 68.5 (**1.49, 1.08–1.94**) | 102 / 69.7 (1.46, 1.06–1.92) |
+| before 2026 (33 releases; out of sample for v2's jumps) | 63 / 73.7 (0.85, 0.53–1.16) | 63 / 37.8 (**1.67, 1.04–2.32**) | 63 / 41.4 (1.52, 0.99–2.11) |
+| 2026 (29 releases; v2's jumps fitted on these) | 39 / 61.5 (0.63, 0.34–0.98) | 39 / 30.6 (1.27, 0.69–1.98) | 39 / 28.3 (1.38, 0.75–2.14) |
+| Binance, quiet windows | 41 / 11.9 (3.46, 1.70–5.80) | 41 / 18.0 (2.28, 1.12–3.77) | 41 / 23.7 (1.73, 0.93–2.87) |
+| **Phoenix, release windows** | 45 / 70.8 (0.64, 0.33–0.96) | 45 / 35.3 (1.27, 0.68–1.93) | 45 / 33.2 (1.36, 0.73–2.07) |
+| Phoenix, quiet windows | 19 / 5.2 (3.67, 0.79–7.48) | 19 / 8.6 (2.21, 0.47–4.53) | 19 / 9.4 (2.02, 0.51–4.37) |
+| Brier, Binance release windows | 0.0266 (0.0209–0.0332) | 0.0269 (0.0196–0.0348) | 0.0263 (0.0193–0.0343) |
+| Brier, Phoenix release windows | 0.0163 (0.0106–0.0231) | 0.0156 (0.0086–0.0236) | 0.0156 (0.0085–0.0236) |
+
+Reliability, v2, release windows. Each cell gives the mean quote, then the
+share touched, its 95% interval and the number of quotes:
 
 | Quoted | Binance spot | Phoenix mark |
 |---|---|---|
-| 0–1% | 0.04% → 0% (0–0%), 2,150 | 0.04% → 0.11% (0–0.28%), 1,880 |
-| 1–5% | 2.5% → 0.6% (0–1.5%), 327 | 2.6% → 0.5% (0–1.6%), 197 |
-| 5–10% | 8.8% → 5.3% (2.2–9.2%), 245 | 8.4% → 4.0% (0.6–8.9%), 149 |
-| 10–25% | 19.6% → 16.2% (11.9–21.0%), 408 | 19.5% → 12.4% (7.0–18.2%), 218 |
-| 25–50% | 26.2% → 22.3% (13.7–31.4%), 94 | 25.9% → 23.7% (8.3–38.9%), 38 |
+| 0–1% | 0.08% → 0.04% (0–0.1%), 2,424 | 0.06% → 0.05% (0–0.2%), 2,020 |
+| 1–5% | 2.4% → 4.6% (2.0–7.7%), 325 | 2.2% → 3.7% (0.5–7.9%), 219 |
+| 5–10% | 7.7% → 14.9% (9.2–21.0%), 188 | 7.7% → 8.8% (3.0–15.5%), 102 |
+| 10–25% | 15.3% → 20.4% (14.7–26.3%), 285 | 15.2% → 19.1% (10.9–27.1%), 141 |
 
-By leverage, Binance spot, longs and shorts (Phoenix's current tiers: BTC to
-40x, ETH and SOL to 25x):
+By leverage, Binance spot release windows, longs and shorts together
+(Phoenix's current tiers: BTC up to 40x, ETH and SOL up to 25x):
 
-| Leverage | Quotes | Mean quoted | Touched (95%) |
-|---|---|---|---|
-| 2x–10x | 1,860 | ≤ 0.01% | 0 |
-| 15x | 372 | 1.35% | 0.54% (0–1.3%) |
-| 20x | 372 | 7.4% | 4.8% (2.4–7.5%) |
-| 25x | 372 | 16.5% | 13.4% (10.2–17.2%) |
-| 30x (BTC) | 124 | 8.8% | 5.6% (2.4–9.7%) |
-| 40x (BTC) | 124 | 24.5% | 20.2% (14.5–26.6%) |
+| Leverage | Quotes | v1 quoted | v2 quoted | Touched (95%) |
+|---|---|---|---|---|
+| 2x–10x | 1,860 | ≤ 0.01% | ≤ 0.02% | 0 |
+| 15x | 372 | 1.35% | 0.40% | 0.54% (0–1.3%) |
+| 20x | 372 | 7.4% | 2.9% | 4.8% (2.4–7.5%) |
+| 25x | 372 | 16.5% | 9.3% | 13.4% (10.2–17.2%) |
+| 30x (BTC) | 124 | 8.8% | 2.9% | 5.6% (2.4–9.7%) |
+| 40x (BTC) | 124 | 24.5% | 14.3% | 20.2% (14.5–26.6%) |
 
 **What it says.**
 
-- **Release odds run a little high.** On both sources the model expected
-  more touches through releases than happened: about three quarters as many
-  touched on Binance (interval 0.54–0.99), two thirds on Phoenix's mark. Every
-  bucket from 1% up touched at or under its quote. That agrees with the 2026
-  touch study (MODEL.md §7), which found the brief's jump sizes conservative
-  and the jobs fit too thin in the tail.
-- **Quiet odds run low.** Quiet windows touched 3.4× (Binance) and 3.7×
-  (Phoenix) as often as the diffusion-only quiet model expects. A
-  "N× a quiet day" multiple built on the modeled quiet odds is too large; the
-  quiet model needs fat tails.
-- **Releases still matter.** Binance windows touched a quoted level 3.2% of
-  the time through a release and 1.3% on a quiet day with the same ladder:
-  about 2.5× as often, the multiple the counts support.
-- **By kind:** CPI and jobs touched 45 and 35 times on Binance against 53.8
-  and 47.7 expected; the Fed 22 against 33.6, the most overstated (on
-  Phoenix, 6 against 17.0).
-- **By market on Phoenix:** HYPE, NVDA, SPY and QQQ have few windows and no
-  touches; GOLD touched twice against 0.1 expected in its 0–1% quotes, the
-  only touches in that bucket, on 16 releases.
+- **v1 overstated release odds; v2 understates them.** On Binance spot v1
+  expected 135 touches through releases and 102 happened. v2 expects 68.5.
+  At every leverage from 15x up, the touched share sits between v1's quote
+  and v2's.
+- **The understatement is clearest out of sample.** v2's jumps were fitted
+  on 2026's releases. On the 33 releases before 2026, which the fit never
+  saw, v2 expected 37.8 touches and 63 happened (ratio 1.67, 1.04–2.32). On
+  2026's releases it is within noise (1.27, 0.69–1.98), and so is Phoenix's
+  mark, which is nearly all 2026. Jump sizes fitted on one year of releases
+  look too small for the year before.
+- **The vol source is not the cause.** Quoting every market at the live
+  estimator's vol (`--vol=ewma`) moves expected release touches from 68.5 to
+  69.7 on Binance. The jump sizes drive the gap.
+- **Quiet odds are still low, but less so.** Student-t tails raised the
+  modeled quiet touches from 11.9 to 18.0 against 41 on Binance (ratio 3.5
+  under v1, 2.3 under v2), and to 23.7 at live-style vol. A "N× a quiet day"
+  multiple built on modeled quiet odds is still too large.
+- **Brier barely moves** (0.0266 under v1, 0.0269 under v2 on Binance).
+  Thousands of near-zero quotes dominate it, so judge calibration by the
+  touched-against-expected ratios and the buckets.
+- **Binance spot touches a little more than Phoenix's mark would.** Its
+  1-minute wicks are wider than an index mark's. That is one reason the
+  Binance ratios run higher than Phoenix's in 2026, but it cannot explain a
+  gap that is larger before 2026 than in it.
+- **Small markets say little.** HYPE, NVDA, SPY and QQQ have few windows and
+  no touches. GOLD touched twice in its 16 releases, both times on a 25x
+  long, quoted 0.17% and 1.7% by v2 (0.05% and 0.19% by v1).
 
 ## What this does and does not show
 
-- **In-sample inputs.** The jump sizes were set in late 2026 with 2026
-  releases in view, and ETH's jump scale (`MEASURED_EVENT_BETA`) was measured
-  on 2025–26 releases. The 2026 half of the backtest is therefore partly in
-  sample. SOL and BTC use the brief's fixed sizes, which were not fitted to
-  these prints.
+- **In-sample inputs.** v2's jumps were fitted on 2026's releases (29, on
+  Phoenix marks), so its 2026 numbers are in sample. `byPeriod` in
+  `backtest.json` scores the releases before 2026 apart: that is the
+  out-of-sample test. v1's brief-era jump sizes were set in late 2026 with
+  2026 in view, and ETH's jump scale (`MEASURED_EVENT_BETA`) was measured on
+  2025–26 releases.
+- **Live vol, approximately.** The live engine's EWMA runs on 1-minute marks
+  (mostly the last week) plus 15-minute marks. The dataset's `ewma_3d` runs
+  the same estimator on hourly closes. The two agree on the variance but not
+  on microstructure noise, so take `--vol=ewma` as live-style, not live.
 - **Today's tiers.** Leverage tiers and maintenance are Phoenix's current
   ones, applied to the past.
 - **A ladder, not a book.** The positions are synthetic. Real books cluster at

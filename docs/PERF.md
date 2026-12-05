@@ -1500,4 +1500,4 @@ The dataset then gained 7- and 30-day realized vol for BTC and SOL too (they quo
 
 Ranges are repeat runs as the load average moved between 13 and 20. \* In the cold run the quoting happened inside the fetch phase; the later modes count it in scoring. All three produce identical scores and a byte-identical `backtest-quotes.csv`.
 
-**Committed size.** `backtest-windows.csv` 160 KB (1,364 rows), `backtest-quotes.csv` 884 KB (11,392 rows), `backtest.json` 36 KB, `backtest-excluded.txt` 40 KB. Nothing is bundled into a page.
+**Committed size.** `backtest-windows.csv` 164 KB (1,364 rows), `backtest-quotes.csv` 889 KB (11,392 rows), `backtest.json` 36 KB, `backtest-excluded.txt` 39 KB. `lib/backtest/dataset.ts` imports `backtest.json` (36 KB), but no page imports the reader, so nothing reaches a bundle.
