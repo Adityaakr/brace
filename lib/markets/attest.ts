@@ -26,6 +26,9 @@ function secret(): string {
 const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 const sign = (payload: string) => createHmac("sha256", secret()).update(payload).digest("base64url");
 
+/** HMAC-SHA256 (base64url) under the same server secret, for other short-lived server tokens (World order binding). */
+export const hmacToken = sign;
+
 export interface Attestation {
   country: string;
   /** When the user attested (epoch ms). */

@@ -21,7 +21,7 @@ import { WorldClient, WorldError } from "./client";
 import { worldCover } from "./cover";
 import { pickRound, updownAsset, worldEventFor } from "./events";
 import { defaultBracket, isStale, payLine, quoteAge, sizeCover } from "./hedge";
-import { confirmOnce, inspectWorldSigned, LandError } from "./land";
+import { confirmOnce, inspectWorldSigned, LandError, ORDER_TOKEN_TTL_MS, orderToken } from "./land";
 import { hawkishRank, midOf, parseEvent, parseEventHistory, parseOrder, parsePositions } from "./parse";
 import type { WorldCoverQuote, WorldCoverRefusal } from "./types";
 
@@ -270,7 +270,7 @@ describe("world cover", () => {
 });
 
 describe("landing", () => {
-  async function partlySigned() {
+  async function partlySigned(memo = [104, 105]) {
     const user = await generateKeyPair();
     const worldSigner = await generateKeyPair();
     const userAddr = await getAddressFromPublicKey(user.publicKey);
@@ -281,7 +281,7 @@ describe("landing", () => {
       (m) => setTransactionMessageLifetimeUsingBlockhash({ blockhash: blockhash("11111111111111111111111111111111"), lastValidBlockHeight: 10n }, m),
       (m) =>
         appendTransactionMessageInstruction(
-          { programAddress: address("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"), accounts: [{ address: worldAddr, role: AccountRole.READONLY_SIGNER }], data: new Uint8Array([104, 105]) },
+          { programAddress: address("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"), accounts: [{ address: worldAddr, role: AccountRole.READONLY_SIGNER }], data: new Uint8Array(memo) },
           m,
         ),
     );
@@ -290,18 +290,39 @@ describe("landing", () => {
     return { userAddr, worldAddr, b64: getBase64EncodedWireTransaction(signed), unsigned: getBase64EncodedWireTransaction(tx) };
   }
 
-  it("accepts the wallet's signature with World's slot empty", async () => {
+  it("accepts the order Brace issued, signed by its wallet, with World's slot empty", async () => {
     const t = await partlySigned();
-    const r = inspectWorldSigned(t.b64, t.userAddr);
+    const r = await inspectWorldSigned(t.b64, t.userAddr, orderToken(t.unsigned, t.userAddr));
     expect(r.missing).toBe(1);
     expect(r.signature).toMatch(/^[1-9A-HJ-NP-Za-km-z]{64,90}$/);
   });
   it("refuses a transaction the wallet did not sign, or for another wallet", async () => {
     const t = await partlySigned();
-    expect(() => inspectWorldSigned(t.unsigned, t.userAddr)).toThrow(LandError);
-    expect(() => inspectWorldSigned(t.b64, t.worldAddr)).toThrow(/did not sign/);
-    expect(() => inspectWorldSigned(t.b64, "So11111111111111111111111111111111111111112")).toThrow(/not for your wallet/);
-    expect(() => inspectWorldSigned("not base64!", null)).toThrow(LandError);
+    const token = orderToken(t.unsigned, t.userAddr);
+    await expect(inspectWorldSigned(t.unsigned, t.userAddr, token)).rejects.toThrow(/did not sign/);
+    await expect(inspectWorldSigned(t.b64, t.worldAddr, orderToken(t.unsigned, t.worldAddr))).rejects.toThrow(/did not sign/);
+    const other = "So11111111111111111111111111111111111111112";
+    await expect(inspectWorldSigned(t.b64, other, orderToken(t.unsigned, other))).rejects.toThrow(/not for your wallet/);
+    await expect(inspectWorldSigned("not base64!", t.userAddr, token)).rejects.toThrow(LandError);
+  });
+  it("relays only what /order issued: no token, another wallet's token, another message, or an expired one", async () => {
+    const t = await partlySigned();
+    const token = orderToken(t.unsigned, t.userAddr, 1_000);
+    await expect(inspectWorldSigned(t.b64, t.userAddr, "x.y.z", 1_000)).rejects.toThrow(/not one Brace issued/);
+    await expect(inspectWorldSigned(t.b64, t.userAddr, orderToken(t.unsigned, t.worldAddr, 1_000), 1_000)).rejects.toThrow(/not one Brace issued/);
+    const [exp, , mac] = token.split(".");
+    await expect(inspectWorldSigned(t.b64, t.userAddr, `${exp}.AAAA.${mac}`, 1_000)).rejects.toThrow(/not one Brace issued/);
+    const u = await partlySigned([1, 2, 3]);
+    await expect(inspectWorldSigned(u.b64, u.userAddr, orderToken(t.unsigned, u.userAddr, 1_000), 1_000)).rejects.toThrow(/not the order World built/);
+    await expect(inspectWorldSigned(t.b64, t.userAddr, token, 1_000 + ORDER_TOKEN_TTL_MS)).rejects.toThrow(/expired/);
+    await expect(inspectWorldSigned(t.b64, t.userAddr, token, 1_000 + ORDER_TOKEN_TTL_MS - 1)).resolves.toMatchObject({ missing: 1 });
+  });
+  it("refuses a signature that does not verify against the wallet", async () => {
+    const t = await partlySigned();
+    const wire = Uint8Array.from(Buffer.from(t.b64, "base64"));
+    wire[1] ^= 0xff; // the wallet (fee payer) signs first
+    const forged = Buffer.from(wire).toString("base64");
+    await expect(inspectWorldSigned(forged, t.userAddr, orderToken(t.unsigned, t.userAddr))).rejects.toThrow(/does not verify/);
   });
   it("confirms, fails in words, or expires by block height", async () => {
     const rpc = (status: unknown, height = 100) => ({

@@ -26,8 +26,8 @@ The browser talks only to Brace's `/api/world/*`. Those routes call World with `
 | `GET /api/world/history/<ticker>?range=1d\|7d\|30d` | probability history |
 | `GET /api/world/positions?wallet=` | a wallet's positions (no-store) |
 | `POST /api/world/quote` | a Hedge or Floor quote without a wallet (the ticket polls it every 5 s) |
-| `POST /api/world/order` | re-quote for the wallet and return the unsigned transaction. 409 if World now pays less than the trader accepted (past slippage); 403 if the region gate refuses |
-| `POST /api/world/submit` | check the wallet signed, then send through World's Lander (`skipPreflight`) |
+| `POST /api/world/order` | re-quote for the wallet and return the unsigned transaction plus a token binding it to the wallet. 409 if the market changed, or World now pays out less or costs more than the trader accepted (past slippage); 403 if the region gate refuses |
+| `POST /api/world/submit` | relay only the order `/order` issued (token), signed by its wallet (ed25519 verified), through World's Lander (`skipPreflight`); on a Lander error, the transaction id still comes back as `expected` |
 | `GET /api/world/confirm?sig=&lvbh=` | confirmation on Brace's RPC, and the Solscan link |
 
 ## Sizing and wording
@@ -37,14 +37,16 @@ The browser talks only to Brace's `/api/world/*`. Those routes call World with `
 - **Hedge caveat, always shown:** it pays on the Fed's decision, not on the price move.
 - **Floor caveat:** it pays on the hour's direction, not on reaching the liquidation price.
 - **No round:** without an hourly round covering the release yet, the ticket says "No World market for this window yet". World lists each round shortly before it opens.
-- **Stale quotes:** a quote older than 15 s disables the buy until the next one lands (`QUOTE_TTL_MS`).
+- **Stale quotes:** a quote older than 15 s disables the buy until the next one lands (`QUOTE_TTL_MS`), timed from when the browser received it (a skewed clock cannot keep it buyable). A quote for other inputs than the ones now set (bracket, size, kind) also disables the buy until the re-quote lands.
 
 ## Buying
 
-1. `orderWorld`: the server re-quotes with the wallet and checks the region. World builds the transaction: USDC in, outcome tokens out (CASH settlement).
+1. `orderWorld`: the server re-quotes with the wallet and checks the region, the market and both sides of the price (cost and payout) against what the trader accepted. World builds the transaction: USDC in, outcome tokens out (CASH settlement). The server returns it with a token: `<expiry>.<sha256 of the message>.<HMAC>` under `BRACE_ATTEST_SECRET`, good for two minutes.
 2. The wallet signs.
-3. `submitWorld`: the server checks the wallet's signature is present and only World's slot is empty, then calls Lander `sendTransaction`.
+3. `submitWorld`: the server checks the token is Brace's, unexpired and for this wallet; that the message is byte-for-byte the one it issued; that the wallet's ed25519 signature verifies; and that only World's slot is empty. Then it calls Lander `sendTransaction`. Nothing else can be pushed through Lander under Brace's key.
 4. `waitWorldConfirmed` polls `/api/world/confirm` until the transaction is confirmed, expired or failed. The ticket links Solscan and the portfolio's World list refreshes.
+
+**Lost answers:** when the send fails after signing, or its answer is lost, the browser confirms the transaction by its id (from `expected`, or read from the signed bytes). Until it is confirmed or its blockhash expires, the ticket shows "Not confirmed yet" with Solscan and **Check again**, and the buy button stays off, so a slow fill is never bought twice.
 
 **Region:**
 - An IP in a World-restricted country gets a refusal with no link.

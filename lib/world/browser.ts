@@ -4,10 +4,13 @@
  * "Fix my odds" option (c) included:
  *
  *   const q = await quoteWorld(req);                     // price only, call every 5 s
- *   const o = await orderWorld(req, wallet, q);          // unsigned tx for this wallet
+ *   const o = await orderWorld(req, wallet, q);          // unsigned tx + token for this wallet
  *   const signed = await wallet.signTransaction(bytes);  // or signAllTransactions with a Phoenix order
- *   const sig = await submitWorld(signed, wallet);       // Lander adds World's signature
+ *   const sig = await submitWorld(signed, wallet, o.token); // Lander adds World's signature
  *   await waitWorldConfirmed(sig, o.lastValidBlockHeight);
+ *
+ * If submitWorld throws with `expected` set, the transaction may still land:
+ * confirm `expected` before offering to buy again.
  *
  * Client-safe: no env, no server imports.
  */
@@ -20,6 +23,8 @@ export class WorldBuyError extends Error {
     message: string,
     readonly code: string,
     readonly fresh: WorldCoverResult | null = null,
+    /** The signed transaction's id when a send failed after signing: it may still land. */
+    readonly expected: string | null = null,
   ) {
     super(message);
     this.name = "WorldBuyError";
@@ -39,20 +44,68 @@ export async function quoteWorld(req: Omit<WorldCoverRequest, "wallet">, signal?
   return json as WorldCoverResult;
 }
 
-/** Re-quote for `wallet` and get the unsigned transaction; refuses if World now pays less than accepted. */
-export async function orderWorld(req: Omit<WorldCoverRequest, "wallet">, wallet: string, accepted: Pick<WorldCoverQuote, "payUsd" | "getUsd">): Promise<WorldCoverQuote & { transaction: string }> {
-  const { ok, json } = await post<(WorldCoverResult & { error?: string; code?: string }) | { error?: string; code?: string }>("/api/world/order", { ...req, wallet, accepted });
-  const res = json as WorldCoverResult & { error?: string; code?: string };
-  if (ok && res.state === "ok" && res.transaction) return res as WorldCoverQuote & { transaction: string };
+export type WorldOrder = WorldCoverQuote & { transaction: string; token: string };
+
+/**
+ * Re-quote for `wallet` and get the unsigned transaction plus the token
+ * /api/world/submit needs. Refused if the market changed, or World now pays
+ * less or charges more than accepted (past the slippage).
+ */
+export async function orderWorld(
+  req: Omit<WorldCoverRequest, "wallet">,
+  wallet: string,
+  accepted: Pick<WorldCoverQuote, "payUsd" | "getUsd" | "marketTicker">,
+): Promise<WorldOrder> {
+  const { ok, json } = await post<(WorldCoverResult & { error?: string; code?: string }) | { error?: string; code?: string }>("/api/world/order", {
+    ...req,
+    wallet,
+    accepted: { payUsd: accepted.payUsd, getUsd: accepted.getUsd, marketTicker: accepted.marketTicker },
+  });
+  const res = json as WorldCoverResult & { error?: string; code?: string; token?: string };
+  if (ok && res.state === "ok" && res.transaction && res.token) return res as WorldOrder;
   const reason = res.error ?? ("reason" in res ? res.reason : null) ?? "World would not build this order.";
   throw new WorldBuyError(reason, res.code ?? res.state ?? "error", "state" in res && res.state ? res : null);
 }
 
 /** Hand the wallet-signed bytes (base64) to Brace, which sends them through World's Lander. */
-export async function submitWorld(signedBase64: string, wallet: string): Promise<string> {
-  const { ok, json } = await post<{ signature?: string; error?: string; code?: string }>("/api/world/submit", { signed: signedBase64, wallet });
-  if (!ok || !json.signature) throw new WorldBuyError(json.error ?? "World's Lander did not take the transaction.", json.code ?? "send-failed");
+export async function submitWorld(signedBase64: string, wallet: string, token: string): Promise<string> {
+  let res: { ok: boolean; json: { signature?: string; expected?: string | null; error?: string; code?: string } };
+  try {
+    res = await post("/api/world/submit", { signed: signedBase64, wallet, token });
+  } catch {
+    // The request may have reached Lander before the connection dropped; the caller cannot know.
+    throw new WorldBuyError("Lost the connection while sending to World. Checking whether it landed…", "send-unknown");
+  }
+  const { ok, json } = res;
+  if (!ok || !json.signature) throw new WorldBuyError(json.error ?? "World's Lander did not take the transaction.", json.code ?? "send-failed", null, json.expected ?? null);
   return json.signature;
+}
+
+const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+function base58(bytes: Uint8Array): string {
+  let n = 0n;
+  for (const b of bytes) n = n * 256n + BigInt(b);
+  let out = "";
+  while (n > 0n) {
+    out = B58[Number(n % 58n)] + out;
+    n /= 58n;
+  }
+  for (const b of bytes) {
+    if (b !== 0) break;
+    out = "1" + out;
+  }
+  return out;
+}
+
+/**
+ * A signed transaction's id (its first signature, base58) straight from the
+ * wire bytes, so the browser can confirm a send whose answer was lost.
+ * Null when the first slot is still empty. No @solana/kit on the client.
+ */
+export function signedTxId(wire: Uint8Array): string | null {
+  if (wire.length < 65 || wire[0] === 0 || wire[0] & 0x80) return null;
+  const sig = wire.subarray(1, 65);
+  return sig.every((b) => b === 0) ? null : base58(sig);
 }
 
 export interface Confirmed {

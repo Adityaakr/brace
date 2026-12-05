@@ -1,5 +1,20 @@
+import {
+  appendTransactionMessageInstruction,
+  address,
+  blockhash,
+  compileTransaction,
+  createTransactionMessage,
+  generateKeyPair,
+  getAddressFromPublicKey,
+  getSignatureFromTransaction,
+  getTransactionEncoder,
+  partiallySignTransaction,
+  pipe,
+  setTransactionMessageFeePayer,
+  setTransactionMessageLifetimeUsingBlockhash,
+} from "@solana/kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { orderWorld, quoteWorld, submitWorld, waitWorldConfirmed, worldCoverQuote, WorldBuyError } from "./browser";
+import { orderWorld, quoteWorld, signedTxId, submitWorld, waitWorldConfirmed, worldCoverQuote, WorldBuyError } from "./browser";
 import type { WorldCoverQuote } from "./types";
 
 const QUOTE: WorldCoverQuote = {
@@ -64,7 +79,7 @@ describe("World browser contract", () => {
   });
 
   it("refuses the order when World moved, carrying the fresh quote", async () => {
-    respond({ status: 409, body: { ...QUOTE, getUsd: 20, error: "World now pays $20.00, less than the $25.00 you accepted. Check the new quote.", code: "moved" } });
+    respond({ status: 409, body: { ...QUOTE, getUsd: 20, error: "World's price moved: it is now $0.55 for $20.00, less than the $25.00 you accepted.", code: "moved" } });
     const err = await orderWorld({ kind: "hedge", eventId: "fed-2026-12-09", side: "long", payoutUsd: 25 }, "W", QUOTE).catch((e) => e);
     expect(err).toBeInstanceOf(WorldBuyError);
     expect(err.code).toBe("moved");
@@ -72,11 +87,46 @@ describe("World browser contract", () => {
     expect(err.fresh?.state).toBe("ok");
   });
 
-  it("returns Lander's signature, or says the send failed", async () => {
-    respond({ body: { signature: "SIG" } });
-    await expect(submitWorld("AAAA", "W")).resolves.toBe("SIG");
-    respond({ status: 502, body: { error: "World's Lander did not accept the transaction.", code: "send-failed" } });
-    await expect(submitWorld("AAAA", "W")).rejects.toMatchObject({ code: "send-failed" });
+  it("sends the accepted cost, payout and market with the order, and needs the token back", async () => {
+    const calls = respond({ body: { ...QUOTE, transaction: "TX", token: "T" } });
+    await expect(orderWorld({ kind: "hedge", eventId: "fed-2026-12-09", side: "long", payoutUsd: 25 }, "W", QUOTE)).resolves.toMatchObject({ transaction: "TX", token: "T" });
+    expect(JSON.parse(String(calls[0].init?.body)).accepted).toEqual({ payUsd: 0.55, getUsd: 25, marketTicker: "WXFEDTARGET-26DEC-3" });
+    respond({ body: { ...QUOTE, transaction: "TX" } });
+    await expect(orderWorld({ kind: "hedge", eventId: "fed-2026-12-09", side: "long", payoutUsd: 25 }, "W", QUOTE)).rejects.toBeInstanceOf(WorldBuyError);
+  });
+
+  it("returns Lander's signature, or says the send failed and which id to confirm", async () => {
+    const calls = respond({ body: { signature: "SIG" } });
+    await expect(submitWorld("AAAA", "W", "TOKEN")).resolves.toBe("SIG");
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ signed: "AAAA", wallet: "W", token: "TOKEN" });
+    respond({ status: 502, body: { error: "World's Lander did not accept the transaction.", code: "send-failed", expected: "SIG2" } });
+    await expect(submitWorld("AAAA", "W", "TOKEN")).rejects.toMatchObject({ code: "send-failed", expected: "SIG2" });
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("network");
+    });
+    await expect(submitWorld("AAAA", "W", "TOKEN")).rejects.toMatchObject({ code: "send-unknown", expected: null });
+  });
+
+  it("reads a signed transaction's id from its wire bytes, as @solana/kit does", async () => {
+    const user = await generateKeyPair();
+    const other = await generateKeyPair();
+    const payer = await getAddressFromPublicKey(user.publicKey);
+    const cosigner = await getAddressFromPublicKey(other.publicKey);
+    const msg = pipe(
+      createTransactionMessage({ version: 0 }),
+      (m) => setTransactionMessageFeePayer(payer, m),
+      (m) => setTransactionMessageLifetimeUsingBlockhash({ blockhash: blockhash("11111111111111111111111111111111"), lastValidBlockHeight: 10n }, m),
+      (m) =>
+        appendTransactionMessageInstruction(
+          { programAddress: address("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"), accounts: [{ address: cosigner, role: 2 }], data: new Uint8Array([1]) },
+          m,
+        ),
+    );
+    const tx = compileTransaction(msg);
+    const signed = await partiallySignTransaction([user], tx);
+    const wire = new Uint8Array(getTransactionEncoder().encode(signed));
+    expect(signedTxId(wire)).toBe(getSignatureFromTransaction(signed));
+    expect(signedTxId(new Uint8Array(getTransactionEncoder().encode(tx)))).toBeNull();
   });
 
   it("polls confirmation until it settles and links Solscan", async () => {

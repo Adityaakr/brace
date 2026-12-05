@@ -110,6 +110,14 @@ export function WorldCoverDetails({ p }: { p: WorldCoverPanel }) {
           ) : null}
         </p>
       ) : null}
+      {buy.phase.step === "unsure" ? (
+        <p className={s.bad} role="alert">
+          {buy.phase.message}{" "}
+          <a className="link" href={buy.phase.explorer} target="_blank" rel="noreferrer">
+            Solscan ↗
+          </a>
+        </p>
+      ) : null}
       {STEP[buy.phase.step] ? (
         <p className={s.pulse} role="status">
           <span className={s.spinner} aria-hidden="true" />
@@ -194,6 +202,12 @@ export function WorldCoverAction({ p, demo, authority, label }: { p: WorldCoverP
   const { cover, q, buy, wallet } = p;
   if (cover.loading && !cover.result) return <span className="small muted">Quoting World…</span>;
   if (buy.phase.step === "done") return <span className={s.good}>Bought on World.</span>;
+  if (buy.phase.step === "unsure")
+    return (
+      <button className="btn" type="button" onClick={buy.recheck}>
+        Check again
+      </button>
+    );
   if (!q) {
     const r = cover.result;
     if (r && r.state !== "ok" && r.fallback)
@@ -214,7 +228,7 @@ export function WorldCoverAction({ p, demo, authority, label }: { p: WorldCoverP
       type="button"
       data-testid="world-buy"
       disabled={buy.busy || cover.stale}
-      onClick={() => wallet.address && void buy.buy(wallet.address, { payUsd: q.payUsd, getUsd: q.getUsd })}
+      onClick={() => wallet.address && void buy.buy(wallet.address, { payUsd: q.payUsd, getUsd: q.getUsd, marketTicker: q.marketTicker })}
     >
       {buy.busy ? "Working…" : cover.stale ? "Re-quoting…" : `${label} for ${usd(q.payUsd)}`}
     </button>
