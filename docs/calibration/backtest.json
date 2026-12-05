@@ -1,0 +1,1801 @@
+{
+ "asOf": "2026-12-05T12:25:27.229Z",
+ "generatedBy": "scripts/backtest.mts (pnpm backtest)",
+ "dataset": "docs/calibration/backtest-windows.csv: every window's open, low, high, close, coverage and vol input; pnpm backtest --windows re-quotes it with the current model, offline",
+ "method": {
+  "positions": "Isolated ladder per market: 2x up to the market's max leverage (2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 75, 100), long and short; maintenance = tier-1 initial margin × 50% (Phoenix's current tiers).",
+  "quote": "computeLiqOdds (lib/odds), frozen at the window's open, T−30 min. SOL and BTC vol from config (brief defaults); other markets' realized 30-day vol from the 30 days before the window. Release jump from config.",
+  "outcome": "Touched if the window's low (longs) or high (shorts) reaches the quoted level, T−30 to T+60: Binance 1-minute klines; Phoenix 15-minute mark candles, whose highs and lows are the 1-minute extremes (every window starts and ends on a 15-minute edge). Windows under 90% coverage are left out.",
+  "quiet": "Control: the same clock window on the nearest weekday 5–9 days earlier with no scheduled release, quoted with the quiet model.",
+  "intervals": "95% intervals from resampling whole releases (cluster bootstrap, 2,000 replicates, fixed seed).",
+  "informative": "Informative = quotes of at least 1%, so near-certain 'no' quotes at low leverage cannot flatter the score."
+ },
+ "window": {
+  "minutes": 90,
+  "releaseOffsetMinutes": 30
+ },
+ "model": {
+  "vol": {
+   "SOL": 0.7,
+   "BTC": 0.45,
+   "others": "realized 30-day, point in time"
+  },
+  "jumpBtc": {
+   "cpi": 0.012,
+   "jobs": 0.012,
+   "fomc": 0.011
+  },
+  "jumpBeta": {
+   "BTC": 1,
+   "SOL": 1.5
+  },
+  "jumpSdUsed": {
+   "BTC": {
+    "cpi": 0.012,
+    "jobs": 0.012,
+    "fomc": 0.011
+   },
+   "ETH": {
+    "cpi": 0.0216,
+    "jobs": 0.0162,
+    "fomc": 0.02035
+   },
+   "SOL": {
+    "cpi": 0.018,
+    "jobs": 0.018,
+    "fomc": 0.0165
+   },
+   "HYPE": {
+    "cpi": 0.02453,
+    "jobs": 0.02453,
+    "fomc": 0.02249
+   },
+   "GOLD": {
+    "cpi": 0.006,
+    "jobs": 0.006,
+    "fomc": 0.005
+   },
+   "NVDA": {
+    "cpi": 0.008,
+    "jobs": 0.008,
+    "fomc": 0.007
+   },
+   "SPY": {
+    "cpi": 0.00427,
+    "jobs": 0.00427,
+    "fomc": 0.00373
+   },
+   "QQQ": {
+    "cpi": 0.00676,
+    "jobs": 0.00676,
+    "fomc": 0.00591
+   }
+  }
+ },
+ "sources": {
+  "phoenix": {
+   "label": "Phoenix mark (15-minute candles)",
+   "url": "https://perp-api.phoenix.trade/v1/candles/BTC?timeframe=15m&limit=8"
+  },
+  "reference": {
+   "label": "Binance spot (1-minute klines)",
+   "url": "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=8"
+  }
+ },
+ "releases": [
+  {
+   "id": "jobs-2024-12-06",
+   "kind": "jobs",
+   "at": "2024-12-06T13:30:00.000Z",
+   "spike": {
+    "reference": 4,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "cpi-2024-12-11",
+   "kind": "cpi",
+   "at": "2024-12-11T13:30:00.000Z",
+   "spike": {
+    "reference": 5.3,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "fomc-2024-12-18",
+   "kind": "fomc",
+   "at": "2024-12-18T19:00:00.000Z",
+   "spike": {
+    "reference": 2.5,
+    "phoenix": null
+   },
+   "quietOffsetDays": 8
+  },
+  {
+   "id": "jobs-2025-01-10",
+   "kind": "jobs",
+   "at": "2025-01-10T13:30:00.000Z",
+   "spike": {
+    "reference": 12.8,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "cpi-2025-01-15",
+   "kind": "cpi",
+   "at": "2025-01-15T13:30:00.000Z",
+   "spike": {
+    "reference": 10.7,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "fomc-2025-01-29",
+   "kind": "fomc",
+   "at": "2025-01-29T19:00:00.000Z",
+   "spike": {
+    "reference": 2.2,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "jobs-2025-02-07",
+   "kind": "jobs",
+   "at": "2025-02-07T13:30:00.000Z",
+   "spike": {
+    "reference": 6.7,
+    "phoenix": null
+   },
+   "quietOffsetDays": 8
+  },
+  {
+   "id": "cpi-2025-02-12",
+   "kind": "cpi",
+   "at": "2025-02-12T13:30:00.000Z",
+   "spike": {
+    "reference": 11.8,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "jobs-2025-03-07",
+   "kind": "jobs",
+   "at": "2025-03-07T13:30:00.000Z",
+   "spike": {
+    "reference": 7.2,
+    "phoenix": null
+   },
+   "quietOffsetDays": 8
+  },
+  {
+   "id": "cpi-2025-03-12",
+   "kind": "cpi",
+   "at": "2025-03-12T12:30:00.000Z",
+   "spike": {
+    "reference": 9.7,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "fomc-2025-03-19",
+   "kind": "fomc",
+   "at": "2025-03-19T18:00:00.000Z",
+   "spike": {
+    "reference": 6.6,
+    "phoenix": null
+   },
+   "quietOffsetDays": 8
+  },
+  {
+   "id": "jobs-2025-04-04",
+   "kind": "jobs",
+   "at": "2025-04-04T12:30:00.000Z",
+   "spike": {
+    "reference": 6.4,
+    "phoenix": null
+   },
+   "quietOffsetDays": 8
+  },
+  {
+   "id": "cpi-2025-04-10",
+   "kind": "cpi",
+   "at": "2025-04-10T12:30:00.000Z",
+   "spike": {
+    "reference": 5,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "jobs-2025-05-02",
+   "kind": "jobs",
+   "at": "2025-05-02T12:30:00.000Z",
+   "spike": {
+    "reference": 6.6,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "fomc-2025-05-07",
+   "kind": "fomc",
+   "at": "2025-05-07T18:00:00.000Z",
+   "spike": {
+    "reference": 5.2,
+    "phoenix": null
+   },
+   "quietOffsetDays": 6
+  },
+  {
+   "id": "cpi-2025-05-13",
+   "kind": "cpi",
+   "at": "2025-05-13T12:30:00.000Z",
+   "spike": {
+    "reference": 9.5,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "jobs-2025-06-06",
+   "kind": "jobs",
+   "at": "2025-06-06T12:30:00.000Z",
+   "spike": {
+    "reference": 10.8,
+    "phoenix": null
+   },
+   "quietOffsetDays": 8
+  },
+  {
+   "id": "cpi-2025-06-11",
+   "kind": "cpi",
+   "at": "2025-06-11T12:30:00.000Z",
+   "spike": {
+    "reference": 9.4,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "fomc-2025-06-18",
+   "kind": "fomc",
+   "at": "2025-06-18T18:00:00.000Z",
+   "spike": {
+    "reference": 3.6,
+    "phoenix": null
+   },
+   "quietOffsetDays": 8
+  },
+  {
+   "id": "jobs-2025-07-03",
+   "kind": "jobs",
+   "at": "2025-07-03T12:30:00.000Z",
+   "spike": {
+    "reference": 9.2,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "cpi-2025-07-15",
+   "kind": "cpi",
+   "at": "2025-07-15T12:30:00.000Z",
+   "spike": {
+    "reference": 5.6,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "fomc-2025-07-30",
+   "kind": "fomc",
+   "at": "2025-07-30T18:00:00.000Z",
+   "spike": {
+    "reference": 4.6,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "jobs-2025-08-01",
+   "kind": "jobs",
+   "at": "2025-08-01T12:30:00.000Z",
+   "spike": {
+    "reference": 6.2,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "cpi-2025-08-12",
+   "kind": "cpi",
+   "at": "2025-08-12T12:30:00.000Z",
+   "spike": {
+    "reference": 9.5,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "jobs-2025-09-05",
+   "kind": "jobs",
+   "at": "2025-09-05T12:30:00.000Z",
+   "spike": {
+    "reference": 12.5,
+    "phoenix": null
+   },
+   "quietOffsetDays": 8
+  },
+  {
+   "id": "cpi-2025-09-11",
+   "kind": "cpi",
+   "at": "2025-09-11T12:30:00.000Z",
+   "spike": {
+    "reference": 13.4,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "fomc-2025-09-17",
+   "kind": "fomc",
+   "at": "2025-09-17T18:00:00.000Z",
+   "spike": {
+    "reference": 5.2,
+    "phoenix": null
+   },
+   "quietOffsetDays": 8
+  },
+  {
+   "id": "cpi-2025-10-24",
+   "kind": "cpi",
+   "at": "2025-10-24T12:30:00.000Z",
+   "spike": {
+    "reference": 19.6,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "fomc-2025-10-29",
+   "kind": "fomc",
+   "at": "2025-10-29T18:00:00.000Z",
+   "spike": {
+    "reference": 3.4,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "jobs-2025-11-20",
+   "kind": "jobs",
+   "at": "2025-11-20T13:30:00.000Z",
+   "spike": {
+    "reference": 3.4,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "fomc-2025-12-10",
+   "kind": "fomc",
+   "at": "2025-12-10T19:00:00.000Z",
+   "spike": {
+    "reference": 4.5,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "jobs-2025-12-16",
+   "kind": "jobs",
+   "at": "2025-12-16T13:30:00.000Z",
+   "spike": {
+    "reference": 4.7,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "cpi-2025-12-18",
+   "kind": "cpi",
+   "at": "2025-12-18T13:30:00.000Z",
+   "spike": {
+    "reference": 7.2,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "jobs-2026-01-09",
+   "kind": "jobs",
+   "at": "2026-01-09T13:30:00.000Z",
+   "spike": {
+    "reference": 9.5,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "cpi-2026-01-13",
+   "kind": "cpi",
+   "at": "2026-01-13T13:30:00.000Z",
+   "spike": {
+    "reference": 8.8,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "fomc-2026-01-28",
+   "kind": "fomc",
+   "at": "2026-01-28T19:00:00.000Z",
+   "spike": {
+    "reference": 3.8,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "jobs-2026-02-11",
+   "kind": "jobs",
+   "at": "2026-02-11T13:30:00.000Z",
+   "spike": {
+    "reference": 4,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "cpi-2026-02-13",
+   "kind": "cpi",
+   "at": "2026-02-13T13:30:00.000Z",
+   "spike": {
+    "reference": 4.9,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "jobs-2026-03-06",
+   "kind": "jobs",
+   "at": "2026-03-06T13:30:00.000Z",
+   "spike": {
+    "reference": 3.8,
+    "phoenix": null
+   },
+   "quietOffsetDays": 8
+  },
+  {
+   "id": "cpi-2026-03-11",
+   "kind": "cpi",
+   "at": "2026-03-11T12:30:00.000Z",
+   "spike": {
+    "reference": 6,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "fomc-2026-03-18",
+   "kind": "fomc",
+   "at": "2026-03-18T18:00:00.000Z",
+   "spike": {
+    "reference": 4.9,
+    "phoenix": null
+   },
+   "quietOffsetDays": 6
+  },
+  {
+   "id": "jobs-2026-04-03",
+   "kind": "jobs",
+   "at": "2026-04-03T12:30:00.000Z",
+   "spike": {
+    "reference": 9.9,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "cpi-2026-04-10",
+   "kind": "cpi",
+   "at": "2026-04-10T12:30:00.000Z",
+   "spike": {
+    "reference": 10.4,
+    "phoenix": null
+   },
+   "quietOffsetDays": 8
+  },
+  {
+   "id": "fomc-2026-04-29",
+   "kind": "fomc",
+   "at": "2026-04-29T18:00:00.000Z",
+   "spike": {
+    "reference": 3.5,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "jobs-2026-05-08",
+   "kind": "jobs",
+   "at": "2026-05-08T12:30:00.000Z",
+   "spike": {
+    "reference": 7.9,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "cpi-2026-05-12",
+   "kind": "cpi",
+   "at": "2026-05-12T12:30:00.000Z",
+   "spike": {
+    "reference": 8.9,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "jobs-2026-06-05",
+   "kind": "jobs",
+   "at": "2026-06-05T12:30:00.000Z",
+   "spike": {
+    "reference": 3.4,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "cpi-2026-06-10",
+   "kind": "cpi",
+   "at": "2026-06-10T12:30:00.000Z",
+   "spike": {
+    "reference": 10.3,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "fomc-2026-06-17",
+   "kind": "fomc",
+   "at": "2026-06-17T18:00:00.000Z",
+   "spike": {
+    "reference": 7.5,
+    "phoenix": null
+   },
+   "quietOffsetDays": 8
+  },
+  {
+   "id": "jobs-2026-07-02",
+   "kind": "jobs",
+   "at": "2026-07-02T12:30:00.000Z",
+   "spike": {
+    "reference": 5.9,
+    "phoenix": null
+   },
+   "quietOffsetDays": 6
+  },
+  {
+   "id": "cpi-2026-07-14",
+   "kind": "cpi",
+   "at": "2026-07-14T12:30:00.000Z",
+   "spike": {
+    "reference": 12.9,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "fomc-2026-07-29",
+   "kind": "fomc",
+   "at": "2026-07-29T18:00:00.000Z",
+   "spike": {
+    "reference": 6.5,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "jobs-2026-08-07",
+   "kind": "jobs",
+   "at": "2026-08-07T12:30:00.000Z",
+   "spike": {
+    "reference": 10.6,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "cpi-2026-08-12",
+   "kind": "cpi",
+   "at": "2026-08-12T12:30:00.000Z",
+   "spike": {
+    "reference": 11.4,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "jobs-2026-09-04",
+   "kind": "jobs",
+   "at": "2026-09-04T12:30:00.000Z",
+   "spike": {
+    "reference": 14.2,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "cpi-2026-09-11",
+   "kind": "cpi",
+   "at": "2026-09-11T12:30:00.000Z",
+   "spike": {
+    "reference": 14.4,
+    "phoenix": null
+   },
+   "quietOffsetDays": 8
+  },
+  {
+   "id": "fomc-2026-09-16",
+   "kind": "fomc",
+   "at": "2026-09-16T18:00:00.000Z",
+   "spike": {
+    "reference": 4.1,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "jobs-2026-10-02",
+   "kind": "jobs",
+   "at": "2026-10-02T12:30:00.000Z",
+   "spike": {
+    "reference": 9,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "cpi-2026-10-14",
+   "kind": "cpi",
+   "at": "2026-10-14T12:30:00.000Z",
+   "spike": {
+    "reference": 18.2,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "fomc-2026-10-28",
+   "kind": "fomc",
+   "at": "2026-10-28T18:00:00.000Z",
+   "spike": {
+    "reference": 6.9,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "jobs-2026-11-06",
+   "kind": "jobs",
+   "at": "2026-11-06T13:30:00.000Z",
+   "spike": {
+    "reference": 8.7,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  },
+  {
+   "id": "cpi-2026-11-10",
+   "kind": "cpi",
+   "at": "2026-11-10T13:30:00.000Z",
+   "spike": {
+    "reference": 18.8,
+    "phoenix": null
+   },
+   "quietOffsetDays": 7
+  }
+ ],
+ "series": {
+  "phoenix": {
+   "label": "Phoenix mark (15-minute candles)",
+   "symbols": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "HYPE",
+    "GOLD",
+    "NVDA",
+    "SPY",
+    "QQQ"
+   ],
+   "releases": 32,
+   "byKindReleases": {
+    "cpi": 12,
+    "jobs": 12,
+    "fomc": 8
+   },
+   "windows": {
+    "event": 159,
+    "quiet": 157
+   },
+   "excluded": 676,
+   "span": {
+    "from": "2025-12-10T19:00:00.000Z",
+    "to": "2026-11-10T13:30:00.000Z"
+   },
+   "event": {
+    "all": {
+     "n": 2482,
+     "hits": 45,
+     "clusters": 32,
+     "brier": 0.016329174221113393,
+     "brierCi": [
+      0.010579590315192669,
+      0.02313034552656127
+     ],
+     "logLoss": 0.06262569358803306,
+     "brierSkill": 0.08272462632101274,
+     "meanForecast": 0.028506835043246925,
+     "baseRate": 0.01813053988718775,
+     "expectedHits": 70.75396457733886,
+     "ratioCi": [
+      0.3346466130628148,
+      0.9590292033256986
+     ],
+     "buckets": [
+      {
+       "lo": 0,
+       "hi": 0.01,
+       "n": 1880,
+       "hits": 2,
+       "meanP": 0.0003699384167220228,
+       "hitRate": 0.0010638297872340426,
+       "ci": [
+        0,
+        0.0027548209366391185
+       ],
+       "clusters": 32
+      },
+      {
+       "lo": 0.01,
+       "hi": 0.05,
+       "n": 197,
+       "hits": 1,
+       "meanP": 0.02593002294812483,
+       "hitRate": 0.005076142131979695,
+       "ci": [
+        0,
+        0.015625
+       ],
+       "clusters": 32
+      },
+      {
+       "lo": 0.05,
+       "hi": 0.1,
+       "n": 149,
+       "hits": 6,
+       "meanP": 0.08400724200999292,
+       "hitRate": 0.040268456375838924,
+       "ci": [
+        0.006369426751592357,
+        0.08860759493670886
+       ],
+       "clusters": 32
+      },
+      {
+       "lo": 0.1,
+       "hi": 0.25,
+       "n": 218,
+       "hits": 27,
+       "meanP": 0.1954371503883874,
+       "hitRate": 0.12385321100917432,
+       "ci": [
+        0.07042253521126761,
+        0.18181818181818182
+       ],
+       "clusters": 32
+      },
+      {
+       "lo": 0.25,
+       "hi": 0.5,
+       "n": 38,
+       "hits": 9,
+       "meanP": 0.258628631288514,
+       "hitRate": 0.23684210526315788,
+       "ci": [
+        0.08333333333333333,
+        0.3888888888888889
+       ],
+       "clusters": 27
+      }
+     ]
+    },
+    "informative": {
+     "n": 602,
+     "hits": 43,
+     "clusters": 32,
+     "brier": 0.06400354615907114,
+     "brierCi": [
+      0.042003684966679486,
+      0.08809950459496596
+     ],
+     "logLoss": 0.23364843700792168,
+     "brierSkill": 0.03502345790938899,
+     "meanForecast": 0.11637621321246094,
+     "baseRate": 0.07142857142857142,
+     "expectedHits": 70.05848035390149,
+     "ratioCi": [
+      0.3198190748741865,
+      0.9212255234371775
+     ],
+     "buckets": [
+      {
+       "lo": 0.01,
+       "hi": 0.05,
+       "n": 197,
+       "hits": 1,
+       "meanP": 0.02593002294812483,
+       "hitRate": 0.005076142131979695,
+       "ci": [
+        0,
+        0.015625
+       ],
+       "clusters": 32
+      },
+      {
+       "lo": 0.05,
+       "hi": 0.1,
+       "n": 149,
+       "hits": 6,
+       "meanP": 0.08400724200999292,
+       "hitRate": 0.040268456375838924,
+       "ci": [
+        0.006369426751592357,
+        0.08860759493670886
+       ],
+       "clusters": 32
+      },
+      {
+       "lo": 0.1,
+       "hi": 0.25,
+       "n": 218,
+       "hits": 27,
+       "meanP": 0.1954371503883874,
+       "hitRate": 0.12385321100917432,
+       "ci": [
+        0.07042253521126761,
+        0.18181818181818182
+       ],
+       "clusters": 32
+      },
+      {
+       "lo": 0.25,
+       "hi": 0.5,
+       "n": 38,
+       "hits": 9,
+       "meanP": 0.258628631288514,
+       "hitRate": 0.23684210526315788,
+       "ci": [
+        0.08333333333333333,
+        0.3888888888888889
+       ],
+       "clusters": 27
+      }
+     ]
+    }
+   },
+   "quiet": {
+    "all": {
+     "n": 2462,
+     "hits": 19,
+     "clusters": 32,
+     "brier": 0.00748632051755829,
+     "brierCi": [
+      0.001591221254818009,
+      0.015864409315895948
+     ],
+     "logLoss": 0.04189430638281503,
+     "brierSkill": 0.022385923622151638,
+     "meanForecast": 0.0021055320881829547,
+     "baseRate": 0.007717303005686434,
+     "expectedHits": 5.183820001106434,
+     "ratioCi": [
+      0.7858637271373488,
+      7.477913513606515
+     ],
+     "buckets": [
+      {
+       "lo": 0,
+       "hi": 0.01,
+       "n": 2310,
+       "hits": 8,
+       "meanP": 0.00011736078882263417,
+       "hitRate": 0.003463203463203463,
+       "ci": [
+        0,
+        0.00975609756097561
+       ],
+       "clusters": 32
+      },
+      {
+       "lo": 0.01,
+       "hi": 0.05,
+       "n": 145,
+       "hits": 10,
+       "meanP": 0.030917505716724025,
+       "hitRate": 0.06896551724137931,
+       "ci": [
+        0.020833333333333332,
+        0.12751677852348994
+       ],
+       "clusters": 32
+      },
+      {
+       "lo": 0.05,
+       "hi": 0.1,
+       "n": 7,
+       "hits": 1,
+       "meanP": 0.06138260714302323,
+       "hitRate": 0.14285714285714285,
+       "ci": [
+        0,
+        0.5
+       ],
+       "clusters": 5
+      }
+     ]
+    },
+    "informative": {
+     "n": 152,
+     "hits": 11,
+     "clusters": 32,
+     "brier": 0.06879809734774488,
+     "brierCi": [
+      0.020223481857204736,
+      0.12738205966205918
+     ],
+     "logLoss": 0.2805563274828865,
+     "brierSkill": -0.024829942696516838,
+     "meanForecast": 0.03232050380872464,
+     "baseRate": 0.07236842105263158,
+     "expectedHits": 4.912716578926146,
+     "ratioCi": [
+      0.64045801014333,
+      4.183690155024051
+     ],
+     "buckets": [
+      {
+       "lo": 0.01,
+       "hi": 0.05,
+       "n": 145,
+       "hits": 10,
+       "meanP": 0.030917505716724025,
+       "hitRate": 0.06896551724137931,
+       "ci": [
+        0.020833333333333332,
+        0.12751677852348994
+       ],
+       "clusters": 32
+      },
+      {
+       "lo": 0.05,
+       "hi": 0.1,
+       "n": 7,
+       "hits": 1,
+       "meanP": 0.06138260714302323,
+       "hitRate": 0.14285714285714285,
+       "ci": [
+        0,
+        0.5
+       ],
+       "clusters": 5
+      }
+     ]
+    }
+   },
+   "byKind": {
+    "cpi": {
+     "n": 936,
+     "hits": 23,
+     "clusters": 12,
+     "brier": 0.02011034625837999,
+     "brierCi": [
+      0.01064924365015168,
+      0.03201037355575561
+     ],
+     "expectedHits": 28.47467181202835,
+     "ratioCi": [
+      0.2879943904432118,
+      1.3326107997486538
+     ]
+    },
+    "jobs": {
+     "n": 936,
+     "hits": 16,
+     "clusters": 12,
+     "brier": 0.015962190864958512,
+     "brierCi": [
+      0.006113006570241607,
+      0.030140108574199846
+     ],
+     "expectedHits": 25.29661237685323,
+     "ratioCi": [
+      0.11968751800651885,
+      1.2954968170798813
+     ]
+    },
+    "fomc": {
+     "n": 610,
+     "hits": 6,
+     "clusters": 8,
+     "brier": 0.011090353556325839,
+     "brierCi": [
+      0.00533720865199633,
+      0.01931362130099755
+     ],
+     "expectedHits": 16.982680388457286,
+     "ratioCi": [
+      0.05748559323492109,
+      0.7685306954154102
+     ]
+    }
+   },
+   "bySymbol": {
+    "BTC": {
+     "n": 640,
+     "hits": 15,
+     "clusters": 32,
+     "brier": 0.020628201132906063,
+     "expectedHits": 23.535694553410256,
+     "ratioCi": [
+      0.33250579532435626,
+      0.9736259971359218
+     ]
+    },
+    "ETH": {
+     "n": 512,
+     "hits": 16,
+     "clusters": 32,
+     "brier": 0.027320805295487183,
+     "expectedHits": 22.44566245858153,
+     "ratioCi": [
+      0.34702628072188024,
+      1.1115479094126839
+     ]
+    },
+    "SOL": {
+     "n": 512,
+     "hits": 12,
+     "clusters": 32,
+     "brier": 0.02191797160721554,
+     "expectedHits": 22.26608579309405,
+     "ratioCi": [
+      0.2656979756089363,
+      0.8594130111162798
+     ]
+    },
+    "HYPE": {
+     "n": 240,
+     "hits": 0,
+     "clusters": 24,
+     "brier": 0.0004995127826526358,
+     "expectedHits": 2.2656396275101627,
+     "ratioCi": [
+      0,
+      0
+     ]
+    },
+    "GOLD": {
+     "n": 256,
+     "hits": 2,
+     "clusters": 16,
+     "brier": 0.00779455418798924,
+     "expectedHits": 0.0675793005088816,
+     "ratioCi": [
+      0,
+      85.82581347777595
+     ]
+    },
+    "NVDA": {
+     "n": 182,
+     "hits": 0,
+     "clusters": 13,
+     "brier": 0.000007766197753592122,
+     "expectedHits": 0.1676969518566405,
+     "ratioCi": [
+      0,
+      0
+     ]
+    },
+    "SPY": {
+     "n": 70,
+     "hits": 0,
+     "clusters": 5,
+     "brier": 6.477888381587964e-15,
+     "expectedHits": 0.0000011578682212898256,
+     "ratioCi": [
+      0,
+      0
+     ]
+    },
+    "QQQ": {
+     "n": 70,
+     "hits": 0,
+     "clusters": 5,
+     "brier": 7.899437710579495e-8,
+     "expectedHits": 0.005604734509148319,
+     "ratioCi": [
+      0,
+      0
+     ]
+    }
+   },
+   "byLeverage": [
+    {
+     "leverage": 2,
+     "n": 318,
+     "hits": 0,
+     "clusters": 32,
+     "meanP": 8.908113533705329e-40,
+     "hitRate": 0,
+     "ci": [
+      0,
+      0
+     ]
+    },
+    {
+     "leverage": 3,
+     "n": 318,
+     "hits": 0,
+     "clusters": 32,
+     "meanP": 1.0337083078272995e-18,
+     "hitRate": 0,
+     "ci": [
+      0,
+      0
+     ]
+    },
+    {
+     "leverage": 5,
+     "n": 318,
+     "hits": 0,
+     "clusters": 32,
+     "meanP": 5.916380726013343e-8,
+     "hitRate": 0,
+     "ci": [
+      0,
+      0
+     ]
+    },
+    {
+     "leverage": 7,
+     "n": 318,
+     "hits": 0,
+     "clusters": 32,
+     "meanP": 0.00010692572976977609,
+     "hitRate": 0,
+     "ci": [
+      0,
+      0
+     ]
+    },
+    {
+     "leverage": 10,
+     "n": 318,
+     "hits": 0,
+     "clusters": 32,
+     "meanP": 0.007087006185623105,
+     "hitRate": 0,
+     "ci": [
+      0,
+      0
+     ]
+    },
+    {
+     "leverage": 15,
+     "n": 270,
+     "hits": 1,
+     "clusters": 32,
+     "meanP": 0.008916144493139693,
+     "hitRate": 0.003703703703703704,
+     "ci": [
+      0,
+      0.011363636363636364
+     ]
+    },
+    {
+     "leverage": 20,
+     "n": 270,
+     "hits": 7,
+     "clusters": 32,
+     "meanP": 0.050941620452659146,
+     "hitRate": 0.025925925925925925,
+     "ci": [
+      0.0035211267605633804,
+      0.05263157894736842
+     ]
+    },
+    {
+     "leverage": 25,
+     "n": 224,
+     "hits": 22,
+     "clusters": 32,
+     "meanP": 0.138295418412329,
+     "hitRate": 0.09821428571428571,
+     "ci": [
+      0.05855855855855856,
+      0.1415929203539823
+     ]
+    },
+    {
+     "leverage": 30,
+     "n": 64,
+     "hits": 4,
+     "clusters": 32,
+     "meanP": 0.08841630423164176,
+     "hitRate": 0.0625,
+     "ci": [
+      0.015625,
+      0.125
+     ]
+    },
+    {
+     "leverage": 40,
+     "n": 64,
+     "hits": 11,
+     "clusters": 32,
+     "meanP": 0.24481033880626288,
+     "hitRate": 0.171875,
+     "ci": [
+      0.09375,
+      0.265625
+     ]
+    }
+   ]
+  },
+  "reference": {
+   "label": "Binance spot (1-minute klines)",
+   "symbols": [
+    "BTC",
+    "ETH",
+    "SOL"
+   ],
+   "releases": 62,
+   "byKindReleases": {
+    "cpi": 23,
+    "jobs": 23,
+    "fomc": 16
+   },
+   "windows": {
+    "event": 186,
+    "quiet": 186
+   },
+   "excluded": 0,
+   "span": {
+    "from": "2024-12-06T13:30:00.000Z",
+    "to": "2026-11-10T13:30:00.000Z"
+   },
+   "event": {
+    "all": {
+     "n": 3224,
+     "hits": 102,
+     "clusters": 62,
+     "brier": 0.026629855864035202,
+     "brierCi": [
+      0.020872609993892954,
+      0.03322666209945684
+     ],
+     "logLoss": 0.09225615383374486,
+     "brierSkill": 0.1307878034900517,
+     "meanForecast": 0.04194333510592353,
+     "baseRate": 0.03163771712158809,
+     "expectedHits": 135.22531238149747,
+     "ratioCi": [
+      0.5444373055149019,
+      0.98779513694851
+     ],
+     "buckets": [
+      {
+       "lo": 0,
+       "hi": 0.01,
+       "n": 2150,
+       "hits": 0,
+       "meanP": 0.000408057866772347,
+       "hitRate": 0,
+       "ci": [
+        0,
+        0
+       ],
+       "clusters": 62
+      },
+      {
+       "lo": 0.01,
+       "hi": 0.05,
+       "n": 327,
+       "hits": 2,
+       "meanP": 0.025352316179352567,
+       "hitRate": 0.0061162079510703364,
+       "ci": [
+        0,
+        0.01524390243902439
+       ],
+       "clusters": 62
+      },
+      {
+       "lo": 0.05,
+       "hi": 0.1,
+       "n": 245,
+       "hits": 13,
+       "meanP": 0.08812755239715203,
+       "hitRate": 0.053061224489795916,
+       "ci": [
+        0.02145922746781116,
+        0.09166666666666666
+       ],
+       "clusters": 62
+      },
+      {
+       "lo": 0.1,
+       "hi": 0.25,
+       "n": 408,
+       "hits": 66,
+       "meanP": 0.19565218635916387,
+       "hitRate": 0.16176470588235295,
+       "ci": [
+        0.11893203883495146,
+        0.2097560975609756
+       ],
+       "clusters": 62
+      },
+      {
+       "lo": 0.25,
+       "hi": 0.5,
+       "n": 94,
+       "hits": 21,
+       "meanP": 0.2621323213345474,
+       "hitRate": 0.22340425531914893,
+       "ci": [
+        0.136986301369863,
+        0.3137254901960784
+       ],
+       "clusters": 57
+      }
+     ]
+    },
+    "informative": {
+     "n": 1074,
+     "hits": 102,
+     "clusters": 62,
+     "brier": 0.07993461532060211,
+     "brierCi": [
+      0.0628565742886469,
+      0.09931592344141324
+     ],
+     "logLoss": 0.27595630272548327,
+     "brierSkill": 0.07001270534226134,
+     "meanForecast": 0.12509123646921505,
+     "baseRate": 0.09497206703910614,
+     "expectedHits": 134.34798796793697,
+     "ratioCi": [
+      0.5480827938435346,
+      0.994000134675896
+     ],
+     "buckets": [
+      {
+       "lo": 0.01,
+       "hi": 0.05,
+       "n": 327,
+       "hits": 2,
+       "meanP": 0.025352316179352567,
+       "hitRate": 0.0061162079510703364,
+       "ci": [
+        0,
+        0.01524390243902439
+       ],
+       "clusters": 62
+      },
+      {
+       "lo": 0.05,
+       "hi": 0.1,
+       "n": 245,
+       "hits": 13,
+       "meanP": 0.08812755239715203,
+       "hitRate": 0.053061224489795916,
+       "ci": [
+        0.02145922746781116,
+        0.09166666666666666
+       ],
+       "clusters": 62
+      },
+      {
+       "lo": 0.1,
+       "hi": 0.25,
+       "n": 408,
+       "hits": 66,
+       "meanP": 0.19565218635916387,
+       "hitRate": 0.16176470588235295,
+       "ci": [
+        0.11893203883495146,
+        0.2097560975609756
+       ],
+       "clusters": 62
+      },
+      {
+       "lo": 0.25,
+       "hi": 0.5,
+       "n": 94,
+       "hits": 21,
+       "meanP": 0.2621323213345474,
+       "hitRate": 0.22340425531914893,
+       "ci": [
+        0.136986301369863,
+        0.3137254901960784
+       ],
+       "clusters": 57
+      }
+     ]
+    }
+   },
+   "quiet": {
+    "all": {
+     "n": 3224,
+     "hits": 41,
+     "clusters": 62,
+     "brier": 0.01225809355573445,
+     "brierCi": [
+      0.006056771735986324,
+      0.020393182154305228
+     ],
+     "logLoss": 0.06336444360965988,
+     "brierSkill": 0.023679288271000076,
+     "meanForecast": 0.0036774794069302018,
+     "baseRate": 0.01271712158808933,
+     "expectedHits": 11.85619360794297,
+     "ratioCi": [
+      1.6962999917315664,
+      5.7985780750763265
+     ],
+     "buckets": [
+      {
+       "lo": 0,
+       "hi": 0.01,
+       "n": 2886,
+       "hits": 13,
+       "meanP": 0.00016617743817109039,
+       "hitRate": 0.0045045045045045045,
+       "ci": [
+        0.0006925207756232687,
+        0.010027662517289074
+       ],
+       "clusters": 62
+      },
+      {
+       "lo": 0.01,
+       "hi": 0.05,
+       "n": 313,
+       "hits": 26,
+       "meanP": 0.030207593290526392,
+       "hitRate": 0.08306709265175719,
+       "ci": [
+        0.04276315789473684,
+        0.12693498452012383
+       ],
+       "clusters": 62
+      },
+      {
+       "lo": 0.05,
+       "hi": 0.1,
+       "n": 21,
+       "hits": 1,
+       "meanP": 0.0706472496096947,
+       "hitRate": 0.047619047619047616,
+       "ci": [
+        0,
+        0.17391304347826086
+       ],
+       "clusters": 15
+      },
+      {
+       "lo": 0.1,
+       "hi": 0.25,
+       "n": 4,
+       "hits": 1,
+       "meanP": 0.10950914491071702,
+       "hitRate": 0.25,
+       "ci": [
+        0,
+        1
+       ],
+       "clusters": 4
+      }
+     ]
+    },
+    "informative": {
+     "n": 338,
+     "hits": 28,
+     "clusters": 62,
+     "brier": 0.07856678227338601,
+     "brierCi": [
+      0.04122377690589505,
+      0.1207501143070219
+     ],
+     "logLoss": 0.3176269054439214,
+     "brierSkill": -0.03407643710146435,
+     "meanForecast": 0.033658596217104195,
+     "baseRate": 0.08284023668639054,
+     "expectedHits": 11.376605521381219,
+     "ratioCi": [
+      1.2654905068141509,
+      3.7962247002368033
+     ],
+     "buckets": [
+      {
+       "lo": 0.01,
+       "hi": 0.05,
+       "n": 313,
+       "hits": 26,
+       "meanP": 0.030207593290526392,
+       "hitRate": 0.08306709265175719,
+       "ci": [
+        0.04276315789473684,
+        0.12693498452012383
+       ],
+       "clusters": 62
+      },
+      {
+       "lo": 0.05,
+       "hi": 0.1,
+       "n": 21,
+       "hits": 1,
+       "meanP": 0.0706472496096947,
+       "hitRate": 0.047619047619047616,
+       "ci": [
+        0,
+        0.17391304347826086
+       ],
+       "clusters": 15
+      },
+      {
+       "lo": 0.1,
+       "hi": 0.25,
+       "n": 4,
+       "hits": 1,
+       "meanP": 0.10950914491071702,
+       "hitRate": 0.25,
+       "ci": [
+        0,
+        1
+       ],
+       "clusters": 4
+      }
+     ]
+    }
+   },
+   "byKind": {
+    "cpi": {
+     "n": 1196,
+     "hits": 45,
+     "clusters": 23,
+     "brier": 0.031006978611505222,
+     "brierCi": [
+      0.020391349063240034,
+      0.043516290700482976
+     ],
+     "expectedHits": 53.849480280645494,
+     "ratioCi": [
+      0.4745809073296815,
+      1.268810695102096
+     ]
+    },
+    "jobs": {
+     "n": 1196,
+     "hits": 35,
+     "clusters": 23,
+     "brier": 0.024946038515216654,
+     "brierCi": [
+      0.01614153356353219,
+      0.035370108114520404
+     ],
+     "expectedHits": 47.733919447356506,
+     "ratioCi": [
+      0.3975362152439537,
+      1.135516313467149
+     ]
+    },
+    "fomc": {
+     "n": 832,
+     "hits": 22,
+     "clusters": 16,
+     "brier": 0.022758229353473738,
+     "brierCi": [
+      0.013970121762173602,
+      0.032954129508070626
+     ],
+     "expectedHits": 33.64191265349535,
+     "ratioCi": [
+      0.30030893574282064,
+      1.0443362472802558
+     ]
+    }
+   },
+   "bySymbol": {
+    "BTC": {
+     "n": 1240,
+     "hits": 32,
+     "clusters": 62,
+     "brier": 0.021709503675284163,
+     "expectedHits": 45.55673849120577,
+     "ratioCi": [
+      0.4857078236960476,
+      0.942071830022222
+     ]
+    },
+    "ETH": {
+     "n": 992,
+     "hits": 32,
+     "clusters": 62,
+     "brier": 0.027855667035563934,
+     "expectedHits": 46.56752585380708,
+     "ratioCi": [
+      0.460982432137325,
+      0.9535926701219639
+     ]
+    },
+    "SOL": {
+     "n": 992,
+     "hits": 38,
+     "clusters": 62,
+     "brier": 0.03155448492844527,
+     "expectedHits": 43.10104803648449,
+     "ratioCi": [
+      0.6054526795501822,
+      1.2020614210388367
+     ]
+    }
+   },
+   "byLeverage": [
+    {
+     "leverage": 2,
+     "n": 372,
+     "hits": 0,
+     "clusters": 62,
+     "meanP": 5.0218419647552377e-67,
+     "hitRate": 0,
+     "ci": [
+      0,
+      0
+     ]
+    },
+    {
+     "leverage": 3,
+     "n": 372,
+     "hits": 0,
+     "clusters": 62,
+     "meanP": 5.5172321041107e-30,
+     "hitRate": 0,
+     "ci": [
+      0,
+      0
+     ]
+    },
+    {
+     "leverage": 5,
+     "n": 372,
+     "hits": 0,
+     "clusters": 62,
+     "meanP": 5.665336574482618e-13,
+     "hitRate": 0,
+     "ci": [
+      0,
+      0
+     ]
+    },
+    {
+     "leverage": 7,
+     "n": 372,
+     "hits": 0,
+     "clusters": 62,
+     "meanP": 9.410333774727823e-8,
+     "hitRate": 0,
+     "ci": [
+      0,
+      0
+     ]
+    },
+    {
+     "leverage": 10,
+     "n": 372,
+     "hits": 0,
+     "clusters": 62,
+     "meanP": 0.00014035710875700617,
+     "hitRate": 0,
+     "ci": [
+      0,
+      0
+     ]
+    },
+    {
+     "leverage": 15,
+     "n": 372,
+     "hits": 2,
+     "clusters": 62,
+     "meanP": 0.013504103130907379,
+     "hitRate": 0.005376344086021506,
+     "ci": [
+      0,
+      0.013440860215053764
+     ]
+    },
+    {
+     "leverage": 20,
+     "n": 372,
+     "hits": 18,
+     "clusters": 62,
+     "meanP": 0.0736694339903651,
+     "hitRate": 0.04838709677419355,
+     "ci": [
+      0.024193548387096774,
+      0.07526881720430108
+     ]
+    },
+    {
+     "leverage": 25,
+     "n": 372,
+     "hits": 50,
+     "clusters": 62,
+     "meanP": 0.16520672026147012,
+     "hitRate": 0.13440860215053763,
+     "ci": [
+      0.10215053763440861,
+      0.17204301075268819
+     ]
+    },
+    {
+     "leverage": 30,
+     "n": 124,
+     "hits": 7,
+     "clusters": 62,
+     "meanP": 0.08828794554980524,
+     "hitRate": 0.056451612903225805,
+     "ci": [
+      0.024193548387096774,
+      0.0967741935483871
+     ]
+    },
+    {
+     "leverage": 40,
+     "n": 124,
+     "hits": 25,
+     "clusters": 62,
+     "meanP": 0.2446766414179944,
+     "hitRate": 0.20161290322580644,
+     "ci": [
+      0.14516129032258066,
+      0.2661290322580645
+     ]
+    }
+   ]
+  }
+ },
+ "run": {
+  "mode": "offline",
+  "windows": 1364,
+  "quotes": 11392,
+  "fetchMs": 913,
+  "scoreMs": 1429,
+  "calls": {},
+  "bytes": {},
+  "cacheHits": 963,
+  "retries": 0,
+  "peakRssMb": 138
+ }
+}

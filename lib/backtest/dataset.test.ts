@@ -1,0 +1,72 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { BACKTEST, BACKTEST_KINDS, BACKTEST_SOURCES, backtestSeries, headline, ratio, spanLabel } from "./dataset";
+import { parseWindows } from "./windows";
+
+describe("backtest", () => {
+  const series = backtestSeries();
+
+  it("carries both price sources, the longer history first", () => {
+    expect(series.map((x) => x.source)).toEqual(["reference", "phoenix"]);
+    const ref = BACKTEST.series.reference;
+    expect(ref.releases).toBeGreaterThanOrEqual(55);
+    expect(ref.event.all.n).toBeGreaterThan(3000);
+    expect(ref.span && Date.parse(ref.span.to) - Date.parse(ref.span.from)).toBeGreaterThan(365 * 86_400_000);
+  });
+
+  it("adds up: buckets, kinds and leverages each partition the same quotes", () => {
+    for (const { s } of series) {
+      const e = s.event.all;
+      expect(e.buckets.reduce((a, b) => a + b.n, 0)).toBe(e.n);
+      expect(e.buckets.reduce((a, b) => a + b.hits, 0)).toBe(e.hits);
+      expect(BACKTEST_KINDS.reduce((a, k) => a + s.byKind[k].n, 0)).toBe(e.n);
+      expect(s.byLeverage.reduce((a, r) => a + r.n, 0)).toBe(e.n);
+      expect(BACKTEST_KINDS.reduce((a, k) => a + s.byKindReleases[k], 0)).toBe(s.releases);
+      // Informative quotes are a subset; quiet windows are a separate control, never part of the event score.
+      expect(s.event.informative.n).toBeLessThanOrEqual(e.n);
+      expect(s.windows.quiet).toBeGreaterThan(0);
+    }
+  });
+
+  it("puts every interval around its estimate", () => {
+    for (const { s } of series) {
+      const e = s.event.all;
+      expect(e.brierCi![0]).toBeLessThanOrEqual(e.brier!);
+      expect(e.brierCi![1]).toBeGreaterThanOrEqual(e.brier!);
+      for (const b of e.buckets) {
+        expect(b.ci![0]).toBeLessThanOrEqual(b.hitRate + 1e-12);
+        expect(b.ci![1]).toBeGreaterThanOrEqual(b.hitRate - 1e-12);
+        expect(b.meanP).toBeGreaterThanOrEqual(b.lo);
+        expect(b.meanP).toBeLessThanOrEqual(b.hi);
+      }
+    }
+  });
+
+  it("headlines sample sizes with the score", () => {
+    const h = headline(BACKTEST.series.reference);
+    expect(h.quotes).toBe(BACKTEST.series.reference.event.all.n);
+    expect(h.releases).toBe(BACKTEST.series.reference.releases);
+    expect(h.markets).toBe(3);
+    expect(h.informative.ratio).toBeCloseTo(h.informative.hits / h.informative.expected, 10);
+  });
+
+  it("formats spans and ratios", () => {
+    expect(spanLabel({ from: "2024-12-06T13:30:00.000Z", to: "2026-11-10T13:30:00.000Z" })).toBe("Dec 2024 – Nov 2026");
+    expect(spanLabel(null)).toBe("");
+    expect(ratio({ hits: 6, expectedHits: 4 })).toBe(1.5);
+    expect(ratio({ hits: 0, expectedHits: 0 })).toBeNull();
+  });
+
+  it("matches the committed window dataset it was scored from", () => {
+    const windows = parseWindows(readFileSync(join(process.cwd(), "docs/calibration/backtest-windows.csv"), "utf8"));
+    for (const src of BACKTEST_SOURCES) {
+      const used = windows.filter((w) => w.source === src && w.used);
+      expect(used.filter((w) => !w.quiet).length).toBe(BACKTEST.series[src].windows.event);
+      expect(used.filter((w) => w.quiet).length).toBe(BACKTEST.series[src].windows.quiet);
+      expect(new Set(used.filter((w) => !w.quiet).map((w) => w.release.id)).size).toBe(BACKTEST.series[src].releases);
+      // Every used window has a full path, inside its own range.
+      for (const w of used) expect(w.path!.low <= w.path!.open && w.path!.open <= w.path!.high && w.path!.coverage >= 0.9).toBe(true);
+    }
+  });
+});

@@ -1,0 +1,676 @@
+phoenix jobs-2024-12-06 BTC: not listed on Phoenix yet
+phoenix jobs-2024-12-06 BTC (quiet): not listed on Phoenix yet
+phoenix jobs-2024-12-06 ETH: not listed on Phoenix yet
+phoenix jobs-2024-12-06 ETH (quiet): not listed on Phoenix yet
+phoenix jobs-2024-12-06 SOL: not listed on Phoenix yet
+phoenix jobs-2024-12-06 SOL (quiet): not listed on Phoenix yet
+phoenix jobs-2024-12-06 HYPE: not listed on Phoenix yet
+phoenix jobs-2024-12-06 HYPE (quiet): not listed on Phoenix yet
+phoenix jobs-2024-12-06 SPY: not listed on Phoenix yet
+phoenix jobs-2024-12-06 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2024-12-06 QQQ: not listed on Phoenix yet
+phoenix jobs-2024-12-06 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2024-12-06 NVDA: not listed on Phoenix yet
+phoenix jobs-2024-12-06 NVDA (quiet): not listed on Phoenix yet
+phoenix jobs-2024-12-06 GOLD: not listed on Phoenix yet
+phoenix jobs-2024-12-06 GOLD (quiet): not listed on Phoenix yet
+phoenix cpi-2024-12-11 BTC: not listed on Phoenix yet
+phoenix cpi-2024-12-11 BTC (quiet): not listed on Phoenix yet
+phoenix cpi-2024-12-11 ETH: not listed on Phoenix yet
+phoenix cpi-2024-12-11 ETH (quiet): not listed on Phoenix yet
+phoenix cpi-2024-12-11 SOL: not listed on Phoenix yet
+phoenix cpi-2024-12-11 SOL (quiet): not listed on Phoenix yet
+phoenix cpi-2024-12-11 HYPE: not listed on Phoenix yet
+phoenix cpi-2024-12-11 HYPE (quiet): not listed on Phoenix yet
+phoenix cpi-2024-12-11 SPY: not listed on Phoenix yet
+phoenix cpi-2024-12-11 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2024-12-11 QQQ: not listed on Phoenix yet
+phoenix cpi-2024-12-11 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2024-12-11 NVDA: not listed on Phoenix yet
+phoenix cpi-2024-12-11 NVDA (quiet): not listed on Phoenix yet
+phoenix cpi-2024-12-11 GOLD: not listed on Phoenix yet
+phoenix cpi-2024-12-11 GOLD (quiet): not listed on Phoenix yet
+phoenix fomc-2024-12-18 BTC: not listed on Phoenix yet
+phoenix fomc-2024-12-18 BTC (quiet): not listed on Phoenix yet
+phoenix fomc-2024-12-18 ETH: not listed on Phoenix yet
+phoenix fomc-2024-12-18 ETH (quiet): not listed on Phoenix yet
+phoenix fomc-2024-12-18 SOL: not listed on Phoenix yet
+phoenix fomc-2024-12-18 SOL (quiet): not listed on Phoenix yet
+phoenix fomc-2024-12-18 HYPE: not listed on Phoenix yet
+phoenix fomc-2024-12-18 HYPE (quiet): not listed on Phoenix yet
+phoenix fomc-2024-12-18 SPY: not listed on Phoenix yet
+phoenix fomc-2024-12-18 SPY (quiet): not listed on Phoenix yet
+phoenix fomc-2024-12-18 QQQ: not listed on Phoenix yet
+phoenix fomc-2024-12-18 QQQ (quiet): not listed on Phoenix yet
+phoenix fomc-2024-12-18 NVDA: not listed on Phoenix yet
+phoenix fomc-2024-12-18 NVDA (quiet): not listed on Phoenix yet
+phoenix fomc-2024-12-18 GOLD: not listed on Phoenix yet
+phoenix fomc-2024-12-18 GOLD (quiet): not listed on Phoenix yet
+phoenix jobs-2025-01-10 BTC: not listed on Phoenix yet
+phoenix jobs-2025-01-10 BTC (quiet): not listed on Phoenix yet
+phoenix jobs-2025-01-10 ETH: not listed on Phoenix yet
+phoenix jobs-2025-01-10 ETH (quiet): not listed on Phoenix yet
+phoenix jobs-2025-01-10 SOL: not listed on Phoenix yet
+phoenix jobs-2025-01-10 SOL (quiet): not listed on Phoenix yet
+phoenix jobs-2025-01-10 HYPE: not listed on Phoenix yet
+phoenix jobs-2025-01-10 HYPE (quiet): not listed on Phoenix yet
+phoenix jobs-2025-01-10 SPY: not listed on Phoenix yet
+phoenix jobs-2025-01-10 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2025-01-10 QQQ: not listed on Phoenix yet
+phoenix jobs-2025-01-10 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2025-01-10 NVDA: not listed on Phoenix yet
+phoenix jobs-2025-01-10 NVDA (quiet): not listed on Phoenix yet
+phoenix jobs-2025-01-10 GOLD: not listed on Phoenix yet
+phoenix jobs-2025-01-10 GOLD (quiet): not listed on Phoenix yet
+phoenix cpi-2025-01-15 BTC: not listed on Phoenix yet
+phoenix cpi-2025-01-15 BTC (quiet): not listed on Phoenix yet
+phoenix cpi-2025-01-15 ETH: not listed on Phoenix yet
+phoenix cpi-2025-01-15 ETH (quiet): not listed on Phoenix yet
+phoenix cpi-2025-01-15 SOL: not listed on Phoenix yet
+phoenix cpi-2025-01-15 SOL (quiet): not listed on Phoenix yet
+phoenix cpi-2025-01-15 HYPE: not listed on Phoenix yet
+phoenix cpi-2025-01-15 HYPE (quiet): not listed on Phoenix yet
+phoenix cpi-2025-01-15 SPY: not listed on Phoenix yet
+phoenix cpi-2025-01-15 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2025-01-15 QQQ: not listed on Phoenix yet
+phoenix cpi-2025-01-15 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2025-01-15 NVDA: not listed on Phoenix yet
+phoenix cpi-2025-01-15 NVDA (quiet): not listed on Phoenix yet
+phoenix cpi-2025-01-15 GOLD: not listed on Phoenix yet
+phoenix cpi-2025-01-15 GOLD (quiet): not listed on Phoenix yet
+phoenix fomc-2025-01-29 BTC: not listed on Phoenix yet
+phoenix fomc-2025-01-29 BTC (quiet): not listed on Phoenix yet
+phoenix fomc-2025-01-29 ETH: not listed on Phoenix yet
+phoenix fomc-2025-01-29 ETH (quiet): not listed on Phoenix yet
+phoenix fomc-2025-01-29 SOL: not listed on Phoenix yet
+phoenix fomc-2025-01-29 SOL (quiet): not listed on Phoenix yet
+phoenix fomc-2025-01-29 HYPE: not listed on Phoenix yet
+phoenix fomc-2025-01-29 HYPE (quiet): not listed on Phoenix yet
+phoenix fomc-2025-01-29 SPY: not listed on Phoenix yet
+phoenix fomc-2025-01-29 SPY (quiet): not listed on Phoenix yet
+phoenix fomc-2025-01-29 QQQ: not listed on Phoenix yet
+phoenix fomc-2025-01-29 QQQ (quiet): not listed on Phoenix yet
+phoenix fomc-2025-01-29 NVDA: not listed on Phoenix yet
+phoenix fomc-2025-01-29 NVDA (quiet): not listed on Phoenix yet
+phoenix fomc-2025-01-29 GOLD: not listed on Phoenix yet
+phoenix fomc-2025-01-29 GOLD (quiet): not listed on Phoenix yet
+phoenix jobs-2025-02-07 BTC: not listed on Phoenix yet
+phoenix jobs-2025-02-07 BTC (quiet): not listed on Phoenix yet
+phoenix jobs-2025-02-07 ETH: not listed on Phoenix yet
+phoenix jobs-2025-02-07 ETH (quiet): not listed on Phoenix yet
+phoenix jobs-2025-02-07 SOL: not listed on Phoenix yet
+phoenix jobs-2025-02-07 SOL (quiet): not listed on Phoenix yet
+phoenix jobs-2025-02-07 HYPE: not listed on Phoenix yet
+phoenix jobs-2025-02-07 HYPE (quiet): not listed on Phoenix yet
+phoenix jobs-2025-02-07 SPY: not listed on Phoenix yet
+phoenix jobs-2025-02-07 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2025-02-07 QQQ: not listed on Phoenix yet
+phoenix jobs-2025-02-07 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2025-02-07 NVDA: not listed on Phoenix yet
+phoenix jobs-2025-02-07 NVDA (quiet): not listed on Phoenix yet
+phoenix jobs-2025-02-07 GOLD: not listed on Phoenix yet
+phoenix jobs-2025-02-07 GOLD (quiet): not listed on Phoenix yet
+phoenix cpi-2025-02-12 BTC: not listed on Phoenix yet
+phoenix cpi-2025-02-12 BTC (quiet): not listed on Phoenix yet
+phoenix cpi-2025-02-12 ETH: not listed on Phoenix yet
+phoenix cpi-2025-02-12 ETH (quiet): not listed on Phoenix yet
+phoenix cpi-2025-02-12 SOL: not listed on Phoenix yet
+phoenix cpi-2025-02-12 SOL (quiet): not listed on Phoenix yet
+phoenix cpi-2025-02-12 HYPE: not listed on Phoenix yet
+phoenix cpi-2025-02-12 HYPE (quiet): not listed on Phoenix yet
+phoenix cpi-2025-02-12 SPY: not listed on Phoenix yet
+phoenix cpi-2025-02-12 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2025-02-12 QQQ: not listed on Phoenix yet
+phoenix cpi-2025-02-12 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2025-02-12 NVDA: not listed on Phoenix yet
+phoenix cpi-2025-02-12 NVDA (quiet): not listed on Phoenix yet
+phoenix cpi-2025-02-12 GOLD: not listed on Phoenix yet
+phoenix cpi-2025-02-12 GOLD (quiet): not listed on Phoenix yet
+phoenix jobs-2025-03-07 BTC: not listed on Phoenix yet
+phoenix jobs-2025-03-07 BTC (quiet): not listed on Phoenix yet
+phoenix jobs-2025-03-07 ETH: not listed on Phoenix yet
+phoenix jobs-2025-03-07 ETH (quiet): not listed on Phoenix yet
+phoenix jobs-2025-03-07 SOL: not listed on Phoenix yet
+phoenix jobs-2025-03-07 SOL (quiet): not listed on Phoenix yet
+phoenix jobs-2025-03-07 HYPE: not listed on Phoenix yet
+phoenix jobs-2025-03-07 HYPE (quiet): not listed on Phoenix yet
+phoenix jobs-2025-03-07 SPY: not listed on Phoenix yet
+phoenix jobs-2025-03-07 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2025-03-07 QQQ: not listed on Phoenix yet
+phoenix jobs-2025-03-07 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2025-03-07 NVDA: not listed on Phoenix yet
+phoenix jobs-2025-03-07 NVDA (quiet): not listed on Phoenix yet
+phoenix jobs-2025-03-07 GOLD: not listed on Phoenix yet
+phoenix jobs-2025-03-07 GOLD (quiet): not listed on Phoenix yet
+phoenix cpi-2025-03-12 BTC: not listed on Phoenix yet
+phoenix cpi-2025-03-12 BTC (quiet): not listed on Phoenix yet
+phoenix cpi-2025-03-12 ETH: not listed on Phoenix yet
+phoenix cpi-2025-03-12 ETH (quiet): not listed on Phoenix yet
+phoenix cpi-2025-03-12 SOL: not listed on Phoenix yet
+phoenix cpi-2025-03-12 SOL (quiet): not listed on Phoenix yet
+phoenix cpi-2025-03-12 HYPE: not listed on Phoenix yet
+phoenix cpi-2025-03-12 HYPE (quiet): not listed on Phoenix yet
+phoenix cpi-2025-03-12 SPY: not listed on Phoenix yet
+phoenix cpi-2025-03-12 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2025-03-12 QQQ: not listed on Phoenix yet
+phoenix cpi-2025-03-12 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2025-03-12 NVDA: not listed on Phoenix yet
+phoenix cpi-2025-03-12 NVDA (quiet): not listed on Phoenix yet
+phoenix cpi-2025-03-12 GOLD: not listed on Phoenix yet
+phoenix cpi-2025-03-12 GOLD (quiet): not listed on Phoenix yet
+phoenix fomc-2025-03-19 BTC: not listed on Phoenix yet
+phoenix fomc-2025-03-19 BTC (quiet): not listed on Phoenix yet
+phoenix fomc-2025-03-19 ETH: not listed on Phoenix yet
+phoenix fomc-2025-03-19 ETH (quiet): not listed on Phoenix yet
+phoenix fomc-2025-03-19 SOL: not listed on Phoenix yet
+phoenix fomc-2025-03-19 SOL (quiet): not listed on Phoenix yet
+phoenix fomc-2025-03-19 HYPE: not listed on Phoenix yet
+phoenix fomc-2025-03-19 HYPE (quiet): not listed on Phoenix yet
+phoenix fomc-2025-03-19 SPY: not listed on Phoenix yet
+phoenix fomc-2025-03-19 SPY (quiet): not listed on Phoenix yet
+phoenix fomc-2025-03-19 QQQ: not listed on Phoenix yet
+phoenix fomc-2025-03-19 QQQ (quiet): not listed on Phoenix yet
+phoenix fomc-2025-03-19 NVDA: not listed on Phoenix yet
+phoenix fomc-2025-03-19 NVDA (quiet): not listed on Phoenix yet
+phoenix fomc-2025-03-19 GOLD: not listed on Phoenix yet
+phoenix fomc-2025-03-19 GOLD (quiet): not listed on Phoenix yet
+phoenix jobs-2025-04-04 BTC: not listed on Phoenix yet
+phoenix jobs-2025-04-04 BTC (quiet): not listed on Phoenix yet
+phoenix jobs-2025-04-04 ETH: not listed on Phoenix yet
+phoenix jobs-2025-04-04 ETH (quiet): not listed on Phoenix yet
+phoenix jobs-2025-04-04 SOL: not listed on Phoenix yet
+phoenix jobs-2025-04-04 SOL (quiet): not listed on Phoenix yet
+phoenix jobs-2025-04-04 HYPE: not listed on Phoenix yet
+phoenix jobs-2025-04-04 HYPE (quiet): not listed on Phoenix yet
+phoenix jobs-2025-04-04 SPY: not listed on Phoenix yet
+phoenix jobs-2025-04-04 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2025-04-04 QQQ: not listed on Phoenix yet
+phoenix jobs-2025-04-04 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2025-04-04 NVDA: not listed on Phoenix yet
+phoenix jobs-2025-04-04 NVDA (quiet): not listed on Phoenix yet
+phoenix jobs-2025-04-04 GOLD: not listed on Phoenix yet
+phoenix jobs-2025-04-04 GOLD (quiet): not listed on Phoenix yet
+phoenix cpi-2025-04-10 BTC: not listed on Phoenix yet
+phoenix cpi-2025-04-10 BTC (quiet): not listed on Phoenix yet
+phoenix cpi-2025-04-10 ETH: not listed on Phoenix yet
+phoenix cpi-2025-04-10 ETH (quiet): not listed on Phoenix yet
+phoenix cpi-2025-04-10 SOL: not listed on Phoenix yet
+phoenix cpi-2025-04-10 SOL (quiet): not listed on Phoenix yet
+phoenix cpi-2025-04-10 HYPE: not listed on Phoenix yet
+phoenix cpi-2025-04-10 HYPE (quiet): not listed on Phoenix yet
+phoenix cpi-2025-04-10 SPY: not listed on Phoenix yet
+phoenix cpi-2025-04-10 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2025-04-10 QQQ: not listed on Phoenix yet
+phoenix cpi-2025-04-10 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2025-04-10 NVDA: not listed on Phoenix yet
+phoenix cpi-2025-04-10 NVDA (quiet): not listed on Phoenix yet
+phoenix cpi-2025-04-10 GOLD: not listed on Phoenix yet
+phoenix cpi-2025-04-10 GOLD (quiet): not listed on Phoenix yet
+phoenix jobs-2025-05-02 BTC: not listed on Phoenix yet
+phoenix jobs-2025-05-02 BTC (quiet): not listed on Phoenix yet
+phoenix jobs-2025-05-02 ETH: not listed on Phoenix yet
+phoenix jobs-2025-05-02 ETH (quiet): not listed on Phoenix yet
+phoenix jobs-2025-05-02 SOL: not listed on Phoenix yet
+phoenix jobs-2025-05-02 SOL (quiet): not listed on Phoenix yet
+phoenix jobs-2025-05-02 HYPE: not listed on Phoenix yet
+phoenix jobs-2025-05-02 HYPE (quiet): not listed on Phoenix yet
+phoenix jobs-2025-05-02 SPY: not listed on Phoenix yet
+phoenix jobs-2025-05-02 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2025-05-02 QQQ: not listed on Phoenix yet
+phoenix jobs-2025-05-02 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2025-05-02 NVDA: not listed on Phoenix yet
+phoenix jobs-2025-05-02 NVDA (quiet): not listed on Phoenix yet
+phoenix jobs-2025-05-02 GOLD: not listed on Phoenix yet
+phoenix jobs-2025-05-02 GOLD (quiet): not listed on Phoenix yet
+phoenix fomc-2025-05-07 BTC: not listed on Phoenix yet
+phoenix fomc-2025-05-07 BTC (quiet): not listed on Phoenix yet
+phoenix fomc-2025-05-07 ETH: not listed on Phoenix yet
+phoenix fomc-2025-05-07 ETH (quiet): not listed on Phoenix yet
+phoenix fomc-2025-05-07 SOL: not listed on Phoenix yet
+phoenix fomc-2025-05-07 SOL (quiet): not listed on Phoenix yet
+phoenix fomc-2025-05-07 HYPE: not listed on Phoenix yet
+phoenix fomc-2025-05-07 HYPE (quiet): not listed on Phoenix yet
+phoenix fomc-2025-05-07 SPY: not listed on Phoenix yet
+phoenix fomc-2025-05-07 SPY (quiet): not listed on Phoenix yet
+phoenix fomc-2025-05-07 QQQ: not listed on Phoenix yet
+phoenix fomc-2025-05-07 QQQ (quiet): not listed on Phoenix yet
+phoenix fomc-2025-05-07 NVDA: not listed on Phoenix yet
+phoenix fomc-2025-05-07 NVDA (quiet): not listed on Phoenix yet
+phoenix fomc-2025-05-07 GOLD: not listed on Phoenix yet
+phoenix fomc-2025-05-07 GOLD (quiet): not listed on Phoenix yet
+phoenix cpi-2025-05-13 BTC: not listed on Phoenix yet
+phoenix cpi-2025-05-13 BTC (quiet): not listed on Phoenix yet
+phoenix cpi-2025-05-13 ETH: not listed on Phoenix yet
+phoenix cpi-2025-05-13 ETH (quiet): not listed on Phoenix yet
+phoenix cpi-2025-05-13 SOL: not listed on Phoenix yet
+phoenix cpi-2025-05-13 SOL (quiet): not listed on Phoenix yet
+phoenix cpi-2025-05-13 HYPE: not listed on Phoenix yet
+phoenix cpi-2025-05-13 HYPE (quiet): not listed on Phoenix yet
+phoenix cpi-2025-05-13 SPY: not listed on Phoenix yet
+phoenix cpi-2025-05-13 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2025-05-13 QQQ: not listed on Phoenix yet
+phoenix cpi-2025-05-13 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2025-05-13 NVDA: not listed on Phoenix yet
+phoenix cpi-2025-05-13 NVDA (quiet): not listed on Phoenix yet
+phoenix cpi-2025-05-13 GOLD: not listed on Phoenix yet
+phoenix cpi-2025-05-13 GOLD (quiet): not listed on Phoenix yet
+phoenix jobs-2025-06-06 BTC: not listed on Phoenix yet
+phoenix jobs-2025-06-06 BTC (quiet): not listed on Phoenix yet
+phoenix jobs-2025-06-06 ETH: not listed on Phoenix yet
+phoenix jobs-2025-06-06 ETH (quiet): not listed on Phoenix yet
+phoenix jobs-2025-06-06 SOL: not listed on Phoenix yet
+phoenix jobs-2025-06-06 SOL (quiet): not listed on Phoenix yet
+phoenix jobs-2025-06-06 HYPE: not listed on Phoenix yet
+phoenix jobs-2025-06-06 HYPE (quiet): not listed on Phoenix yet
+phoenix jobs-2025-06-06 SPY: not listed on Phoenix yet
+phoenix jobs-2025-06-06 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2025-06-06 QQQ: not listed on Phoenix yet
+phoenix jobs-2025-06-06 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2025-06-06 NVDA: not listed on Phoenix yet
+phoenix jobs-2025-06-06 NVDA (quiet): not listed on Phoenix yet
+phoenix jobs-2025-06-06 GOLD: not listed on Phoenix yet
+phoenix jobs-2025-06-06 GOLD (quiet): not listed on Phoenix yet
+phoenix cpi-2025-06-11 BTC: not listed on Phoenix yet
+phoenix cpi-2025-06-11 BTC (quiet): not listed on Phoenix yet
+phoenix cpi-2025-06-11 ETH: not listed on Phoenix yet
+phoenix cpi-2025-06-11 ETH (quiet): not listed on Phoenix yet
+phoenix cpi-2025-06-11 SOL: not listed on Phoenix yet
+phoenix cpi-2025-06-11 SOL (quiet): not listed on Phoenix yet
+phoenix cpi-2025-06-11 HYPE: not listed on Phoenix yet
+phoenix cpi-2025-06-11 HYPE (quiet): not listed on Phoenix yet
+phoenix cpi-2025-06-11 SPY: not listed on Phoenix yet
+phoenix cpi-2025-06-11 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2025-06-11 QQQ: not listed on Phoenix yet
+phoenix cpi-2025-06-11 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2025-06-11 NVDA: not listed on Phoenix yet
+phoenix cpi-2025-06-11 NVDA (quiet): not listed on Phoenix yet
+phoenix cpi-2025-06-11 GOLD: not listed on Phoenix yet
+phoenix cpi-2025-06-11 GOLD (quiet): not listed on Phoenix yet
+phoenix fomc-2025-06-18 BTC: not listed on Phoenix yet
+phoenix fomc-2025-06-18 BTC (quiet): not listed on Phoenix yet
+phoenix fomc-2025-06-18 ETH: not listed on Phoenix yet
+phoenix fomc-2025-06-18 ETH (quiet): not listed on Phoenix yet
+phoenix fomc-2025-06-18 SOL: not listed on Phoenix yet
+phoenix fomc-2025-06-18 SOL (quiet): not listed on Phoenix yet
+phoenix fomc-2025-06-18 HYPE: not listed on Phoenix yet
+phoenix fomc-2025-06-18 HYPE (quiet): not listed on Phoenix yet
+phoenix fomc-2025-06-18 SPY: not listed on Phoenix yet
+phoenix fomc-2025-06-18 SPY (quiet): not listed on Phoenix yet
+phoenix fomc-2025-06-18 QQQ: not listed on Phoenix yet
+phoenix fomc-2025-06-18 QQQ (quiet): not listed on Phoenix yet
+phoenix fomc-2025-06-18 NVDA: not listed on Phoenix yet
+phoenix fomc-2025-06-18 NVDA (quiet): not listed on Phoenix yet
+phoenix fomc-2025-06-18 GOLD: not listed on Phoenix yet
+phoenix fomc-2025-06-18 GOLD (quiet): not listed on Phoenix yet
+phoenix jobs-2025-07-03 BTC: not listed on Phoenix yet
+phoenix jobs-2025-07-03 BTC (quiet): not listed on Phoenix yet
+phoenix jobs-2025-07-03 ETH: not listed on Phoenix yet
+phoenix jobs-2025-07-03 ETH (quiet): not listed on Phoenix yet
+phoenix jobs-2025-07-03 SOL: not listed on Phoenix yet
+phoenix jobs-2025-07-03 SOL (quiet): not listed on Phoenix yet
+phoenix jobs-2025-07-03 HYPE: not listed on Phoenix yet
+phoenix jobs-2025-07-03 HYPE (quiet): not listed on Phoenix yet
+phoenix jobs-2025-07-03 SPY: not listed on Phoenix yet
+phoenix jobs-2025-07-03 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2025-07-03 QQQ: not listed on Phoenix yet
+phoenix jobs-2025-07-03 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2025-07-03 NVDA: not listed on Phoenix yet
+phoenix jobs-2025-07-03 NVDA (quiet): not listed on Phoenix yet
+phoenix jobs-2025-07-03 GOLD: not listed on Phoenix yet
+phoenix jobs-2025-07-03 GOLD (quiet): not listed on Phoenix yet
+phoenix cpi-2025-07-15 BTC: not listed on Phoenix yet
+phoenix cpi-2025-07-15 BTC (quiet): not listed on Phoenix yet
+phoenix cpi-2025-07-15 ETH: not listed on Phoenix yet
+phoenix cpi-2025-07-15 ETH (quiet): not listed on Phoenix yet
+phoenix cpi-2025-07-15 SOL: not listed on Phoenix yet
+phoenix cpi-2025-07-15 SOL (quiet): not listed on Phoenix yet
+phoenix cpi-2025-07-15 HYPE: not listed on Phoenix yet
+phoenix cpi-2025-07-15 HYPE (quiet): not listed on Phoenix yet
+phoenix cpi-2025-07-15 SPY: not listed on Phoenix yet
+phoenix cpi-2025-07-15 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2025-07-15 QQQ: not listed on Phoenix yet
+phoenix cpi-2025-07-15 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2025-07-15 NVDA: not listed on Phoenix yet
+phoenix cpi-2025-07-15 NVDA (quiet): not listed on Phoenix yet
+phoenix cpi-2025-07-15 GOLD: not listed on Phoenix yet
+phoenix cpi-2025-07-15 GOLD (quiet): not listed on Phoenix yet
+phoenix fomc-2025-07-30 BTC: not listed on Phoenix yet
+phoenix fomc-2025-07-30 BTC (quiet): not listed on Phoenix yet
+phoenix fomc-2025-07-30 ETH: not listed on Phoenix yet
+phoenix fomc-2025-07-30 ETH (quiet): not listed on Phoenix yet
+phoenix fomc-2025-07-30 SOL: not listed on Phoenix yet
+phoenix fomc-2025-07-30 SOL (quiet): not listed on Phoenix yet
+phoenix fomc-2025-07-30 HYPE: not listed on Phoenix yet
+phoenix fomc-2025-07-30 HYPE (quiet): not listed on Phoenix yet
+phoenix fomc-2025-07-30 SPY: not listed on Phoenix yet
+phoenix fomc-2025-07-30 SPY (quiet): not listed on Phoenix yet
+phoenix fomc-2025-07-30 QQQ: not listed on Phoenix yet
+phoenix fomc-2025-07-30 QQQ (quiet): not listed on Phoenix yet
+phoenix fomc-2025-07-30 NVDA: not listed on Phoenix yet
+phoenix fomc-2025-07-30 NVDA (quiet): not listed on Phoenix yet
+phoenix fomc-2025-07-30 GOLD: not listed on Phoenix yet
+phoenix fomc-2025-07-30 GOLD (quiet): not listed on Phoenix yet
+phoenix jobs-2025-08-01 BTC: not listed on Phoenix yet
+phoenix jobs-2025-08-01 BTC (quiet): not listed on Phoenix yet
+phoenix jobs-2025-08-01 ETH: not listed on Phoenix yet
+phoenix jobs-2025-08-01 ETH (quiet): not listed on Phoenix yet
+phoenix jobs-2025-08-01 SOL: not listed on Phoenix yet
+phoenix jobs-2025-08-01 SOL (quiet): not listed on Phoenix yet
+phoenix jobs-2025-08-01 HYPE: not listed on Phoenix yet
+phoenix jobs-2025-08-01 HYPE (quiet): not listed on Phoenix yet
+phoenix jobs-2025-08-01 SPY: not listed on Phoenix yet
+phoenix jobs-2025-08-01 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2025-08-01 QQQ: not listed on Phoenix yet
+phoenix jobs-2025-08-01 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2025-08-01 NVDA: not listed on Phoenix yet
+phoenix jobs-2025-08-01 NVDA (quiet): not listed on Phoenix yet
+phoenix jobs-2025-08-01 GOLD: not listed on Phoenix yet
+phoenix jobs-2025-08-01 GOLD (quiet): not listed on Phoenix yet
+phoenix cpi-2025-08-12 BTC: not listed on Phoenix yet
+phoenix cpi-2025-08-12 BTC (quiet): not listed on Phoenix yet
+phoenix cpi-2025-08-12 ETH: not listed on Phoenix yet
+phoenix cpi-2025-08-12 ETH (quiet): not listed on Phoenix yet
+phoenix cpi-2025-08-12 SOL: not listed on Phoenix yet
+phoenix cpi-2025-08-12 SOL (quiet): not listed on Phoenix yet
+phoenix cpi-2025-08-12 HYPE: not listed on Phoenix yet
+phoenix cpi-2025-08-12 HYPE (quiet): not listed on Phoenix yet
+phoenix cpi-2025-08-12 SPY: not listed on Phoenix yet
+phoenix cpi-2025-08-12 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2025-08-12 QQQ: not listed on Phoenix yet
+phoenix cpi-2025-08-12 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2025-08-12 NVDA: not listed on Phoenix yet
+phoenix cpi-2025-08-12 NVDA (quiet): not listed on Phoenix yet
+phoenix cpi-2025-08-12 GOLD: not listed on Phoenix yet
+phoenix cpi-2025-08-12 GOLD (quiet): not listed on Phoenix yet
+phoenix jobs-2025-09-05 BTC: not listed on Phoenix yet
+phoenix jobs-2025-09-05 BTC (quiet): not listed on Phoenix yet
+phoenix jobs-2025-09-05 ETH: not listed on Phoenix yet
+phoenix jobs-2025-09-05 ETH (quiet): not listed on Phoenix yet
+phoenix jobs-2025-09-05 SOL: not listed on Phoenix yet
+phoenix jobs-2025-09-05 SOL (quiet): not listed on Phoenix yet
+phoenix jobs-2025-09-05 HYPE: not listed on Phoenix yet
+phoenix jobs-2025-09-05 HYPE (quiet): not listed on Phoenix yet
+phoenix jobs-2025-09-05 SPY: not listed on Phoenix yet
+phoenix jobs-2025-09-05 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2025-09-05 QQQ: not listed on Phoenix yet
+phoenix jobs-2025-09-05 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2025-09-05 NVDA: not listed on Phoenix yet
+phoenix jobs-2025-09-05 NVDA (quiet): not listed on Phoenix yet
+phoenix jobs-2025-09-05 GOLD: not listed on Phoenix yet
+phoenix jobs-2025-09-05 GOLD (quiet): not listed on Phoenix yet
+phoenix cpi-2025-09-11 BTC: not listed on Phoenix yet
+phoenix cpi-2025-09-11 BTC (quiet): not listed on Phoenix yet
+phoenix cpi-2025-09-11 ETH: not listed on Phoenix yet
+phoenix cpi-2025-09-11 ETH (quiet): not listed on Phoenix yet
+phoenix cpi-2025-09-11 SOL: not listed on Phoenix yet
+phoenix cpi-2025-09-11 SOL (quiet): not listed on Phoenix yet
+phoenix cpi-2025-09-11 HYPE: not listed on Phoenix yet
+phoenix cpi-2025-09-11 HYPE (quiet): not listed on Phoenix yet
+phoenix cpi-2025-09-11 SPY: not listed on Phoenix yet
+phoenix cpi-2025-09-11 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2025-09-11 QQQ: not listed on Phoenix yet
+phoenix cpi-2025-09-11 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2025-09-11 NVDA: not listed on Phoenix yet
+phoenix cpi-2025-09-11 NVDA (quiet): not listed on Phoenix yet
+phoenix cpi-2025-09-11 GOLD: not listed on Phoenix yet
+phoenix cpi-2025-09-11 GOLD (quiet): not listed on Phoenix yet
+phoenix fomc-2025-09-17 BTC: not listed on Phoenix yet
+phoenix fomc-2025-09-17 BTC (quiet): not listed on Phoenix yet
+phoenix fomc-2025-09-17 ETH: not listed on Phoenix yet
+phoenix fomc-2025-09-17 ETH (quiet): not listed on Phoenix yet
+phoenix fomc-2025-09-17 SOL: not listed on Phoenix yet
+phoenix fomc-2025-09-17 SOL (quiet): not listed on Phoenix yet
+phoenix fomc-2025-09-17 HYPE: not listed on Phoenix yet
+phoenix fomc-2025-09-17 HYPE (quiet): not listed on Phoenix yet
+phoenix fomc-2025-09-17 SPY: not listed on Phoenix yet
+phoenix fomc-2025-09-17 SPY (quiet): not listed on Phoenix yet
+phoenix fomc-2025-09-17 QQQ: not listed on Phoenix yet
+phoenix fomc-2025-09-17 QQQ (quiet): not listed on Phoenix yet
+phoenix fomc-2025-09-17 NVDA: not listed on Phoenix yet
+phoenix fomc-2025-09-17 NVDA (quiet): not listed on Phoenix yet
+phoenix fomc-2025-09-17 GOLD: not listed on Phoenix yet
+phoenix fomc-2025-09-17 GOLD (quiet): not listed on Phoenix yet
+phoenix cpi-2025-10-24 BTC: not listed on Phoenix yet
+phoenix cpi-2025-10-24 BTC (quiet): not listed on Phoenix yet
+phoenix cpi-2025-10-24 ETH: not listed on Phoenix yet
+phoenix cpi-2025-10-24 ETH (quiet): not listed on Phoenix yet
+phoenix cpi-2025-10-24 SOL: not listed on Phoenix yet
+phoenix cpi-2025-10-24 SOL (quiet): not listed on Phoenix yet
+phoenix cpi-2025-10-24 HYPE: not listed on Phoenix yet
+phoenix cpi-2025-10-24 HYPE (quiet): not listed on Phoenix yet
+phoenix cpi-2025-10-24 SPY: not listed on Phoenix yet
+phoenix cpi-2025-10-24 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2025-10-24 QQQ: not listed on Phoenix yet
+phoenix cpi-2025-10-24 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2025-10-24 NVDA: not listed on Phoenix yet
+phoenix cpi-2025-10-24 NVDA (quiet): not listed on Phoenix yet
+phoenix cpi-2025-10-24 GOLD: not listed on Phoenix yet
+phoenix cpi-2025-10-24 GOLD (quiet): not listed on Phoenix yet
+phoenix fomc-2025-10-29 BTC: not listed on Phoenix yet
+phoenix fomc-2025-10-29 BTC (quiet): not listed on Phoenix yet
+phoenix fomc-2025-10-29 ETH: not listed on Phoenix yet
+phoenix fomc-2025-10-29 ETH (quiet): not listed on Phoenix yet
+phoenix fomc-2025-10-29 SOL: not listed on Phoenix yet
+phoenix fomc-2025-10-29 SOL (quiet): not listed on Phoenix yet
+phoenix fomc-2025-10-29 HYPE: not listed on Phoenix yet
+phoenix fomc-2025-10-29 HYPE (quiet): not listed on Phoenix yet
+phoenix fomc-2025-10-29 SPY: not listed on Phoenix yet
+phoenix fomc-2025-10-29 SPY (quiet): not listed on Phoenix yet
+phoenix fomc-2025-10-29 QQQ: not listed on Phoenix yet
+phoenix fomc-2025-10-29 QQQ (quiet): not listed on Phoenix yet
+phoenix fomc-2025-10-29 NVDA: not listed on Phoenix yet
+phoenix fomc-2025-10-29 NVDA (quiet): not listed on Phoenix yet
+phoenix fomc-2025-10-29 GOLD: not listed on Phoenix yet
+phoenix fomc-2025-10-29 GOLD (quiet): not listed on Phoenix yet
+phoenix jobs-2025-11-20 BTC: not listed on Phoenix yet
+phoenix jobs-2025-11-20 BTC (quiet): not listed on Phoenix yet
+phoenix jobs-2025-11-20 ETH: not listed on Phoenix yet
+phoenix jobs-2025-11-20 ETH (quiet): not listed on Phoenix yet
+phoenix jobs-2025-11-20 SOL: not listed on Phoenix yet
+phoenix jobs-2025-11-20 SOL (quiet): not listed on Phoenix yet
+phoenix jobs-2025-11-20 HYPE: not listed on Phoenix yet
+phoenix jobs-2025-11-20 HYPE (quiet): not listed on Phoenix yet
+phoenix jobs-2025-11-20 SPY: not listed on Phoenix yet
+phoenix jobs-2025-11-20 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2025-11-20 QQQ: not listed on Phoenix yet
+phoenix jobs-2025-11-20 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2025-11-20 NVDA: not listed on Phoenix yet
+phoenix jobs-2025-11-20 NVDA (quiet): not listed on Phoenix yet
+phoenix jobs-2025-11-20 GOLD: not listed on Phoenix yet
+phoenix jobs-2025-11-20 GOLD (quiet): not listed on Phoenix yet
+phoenix fomc-2025-12-10 HYPE: not listed on Phoenix yet
+phoenix fomc-2025-12-10 HYPE (quiet): not listed on Phoenix yet
+phoenix fomc-2025-12-10 SPY: not listed on Phoenix yet
+phoenix fomc-2025-12-10 SPY (quiet): not listed on Phoenix yet
+phoenix fomc-2025-12-10 QQQ: not listed on Phoenix yet
+phoenix fomc-2025-12-10 QQQ (quiet): not listed on Phoenix yet
+phoenix fomc-2025-12-10 NVDA: not listed on Phoenix yet
+phoenix fomc-2025-12-10 NVDA (quiet): not listed on Phoenix yet
+phoenix fomc-2025-12-10 GOLD: not listed on Phoenix yet
+phoenix fomc-2025-12-10 GOLD (quiet): not listed on Phoenix yet
+phoenix jobs-2025-12-16 HYPE: not listed on Phoenix yet
+phoenix jobs-2025-12-16 HYPE (quiet): not listed on Phoenix yet
+phoenix jobs-2025-12-16 SPY: not listed on Phoenix yet
+phoenix jobs-2025-12-16 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2025-12-16 QQQ: not listed on Phoenix yet
+phoenix jobs-2025-12-16 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2025-12-16 NVDA: not listed on Phoenix yet
+phoenix jobs-2025-12-16 NVDA (quiet): not listed on Phoenix yet
+phoenix jobs-2025-12-16 GOLD: not listed on Phoenix yet
+phoenix jobs-2025-12-16 GOLD (quiet): not listed on Phoenix yet
+phoenix cpi-2025-12-18 HYPE: not listed on Phoenix yet
+phoenix cpi-2025-12-18 HYPE (quiet): not listed on Phoenix yet
+phoenix cpi-2025-12-18 SPY: not listed on Phoenix yet
+phoenix cpi-2025-12-18 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2025-12-18 QQQ: not listed on Phoenix yet
+phoenix cpi-2025-12-18 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2025-12-18 NVDA: not listed on Phoenix yet
+phoenix cpi-2025-12-18 NVDA (quiet): not listed on Phoenix yet
+phoenix cpi-2025-12-18 GOLD: not listed on Phoenix yet
+phoenix cpi-2025-12-18 GOLD (quiet): not listed on Phoenix yet
+phoenix jobs-2026-01-09 HYPE: not listed on Phoenix yet
+phoenix jobs-2026-01-09 HYPE (quiet): not listed on Phoenix yet
+phoenix jobs-2026-01-09 SPY: not listed on Phoenix yet
+phoenix jobs-2026-01-09 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2026-01-09 QQQ: not listed on Phoenix yet
+phoenix jobs-2026-01-09 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2026-01-09 NVDA: not listed on Phoenix yet
+phoenix jobs-2026-01-09 NVDA (quiet): not listed on Phoenix yet
+phoenix jobs-2026-01-09 GOLD: not listed on Phoenix yet
+phoenix jobs-2026-01-09 GOLD (quiet): not listed on Phoenix yet
+phoenix cpi-2026-01-13 HYPE: not listed on Phoenix yet
+phoenix cpi-2026-01-13 HYPE (quiet): not listed on Phoenix yet
+phoenix cpi-2026-01-13 SPY: not listed on Phoenix yet
+phoenix cpi-2026-01-13 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2026-01-13 QQQ: not listed on Phoenix yet
+phoenix cpi-2026-01-13 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2026-01-13 NVDA: not listed on Phoenix yet
+phoenix cpi-2026-01-13 NVDA (quiet): not listed on Phoenix yet
+phoenix cpi-2026-01-13 GOLD: not listed on Phoenix yet
+phoenix cpi-2026-01-13 GOLD (quiet): not listed on Phoenix yet
+phoenix fomc-2026-01-28 HYPE: not listed on Phoenix yet
+phoenix fomc-2026-01-28 HYPE (quiet): not listed on Phoenix yet
+phoenix fomc-2026-01-28 SPY: not listed on Phoenix yet
+phoenix fomc-2026-01-28 SPY (quiet): not listed on Phoenix yet
+phoenix fomc-2026-01-28 QQQ: not listed on Phoenix yet
+phoenix fomc-2026-01-28 QQQ (quiet): not listed on Phoenix yet
+phoenix fomc-2026-01-28 NVDA: not listed on Phoenix yet
+phoenix fomc-2026-01-28 NVDA (quiet): not listed on Phoenix yet
+phoenix fomc-2026-01-28 GOLD: not listed on Phoenix yet
+phoenix fomc-2026-01-28 GOLD (quiet): not listed on Phoenix yet
+phoenix jobs-2026-02-11 HYPE: not listed on Phoenix yet
+phoenix jobs-2026-02-11 HYPE (quiet): not listed on Phoenix yet
+phoenix jobs-2026-02-11 SPY: not listed on Phoenix yet
+phoenix jobs-2026-02-11 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2026-02-11 QQQ: not listed on Phoenix yet
+phoenix jobs-2026-02-11 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2026-02-11 NVDA: not listed on Phoenix yet
+phoenix jobs-2026-02-11 NVDA (quiet): not listed on Phoenix yet
+phoenix jobs-2026-02-11 GOLD: not listed on Phoenix yet
+phoenix jobs-2026-02-11 GOLD (quiet): not listed on Phoenix yet
+phoenix cpi-2026-02-13 HYPE: not listed on Phoenix yet
+phoenix cpi-2026-02-13 HYPE (quiet): not listed on Phoenix yet
+phoenix cpi-2026-02-13 SPY: not listed on Phoenix yet
+phoenix cpi-2026-02-13 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2026-02-13 QQQ: not listed on Phoenix yet
+phoenix cpi-2026-02-13 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2026-02-13 NVDA: not listed on Phoenix yet
+phoenix cpi-2026-02-13 NVDA (quiet): not listed on Phoenix yet
+phoenix cpi-2026-02-13 GOLD: not listed on Phoenix yet
+phoenix cpi-2026-02-13 GOLD (quiet): not listed on Phoenix yet
+phoenix jobs-2026-03-06 HYPE (quiet): not listed on Phoenix yet
+phoenix jobs-2026-03-06 SPY: not listed on Phoenix yet
+phoenix jobs-2026-03-06 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2026-03-06 QQQ: not listed on Phoenix yet
+phoenix jobs-2026-03-06 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2026-03-06 NVDA: not listed on Phoenix yet
+phoenix jobs-2026-03-06 NVDA (quiet): not listed on Phoenix yet
+phoenix jobs-2026-03-06 GOLD: not listed on Phoenix yet
+phoenix jobs-2026-03-06 GOLD (quiet): not listed on Phoenix yet
+phoenix cpi-2026-03-11 HYPE (quiet): not listed on Phoenix yet
+phoenix cpi-2026-03-11 SPY: not listed on Phoenix yet
+phoenix cpi-2026-03-11 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2026-03-11 QQQ: not listed on Phoenix yet
+phoenix cpi-2026-03-11 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2026-03-11 NVDA: not listed on Phoenix yet
+phoenix cpi-2026-03-11 NVDA (quiet): not listed on Phoenix yet
+phoenix cpi-2026-03-11 GOLD: not listed on Phoenix yet
+phoenix cpi-2026-03-11 GOLD (quiet): not listed on Phoenix yet
+phoenix fomc-2026-03-18 SPY: not listed on Phoenix yet
+phoenix fomc-2026-03-18 SPY (quiet): not listed on Phoenix yet
+phoenix fomc-2026-03-18 QQQ: not listed on Phoenix yet
+phoenix fomc-2026-03-18 QQQ (quiet): not listed on Phoenix yet
+phoenix fomc-2026-03-18 NVDA: not listed on Phoenix yet
+phoenix fomc-2026-03-18 NVDA (quiet): not listed on Phoenix yet
+phoenix fomc-2026-03-18 GOLD: not listed on Phoenix yet
+phoenix fomc-2026-03-18 GOLD (quiet): not listed on Phoenix yet
+phoenix jobs-2026-04-03 SPY: not listed on Phoenix yet
+phoenix jobs-2026-04-03 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2026-04-03 QQQ: not listed on Phoenix yet
+phoenix jobs-2026-04-03 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2026-04-03 NVDA: not listed on Phoenix yet
+phoenix jobs-2026-04-03 NVDA (quiet): not listed on Phoenix yet
+phoenix jobs-2026-04-03 GOLD: not listed on Phoenix yet
+phoenix jobs-2026-04-03 GOLD (quiet): not listed on Phoenix yet
+phoenix cpi-2026-04-10 SPY: not listed on Phoenix yet
+phoenix cpi-2026-04-10 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2026-04-10 QQQ: not listed on Phoenix yet
+phoenix cpi-2026-04-10 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2026-04-10 NVDA: not listed on Phoenix yet
+phoenix cpi-2026-04-10 NVDA (quiet): not listed on Phoenix yet
+phoenix cpi-2026-04-10 GOLD: not listed on Phoenix yet
+phoenix cpi-2026-04-10 GOLD (quiet): not listed on Phoenix yet
+phoenix fomc-2026-04-29 SPY: not listed on Phoenix yet
+phoenix fomc-2026-04-29 SPY (quiet): not listed on Phoenix yet
+phoenix fomc-2026-04-29 QQQ: not listed on Phoenix yet
+phoenix fomc-2026-04-29 QQQ (quiet): not listed on Phoenix yet
+phoenix fomc-2026-04-29 NVDA: not listed on Phoenix yet
+phoenix fomc-2026-04-29 NVDA (quiet): not listed on Phoenix yet
+phoenix fomc-2026-04-29 GOLD: not listed on Phoenix yet
+phoenix fomc-2026-04-29 GOLD (quiet): not listed on Phoenix yet
+phoenix jobs-2026-05-08 SPY: not listed on Phoenix yet
+phoenix jobs-2026-05-08 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2026-05-08 QQQ: not listed on Phoenix yet
+phoenix jobs-2026-05-08 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2026-05-08 NVDA: not listed on Phoenix yet
+phoenix jobs-2026-05-08 NVDA (quiet): not listed on Phoenix yet
+phoenix jobs-2026-05-08 GOLD: not listed on Phoenix yet
+phoenix jobs-2026-05-08 GOLD (quiet): not listed on Phoenix yet
+phoenix cpi-2026-05-12 SPY: not listed on Phoenix yet
+phoenix cpi-2026-05-12 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2026-05-12 QQQ: not listed on Phoenix yet
+phoenix cpi-2026-05-12 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2026-05-12 NVDA: not listed on Phoenix yet
+phoenix cpi-2026-05-12 NVDA (quiet): not listed on Phoenix yet
+phoenix cpi-2026-05-12 GOLD: not listed on Phoenix yet
+phoenix cpi-2026-05-12 GOLD (quiet): not listed on Phoenix yet
+phoenix jobs-2026-06-05 SPY: not listed on Phoenix yet
+phoenix jobs-2026-06-05 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2026-06-05 QQQ: not listed on Phoenix yet
+phoenix jobs-2026-06-05 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2026-06-05 NVDA: not listed on Phoenix yet
+phoenix jobs-2026-06-05 NVDA (quiet): not listed on Phoenix yet
+phoenix cpi-2026-06-10 SPY: not listed on Phoenix yet
+phoenix cpi-2026-06-10 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2026-06-10 QQQ: not listed on Phoenix yet
+phoenix cpi-2026-06-10 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2026-06-10 NVDA: not listed on Phoenix yet
+phoenix cpi-2026-06-10 NVDA (quiet): not listed on Phoenix yet
+phoenix fomc-2026-06-17 SPY: not listed on Phoenix yet
+phoenix fomc-2026-06-17 SPY (quiet): not listed on Phoenix yet
+phoenix fomc-2026-06-17 QQQ: not listed on Phoenix yet
+phoenix fomc-2026-06-17 QQQ (quiet): not listed on Phoenix yet
+phoenix fomc-2026-06-17 NVDA: not listed on Phoenix yet
+phoenix fomc-2026-06-17 NVDA (quiet): not listed on Phoenix yet
+phoenix jobs-2026-07-02 SPY: not listed on Phoenix yet
+phoenix jobs-2026-07-02 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2026-07-02 QQQ: not listed on Phoenix yet
+phoenix jobs-2026-07-02 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2026-07-14 SPY: not listed on Phoenix yet
+phoenix cpi-2026-07-14 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2026-07-14 QQQ: not listed on Phoenix yet
+phoenix cpi-2026-07-14 QQQ (quiet): not listed on Phoenix yet
+phoenix fomc-2026-07-29 SPY: not listed on Phoenix yet
+phoenix fomc-2026-07-29 SPY (quiet): not listed on Phoenix yet
+phoenix fomc-2026-07-29 QQQ: not listed on Phoenix yet
+phoenix fomc-2026-07-29 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2026-08-07 SPY: not listed on Phoenix yet
+phoenix jobs-2026-08-07 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2026-08-07 QQQ: not listed on Phoenix yet
+phoenix jobs-2026-08-07 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2026-08-12 SPY: not listed on Phoenix yet
+phoenix cpi-2026-08-12 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2026-08-12 QQQ: not listed on Phoenix yet
+phoenix cpi-2026-08-12 QQQ (quiet): not listed on Phoenix yet
+phoenix jobs-2026-09-04 SPY: not listed on Phoenix yet
+phoenix jobs-2026-09-04 SPY (quiet): not listed on Phoenix yet
+phoenix jobs-2026-09-04 QQQ: not listed on Phoenix yet
+phoenix jobs-2026-09-04 QQQ (quiet): not listed on Phoenix yet
+phoenix cpi-2026-09-11 SPY: not listed on Phoenix yet
+phoenix cpi-2026-09-11 SPY (quiet): not listed on Phoenix yet
+phoenix cpi-2026-09-11 QQQ: not listed on Phoenix yet
+phoenix cpi-2026-09-11 QQQ (quiet): not listed on Phoenix yet
+phoenix fomc-2026-09-16 SPY: not listed on Phoenix yet
+phoenix fomc-2026-09-16 SPY (quiet): not listed on Phoenix yet
+phoenix fomc-2026-09-16 QQQ: not listed on Phoenix yet
+phoenix fomc-2026-09-16 QQQ (quiet): not listed on Phoenix yet
