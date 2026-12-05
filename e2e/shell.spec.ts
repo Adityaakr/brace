@@ -174,7 +174,10 @@ test("the events hub shows the fortnight, filters, prices at a leverage and open
 });
 
 test("an event page reads its numbers in one sentence and shows past releases", async ({ page }) => {
-  await page.goto("/e/fed-2026-12-09");
+  // The next Fed decision, whatever its date (one falls in every 60 days).
+  await page.goto("/events?cat=rates&span=60");
+  const fed = await page.locator('a[href^="/e/fed-"]').first().getAttribute("href");
+  await page.goto(fed!);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fed decision");
   await expect(page.getByText("What this means")).toBeVisible();
   const past = page.getByRole("region", { name: "How it moved after past releases" });
