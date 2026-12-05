@@ -14,7 +14,7 @@ Brace Markets is a trading platform for Phoenix perps on Solana (crypto, stocks,
 - Positions, collateral and margin mode come from Phoenix's public API.
 - Liq odds = probability that price **touches** the liquidation level in a 90-minute window around the release, from a diffusion + release-jump model whose inputs are shown next to every number.
 
-Product brief: [docs/brief.md](docs/brief.md). Design system and its reasons: [docs/DESIGN.md](docs/DESIGN.md); the name, the mark and every icon: [docs/BRAND.md](docs/BRAND.md), with screens of every page in [docs/screens/](docs/screens/). How the product is structured (five sections: Trade, Markets, Events, Portfolio, Proof) and why: [docs/PRODUCT-IA.md](docs/PRODUCT-IA.md).
+Product brief: [docs/brief.md](docs/brief.md). Design system and its reasons: [docs/DESIGN.md](docs/DESIGN.md); the name, the mark and every icon: [docs/BRAND.md](docs/BRAND.md), with screens of every page in [docs/screens/](docs/screens/). How the product is structured (five sections: Trade, Markets, Events, Portfolio, Proof) and why: [docs/PRODUCT-IA.md](docs/PRODUCT-IA.md). Brace AI, the in-app assistant (off unless `BRACE_AI_ENABLED`): [docs/AI.md](docs/AI.md).
 
 ## Pages
 
@@ -97,4 +97,5 @@ The site follows the Nebulink Framer template: tokens, type, components and sect
 | `lib/trade/`, `lib/wallet/` | Neutralize plays (Timeout, Shield, Hedge, Floor), simulate-first Phoenix transactions, Wallet Standard connect ([docs/TRADE.md](docs/TRADE.md)) |
 | `app/` | Next.js App Router routes; shared shell: header in `app/_components/SiteHeader.tsx`, sidebar and phone tab bar in `app/_components/shell/`, tokens and components in `app/globals.css` |
 | `app/api/v1/` | Public read-only JSON API for embeds ([docs/API.md](docs/API.md)) |
+| `lib/ai/`, `app/api/ai/chat/` | Brace AI: read-only tools over Brace's live data, the Claude tool loop, limits and the streaming route ([docs/AI.md](docs/AI.md)) |
 | `docs/` | Brief, Phoenix API notes ([PHOENIX.md](docs/PHOENIX.md)), performance log ([PERF.md](docs/PERF.md)) |

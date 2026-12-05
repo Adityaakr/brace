@@ -1,20 +1,20 @@
-import Link from "next/link";
-import { askHref, BRACE_AI_ON, type AskAbout } from "../../_lib/ai";
+import { askPrompt, braceAiOn, type AskAbout } from "../../_lib/ai";
+import { AskAbout as OpenDrawer } from "../ai/AskBrace";
 import s from "./parts.module.css";
 
 /**
  * "Ask Brace AI about this event": the one slot every event surface renders.
- * Server-only, no JavaScript. See app/_lib/ai.ts for the contract the
- * assistant plugs into; until it is switched on this is a quiet "Soon" chip.
+ * See app/_lib/ai.ts for the contract. On, it is a small client button that
+ * opens the Brace AI drawer about the event; off, a quiet "Soon" chip with no
+ * JavaScript.
  */
 export function AskBrace({ about, label = "Ask Brace AI" }: { about: AskAbout; label?: string }) {
   const data = { "data-ask-brace": about.kind, "data-ask-id": about.id, "data-ask-title": about.title };
-  if (BRACE_AI_ON) {
+  if (braceAiOn()) {
     return (
-      <Link href={askHref(about)} className={`btn btn-sm ${s.ask}`} prefetch={false} {...data}>
-        <Spark4 />
+      <OpenDrawer context={{ kind: "event", id: about.id }} label={about.title} prompt={askPrompt(about)} className={`btn btn-sm ${s.ask}`} data={data}>
         {label}
-      </Link>
+      </OpenDrawer>
     );
   }
   return (
