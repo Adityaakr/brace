@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { CATEGORY_LABEL, type CalendarRow } from "@/lib/calendar";
 import { SOURCE_LABEL } from "@/lib/crowd";
 import { SignInButton } from "../../_components/auth/SignInButton";
+import { AskBrace } from "../../_components/events/AskBrace";
+import { Delta, Meaning } from "../../_components/events/parts";
 import { RiskMatrix } from "../../_components/book/RiskMatrix";
 import { OddsChart, SERIES_COLORS } from "../../_components/charts/OddsChart";
 import { Countdown } from "../../_components/Countdown";
@@ -12,7 +14,8 @@ import { MarketLogo } from "../../_components/markets/MarketLogo";
 import { savedBookAddress } from "../../_lib/book";
 import { getUpcoming } from "../../_lib/data";
 import { bookThrough, eventHeadline, getEventPage, type EventPage, type ImpactLine } from "../../_lib/eventpage";
-import { band, fmtDayEt, fmtEt, fmtIst, fmtLev, fmtMove, fmtPct, fmtPrice, fmtProb, fmtUsdCompact, plural } from "../../_lib/format";
+import type { HistoryRead } from "../../_lib/eventinsight";
+import { band, cssPct, fmtDayEt, fmtEt, fmtIst, fmtLev, fmtMove, fmtPct, fmtPrice, fmtProb, fmtUsdCompact, plural } from "../../_lib/format";
 import { moveFor } from "../../_lib/events";
 import { eventHref, tradeHref } from "../../_lib/links";
 import type { SlateEvent } from "../../_lib/model";
@@ -98,7 +101,15 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
               {row.consensus ? (
                 <div>
                   <dt>Consensus</dt>
-                  <dd className="num">{row.consensus}</dd>
+                  <dd className="num">
+                    {row.consensus}
+                    {page.cons?.dir === "up" || page.cons?.dir === "down" ? (
+                      <span className={s.dir} data-dir={page.cons.dir} title={`Above or below the prior print`}>
+                        {" "}
+                        {page.cons.dir === "up" ? "▲ above prior" : "▼ below prior"}
+                      </span>
+                    ) : null}
+                  </dd>
                 </div>
               ) : null}
               {row.prior ? (
@@ -110,6 +121,7 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
             </dl>
           ) : null}
           {row.note ? <p className={s.note}>{row.note}</p> : null}
+          <Meaning text={page.meaning} />
         </div>
         <div className={s.clockBox}>
           {phase === "upcoming" ? (
@@ -138,6 +150,7 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
               {row.source.name} ↗
             </a>
           </div>
+          <AskBrace about={{ kind: "event", id: row.id, title: row.title, at: row.at }} label="Ask Brace AI about this event" />
         </div>
       </header>
 
@@ -145,6 +158,7 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
         <div className={s.main}>
           {page.crowd ? <Crowd page={page} /> : null}
           <Impact page={page} />
+          <PastReleases h={page.hist} />
           {page.slate ? <Board page={page} /> : null}
           {page.slate ? <Outcomes e={page.slate} /> : null}
         </div>
@@ -190,9 +204,16 @@ function Crowd({ page }: { page: EventPage }) {
       <div className="box-head">
         <h2 id="crowd-h">What the crowd prices</h2>
         {c ? (
-          <a href={c.url} target="_blank" rel="noreferrer" className="small link">
-            {SOURCE_LABEL[c.source]} ↗
-          </a>
+          <span className={s.crowdMeta}>
+            {page.crowdRead ? (
+              <span className="tiny faint">
+                Leader, 24 h <Delta d={page.crowdRead.change24h} />
+              </span>
+            ) : null}
+            <a href={c.url} target="_blank" rel="noreferrer" className="small link">
+              {SOURCE_LABEL[c.source]} ↗
+            </a>
+          </span>
         ) : null}
       </div>
       {c && outs.length ? (
@@ -277,9 +298,6 @@ function Impact({ page }: { page: EventPage }) {
                 <th scope="col" className="r">
                   Open interest
                 </th>
-                <th scope="col">
-                  <span className="sr-only">Trade</span>
-                </th>
               </tr>
             </thead>
             <tbody>
@@ -332,12 +350,85 @@ function ImpactRow({ l }: { l: ImpactLine }) {
       </td>
       <td className="r num">{fmtLev(l.safe)}</td>
       <td className="r num">{fmtUsdCompact(l.oiUsd)}</td>
-      <td className="r">
-        <Link href={tradeHref(l.symbol)} className="btn btn-sm" prefetch={false}>
-          Trade
-        </Link>
-      </td>
     </tr>
+  );
+}
+
+/** How the same release moved BTC, ETH and SOL in the hour after it, every time since January 2025. */
+function PastReleases({ h }: { h: HistoryRead | null }) {
+  const pc = (x: number) => fmtPct(x, x < 0.01 ? 2 : 1);
+  if (!h) {
+    return (
+      <section className="box" aria-labelledby="past-h">
+        <div className="box-head">
+          <h2 id="past-h">How it moved after past releases</h2>
+        </div>
+        <div className="empty">
+          <strong>Not enough history for this one.</strong>
+          <p>Brace has measured past reactions for CPI, jobs, PPI, PCE and Fed decisions only. The typical move above is the model&apos;s release jump.</p>
+        </div>
+      </section>
+    );
+  }
+  const scale = Math.max(...h.assets.flatMap((a) => a.last.map((p) => p.swing)), 0.001);
+  return (
+    <section className="box" aria-labelledby="past-h">
+      <div className="box-head">
+        <div>
+          <h2 id="past-h">How it moved after past releases</h2>
+          <p className="tiny faint">
+            The largest move either way in the hour after each of the last {h.assets[0]!.n} {h.noun}, against the same hour a week earlier. Binance spot, not Phoenix marks.
+          </p>
+        </div>
+      </div>
+      <div className="tbl-wrap">
+        <table className="tbl">
+          <caption className="sr-only">Hour after past {h.noun}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Asset</th>
+              <th scope="col" className="r">
+                Typical
+              </th>
+              <th scope="col" className="r">
+                1 in 4 above
+              </th>
+              <th scope="col" className="r">
+                Worst
+              </th>
+              <th scope="col" className="r">
+                Quiet hour
+              </th>
+              <th scope="col" className="r">
+                Last 8
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {h.assets.map((a) => (
+              <tr key={a.asset}>
+                <td>
+                  <strong>{a.asset}</strong>
+                </td>
+                <td className="r num">{pc(a.median)}</td>
+                <td className="r num">{pc(a.p75)}</td>
+                <td className="r num">{pc(a.max)}</td>
+                <td className="r num">
+                  {pc(a.quietMedian)} <span className="tiny faint">{a.ratio.toFixed(1)}×</span>
+                </td>
+                <td className="r">
+                  <span className={s.bars} role="img" aria-label={`Last ${a.last.length}: ${a.last.map((p) => `${p.up ? "+" : "−"}${pc(p.swing)}`).join(", ")}`}>
+                    {a.last.map((p) => (
+                      <i key={p.at} data-up={p.up ? "" : undefined} style={{ height: cssPct(Math.max(0.08, p.swing / scale)) }} title={`${fmtDayEt(p.at)}: ${p.up ? "closed up" : "closed down"}, ${pc(p.swing)} swing`} />
+                    ))}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 
@@ -383,6 +474,22 @@ function Board({ page }: { page: EventPage }) {
               <span className="tiny faint">vs {fmtUsdCompact(b.board.expectedLiqUsdQuiet)} on a quiet day</span>
             </div>
           </div>
+          {page.venue?.top.length ? (
+            <p className="small muted">
+              Modeled liquidations sit mostly in{" "}
+              {page.venue.top.map((t, i) => (
+                <span key={t.symbol}>
+                  {i ? ", " : ""}
+                  <Link href={tradeHref(t.symbol)} className="link" prefetch={false}>
+                    {t.symbol}
+                  </Link>{" "}
+                  <span className="num">{fmtUsdCompact(t.expectedLiqUsd)}</span>
+                  {t.atRiskUsd > 0 ? <span className="num faint"> ({fmtUsdCompact(t.atRiskUsd)} at risk)</span> : null}
+                </span>
+              ))}
+              .
+            </p>
+          ) : null}
           <div className={s.bandBar} role="img" aria-label="Open interest by liq-odds band">
             {b.board.bands.map((x) =>
               x.oiUsd > 0 ? <span key={x.lo} data-band={band(x.lo)} style={{ flexGrow: x.oiUsd }} title={`${fmtPct(x.lo, 0)}–${fmtPct(x.hi, 0)}: ${fmtUsdCompact(x.oiUsd)}`} /> : null,

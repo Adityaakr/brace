@@ -300,3 +300,38 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ---------- Analysis additions ---------- */
+
+.dir {
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.dir[data-dir="up"] {
+  color: var(--up);
+}
+.dir[data-dir="down"] {
+  color: var(--down);
+}
+.crowdMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+.bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 20px;
+  vertical-align: middle;
+}
+.bars i {
+  width: 6px;
+  min-height: 2px;
+  border-radius: 1px;
+  background: var(--down);
+  opacity: 0.85;
+}
+.bars i[data-up] {
+  background: var(--up);
+}

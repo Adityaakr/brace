@@ -23,6 +23,7 @@ import { toPositionOdds, toViewPosition } from "./adapt";
 import { getMarketsView, type MarketRow } from "./catalog";
 import { crowdFor, crowdSeries, type CrowdSeries } from "./crowd";
 import { getEvent, getEventBoard, getEventDef, hasReceipt } from "./data";
+import { consensusRead, crowdRead, historyRead, meaning, venueRead, type ConsensusRead, type CrowdRead, type HistoryRead, type PerpLine, type VenueRead } from "./eventinsight";
 import { defForRow, movedMarkets, oddsAt, riskThrough, typicalMove } from "./eventrisk";
 import { toSlateEvent } from "./events";
 import type { EventExposure, Position, SlateEvent } from "./model";
@@ -62,6 +63,29 @@ export interface EventPage {
   receipt: boolean;
   /** Other rows the same day, for the rail. */
   sameDay: CalendarRow[];
+  /** The crowd's leader with its 24 h move and week (from the series above). */
+  crowdRead: CrowdRead | null;
+  cons: ConsensusRead | null;
+  /** How the same release moved BTC, ETH and SOL before; null: not enough history. */
+  hist: HistoryRead | null;
+  /** The board as the shared parts read it (where the modeled liquidations sit). */
+  venue: VenueRead | null;
+  /** One plain sentence from the numbers, at 20x. */
+  meaning: string;
+}
+
+/** An impact line as the shared analysis reads it (worst-side odds on both sides). */
+function toPerp(l: ImpactLine): PerpLine {
+  return {
+    symbol: l.symbol,
+    name: l.name,
+    assetClass: l.assetClass,
+    move: l.move,
+    oiUsd: l.oiUsd,
+    maxLeverage: l.maxLeverage,
+    ladder: l.odds.map((o) => ({ leverage: o.leverage, long: o.p, short: o.p })),
+    safe: l.safe,
+  };
 }
 
 /** Find a row by its calendar id or its slate id; slate events missing from the calendar are built from their definition. */
@@ -127,17 +151,28 @@ export async function getEventPage(slug: string, now: number): Promise<EventPage
   const markets = view?.rows ?? [];
   const moved = movedMarkets(row, markets);
   const day = new Date(row.at).toISOString().slice(0, 10);
+  const series = crowd ? await crowdSeries(crowd, 4) : [];
+  const impact = impactLines(row, markets, info);
+  // crowdSeries sorts live outcomes by probability, so the first series is the leader's history.
+  const cr = crowd ? crowdRead(crowd, series[0]?.points ?? []) : null;
+  const cons = consensusRead(row);
+  const hist = historyRead(row);
   return {
     row,
     slate,
     crowd,
-    series: crowd ? await crowdSeries(crowd, 4) : [],
-    impact: impactLines(row, markets, info),
+    series,
+    impact,
     marketsMoved: moved.length,
     oiMoved: moved.reduce((a, m) => a + m.oiUsd, 0),
     board,
     receipt,
     sameDay: rows.filter((r) => r.id !== row.id && new Date(r.at).toISOString().slice(0, 10) === day && r.impact !== "low").slice(0, 6),
+    crowdRead: cr,
+    cons,
+    hist,
+    venue: venueRead(board),
+    meaning: meaning({ crowd: cr, cons, hist, perps: impact.slice(0, 4).map(toPerp), lev: 20 }),
   };
 }
 
