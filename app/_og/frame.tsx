@@ -121,13 +121,17 @@ export function Frame({ eyebrow, children, footer, line = HEADLINE }: { eyebrow:
   );
 }
 
-/** A distribution bar over the four risk bands, widths by notional. */
+/**
+ * A distribution bar over the four risk bands, widths by notional. Shares
+ * grow from a zero basis, so the bar always fits its row (an empty band
+ * keeps a sliver, so all four colours read) whatever the split.
+ */
 export function BandBar({ bands }: { bands: { band: "calm" | "watch" | "danger" | "critical"; notional: number }[] }) {
   const total = bands.reduce((a, b) => a + b.notional, 0) || 1;
   return (
     <div style={{ display: "flex", width: "100%", height: 14, gap: 4 }}>
       {bands.map((b) => (
-        <div key={b.band} style={{ display: "flex", width: `${Math.max(1.5, (b.notional / total) * 100)}%`, height: 14, borderRadius: 4, background: C[b.band] }} />
+        <div key={b.band} style={{ display: "flex", flexGrow: Math.max(0.015, b.notional / total), flexBasis: 0, height: 14, borderRadius: 4, background: C[b.band] }} />
       ))}
     </div>
   );

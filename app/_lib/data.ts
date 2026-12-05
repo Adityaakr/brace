@@ -188,6 +188,31 @@ export async function getBoard(slug: string): Promise<BoardStats | null> {
   return snap ? boardFromAggregate(snap.board, snap.takenAt) : null;
 }
 
+/** A venue scan older than this is not shown as "live": the positions it priced have moved on (as on the landing). */
+const LIVE_SCAN_MAX_AGE_MS = 24 * 3600_000;
+
+export interface BoardView {
+  stats: BoardStats;
+  /** "snapshot": the frozen pre-print quotes the receipt scores; "live": the latest venue-wide scan. */
+  source: "snapshot" | "live";
+  at: number;
+}
+
+/**
+ * The board for one release, as /board and its share image show it: the
+ * published pre-print snapshot once it exists (what the receipt scores),
+ * before that the live venue-wide scan when it covers the release and is
+ * under a day old. Null when neither exists.
+ */
+export async function getBoardView(slug: string, now: number): Promise<BoardView | null> {
+  const snap = await getBoard(slug);
+  if (snap?.takenAt) return { stats: snap, source: "snapshot", at: Date.parse(snap.takenAt) };
+  const scan = await getVenueScan(now);
+  if (!scan || now - scan.scannedAt > LIVE_SCAN_MAX_AGE_MS) return null;
+  const v = scan.events.find((e) => e.event.id === slug && e.board.positions > 0);
+  return v ? { stats: boardFromAggregate(v.board, scan.scannedAt), source: "live", at: scan.scannedAt } : null;
+}
+
 /**
  * Real open interest at risk into one event, never a sample: the venue-wide
  * scan (every trader in Phoenix's index, refreshed every 15 min by

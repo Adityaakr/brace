@@ -142,3 +142,11 @@
   padding: 14px 16px 16px;
   border-top: 1px solid var(--line);
 }
+
+/* Share the link, or the card itself as a PNG. */
+.share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}

@@ -8,9 +8,9 @@ import { Icon } from "../_components/Icon";
 import { ShareButton } from "../_components/ShareButton";
 import { MarketLogo } from "../_components/markets/MarketLogo";
 import { getMarketsView, type MarketRow } from "../_lib/catalog";
-import { getBoard, getUpcoming } from "../_lib/data";
-import { BAND_LABEL, band, fmtDayEt, fmtEt, fmtLev, fmtPct, fmtProb, fmtUsdCompact } from "../_lib/format";
-import type { BoardStats, SlateEvent } from "../_lib/model";
+import { getBoardView, getUpcoming, type BoardView } from "../_lib/data";
+import { BAND_LABEL, band, fmtAgo, fmtDayEt, fmtEt, fmtLev, fmtPct, fmtProb, fmtUsdCompact } from "../_lib/format";
+import type { SlateEvent } from "../_lib/model";
 import { requestNow } from "../_lib/time";
 import s from "./board.module.css";
 
@@ -30,7 +30,13 @@ export default function BoardPage() {
             odds above 25%. The receipt says which levels were touched.
           </p>
         </div>
-        <ShareButton title="The Brace Markets board" text="How much Phoenix open interest is one print from liquidation" label="Share the board" />
+        <div className={s.share}>
+          <ShareButton title="The Brace Markets board" text="How much Phoenix open interest is one print from liquidation" url="/board" label="Share the board" />
+          {/* The same card the link unfurls to, as a file to post anywhere. */}
+          <a className="btn btn-sm" href="/board/opengraph-image" download="brace-board.png" data-testid="board-image">
+            Image
+          </a>
+        </div>
       </header>
       <SectionTabs section="markets" path="/board" />
       <Suspense fallback={<div className="box" style={{ minHeight: 520 }} aria-busy="true" />}>
@@ -38,7 +44,7 @@ export default function BoardPage() {
       </Suspense>
       <section className={s.snaps} aria-labelledby="snaps-h">
         <h2 id="snaps-h" className={s.snapsTitle}>
-          Snapshots before each release
+          Into each release: the live scan, then the published snapshot
         </h2>
         <Suspense fallback={<div className="box" style={{ minHeight: 300 }} aria-busy="true" />}>
           <Body />
@@ -51,18 +57,19 @@ export default function BoardPage() {
 async function Body() {
   const now = await requestNow();
   const events = await getUpcoming(now);
-  const boards = await Promise.all(events.map(async (e) => ({ e, b: await getBoard(e.slug) })));
+  const boards = await Promise.all(events.map(async (e) => ({ e, v: await getBoardView(e.slug, now) })));
   if (!boards.length) return <p className="muted">No macro print scheduled in the next two weeks.</p>;
   return (
     <ol className={s.list}>
-      {boards.map(({ e, b }) => (
-        <BoardRow key={e.slug} e={e} board={b} now={now} />
+      {boards.map(({ e, v }) => (
+        <BoardRow key={e.slug} e={e} view={v} now={now} />
       ))}
     </ol>
   );
 }
 
-function BoardRow({ e, board, now }: { e: SlateEvent; board: BoardStats | null; now: number }) {
+function BoardRow({ e, view, now }: { e: SlateEvent; view: BoardView | null; now: number }) {
+  const board = view?.stats ?? null;
   const total = board?.notional ?? 0;
   return (
     <li>
@@ -77,7 +84,7 @@ function BoardRow({ e, board, now }: { e: SlateEvent; board: BoardStats | null; 
           <>
             <span className={s.fig}>
               <span className="num" data-band-text={board.notionalAbove25 ? "critical" : "calm"}>
-                {fmtUsdCompact(board.notionalAbove25)}
+                {board.notionalAbove25 > 0 ? fmtUsdCompact(board.notionalAbove25) : "$0"}
               </span>
               <span className="tiny faint">
                 above 25% · {total ? fmtPct(board.notionalAbove25 / total, 0) : "0%"} of {fmtUsdCompact(total)}
@@ -92,13 +99,15 @@ function BoardRow({ e, board, now }: { e: SlateEvent; board: BoardStats | null; 
               <span className="tiny faint">
                 {board.wallets} wallets · {board.positions} positions
                 {board.expectedLiquidations !== undefined ? ` · ${board.expectedLiquidations.toFixed(1)} liquidations expected` : ""}
+                {" · "}
+                <span data-testid="board-source">{view!.source === "live" ? `live scan ${fmtAgo(new Date(view!.at).toISOString(), now)}` : "published snapshot"}</span>
               </span>
             </span>
           </>
         ) : (
           <span className={s.pending}>
             <span className="small">Snapshot pending</span>
-            <span className="tiny faint">Published with the pre-print snapshot of every open position.</span>
+            <span className="tiny faint">No scan covers this release yet; the snapshot of every open position is published before the print.</span>
           </span>
         )}
         <Icon name="arrow" size={16} className={s.arrow} />
