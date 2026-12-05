@@ -24,12 +24,8 @@
   min-width: 0;
   padding: 16px;
   border: 1px solid var(--line);
-  border-left: 3px solid var(--up);
   border-radius: 12px;
   background: var(--bg-raise);
-}
-.card[data-side="short"] {
-  border-left-color: var(--down);
 }
 .top {
   display: flex;

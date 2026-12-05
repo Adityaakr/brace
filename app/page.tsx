@@ -729,7 +729,7 @@ function Week({ data, now }: { data: LandingData; now: number }) {
         {upcoming.length ? (
           <ol className={s.wkDays} aria-label="The next seven days in New York">
             {days.map((d) => (
-              <li key={d.key} className={s.wkDay} data-today={d.today ? "" : undefined} data-peak={d.peak ?? "none"}>
+              <li key={d.key} className={s.wkDay} data-today={d.today ? "" : undefined}>
                 <span className={s.wkDow}>{d.today ? "Today" : d.dow}</span>
                 <span className={`num ${s.wkNum}`}>
                   <span className="sr-only">{d.mon} </span>

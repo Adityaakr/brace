@@ -580,7 +580,7 @@
 }
 .day[data-today] {
   border-color: rgb(64 241 240 / 0.35);
-  box-shadow: inset 0 2px 0 var(--cyan);
+  background: rgb(64 241 240 / 0.05);
 }
 .dayHead {
   display: flex;
