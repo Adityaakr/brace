@@ -26,9 +26,9 @@ export function ReaderPanel({ groups, now, kalshiOff }: { groups: ResolveGroup[]
         <h2 id="reader-h">Why a perp trader reads this</h2>
         <p>A leveraged position does not care what the print is, only how far price jumps in the minute after. The crowd says how likely a surprise is.</p>
       </div>
-      <ol className={x.steps}>
+      <ol className={`stagger ${x.steps}`}>
         {STEPS.map((st, i) => (
-          <li key={st.title} style={{ "--i": i } as React.CSSProperties}>
+          <li key={st.title}>
             <span className={x.stepIcon} aria-hidden="true">
               <Icon name={st.icon} size={18} />
             </span>
@@ -76,7 +76,7 @@ export function ReaderPanel({ groups, now, kalshiOff }: { groups: ResolveGroup[]
                             <span className={x.nextOdds}>
                               <b className="num">{fmtProb(c.favorite.prob)}</b>
                               <span className={x.miniTrack} aria-hidden="true">
-                                <span style={{ width: `${Math.max(3, c.favorite.prob * 100)}%` }} />
+                                <span className="fill" style={{ width: `${Math.max(3, c.favorite.prob * 100)}%` }} />
                               </span>
                             </span>
                           ) : null}

@@ -2,8 +2,9 @@
  * The Predictions page (docs/DESIGN-FRAMER.md): the summary strip, the lead
  * question beside the reader panel, and every question as a filterable list.
  * Graphite boxes, full hairlines (never an edge stripe), Inter Tight figures,
- * cyan for the leading outcome, the risk ramp for liq odds. Motion is CSS
- * only and off under prefers-reduced-motion. Page-only: the /app home keeps
+ * cyan for the leading outcome, the risk ramp for liq odds. Motion is
+ * the shared primitives in app/motion.css (.fill, .stagger, .swap, .lift,
+ * .press, <Ticker>), off under prefers-reduced-motion. Page-only: the /app home keeps
  * its lighter predictions.module.css.
  */
 
@@ -322,16 +323,12 @@
   border-radius: 12px;
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--line);
-  transition:
-    transform 220ms var(--ease),
-    box-shadow 220ms var(--ease);
 }
 .venue[data-lead] {
   background: linear-gradient(rgb(64 241 240 / 0.05), rgb(64 241 240 / 0.02)), var(--surface);
   box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.3);
 }
 .venue:hover {
-  transform: translateY(-2px);
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .venueName {
@@ -493,7 +490,6 @@ a.perpRow:hover b {
 .feat:has(input[value="20"]:checked) .levCell > [data-lev="20"],
 .feat:has(input[value="max"]:checked) .levCell > [data-lev="max"] {
   display: inline;
-  animation: fig-in 260ms var(--ease);
 }
 @supports not selector(:has(*)) {
   .levCell > [data-lev="10"] {
@@ -915,15 +911,11 @@ a.perpRow:hover b {
   transition:
     color 200ms var(--ease),
     box-shadow 200ms var(--ease),
-    background-color 200ms var(--ease),
-    transform 200ms var(--ease);
+    background-color 200ms var(--ease);
 }
 .chip:hover {
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-.chip:active {
-  transform: scale(0.97);
 }
 .chip[data-on] {
   background: linear-gradient(rgb(64 241 240 / 0.12), rgb(64 241 240 / 0.04)), var(--surface);
@@ -1310,69 +1302,6 @@ a.perpChip:hover {
   line-height: 1.5;
 }
 
-/* ---------- Motion: CSS only, off for anyone who asks for less ---------- */
-@keyframes grow {
-  from {
-    transform: scaleX(0);
-  }
-}
-@keyframes fig-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-}
-@keyframes draw {
-  from {
-    stroke-dashoffset: 3000;
-  }
-}
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes open {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .outTrack > span {
-    animation: grow 900ms var(--spring) both;
-    animation-delay: calc(var(--i, 0) * 70ms + 150ms);
-  }
-  .miniTrack > span {
-    animation: grow 800ms var(--spring) both 200ms;
-  }
-  .chartDraw path {
-    stroke-dasharray: 3000;
-    animation: draw 1800ms var(--ease) both 250ms;
-  }
-  .chartDraw circle {
-    animation: fade 500ms var(--ease) both 1500ms;
-  }
-  .steps li {
-    animation: rise-in 700ms var(--spring) both;
-    animation-delay: calc(var(--i, 0) * 90ms + 120ms);
-  }
-  .list > li {
-    animation: rise-in 520ms var(--spring) both;
-  }
-  .row[open] .body {
-    animation: open 320ms var(--ease);
-  }
-  .group {
-    animation: rise-in 600ms var(--spring) both 300ms;
-  }
-}
 .nextMore a {
   display: block;
   padding: 4px 8px 2px;
@@ -1385,22 +1314,14 @@ a.perpChip:hover {
 .listWait {
   min-height: 1400px;
   border-radius: 14px;
-  background: linear-gradient(var(--surface) 0 0) top / 100% 58px repeat-y;
-  mask-image: repeating-linear-gradient(#000 0 58px, transparent 58px 64px);
-  opacity: 0.6;
 }
 .chartWait {
   aspect-ratio: 560 / 200;
   border-radius: 10px;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.04), transparent) 0 0 / 200% 100%, rgb(255 255 255 / 0.02);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .chartWait {
-    animation: shimmer 1.4s linear infinite;
-  }
-}
-@keyframes shimmer {
-  to {
-    background-position: -200% 0, 0 0;
-  }
+
+/* Rows glide to their new place on a filter or sort change: each row is named
+ * only while the list runs its own transition, so route changes stay one page. */
+.list[data-vt] > li {
+  view-transition-name: var(--vt);
 }

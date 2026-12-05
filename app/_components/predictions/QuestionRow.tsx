@@ -55,7 +55,7 @@ export function QuestionRow({ c, now, trend }: { c: PredCard; now: number; trend
               </span>
               <b className="num">{fmtProb(fav.prob)}</b>
               <span className={x.miniTrack} aria-hidden="true">
-                <span style={{ width: `${Math.max(3, fav.prob * 100)}%` }} />
+                <span className="fill" style={{ width: `${Math.max(3, fav.prob * 100)}%` }} />
               </span>
             </>
           ) : (
@@ -102,12 +102,12 @@ export function QuestionRow({ c, now, trend }: { c: PredCard; now: number; trend
       <div className={x.body}>
         {c.outcomes.length ? (
           <ul className={x.outs} aria-label={c.shape === "touch" ? "Chance the price touches each level first" : "Priced outcomes"}>
-            {c.outcomes.map((o, i) => (
-              <li key={o.label} data-top={ordered && o.prob === top ? "" : undefined} style={{ "--i": i } as React.CSSProperties}>
+            {c.outcomes.map((o) => (
+              <li key={o.label} data-top={ordered && o.prob === top ? "" : undefined}>
                 <span className={x.outLabel}>{o.label}</span>
                 <b className="num">{fmtProb(o.prob)}</b>
                 <span className={x.outTrack} aria-hidden="true">
-                  <span style={{ width: `${Math.max(1.5, (o.prob / max) * 100)}%` }} />
+                  <span className="fill" style={{ width: `${Math.max(1.5, (o.prob / max) * 100)}%` }} />
                 </span>
               </li>
             ))}

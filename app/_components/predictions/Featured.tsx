@@ -15,6 +15,7 @@ import type { PredCard } from "../../_lib/predictions";
 import { cardTrend, leadSeries } from "../../_lib/predtrends";
 import { OddsChart, SERIES_COLORS } from "../charts/OddsChart";
 import { Countdown } from "../Countdown";
+import { Ticker } from "../motion/Ticker";
 import { Delta } from "../events/parts";
 import { MarketLogo } from "../markets/MarketLogo";
 import { SourceBadge } from "../SourceBadge";
@@ -89,15 +90,15 @@ export function Featured({
       <div className={x.featMain} data-chart={charted.length ? "" : undefined}>
         {c.outcomes.length ? (
           <ul className={x.outs} aria-label="Priced outcomes">
-            {c.outcomes.map((o, i) => (
-              <li key={o.label} data-top={o.prob === top ? "" : undefined} style={{ "--i": i } as React.CSSProperties}>
+            {c.outcomes.map((o) => (
+              <li key={o.label} data-top={o.prob === top ? "" : undefined}>
                 <span className={x.outLabel}>
                   {colorOf.has(o.label) ? <i className={x.key} style={{ background: colorOf.get(o.label) }} aria-hidden="true" /> : null}
                   {o.label}
                 </span>
                 <b className="num">{fmtProb(o.prob)}</b>
                 <span className={x.outTrack} aria-hidden="true">
-                  <span style={{ width: `${Math.max(1.5, (o.prob / max) * 100)}%` }} />
+                  <span className="fill" style={{ width: `${Math.max(1.5, (o.prob / max) * 100)}%` }} />
                 </span>
               </li>
             ))}
@@ -116,15 +117,15 @@ export function Featured({
       <dl className={x.depth}>
         <div>
           <dt>Traded</dt>
-          <dd className="num">{c.lead.volumeUsd ? fmtUsdCompact(c.lead.volumeUsd) : "—"}</dd>
+          <dd className="num">{c.lead.volumeUsd ? <Ticker value={fmtUsdCompact(c.lead.volumeUsd)} /> : "—"}</dd>
         </div>
         <div>
           <dt>Last 24 h</dt>
-          <dd className="num">{c.lead.volume24hUsd !== null ? fmtUsdCompact(c.lead.volume24hUsd) : "—"}</dd>
+          <dd className="num">{c.lead.volume24hUsd !== null ? <Ticker value={fmtUsdCompact(c.lead.volume24hUsd)} /> : "—"}</dd>
         </div>
         <div>
           <dt>On the book</dt>
-          <dd className="num">{c.lead.liquidityUsd !== null ? fmtUsdCompact(c.lead.liquidityUsd) : "—"}</dd>
+          <dd className="num">{c.lead.liquidityUsd !== null ? <Ticker value={fmtUsdCompact(c.lead.liquidityUsd)} /> : "—"}</dd>
         </div>
         <div>
           <dt>Venues</dt>
@@ -139,7 +140,7 @@ export function Featured({
         <ul className={x.venues}>
           {venues.map((v, i) => (
             <li key={v.source + i}>
-              <a href={v.url} target="_blank" rel="noreferrer" className={x.venue} data-lead={i === 0 ? "" : undefined}>
+              <a href={v.url} target="_blank" rel="noreferrer" className={`lift ${x.venue}`} data-lead={i === 0 ? "" : undefined}>
                 <span className={x.venueName}>
                   <SourceBadge source={v.source} label={SOURCE_LABEL[v.source]} />
                   {v.stale ? <span className={x.stale}>last price</span> : null}
@@ -207,7 +208,7 @@ export function Featured({
                       }
                       const v = o[side];
                       return (
-                        <span key={l} data-lev={l} data-band={band(v)} className={`num ${x.oddsFig}`}>
+                        <span key={l} data-lev={l} data-band={band(v)} className={`num swap ${x.oddsFig}`}>
                           {fmtProb(v)}
                           {(l === "max" || o.leverage < l) && <span className={x.dim}> {fmtLev(o.leverage)}</span>}
                         </span>
@@ -289,7 +290,11 @@ export async function LeadChart({ c }: { c: PredCard }) {
   const series = await leadSeries(c);
   if (!series.some((s) => s.points.length > 1)) return <p className={x.note}>Price history is not answering right now.</p>;
   // Every series, even an empty one, so each keeps its colour (OddsChart colours by position).
-  return <OddsChart series={series} width={560} height={200} />;
+  return (
+    <div className="swap">
+      <OddsChart series={series} width={560} height={200} />
+    </div>
+  );
 }
 
 /** The favourite's change over the last day. */

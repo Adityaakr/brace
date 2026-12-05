@@ -35,10 +35,18 @@ const SORTS: { id: Sort; label: string }[] = [
   { id: "move", label: "Biggest 24 h move" },
 ];
 
+/**
+ * Run a list change as a view transition. Rows carry a transition name only
+ * for the length of it (`data-vt` on the list), so the route-level transition
+ * (app/template.tsx) still moves the page as one piece.
+ */
 function transition(update: () => void) {
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-  if (!doc.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return update();
-  doc.startViewTransition(() => flushSync(update));
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
+  const list = document.getElementById("q-list");
+  if (!doc.startViewTransition || !list || matchMedia("(prefers-reduced-motion: reduce)").matches) return update();
+  list.dataset.vt = "";
+  const vt = doc.startViewTransition(() => flushSync(update));
+  vt.finished.finally(() => delete list.dataset.vt);
 }
 
 export function QuestionExplorer({ rows, topics }: { rows: ExplorerRow[]; topics: { topic: string; label: string; count: number }[] }) {
@@ -142,9 +150,9 @@ export function QuestionExplorer({ rows, topics }: { rows: ExplorerRow[]; topics
         <span>Perps it moves · 20x</span>
         <span>Resolves</span>
       </div>
-      <ol className={x.list} aria-live="polite">
+      <ol id="q-list" className={`stagger ${x.list}`} aria-live="polite">
         {shown.map((r) => (
-          <li key={r.id} id={`q-${r.id}`} style={{ viewTransitionName: `q-${r.id}` }}>
+          <li key={r.id} id={`q-${r.id}`} style={{ "--vt": `q-${r.id}` } as React.CSSProperties}>
             {r.node}
           </li>
         ))}
@@ -156,7 +164,7 @@ export function QuestionExplorer({ rows, topics }: { rows: ExplorerRow[]; topics
 
 function Chip({ on, onClick, label, count }: { on: boolean; onClick: () => void; label: string; count: number }) {
   return (
-    <button type="button" role="radio" aria-checked={on} className={x.chip} data-on={on ? "" : undefined} onClick={onClick}>
+    <button type="button" role="radio" aria-checked={on} className={`press ${x.chip}`} data-on={on ? "" : undefined} onClick={onClick}>
       {label}
       <span className={x.chipN}>{count}</span>
     </button>

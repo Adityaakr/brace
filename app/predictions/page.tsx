@@ -7,6 +7,7 @@ import { ChartWait, Featured, LeadChart, LeadDelta } from "../_components/predic
 import { QuestionExplorer, type ExplorerRow } from "../_components/predictions/QuestionExplorer";
 import { QuestionRow } from "../_components/predictions/QuestionRow";
 import { ReaderPanel } from "../_components/predictions/ReaderPanel";
+import { Ticker } from "../_components/motion/Ticker";
 import { SectionTabs } from "../_components/shell/SectionTabs";
 import { fmtAgo, fmtUsdCompact } from "../_lib/format";
 import { getPredictions, resolveGroups, type PredCard } from "../_lib/predictions";
@@ -69,15 +70,19 @@ async function Body() {
       <dl className={x.strip}>
         <div>
           <dt>Questions live</dt>
-          <dd className="num">{view.totals.questions}</dd>
+          <dd className="num">
+            <Ticker value={String(view.totals.questions)} on="load" />
+          </dd>
         </div>
         <div>
           <dt>Traded on them</dt>
-          <dd className="num">{fmtUsdCompact(view.totals.volumeUsd)}</dd>
+          <dd className="num">
+            <Ticker value={fmtUsdCompact(view.totals.volumeUsd)} on="load" />
+          </dd>
         </div>
         <div>
           <dt>Last 24 h</dt>
-          <dd className="num">{view.totals.volume24hUsd > 0 ? fmtUsdCompact(view.totals.volume24hUsd) : "—"}</dd>
+          <dd className="num">{view.totals.volume24hUsd > 0 ? <Ticker value={fmtUsdCompact(view.totals.volume24hUsd)} on="load" /> : "—"}</dd>
         </div>
         <div>
           <dt>Venues</dt>
