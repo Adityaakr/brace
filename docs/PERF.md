@@ -1293,7 +1293,21 @@ Screens (desktop and phone): [venue chips](screens/sources-predictions-venues-de
 - HTML differences are live data (the `/markets` list changes by the minute).
 
 **Flag on.**
-- The panel is a lazy chunk: 5.7 KB gz JS and 2.4 KB gz CSS. It loads on first open or on `requestIdleCallback`, which is the +6 KB JS and +2.7 KB CSS in the table, and it never blocks LCP.
+- The panel is a lazy chunk: 6.1 KB gz JS and 2.4 KB gz CSS. It loads on first open or on `requestIdleCallback`, which is the +6 KB JS and +2.7 KB CSS in the table, and it never blocks LCP.
+- The "Sources:" line under each answer (official marks through `SourceBadge`) added 0.4 KB to that chunk (5.7 → 6.1 KB). The brand registry it uses is the chunk the pages already load for their own marks, so it costs nothing more.
+
+**Rebased on `6193d21`** (main after its source marks; the same build and measuring, at load average 26 for off and 22 for on). Main's `/events` is 167.3 KB of JS in its own section above; JS and CSS bytes are deterministic, so they compare across sessions:
+
+| Route | Flag off: HTML gz / CSS / JS / LCP | Flag on |
+|---|---|---|
+| `/events` | 31.3 / 43.3 / 168.0 (main 167.3) / 856 | 31.5 / 46.0 / 174.3 / 880 |
+| `/markets` | 46.2 / 44.4 / 167.3 / 956 | 46.4 / 47.1 / 173.7 / 1172 |
+| `/e/fed-2026-12-09` | 30.0 / 45.6 / 170.4 / 912 | 30.3 / 48.3 / 176.7 / 856 |
+| `/markets/SOL` | 31.0 / 43.3 / 167.2 / 880 | 31.4 / 46.0 / 173.6 / 868 |
+| `/app` | 45.3 / 43.3 / 189.1 / 1076 | 45.5 / 46.0 / 195.5 / 1068 |
+
+- The deltas hold on the new base: off is +0.7 KB of JS on `/events` (the launcher), on is +6.3 to +6.4 KB more (the lazy panel).
+- Flag off on this build: `/api/ai/chat` answered 404, the slot rendered as the "Soon" chip, and no AI button rendered.
 - The slot becomes a button: 0.1–0.3 KB more HTML where it renders.
 
 **Per question, server side.** `pnpm bench lib/ai` (115 markets, 300 calendar rows, model excluded), measured at load average 22:
@@ -1325,8 +1339,10 @@ Screens (desktop and phone): [venue chips](screens/sources-predictions-venues-de
 | The slot's own question on the Fed decision | 2 | `get_event`, `my_positions` | 4.7k | 7.8k (first request after the prompt changed) | 6 | 770 | 8.7 s |
 | The smoke test, first question | 3 | 4 | 14.1k | 1.8k | 8 | 775 | — |
 | The smoke test, second question | 2 | — | 8.9k | — | 6 | 554 | — |
+| The slot's question again, after the rebase (answer ends with its Sources line) | 2 | `get_event`, `my_positions` | 4.7k | 7.8k | 6 | 817 | 8.9 s |
 
 Screens:
 - [ai-panel-desktop.jpg](screens/ai-panel-desktop.jpg): `/events`, opened from the featured event's slot.
 - [ai-panel-empty-desktop.jpg](screens/ai-panel-empty-desktop.jpg): `/e/fed-2026-12-09`, with the slot's question filled in and not yet sent.
+- [ai-panel-sources-desktop.jpg](screens/ai-panel-sources-desktop.jpg): the end of the same answer, with its cards and the "Sources:" line as official marks.
 - [ai-panel-phone.jpg](screens/ai-panel-phone.jpg): `/markets/SOL`.
