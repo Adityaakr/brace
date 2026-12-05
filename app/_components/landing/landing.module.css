@@ -3841,3 +3841,32 @@ a.roadItem:focus-visible .roadGo {
     }
   }
 }
+
+/* Home proof: the link on to the full Proof page. */
+.proofMore {
+  display: flex;
+  justify-content: center;
+  margin: 28px 0 0;
+}
+
+/* Why Solana: five claims, three then two on wide screens; each proof link sits at the card's foot. */
+@media (min-width: 700px) and (max-width: 1099.98px) {
+  .solGrid > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1100px) {
+  .solGrid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .solGrid > * {
+    grid-column: span 2;
+  }
+  .solGrid > :nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+.solGrid .solProof {
+  margin-top: auto;
+  padding-top: 6px;
+}

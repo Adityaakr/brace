@@ -1,5 +1,5 @@
 import type { BoardEvent } from "../../_lib/catalog";
-import { fmtDayEt, fmtEt, fmtUsdCompact } from "../../_lib/format";
+import { fmtDayEt, fmtEt, fmtProb, fmtUsdCompact } from "../../_lib/format";
 import { Icon } from "../Icon";
 import { SourceBadge } from "../SourceBadge";
 import s from "./BoardCard.module.css";
@@ -29,7 +29,7 @@ export function BoardCard({ ev }: { ev: BoardEvent }) {
             <span className={s.bar} aria-hidden="true">
               <span className="fill" style={{ width: `${Math.max(1.5, l.p * 100)}%` }} />
             </span>
-            <span className={`num ${s.p}`}>{Math.round(l.p * 100)}%</span>
+            <span className={`num ${s.p}`}>{fmtProb(l.p)}</span>
           </li>
         ))}
       </ul>

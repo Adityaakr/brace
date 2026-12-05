@@ -4,11 +4,14 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/Liquidation risk has a calendar/i);
   // The exchange chrome is hidden; the landing has its own header with one way in.
-  // Section anchors show from tablet width up; phones get the one button.
-  if (!isMobile) await expect(page.getByRole("navigation", { name: "On this page" })).toBeVisible();
-  for (const id of ["markets", "events", "priced", "how", "tour", "odds", "solana", "security", "sources", "proof", "roadmap", "faq"]) {
-    await expect(page.locator(`section#${id}`), id).toBeAttached();
-  }
+  // The pages show from tablet width up; phones get the one button.
+  if (!isMobile) await expect(page.getByRole("navigation", { name: "Brace Markets pages" })).toBeVisible();
+  // Six sections on the homepage; the rest live on How it works, Proof and About.
+  for (const id of ["odds", "how", "proof", "solana"]) await expect(page.locator(`section#${id}`), id).toBeAttached();
+  for (const id of ["markets", "events", "priced", "tour", "security", "sources", "roadmap", "faq"]) await expect(page.locator(`section#${id}`), id).toHaveCount(0);
+  // Why Solana: five claims, each linked to its proof.
+  await expect(page.locator("#solana article")).toHaveCount(5);
+  for (const a of await page.locator("#solana article a").all()) await expect(a).toHaveAttribute("href", /^(\/|https:\/\/solscan\.io\/)/);
   // "Built on" and "Odds from": each service's official mark, named and linked to its own site, every mark loaded.
   const builtOn = page.getByRole("list", { name: "Built on" });
   const oddsFrom = page.getByRole("list", { name: "Odds from" });
@@ -23,17 +26,6 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
   for (const img of await page.locator("ul[aria-labelledby] img").all()) {
     await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
   }
-  // The next events, priced: each card links to its event page.
-  const priced = page.locator("#priced article");
-  expect(await priced.count()).toBeGreaterThan(0);
-  await expect(priced.first().getByRole("link", { name: /Open the event/ })).toHaveAttribute("href", /^\/e\//);
-  // Inside the app: the screens load (lazy, through next/image).
-  const shots = page.locator("#tour img");
-  await expect(shots).toHaveCount(3);
-  await shots.last().scrollIntoViewIfNeeded();
-  await expect.poll(() => shots.last().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
-  // The venue scan shows only when one exists, and always says how old it is.
-  if (await page.locator("section#venue").count()) await expect(page.locator("#venue").getByText(/^Scanned /)).toBeVisible();
   // The leverage explainer is live and interactive.
   const slider = page.getByRole("slider", { name: "Leverage" });
   await slider.scrollIntoViewIfNeeded();
@@ -45,6 +37,27 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
   // The copy's corrections hold: no "safe" leverage, no superlative, Timeout marked Next.
   await expect(page.getByText(/safe \d+x|fastest perps venue|multiplies the two/i)).toHaveCount(0);
   await expect(page.locator("#how").getByText("Next", { exact: true })).toBeVisible();
+
+  // How it works: the next events priced, every market, the week and the app.
+  await page.goto("/how-it-works");
+  for (const id of ["problem", "priced", "markets", "events", "tour"]) await expect(page.locator(`section#${id}`), id).toBeAttached();
+  // The next events, priced: each card links to its event page.
+  const priced = page.locator("#priced article");
+  expect(await priced.count()).toBeGreaterThan(0);
+  await expect(priced.first().getByRole("link", { name: /Open the event/ })).toHaveAttribute("href", /^\/e\//);
+  // Inside the app: the screens load (lazy, through next/image).
+  const shots = page.locator("#tour img");
+  await expect(shots).toHaveCount(3);
+  await shots.last().scrollIntoViewIfNeeded();
+  await expect.poll(() => shots.last().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  // Proof: the venue scan shows only when one exists, and always says how old it is.
+  await page.goto("/proof");
+  for (const id of ["proof", "sources", "roadmap"]) await expect(page.locator(`section#${id}`), id).toBeAttached();
+  if (await page.locator("section#venue").count()) await expect(page.locator("#venue").getByText(/^Scanned /)).toBeVisible();
+  // About: who it is for, self-custody, the FAQ and the hackathon brief.
+  await page.goto("/about");
+  for (const id of ["security", "faq", "brief"]) await expect(page.locator(`section#${id}`), id).toBeAttached();
+  await expect(page.locator("#brief")).toContainText("Judged by Phoenix, World and Solflare");
   await page.getByRole("link", { name: /Open the app/ }).first().click();
   await expect(page).toHaveURL(/\/app$/);
   // Client navigation, no reload: the app header and its sections show at once.
@@ -76,12 +89,13 @@ test("one headline everywhere: hero, footer, title, description and social card"
   await expect(page.getByText("Your keys, your wallet", { exact: true })).toHaveCount(0);
 });
 
-test("the landing's proof quotes its references with sources, and the changelog dates what is live", async ({ page }) => {
-  await page.goto("/");
+test("the proof page quotes its references with sources, and the changelog dates what is live", async ({ page }) => {
+  await page.goto("/proof");
   const proof = page.locator("section#proof");
   await expect(proof).not.toContainText(/Built during the hackathon/i);
+  // Five references; the hackathon brief and its judges line moved to About.
   const refs = proof.getByRole("list", { name: "Who's asking for this" }).getByRole("link");
-  await expect(refs).toHaveCount(6);
+  await expect(refs).toHaveCount(5);
   for (const a of await refs.all()) {
     await expect(a).toHaveAttribute("href", /^https:\/\//);
     await expect(a).toHaveAttribute("target", "_blank");
@@ -89,7 +103,7 @@ test("the landing's proof quotes its references with sources, and the changelog 
   await expect(refs.first()).toContainText("Kyle Samani");
   // Real images on every card (photos and official marks, self-hosted), each loaded.
   const imgs = proof.locator("ul[aria-labelledby] img");
-  await expect(imgs).toHaveCount(6);
+  await expect(imgs).toHaveCount(5);
   for (const img of await imgs.all()) {
     await expect(img).toHaveAttribute("src", /^\/(people|brands)\//);
     await img.scrollIntoViewIfNeeded();
@@ -110,7 +124,7 @@ test("the landing's proof quotes its references with sources, and the changelog 
 });
 
 test("the landing's events show the live week and its sources show their marks", async ({ page, request }) => {
-  await page.goto("/");
+  await page.goto("/how-it-works");
   // Section icons come from one sprite file.
   expect((await request.get("/landing/icons.svg")).headers()["content-type"]).toContain("image/svg+xml");
   const events = page.locator("#events");
@@ -122,7 +136,8 @@ test("the landing's events show the live week and its sources show their marks",
   // The seven kinds of event, then the way into the full calendar.
   await expect(events.getByRole("list", { name: "Event types, examples and what they move" }).getByRole("heading", { level: 3 })).toHaveCount(7);
   await expect(events.getByRole("link", { name: /Open the full calendar/ })).toHaveAttribute("href", "/events");
-  // Data sources: every publisher's official mark, linked to its own site, and every mark loads.
+  // Data sources (on the Proof page): every publisher's official mark, linked to its own site, and every mark loads.
+  await page.goto("/proof");
   const sources = page.locator("#sources");
   await sources.scrollIntoViewIfNeeded();
   for (const [name, href] of [
@@ -145,10 +160,14 @@ test("the landing's events show the live week and its sources show their marks",
 // Next keeps the landing mounted (hidden) after a client navigation; its "hide the app chrome"
 // rule must not follow the visitor into the app.
 test("every way from the landing into the app shows the app header without a reload", async ({ page }) => {
-  for (const link of [/^Start trading/, /^Explore the markets/, /^Open the event$/]) {
-    await page.goto("/");
+  for (const [from, link] of [
+    ["/", /^Start trading/],
+    ["/", /^Explore the markets/],
+    ["/how-it-works", /^Open the event$/],
+  ] as const) {
+    await page.goto(from);
     await page.getByRole("link", { name: link }).first().click();
-    await expect(page).not.toHaveURL(/\/$/);
+    await expect.poll(() => new URL(page.url()).pathname).not.toBe(from);
     await expect(page.getByRole("navigation", { name: "Sections" }).first(), String(link)).toBeVisible();
   }
 });

@@ -17,14 +17,14 @@ import s from "./SiteHeader.module.css";
 import { SourceBadge } from "./SourceBadge";
 
 const MARKETING_NAV = [
-  { href: "#markets", label: "Markets" },
-  { href: "#how", label: "How it works" },
-  { href: "#odds", label: "Liq odds" },
-  { href: "#proof", label: "Proof" },
-  { href: "#faq", label: "FAQ" },
+  { href: "/#odds", label: "Liq odds" },
+  { href: "/how-it-works", label: "How it works" },
+  { href: "/proof", label: "Proof" },
+  { href: "/about", label: "About" },
+  { href: "/markets", label: "Markets" },
 ];
 
-/** Landing header: the template's floating pill, section anchors and one way into the app. */
+/** Landing header: the template's floating pill, the marketing pages and one way into the app. */
 export function MarketingHeader() {
   return (
     <header className={s.mHeader}>
@@ -32,11 +32,11 @@ export function MarketingHeader() {
         <Link href="/" className={s.brand} aria-label={`${BRAND_NAME} home`}>
           <Wordmark size={24} />
         </Link>
-        <nav className={s.anchors} aria-label="On this page">
+        <nav className={s.anchors} aria-label="Brace Markets pages">
           {MARKETING_NAV.map((n) => (
-            <a key={n.href} href={n.href} className={s.anchor}>
+            <Link key={n.href} href={n.href} className={s.anchor}>
               {n.label}
-            </a>
+            </Link>
           ))}
         </nav>
         <Link href="/app" className={`btn btn-primary ${s.cta}`}>
