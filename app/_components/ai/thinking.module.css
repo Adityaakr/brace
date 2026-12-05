@@ -1,4 +1,4 @@
-/* Brace AI's thinking indicator (Thinking.tsx). Quiet type, no dots or chips. */
+/* Brace AI's thinking indicator (Thinking.tsx). Quiet type, no dots or chips. Timings use the shared motion tokens (app/motion.css). */
 
 .live {
   display: grid;
@@ -55,7 +55,7 @@
   opacity: 0;
   transform: translateY(0.35em);
   filter: blur(2px);
-  animation: rise 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+  animation: rise 0.42s var(--ease-out, ease-out) forwards;
 }
 @keyframes rise {
   to {
@@ -72,12 +72,12 @@
 }
 .swapIn {
   display: inline-block;
-  animation: swapIn 0.36s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: swapIn var(--dur-3, 0.32s) var(--ease-out, ease-out) both;
 }
 .swapOut {
   position: absolute;
   inset: 0 auto auto 0;
-  animation: swapOut 0.3s ease-in both;
+  animation: swapOut var(--dur-2, 0.2s) var(--ease-in, ease-in) both;
 }
 @keyframes swapIn {
   from {
@@ -129,7 +129,7 @@
   outline-offset: 2px;
 }
 .chev {
-  transition: transform 0.15s ease;
+  transition: transform var(--dur-1, 0.12s) var(--ease-out, ease-out);
 }
 .details[open] .chev {
   transform: rotate(90deg);
