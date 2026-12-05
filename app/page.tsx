@@ -7,6 +7,7 @@ import { Spark } from "./_components/charts/Spark";
 import { Countdown } from "./_components/Countdown";
 import { BRANDS, type Brand } from "./_lib/brands";
 import { BuiltOn } from "./_components/landing/BuiltOn";
+import { Changelog } from "./_components/landing/Changelog";
 import { REFERENCES, type Reference } from "./_components/landing/references";
 import { Icon, type IconName } from "./_components/Icon";
 import { HeroChart } from "./_components/landing/HeroChart";
@@ -1922,85 +1923,14 @@ function References() {
   );
 }
 
-/* ---------- Roadmap: a track from what's live to what's later ---------- */
-
-type RoadState = "live" | "next" | "later";
-const ROADMAP: { state: RoadState; when: string; note: string; items: { text: string; href?: string }[] }[] = [
-  {
-    state: "live",
-    when: "Live now",
-    note: "In the app today",
-    items: [
-      { text: "Trade terminal for every Phoenix perp", href: "/trade" },
-      { text: "Event calendar with crowd odds", href: "/events" },
-      { text: "Liq odds on every market and position", href: "/markets" },
-      { text: "Portfolio, deposits and withdrawals", href: "/portfolio" },
-      { text: "Receipts and the accuracy record", href: "/receipts" },
-    ],
-  },
-  { state: "next", when: "Next", note: "Up next", items: [{ text: "Timeout plays on mainnet" }, { text: "Hedge and Floor tickets with live quotes" }, { text: "A receipt after every major event" }] },
-  { state: "later", when: "Later", note: "After that", items: [{ text: "More venues beyond Phoenix" }, { text: "Custom alert rules" }, { text: "Liq odds embedded in wallets" }] },
-];
-
-function RoadItem({ state, text, href }: { state: RoadState; text: string; href?: string }) {
-  const tick = (
-    <span className={s.roadTick} data-state={state} aria-hidden="true">
-      {state === "live" ? (
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M2.5 6.2 5 8.6l4.5-5" />
-        </svg>
-      ) : null}
-    </span>
-  );
-  return (
-    <li>
-      {href ? (
-        <Link href={href} className={s.roadItem}>
-          {tick}
-          <span>{text}</span>
-          <Icon name="arrow" size={14} className={s.roadGo} />
-        </Link>
-      ) : (
-        <span className={s.roadItem}>
-          {tick}
-          <span>{text}</span>
-        </span>
-      )}
-    </li>
-  );
-}
+/* ---------- Roadmap: a dated changelog of what's live and what's next ---------- */
 
 function Roadmap() {
   return (
-    <section id="roadmap" className={`page ${s.section}`} aria-labelledby="road-h">
-      <Head id="road-h" tag="Roadmap" title="What's live, what's next" sub="Built in public. Every change is in the repository." />
-      <ol className={s.road}>
-        {ROADMAP.map((r) => (
-          <li key={r.when} className={`${s.roadStage} reveal`} data-state={r.state}>
-            <span className={s.roadNode} data-state={r.state} aria-hidden="true" />
-            <div className={s.roadCard} data-state={r.state}>
-              <div className={s.roadTop}>
-                <span className={s.stepState} data-state={r.state}>
-                  {r.when}
-                </span>
-                <span className={s.roadCount}>{plural(r.items.length, "item")}</span>
-              </div>
-              <p className={s.roadNote}>{r.note}</p>
-              <ul className={s.roadList}>
-                {r.items.map((x) => (
-                  <RoadItem key={x.text} state={r.state} {...x} />
-                ))}
-              </ul>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <p className={`${s.roadFoot} reveal`}>
-        <a href={`${REPO}/commits/main`} className={s.more} target="_blank" rel="noopener noreferrer">
-          See every change on GitHub <Icon name="arrow" size={16} />
-        </a>
-      </p>
-    </section>
+    <Changelog
+      className={s.section}
+      heading={<Head id="road-h" tag="Roadmap" title="What's live, what's next" sub="Built in public since Dec 3. Every shipped line links the commit that shipped it." />}
+    />
   );
 }
 
