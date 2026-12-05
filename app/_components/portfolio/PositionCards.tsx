@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { px, priceDecimals, qty, signedPct, signedUsd, usd } from "@/lib/terminal/format";
-import { bandOf, oddsByEvent } from "@/lib/terminal/risk";
+import { bandOf, holdReleases, leverageForHold, oddsByEvent } from "@/lib/terminal/risk";
 import { BAND_LABEL, fmtProb } from "../../_lib/format";
 import { neutralizeHref, tradeHref } from "../../_lib/links";
 import { useNow } from "../../trade/_components/useNow";
@@ -76,13 +77,34 @@ export function PositionCards({ limit, compact = false, emptyHint }: { limit?: n
   );
 }
 
+/** Odds "Fix my odds" accepts through the hold from a card (the ticket lets the trader move the target). */
+const FIX_ACCEPT = 0.05;
+
 function Card({ v, owner, readOnly, compact, tpslOpen, onTpsl }: { v: PositionView; owner: string; readOnly: boolean; compact: boolean; tpslOpen: boolean; onTpsl: (open: boolean) => void }) {
-  const { transact } = useLive();
+  const { transact, events, classes, specs } = useLive();
+  const router = useRouter();
   const { p } = v;
   const dp = priceDecimals(p.markPrice);
   const long = p.side === "long";
   const up = p.unrealizedPnl >= 0;
   const next = v.odds[0];
+  // "Fix my odds": open Neutralize on Timeout at the largest leverage under 5% through the hold. Solved on click (~20 ms).
+  const fixable = !readOnly && !!next && (next.holdThrough ?? 0) > FIX_ACCEPT && p.leverage > 1;
+  const fixOdds = () => {
+    if (!next) return;
+    const cls = classes[p.symbol] ?? "crypto";
+    const at = Date.now();
+    const fix = leverageForHold(
+      { symbol: p.symbol, side: p.side, maintenanceRate: p.maintenanceRate, assetClass: cls },
+      next.event,
+      holdReleases(p.symbol, cls, events, next.event, at),
+      at,
+      FIX_ACCEPT,
+      specs.get(p.symbol)?.maxLeverage ?? Math.ceil(p.leverage),
+    );
+    const href = neutralizeHref(owner, p.id, next.event.id, fix && fix.leverage < p.leverage ? { leverage: fix.leverage } : undefined);
+    if (href) router.push(href);
+  };
 
   const cut = (frac: number) =>
     transact({
@@ -209,6 +231,11 @@ function Card({ v, owner, readOnly, compact, tpslOpen, onTpsl }: { v: PositionVi
         <button type="button" className="btn btn-sm" onClick={() => onTpsl(!tpslOpen)} aria-expanded={tpslOpen}>
           TP / SL
         </button>
+        {fixable ? (
+          <button type="button" className="btn btn-sm" onClick={fixOdds} title={`Cut to the largest leverage under ${FIX_ACCEPT * 100}% through ${next!.event.short}: a reduce-only order you sign`}>
+            Fix my odds
+          </button>
+        ) : null}
         {next && !readOnly ? (
           <Link href={neutralizeHref(owner, p.id, next.event.id) ?? tradeHref(p.symbol)} className="btn btn-sm" prefetch={false}>
             Neutralize

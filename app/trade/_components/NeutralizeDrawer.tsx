@@ -15,7 +15,18 @@ type Loaded = { seed: TicketSeed; events: { id: string; short: string; releaseAt
  * the same dialog (centred on desktop, a bottom sheet on phones). Clock,
  * outcome and odds triggers and every scheduled step are the ticket's own.
  */
-export function NeutralizeDrawer({ position, eventId, onClose }: { position: Position; eventId?: string; onClose: () => void }) {
+export function NeutralizeDrawer({
+  position,
+  eventId,
+  fix,
+  onClose,
+}: {
+  position: Position;
+  eventId?: string;
+  /** "Fix my odds": open on Timeout at this target leverage. */
+  fix?: { leverage: number };
+  onClose: () => void;
+}) {
   const { viewer: authority } = useTerminal();
   const [ev, setEv] = useState(eventId);
   const [data, setData] = useState<Loaded | null>(null);
@@ -66,7 +77,16 @@ export function NeutralizeDrawer({ position, eventId, onClose }: { position: Pos
             Pricing Timeout, Shield, Hedge and Floor for {position.symbol}…
           </div>
         ) : (
-          <NeutralizeTicket key={data.seed.event.id} seed={data.seed} serverNow={data.now} events={data.events} onEvent={setEv} variant="sheet" />
+          <NeutralizeTicket
+            key={data.seed.event.id}
+            seed={data.seed}
+            serverNow={data.now}
+            events={data.events}
+            onEvent={setEv}
+            variant="sheet"
+            initialPlay={fix ? "timeout" : undefined}
+            initialTarget={fix?.leverage}
+          />
         )}
       </div>
     </dialog>

@@ -105,7 +105,13 @@ async function Ticket({ params, searchParams }: Pick<Props, "params" | "searchPa
           ← {demo ? "Demo book" : shortAddr(account.authority)}
         </Link>
       </nav>
-      <NeutralizeTicket seed={seed} serverNow={now} events={upcoming} initialPlay={PLAYS.find((x) => x === sp.play)} />
+      <NeutralizeTicket
+        seed={seed}
+        serverNow={now}
+        events={upcoming}
+        initialPlay={PLAYS.find((x) => x === sp.play)}
+        initialTarget={typeof sp.lev === "string" && Number(sp.lev) >= 1 ? Number(sp.lev) : undefined}
+      />
     </div>
   );
 }

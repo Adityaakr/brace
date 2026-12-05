@@ -31,8 +31,8 @@ export interface Ctx {
   dp: number;
   /** Open the simulate → review → sign dialog. */
   transact(intent: TxIntent): void;
-  /** Open the Neutralize drawer for a position. */
-  neutralize(p: Position, eventId?: string): void;
+  /** Open the Neutralize drawer for a position ("Fix my odds" passes Timeout and its target leverage). */
+  neutralize(p: Position, eventId?: string, fix?: { leverage: number }): void;
   /** Deposit / withdraw dialog. */
   funds(kind: "deposit" | "withdraw"): void;
   /** Prefill the ticket from a click on the book / chart. */

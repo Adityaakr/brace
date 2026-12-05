@@ -5,7 +5,10 @@
  * Brace number (lib/odds). Closed form, ~0.15 ms per position-event, so the
  * ticket reprices on every keystroke.
  */
-import { computeLiqOdds, holdThrough, type HoldRelease, type HoldThrough, type OddsOptions } from "@/lib/odds/engine";
+import { classifySymbol, volFor } from "@/config/models";
+import { isolatedDistance } from "@/lib/odds/distance";
+import { computeLiqOdds, holdForDistance, holdThrough, type HoldRelease, type HoldThrough, type OddsOptions } from "@/lib/odds/engine";
+import { distanceForTarget, leverageForDistance } from "@/lib/odds/solve";
 import { eventMoves } from "@/lib/events/slate";
 import type { AssetClass, EventDef, LiqOdds, Position } from "@/lib/types";
 
@@ -90,7 +93,43 @@ export function holdFor(position: Position, assetClass: AssetClass, events: read
   return holdThrough(position, asRelease(target), holdReleases(position.symbol, assetClass, events, target, now), now, { assetClass, ...vol });
 }
 
-const asRelease = (e: RiskEvent): HoldRelease => ({ id: e.id, releaseAt: e.releaseAt, kind: e.kind, symbol: e.symbol });
+const asRelease = (e: RiskEvent | HoldRelease): HoldRelease => ({ id: e.id, releaseAt: e.releaseAt, kind: e.kind, symbol: e.symbol });
+
+/** Odds a trader can ask "Fix my odds" for, through the whole hold. */
+export const FIX_TARGETS = [0.01, 0.05, 0.1] as const;
+
+export interface HoldFix {
+  /** The largest whole leverage whose odds through the hold stay at or under the target. */
+  leverage: number;
+  /** Those odds. */
+  odds: number;
+}
+
+/**
+ * "Fix my odds" by leverage: the largest whole leverage, at most `maxLeverage`,
+ * whose isolated liquidation level has odds through the same hold (now to the
+ * end of `target`'s window, every release on the way) at or under `accept`.
+ * Null when not even 1x does. The hold odds use common random numbers, so they
+ * are monotone in distance and the bisection is exact (~20 ms).
+ */
+export function leverageForHold(
+  q: { symbol: string; side: Position["side"]; maintenanceRate: number; assetClass: AssetClass; annualVol?: number },
+  target: RiskEvent | HoldRelease,
+  releases: readonly HoldRelease[],
+  now: number,
+  accept: number,
+  maxLeverage: number,
+): HoldFix | null {
+  const vol = q.annualVol ?? volFor(q.symbol, q.assetClass ?? classifySymbol(q.symbol));
+  const m = q.maintenanceRate;
+  const at = (d: number) => holdForDistance(d, q.side, q.symbol, q.assetClass, vol, asRelease(target), releases, now).touch;
+  const d = distanceForTarget(accept, at);
+  let lev = Math.min(Math.floor(maxLeverage), Math.floor(leverageForDistance(d, q.side, m)));
+  while (lev > 1 && at(isolatedDistance(q.side, 1 / lev, m)) > accept) lev--;
+  if (lev < 1) return null;
+  const odds = at(isolatedDistance(q.side, 1 / lev, m));
+  return odds <= accept ? { leverage: lev, odds } : null;
+}
 
 /** The releases a hold to the end of `target`'s window passes through, for this market. */
 export function holdReleases(symbol: string, assetClass: AssetClass, events: readonly RiskEvent[], target: RiskEvent, now: number): HoldRelease[] {

@@ -3,17 +3,12 @@
 import { useMemo, useState } from "react";
 import { MODEL_VERSION } from "@/config/models";
 import { CROWD_MISS_LABEL, crowdLiqOdds, disagrees, type Ladder } from "@/lib/crowd/implied";
-import { holdForDistance, type HoldRelease, type HoldThrough } from "@/lib/odds/engine";
-import { distanceForTarget, leverageForDistance } from "@/lib/odds/solve";
-import { isolatedDistance } from "@/lib/odds/distance";
+import type { HoldRelease, HoldThrough } from "@/lib/odds/engine";
 import { relTime } from "@/lib/terminal/format";
-import { bandOf, type EventOdds, type VolOpts } from "@/lib/terminal/risk";
+import { bandOf, FIX_TARGETS as TARGETS, leverageForHold, type EventOdds, type VolOpts } from "@/lib/terminal/risk";
 import type { AssetClass, Position, Side } from "@/lib/types";
 import { BAND_LABEL, fmtLev, fmtProb, fmtUsdCompact } from "../../_lib/format";
 import o from "./order.module.css";
-
-/** Odds a trader can ask "Fix my odds" for, through the whole hold. */
-const TARGETS = [0.01, 0.05, 0.1] as const;
 
 const ET = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
 
@@ -65,18 +60,17 @@ export function RiskCard(p: RiskCardProps) {
   const flag = crowd?.ok ? disagrees(hold.touch, crowd.crowd.probability) : false;
 
   // Size by risk: the largest whole leverage whose odds through the same hold stay under the target.
-  // Common random numbers make the hold odds exactly monotone in distance, so bisection is safe.
   const fix = useMemo(() => {
     if (!fixOpen) return null;
-    const m = position.maintenanceRate;
-    const tgt = { id: next.event.id, releaseAt: next.event.releaseAt, kind: next.event.kind, symbol: next.event.symbol };
-    const at = (d: number) => holdForDistance(d, side, position.symbol, p.assetClass, vol.annualVol, tgt, releases, now).touch;
-    const d = distanceForTarget(target, at);
-    let lev = Math.min(p.maxLeverage, Math.floor(leverageForDistance(d, side, m)));
-    while (lev > 1 && at(isolatedDistance(side, 1 / lev, m)) > target) lev--;
-    if (lev < 1) return null;
-    const odds = at(isolatedDistance(side, 1 / lev, m));
-    return odds <= target ? { lev, odds } : null;
+    const r = leverageForHold(
+      { symbol: position.symbol, side, maintenanceRate: position.maintenanceRate, assetClass: p.assetClass, annualVol: vol.annualVol },
+      next.event,
+      releases,
+      now,
+      target,
+      p.maxLeverage,
+    );
+    return r ? { lev: r.leverage, odds: r.odds } : null;
   }, [fixOpen, target, position.maintenanceRate, position.symbol, next.event, releases, now, vol.annualVol, side, p.assetClass, p.maxLeverage]);
 
   const volLabel = vol.volSource === "realized" ? `${Math.round(vol.annualVol * 100)}% live vol (Phoenix 1-min EWMA)` : `${Math.round(vol.annualVol * 100)}% vol (config)`;

@@ -51,7 +51,7 @@ export function Terminal({ data, book, deck }: { data: TerminalData; book: strin
 
   const [tx, setTx] = useState<TxIntent | null>(null);
   const [funds, setFunds] = useState<"deposit" | "withdraw" | null>(null);
-  const [neutral, setNeutral] = useState<{ position: Position; eventId?: string } | null>(null);
+  const [neutral, setNeutral] = useState<{ position: Position; eventId?: string; fix?: { leverage: number } } | null>(null);
   const [ticketPrice, setTicketPrice] = useState<number | null>(null);
   const [mobileTab, setMobileTab] = useState<MobileTab>("chart");
 
@@ -69,7 +69,7 @@ export function Terminal({ data, book, deck }: { data: TerminalData; book: strin
       viewer,
       dp: tickDecimals(spec) ?? priceDecimals(mark0),
       transact: setTx,
-      neutralize: (position, eventId) => setNeutral({ position, eventId }),
+      neutralize: (position, eventId, fix) => setNeutral({ position, eventId, fix }),
       funds: setFunds,
       setTicketPrice,
       ticketPrice,
@@ -115,7 +115,7 @@ export function Terminal({ data, book, deck }: { data: TerminalData; book: strin
       </div>
       {tx ? <TxDialog intent={tx} onClose={() => setTx(null)} onDone={() => account.refresh()} /> : null}
       {funds ? <FundsDialog kind={funds} onClose={() => setFunds(null)} /> : null}
-      {neutral ? <NeutralizeDrawer position={neutral.position} eventId={neutral.eventId} onClose={() => setNeutral(null)} /> : null}
+      {neutral ? <NeutralizeDrawer position={neutral.position} eventId={neutral.eventId} fix={neutral.fix} onClose={() => setNeutral(null)} /> : null}
     </TerminalCtx.Provider>
   );
 }

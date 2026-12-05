@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Position } from "@/lib/types";
-import { bandOf, riskSummary, roughDigits, roughLiqPrice, type RiskEvent } from "./risk";
+import { isolatedDistance } from "@/lib/odds/distance";
+import { holdForDistance } from "@/lib/odds/engine";
+import { bandOf, leverageForHold, riskSummary, roughDigits, roughLiqPrice, type RiskEvent } from "./risk";
 
 describe("roughLiqPrice / roughDigits (the deck's liquidation note)", () => {
   it("quotes the price against the side at three significant digits", () => {
@@ -64,5 +66,30 @@ describe("riskSummary: hold-through odds for the badge", () => {
     const wild = riskSummary(long10, "crypto", events, now, { annualVol: 1.35, volSource: "realized" });
     expect(wild.hold!.touch).toBeGreaterThan(calm.hold!.touch);
     expect(wild.next!.inputs.volSource).toBe("realized");
+  });
+
+  describe("leverageForHold: Fix my odds", () => {
+    const r = riskSummary(long10, "crypto", events, now, { annualVol: 0.7, volSource: "config" });
+    const q = { symbol: "SOL", side: "long" as const, maintenanceRate: 0.02, assetClass: "crypto" as const, annualVol: 0.7 };
+    const odds = (lev: number) => holdForDistance(isolatedDistance("long", 1 / lev, 0.02), "long", "SOL", "crypto", 0.7, r.releases[0]!, r.releases, now).touch;
+
+    it("picks the largest whole leverage under the target through the same hold", () => {
+      for (const accept of [0.05, 0.1]) {
+        const fix = leverageForHold(q, r.next!.event, r.releases, now, accept, 25)!;
+        expect(fix.leverage).toBeGreaterThanOrEqual(1);
+        expect(fix.leverage).toBeLessThan(10); // 10x is ~20% through this hold
+        expect(fix.odds).toBeLessThanOrEqual(accept);
+        expect(fix.odds).toBeCloseTo(odds(fix.leverage), 10);
+        expect(odds(fix.leverage + 1)).toBeGreaterThan(accept);
+      }
+    });
+
+    it("is capped at the market max, and null when not even 1x fits", () => {
+      const generous = leverageForHold(q, r.next!.event, r.releases, now, 0.99, 3)!;
+      expect(generous.leverage).toBe(3);
+      // A 1x long cannot be liquidated (its level is at zero); a 1x short can, at absurd vol.
+      expect(leverageForHold({ ...q, annualVol: 25 }, r.next!.event, r.releases, now, 0.001, 25)!.leverage).toBe(1);
+      expect(leverageForHold({ ...q, side: "short", annualVol: 25 }, r.next!.event, r.releases, now, 0.001, 25)).toBeNull();
+    });
   });
 });

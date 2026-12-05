@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { OpenOrder, TerminalAccount } from "@/lib/terminal/account";
 import { dayTime, priceDecimals, px, qty, shortSig, signedPct, signedUsd, usd } from "@/lib/terminal/format";
 import { fetchHistory, type FillRow, type FundingRow, type HistoryKind, type HistoryRow, type OrderRow, type CollateralRow } from "@/lib/terminal/history";
-import { bandOf, riskSummary } from "@/lib/terminal/risk";
+import { bandOf, leverageForHold, riskSummary } from "@/lib/terminal/risk";
 import { useSlice } from "@/lib/terminal/store";
 import type { AssetClass, Position } from "@/lib/types";
 import { BAND_LABEL, fmtProb } from "../../_lib/format";
@@ -81,6 +81,9 @@ export function BottomTabs() {
 
 // ---------------- positions ----------------
 
+/** The odds "Fix my odds" accepts through the hold from a positions row (the ticket picks its own). */
+const FIX_ACCEPT = 0.05;
+
 function Positions({ rows, acct }: { rows: Position[]; acct: TerminalAccount | null }) {
   const { data, events, market, symbol, specs, transact, neutralize, authority: signer, viewer } = useTerminal();
   // Actions are built for the account's owner; the review asks for its wallet when it is not the one connected.
@@ -140,6 +143,20 @@ function Positions({ rows, acct }: { rows: Position[]; acct: TerminalAccount | n
         const nx = risk.next;
         const hold = risk.hold;
         const band = hold ? bandOf(hold.touch) : "calm";
+        // "Fix my odds": solved on click only (a hold-through bisection, ~20 ms), never per render.
+        const fixable = !!nx && !!hold && hold.touch > FIX_ACCEPT && p.leverage > 1;
+        const fixOdds = () => {
+          if (!nx) return;
+          const fix = leverageForHold(
+            { symbol: p.symbol, side: p.side, maintenanceRate: p.maintenanceRate, assetClass: cls, annualVol: p.symbol === symbol ? data.vol.annualVol : undefined },
+            nx.event,
+            risk.releases,
+            Date.now(),
+            FIX_ACCEPT,
+            specs.get(p.symbol)?.maxLeverage ?? Math.ceil(p.leverage),
+          );
+          neutralize(p, nx.event.id, fix && fix.leverage < p.leverage ? { leverage: fix.leverage } : undefined);
+        };
         return (
           <div key={p.id} className={`${g.row} ${g.pos}`} role="row">
             <span className={g.mkt}>
@@ -196,7 +213,17 @@ function Positions({ rows, acct }: { rows: Position[]; acct: TerminalAccount | n
               <button type="button" onClick={() => setTpsl(p)} disabled={!authority}>
                 TP/SL
               </button>
-              <button type="button" className={g.neutral} onClick={() => neutralize(p, nx?.event.id)}>
+              {fixable ? (
+                <button
+                  type="button"
+                  className={g.neutral}
+                  onClick={fixOdds}
+                  title={`Cut to the largest leverage whose odds through ${nx!.event.short} stay under ${FIX_ACCEPT * 100}%: a reduce-only order you sign`}
+                >
+                  Fix my odds
+                </button>
+              ) : null}
+              <button type="button" className={fixable ? undefined : g.neutral} onClick={() => neutralize(p, nx?.event.id)}>
                 Neutralize
               </button>
             </span>

@@ -1,9 +1,12 @@
 import { keyFromPositionId } from "@/lib/trade/seed";
 
 /** The Neutralize ticket for one position through one event, or undefined when the position id carries no ticket key. */
-export function neutralizeHref(address: string, positionId: string, eventSlug: string): string | undefined {
+export function neutralizeHref(address: string, positionId: string, eventSlug: string, fix?: { leverage: number }): string | undefined {
   const key = keyFromPositionId(positionId);
-  return key ? `/w/${encodeURIComponent(address)}/n/${encodeURIComponent(key)}?e=${eventSlug}` : undefined;
+  if (!key) return undefined;
+  const base = `/w/${encodeURIComponent(address)}/n/${encodeURIComponent(key)}?e=${eventSlug}`;
+  // "Fix my odds": open on Timeout, cutting to the leverage that meets the accepted odds through the hold.
+  return fix ? `${base}&play=timeout&lev=${fix.leverage}` : base;
 }
 
 /** A calendar row's page: the liq-odds event id when the engine models it, else the calendar id. */

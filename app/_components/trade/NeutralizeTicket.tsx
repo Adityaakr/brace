@@ -69,6 +69,7 @@ export function NeutralizeTicket({
   onEvent,
   variant = "page",
   initialPlay,
+  initialTarget,
 }: {
   seed: TicketSeed;
   serverNow: number;
@@ -78,6 +79,8 @@ export function NeutralizeTicket({
   variant?: "page" | "sheet";
   /** Open on this play instead of the recommended one (a Blink's "Hedge" link). */
   initialPlay?: PlayKind;
+  /** Timeout's starting target leverage ("Fix my odds": the largest leverage under the accepted odds through the hold). */
+  initialTarget?: number;
 }) {
   const ctx = useMemo(() => contextOf(seed), [seed]);
   const p = seed.position;
@@ -86,7 +89,9 @@ export function NeutralizeTicket({
   const curLev = p.collateral > 0 ? p.notional / p.collateral : 0;
 
   const defaultTarget = Math.max(1, Math.min(5, Math.floor(curLev / 2) || 1));
-  const [target, setTarget] = useState(defaultTarget);
+  const [target, setTarget] = useState(() =>
+    initialTarget && initialTarget >= 1 && initialTarget < curLev ? Math.floor(initialTarget) : defaultTarget,
+  );
   const [cutWhen, setCutWhen] = useState<CutWhen>(serverNow > release - 5 * MIN ? "now" : "t-5");
   const [restoreWhen, setRestoreWhen] = useState<RestoreWhen>("window-end");
   const [slip, setSlip] = useState(seed.defaultSlippageBps);

@@ -28,7 +28,7 @@ function shiftedSeed() {
   };
 }
 
-async function openDrawer(page: Page, baseURL: string) {
+async function openDrawer(page: Page, baseURL: string, button: "Neutralize" | "Fix my odds" = "Neutralize") {
   await page.context().addCookies([{ name: "brace_book", value: OWNER, url: baseURL }]);
   await page.route(/perp-api\.phoenix\.trade\/v1\/trader\/state\//, (r) =>
     r.fulfill({ status: 200, contentType: "application/json", body: STATE, headers: { "access-control-allow-origin": "*" } }),
@@ -42,7 +42,7 @@ async function openDrawer(page: Page, baseURL: string) {
     }),
   );
   await page.goto("/trade/SOL");
-  const btn = page.getByRole("button", { name: "Neutralize", exact: true }).first();
+  const btn = page.getByRole("button", { name: button, exact: true }).first();
   await btn.scrollIntoViewIfNeeded({ timeout: 30_000 });
   await btn.click();
   const dialog = page.getByRole("dialog", { name: /Neutralize SOL long/ });
@@ -135,6 +135,17 @@ test.describe("Neutralize dialog: a small cross SOL long", () => {
     const bar = (await d.getByTestId("nz-action-bar").boundingBox())!;
     const vp = page.viewportSize()!;
     expect(bar.y + bar.height).toBeLessThanOrEqual(vp.height + 1);
+  });
+
+  test("Fix my odds opens Timeout at the largest leverage under 5% through the hold", async ({ page, baseURL }) => {
+    // The row offers it only above 5% through the hold; at live SOL vol this 6.xx long sits well above.
+    const d = await openDrawer(page, baseURL!, "Fix my odds");
+    await expect(d.getByRole("tab", { name: /Timeout/ })).toHaveAttribute("aria-selected", "true");
+    const slider = d.getByRole("slider");
+    const target = Number((await slider.getAttribute("aria-valuetext"))!.replace("x", ""));
+    expect(target).toBeGreaterThanOrEqual(1);
+    expect(target).toBeLessThan(6);
+    expect(Number.isInteger(target)).toBe(true);
   });
 
   test("Shield says why it cannot run; Hedge reports the quote service's answer", async ({ page, baseURL }) => {
