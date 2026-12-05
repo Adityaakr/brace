@@ -1346,3 +1346,30 @@ Screens:
 - [ai-panel-empty-desktop.jpg](screens/ai-panel-empty-desktop.jpg): `/e/fed-2026-12-09`, with the slot's question filled in and not yet sent.
 - [ai-panel-sources-desktop.jpg](screens/ai-panel-sources-desktop.jpg): the end of the same answer, with its cards and the "Sources:" line as official marks.
 - [ai-panel-phone.jpg](screens/ai-panel-phone.jpg): `/markets/SOL`.
+
+## Brace AI: thinking shows a clock and the step being read (`app/_components/ai/Thinking.tsx`) — brace-ai-thinking
+
+**What changed.**
+- The pill chips with coloured dots are gone. While an answer is pending, the panel shows `AgentProgress` ("Thinking 2.2s", a soft shimmer on the label, a live clock) over `ReasoningText`, the step being read now ("Opening the event"), each new step coming in as a letter-by-letter cascade. Before the first step it cycles "Reading the request", "Working through the details", "Preparing the answer". Once text streams, the label reads "Writing".
+- Once done, the steps collapse to one quiet line, "Used 4 sources · 9.6s", a `<details>` that opens to the steps and the sources' official marks.
+- `ReasoningText` also has `swap` and `scramble` variants. Every transition stands still under `prefers-reduced-motion`. There are no new dependencies.
+
+**Method.** A local production build with `BRACE_AI_ENABLED=1`, `pnpm start`, and the Fed event page's "Which Phoenix markets does it move most?" asked live (`claude-sonnet-5-5`) in headless Chromium, on December 5, 2026, at load average about 15.
+
+**Runtime cost.**
+- **Clock:** one `setInterval` at 100 ms that writes its own text node, so ticking never re-renders React. It stops when the answer ends.
+- **Cascade:** one CSS animation per letter, at most 600 ms of stagger, on a remount only when the step changes: a few per answer.
+- **Scramble** (when chosen): one rAF loop of 450 ms per phrase that writes the DOM about 30 times a second, not every frame.
+- `pnpm bench app/_components/ai`:
+
+| case | p50 ms | p99 ms |
+|---|---|---|
+| formatElapsed (clock tick) | 0.0001 | 0.0004 |
+| scrambleFrame (27-char step, mid-transition) | 0.0003 | 0.0016 |
+| summaryLine | 0.0002 | 0.0004 |
+
+**Bytes.** The panel stays a lazy chunk that loads on first open or when idle. It grew from 6.1 KB to 7.6 KB gz JS and from 2.4 KB to 2.8 KB gz CSS (the before figures are from the Brace AI section above; chunk bytes are deterministic, so they compare across sessions). Pages that never open the panel pay nothing more.
+
+Screens:
+- [ai-thinking-live.jpg](screens/ai-thinking-live.jpg): 2.2 s into the answer, reading the event.
+- [ai-thinking-done.jpg](screens/ai-thinking-done.jpg): the same kind of answer done, with its summary line opened.

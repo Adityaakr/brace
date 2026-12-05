@@ -2,7 +2,7 @@
 
 An assistant inside the app. Users can ask it about markets, scheduled events, crowd odds, liq odds, their own positions and how Brace works. Every figure in an answer comes from Brace's own live data, with its source. It is **off by default**.
 
-Screens: [ai-panel-desktop.jpg](screens/ai-panel-desktop.jpg), [ai-panel-phone.jpg](screens/ai-panel-phone.jpg), [ai-panel-empty-desktop.jpg](screens/ai-panel-empty-desktop.jpg).
+Screens: [ai-panel-desktop.jpg](screens/ai-panel-desktop.jpg), [ai-panel-phone.jpg](screens/ai-panel-phone.jpg), [ai-panel-empty-desktop.jpg](screens/ai-panel-empty-desktop.jpg), [ai-thinking-live.jpg](screens/ai-thinking-live.jpg), [ai-thinking-done.jpg](screens/ai-thinking-done.jpg).
 
 ## Where it is
 
@@ -14,7 +14,7 @@ Screens: [ai-panel-desktop.jpg](screens/ai-panel-desktop.jpg), [ai-panel-phone.j
 **The panel.**
 - A 460 px slide-over, full screen on phones. Escape closes it.
 - Suggested questions per context.
-- Answers stream token by token, with chips showing which data it read.
+- Answers stream token by token. While one is pending, the panel shows "Thinking" with a live clock and, under it, the data read right now ("Opening the event", "Reading the market"), each new step replacing the line with a short letter-by-letter cascade ([Thinking.tsx](../app/_components/ai/Thinking.tsx): `AgentProgress` and `ReasoningText`, which also has swap and scramble variants). Once done, the steps collapse to one quiet line, "Used 3 sources · 9.5s", that opens to the steps and the sources' official marks. Every transition stands still under `prefers-reduced-motion`.
 - Mini-cards for the events and markets the answer links to.
 - A "Sources:" line under each finished answer: where its data came from (the event's issuer, Polymarket, Phoenix), each as its official mark through `SourceBadge`, one per brand.
 - Stop, retry and new-chat controls.
