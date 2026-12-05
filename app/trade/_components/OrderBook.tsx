@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { groupSteps, shapeBook, stepDecimals, type BookRow } from "@/lib/terminal/book";
 import { clock, compactUsd, px, qty } from "@/lib/terminal/format";
 import { useSlice } from "@/lib/terminal/store";
+import { useHydrated } from "../../_lib/useHydrated";
 import { useTerminal } from "./context";
 import t from "./terminal.module.css";
 import b from "./book.module.css";
@@ -208,6 +209,8 @@ function Imbalance({ bids, asks }: { bids: BookRow[]; asks: BookRow[] }) {
 function Tape({ unit }: { unit: Unit }) {
   const { market, dp, symbol, setTicketPrice } = useTerminal();
   const tape = useSlice(market.tape);
+  // Trade times are local clock times: the server's zone is not the reader's (React #418).
+  const hydrated = useHydrated();
   const sizeDp = tape[0] ? (tape[0].size >= 1000 ? 0 : tape[0].size >= 10 ? 2 : 4) : 3;
   return (
     <div className={b.tape} role="table" aria-label={`${symbol} recent trades`}>
@@ -239,7 +242,7 @@ function Tape({ unit }: { unit: Unit }) {
             </span>
             <span role="cell">{unit === "base" ? qty(p.size, sizeDp) : compactUsd(p.size * p.price)}</span>
             <span role="cell" className={b.total}>
-              {clock(p.at)}
+              {hydrated ? clock(p.at) : ""}
             </span>
           </a>
         ))}

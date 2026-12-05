@@ -49,13 +49,33 @@ export function eventsFor(symbol: string, assetClass: AssetClass, events: readon
 
 export interface EventOdds extends LiqOdds {
   event: RiskEvent;
+  /** Odds of touching liquidation from now to the end of this release's window, through every release before it (with `hold`). */
+  holdThrough?: number;
 }
 
-/** Odds through each upcoming release that moves this position. */
-export function oddsByEvent(position: Position, assetClass: AssetClass, events: readonly RiskEvent[], now: number, max = 8, vol: VolOpts = {}): EventOdds[] {
+/**
+ * Odds through each upcoming release that moves this position: the release
+ * window, and with `hold` the whole hold from now to the end of each window
+ * (~1 ms each), which is what badges read.
+ */
+export function oddsByEvent(
+  position: Position,
+  assetClass: AssetClass,
+  events: readonly RiskEvent[],
+  now: number,
+  max = 8,
+  vol: VolOpts = {},
+  hold = false,
+): EventOdds[] {
   const out: EventOdds[] = [];
-  for (const e of eventsFor(position.symbol, assetClass, events, now)) {
-    out.push({ ...computeLiqOdds(position, asDef(e), { assetClass, ...vol }), event: e });
+  const ahead = eventsFor(position.symbol, assetClass, events, now);
+  for (const e of ahead) {
+    const o: EventOdds = { ...computeLiqOdds(position, asDef(e), { assetClass, ...vol }), event: e };
+    if (hold) {
+      const releases = ahead.filter((r) => r.releaseAt <= e.releaseAt).map(asRelease);
+      o.holdThrough = holdThrough(position, asRelease(e), releases, now, { assetClass, ...vol }).touch;
+    }
+    out.push(o);
     if (out.length === max) break;
   }
   return out;

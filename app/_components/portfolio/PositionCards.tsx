@@ -7,6 +7,7 @@ import { bandOf, oddsByEvent } from "@/lib/terminal/risk";
 import { BAND_LABEL, fmtProb } from "../../_lib/format";
 import { neutralizeHref, tradeHref } from "../../_lib/links";
 import { useNow } from "../../trade/_components/useNow";
+import { ClientTime } from "../ClientTime";
 import { positionView, type PositionView } from "./figures";
 import { useLive, useLiveAccount } from "./live";
 import s from "./positions.module.css";
@@ -53,12 +54,12 @@ export function PositionCards({ limit, compact = false, emptyHint }: { limit?: n
     <div className={s.list} data-compact={compact ? "" : undefined}>
       {status.phase === "error" ? (
         <p className={s.stale} role="status">
-          {status.message} Showing the read from {new Date(acct.fetchedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" })}.
+          {status.message} Showing the read from <ClientTime at={acct.fetchedAt} />.
         </p>
       ) : null}
       {shown.map((p) => {
         const spec = specs.get(p.symbol);
-        const v = positionView(p, acct, spec?.maintenanceFactor ?? 0.5, oddsByEvent(p, classes[p.symbol] ?? "crypto", events, now, compact ? 2 : 3));
+        const v = positionView(p, acct, spec?.maintenanceFactor ?? 0.5, oddsByEvent(p, classes[p.symbol] ?? "crypto", events, now, compact ? 2 : 3, {}, true));
         return <Card key={p.id} v={v} owner={owner} readOnly={readOnly} compact={compact} tpslOpen={tpsl === p.id} onTpsl={(o) => setTpsl(o ? p.id : null)} />;
       })}
       {known.length < rows.length ? (
@@ -169,12 +170,21 @@ function Card({ v, owner, readOnly, compact, tpslOpen, onTpsl }: { v: PositionVi
         <span className={s.evLabel}>Liq odds through</span>
         {v.odds.length ? (
           v.odds.map((o) => {
-            const band = bandOf(o.withEvent);
+            // Badges read the whole hold (now to the end of the window); the window alone is in the title.
+            const hold = o.holdThrough ?? o.withEvent;
+            const band = bandOf(hold);
             const href = !readOnly ? neutralizeHref(owner, p.id, o.event.id) : undefined;
             return (
-              <Link key={o.event.id} href={href ?? `/e/${o.event.id}`} className={s.ev} data-band={band} prefetch={false} title={`${o.event.title}: ${fmtProb(o.withEvent)} with the release vs ${fmtProb(o.quiet)} on a quiet day`}>
+              <Link
+                key={o.event.id}
+                href={href ?? `/e/${o.event.id}`}
+                className={s.ev}
+                data-band={band}
+                prefetch={false}
+                title={`${o.event.title}: ${fmtProb(hold)} held from now through its window; ${fmtProb(o.withEvent)} in the 90-minute window alone vs ${fmtProb(o.quiet)} quiet`}
+              >
                 <span>{o.event.short}</span>
-                <b className="num">{fmtProb(o.withEvent)}</b>
+                <b className="num">{fmtProb(hold)}</b>
                 <i>{BAND_LABEL[band]}</i>
               </Link>
             );
