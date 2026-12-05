@@ -7,8 +7,12 @@
  * cannot have been edited after the print.
  *
  * Idempotent like the rest of the loop: a tick commits the current snapshot
- * once, retries a failed or expired send, and never commits after the
- * release (a late commitment would prove nothing).
+ * once, under a per-event lease so overlapping runs send one transaction;
+ * settles a send an earlier run left in flight (after the release too);
+ * retries a failed or expired one; and never starts a send in the last two
+ * minutes before the release (a late commitment would prove nothing). A
+ * commitment counts only once the chain's block time for it is before the
+ * release (landedBeforeRelease).
  *
  * The canonical form and the hash are shared with the browser's Verify
  * button, so they use WebCrypto only (no node:crypto).
@@ -38,11 +42,19 @@ import { KEYS, type Store } from "./store";
 
 import { canonicalJson, memoFor, sha256Hex, solscanTx } from "./commit-core";
 
-export { canonicalJson, memoFor, parseMemo, sha256Hex, solscanTx } from "./commit-core";
+export { canonicalJson, landedBeforeRelease, memoFor, parseMemo, sha256Hex, solscanTx } from "./commit-core";
 
 export const COMMIT_VERSION = 1;
-/** A sent commitment younger than this is left to the run that sent it. */
+/** A sent commitment with no block height on record, younger than this, is left to the run that sent it. */
 export const IN_FLIGHT_MS = 90_000;
+/** No send starts this close to the release, checked on the wall clock right before signing. */
+export const SEND_CUTOFF_MS = 120_000;
+/** Rebroadcasts stop at least this long before the release. */
+const SEND_MARGIN_MS = 60_000;
+/** A lease older than this belongs to a run that died (a send takes under a minute). */
+export const LEASE_MS = 120_000;
+/** Write, wait this long, read back: the store has no compare-and-set. */
+const LEASE_SETTLE_MS = 1_500;
 
 /** Exactly what gets hashed: the quotes and the inputs behind them, nothing run-specific. */
 export interface CommittedQuotes {
@@ -80,6 +92,10 @@ export interface Commitment {
   slot: number | null;
   sentAt: number;
   confirmedAt: number | null;
+  /** The send's blockhash expiry: until the chain passes it, a "sent" commitment may still land. */
+  lastValidBlockHeight?: number | null;
+  /** The block's time on chain (ms), once confirmed: the proof it landed before the release. */
+  blockTime?: number | null;
   error: string | null;
   /** Earlier commitments for this event (an earlier snapshot, or a send that did not land). */
   previous: Pick<Commitment, "takenAt" | "sha256" | "signature" | "state">[];
@@ -94,8 +110,10 @@ export interface CommitDeps {
   cluster: Cluster;
   priorityMicroLamports?: number;
   sleep?: (ms: number) => Promise<void>;
-  /** Confirmation budget per send; the next tick retries past it. */
+  /** Confirmation budget per send (capped to end a minute before the release); the next tick settles past it. */
   timeoutMs?: number;
+  /** The wall clock (default Date.now): a tick's own `now` can be minutes old by the time it sends. */
+  now?: () => number;
 }
 
 export function committedQuotes(s: EventSnapshot): CommittedQuotes {
@@ -154,75 +172,166 @@ export type EnsureResult =
   | { acted: false; reason: "after-release" | "committed" | "in-flight"; commitment: Commitment | null }
   | { acted: true; commitment: Commitment };
 
+const sleeper = (deps: CommitDeps) => deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+
 /**
- * Commit `snap` unless its commitment is already confirmed (or being sent by
- * another run). Writes the committed JSON before the transaction, and the
- * commitment record before and after the send, so a crash never leaves a
- * signature without its payload.
+ * Run `fn` holding the event's commit lease, or return null when another run
+ * holds it. Write-then-verify (each contender writes its own token, waits,
+ * and only the token that survives proceeds), as refreshVenueRisk does.
+ */
+async function withLease<T>(store: Store, eventId: string, deps: CommitDeps, fn: () => Promise<T>): Promise<T | null> {
+  const clock = deps.now ?? Date.now;
+  const key = KEYS.commitLock(eventId);
+  const held = await store.getJSON<{ at: number; token: string }>(key).catch(() => null);
+  if (held?.token && clock() - held.at < LEASE_MS) return null;
+  const token = `${clock()}-${Math.random().toString(36).slice(2)}`;
+  await store.putJSON(key, { at: clock(), token });
+  await sleeper(deps)(LEASE_SETTLE_MS);
+  const mine = await store.getJSON<{ token?: string }>(key).catch(() => null);
+  if (mine?.token !== token) return null;
+  try {
+    return await fn();
+  } finally {
+    const still = await store.getJSON<{ token?: string }>(key).catch(() => null);
+    if (still?.token === token) await store.putJSON(key, { at: 0, token: "" }).catch(() => {});
+  }
+}
+
+const unsettled = (k: Commitment | null): k is Commitment => !!k && (k.state === "sent" || k.state === "expired");
+
+/**
+ * Settle a send an earlier run made: confirmed (with the chain's block time),
+ * failed on chain, expired once the chain passes its blockhash height, or
+ * still in flight (left alone, and nothing new is sent meanwhile). Call under
+ * the lease. Writes the record only when it changes.
+ */
+async function settle(k: Commitment, store: Store, deps: CommitDeps): Promise<{ commitment: Commitment; changed: boolean; inFlight: boolean }> {
+  const clock = deps.now ?? Date.now;
+  const st = await signatureState(deps.rpc, k.signature);
+  let next: Commitment | null = null;
+  if (st.state === "confirmed") {
+    next = { ...k, state: "confirmed", slot: st.slot, confirmedAt: clock(), blockTime: st.slot !== null ? await blockTimeOf(deps.rpc, st.slot) : null, error: null };
+  } else if (st.state === "failed") {
+    next = { ...k, state: "failed", slot: st.slot, error: "The commit transaction failed on chain; the next run resends it." };
+  } else if (k.state === "sent") {
+    const lv = k.lastValidBlockHeight ?? null;
+    const passed = lv !== null ? await heightPassed(deps.rpc, lv) : clock() - k.sentAt >= IN_FLIGHT_MS;
+    if (!passed) return { commitment: k, changed: false, inFlight: true };
+    next = { ...k, state: "expired", error: "The commit transaction expired before it landed; the next run resends it." };
+  }
+  if (!next) return { commitment: k, changed: false, inFlight: false };
+  await store.putJSON(KEYS.commitment(k.eventId), next);
+  return { commitment: next, changed: true, inFlight: false };
+}
+
+/**
+ * Settle the event's last send without starting a new one: for ticks past
+ * the send cutoff, so a memo that lands in the last minutes is recorded with
+ * its block time instead of reading "did not land".
+ */
+export async function settleCommitment(eventId: string, store: Store, deps: CommitDeps): Promise<EnsureResult> {
+  const seen = await store.getJSON<Commitment>(KEYS.commitment(eventId));
+  if (!unsettled(seen)) return { acted: false, reason: "after-release", commitment: seen };
+  const r = await withLease(store, eventId, deps, async (): Promise<EnsureResult> => {
+    const k = await store.getJSON<Commitment>(KEYS.commitment(eventId));
+    if (!unsettled(k)) return { acted: false, reason: "after-release", commitment: k };
+    const s = await settle(k, store, deps);
+    return s.changed ? { acted: true, commitment: s.commitment } : { acted: false, reason: s.inFlight ? "in-flight" : "after-release", commitment: s.commitment };
+  });
+  return r ?? { acted: false, reason: "in-flight", commitment: seen };
+}
+
+/**
+ * Commit `snap` unless its commitment is already confirmed, a send is in
+ * flight, another run holds the lease, or the release is under two minutes
+ * away. Writes the committed JSON before the transaction, and the commitment
+ * record before and after the send, so a crash never leaves a signature
+ * without its payload.
  */
 export async function ensureCommitted(snap: EventSnapshot, store: Store, deps: CommitDeps, now: number): Promise<EnsureResult> {
   const key = KEYS.commitment(snap.eventId);
-  const existing = await store.getJSON<Commitment>(key);
-  const same = existing && existing.takenAt === snap.takenAt;
-  if (same && existing.state === "confirmed") return { acted: false, reason: "committed", commitment: existing };
-  if (same && existing.state === "sent") {
-    // A send from an earlier run: settle it if it landed, else wait or resend.
-    const st = await signatureState(deps.rpc, existing.signature);
-    if (st.state === "confirmed") {
-      const done: Commitment = { ...existing, state: "confirmed", slot: st.slot, confirmedAt: now, error: null };
-      await store.putJSON(key, done);
-      return { acted: true, commitment: done };
+  const clock = deps.now ?? Date.now;
+  const releaseAt = snap.event.releaseAt;
+  const tooLate = (t: number) => releaseAt - t < SEND_CUTOFF_MS;
+  const seen = await store.getJSON<Commitment>(key);
+  const mine = (k: Commitment | null): k is Commitment => !!k && k.takenAt === snap.takenAt;
+  if (mine(seen) && seen.state === "confirmed") return { acted: false, reason: "committed", commitment: seen };
+  if (tooLate(now) && !unsettled(seen)) return { acted: false, reason: "after-release", commitment: seen };
+
+  const r = await withLease(store, snap.eventId, deps, async (): Promise<EnsureResult> => {
+    // Re-read under the lease: the run that held it may have just finished.
+    let existing = await store.getJSON<Commitment>(key);
+    let acted = false;
+    if (unsettled(existing)) {
+      const s = await settle(existing, store, deps);
+      existing = s.commitment;
+      acted = s.changed;
+      if (s.inFlight) return { acted: false, reason: "in-flight", commitment: existing };
     }
-    if (st.state === "pending" && now - existing.sentAt < IN_FLIGHT_MS) return { acted: false, reason: "in-flight", commitment: existing };
-  }
-  if (now >= snap.event.releaseAt) return { acted: false, reason: "after-release", commitment: existing };
+    const done = (reason: "after-release" | "committed"): EnsureResult => (acted && existing ? { acted: true, commitment: existing } : { acted: false, reason, commitment: existing });
+    if (mine(existing) && existing.state === "confirmed") return done("committed");
+    if (tooLate(clock())) return done("after-release");
 
-  const payload = committedQuotes(snap);
-  const sha = await sha256Hex(canonicalJson(payload));
-  const memo = memoFor(snap.eventId, sha);
-  const pKey = payloadKey(snap.eventId, sha);
-  await store.putJSON(pKey, payload);
+    const payload = committedQuotes(snap);
+    const sha = await sha256Hex(canonicalJson(payload));
+    const memo = memoFor(snap.eventId, sha);
+    const pKey = payloadKey(snap.eventId, sha);
+    await store.putJSON(pKey, payload);
 
-  const signer = await deps.signer();
-  const lifetime = await deps.rpc.latestBlockhash();
-  const { base64, signature } = await buildCommitTx(memo, signer, lifetime, deps.priorityMicroLamports ?? 0);
-  const previous = existing
-    ? [...existing.previous, { takenAt: existing.takenAt, sha256: existing.sha256, signature: existing.signature, state: existing.state }].slice(-10)
-    : [];
-  const sent: Commitment = {
-    v: COMMIT_VERSION,
-    eventId: snap.eventId,
-    takenAt: snap.takenAt,
-    releaseAt: snap.event.releaseAt,
-    sha256: sha,
-    memo,
-    payloadKey: pKey,
-    lines: snap.lines.length,
-    signer: signer.address,
-    cluster: deps.cluster,
-    signature,
-    explorer: solscanTx(signature, deps.cluster),
-    state: "sent",
-    slot: null,
-    sentAt: now,
-    confirmedAt: null,
-    error: null,
-    previous,
-  };
-  await store.putJSON(key, sent);
-  const r = await sendAndConfirm(deps.rpc, base64, signature, {
-    lastValidBlockHeight: lifetime.lastValidBlockHeight,
-    timeoutMs: deps.timeoutMs ?? 40_000,
-    sleep: deps.sleep,
+    const signer = await deps.signer();
+    const lifetime = await deps.rpc.latestBlockhash();
+    // Last look at the wall clock before signing: the snapshot and the RPC calls above take time.
+    const t = clock();
+    if (tooLate(t)) return done("after-release");
+    const { base64, signature } = await buildCommitTx(memo, signer, lifetime, deps.priorityMicroLamports ?? 0);
+    const previous = existing
+      ? [...existing.previous, { takenAt: existing.takenAt, sha256: existing.sha256, signature: existing.signature, state: existing.state }].slice(-10)
+      : [];
+    const sent: Commitment = {
+      v: COMMIT_VERSION,
+      eventId: snap.eventId,
+      takenAt: snap.takenAt,
+      releaseAt,
+      sha256: sha,
+      memo,
+      payloadKey: pKey,
+      lines: snap.lines.length,
+      signer: signer.address,
+      cluster: deps.cluster,
+      signature,
+      explorer: solscanTx(signature, deps.cluster),
+      state: "sent",
+      slot: null,
+      sentAt: t,
+      confirmedAt: null,
+      lastValidBlockHeight: Number(lifetime.lastValidBlockHeight),
+      blockTime: null,
+      error: null,
+      previous,
+    };
+    await store.putJSON(key, sent);
+    // Rebroadcasting stops a minute before the release, whatever the budget.
+    const budget = Math.min(deps.timeoutMs ?? 40_000, Math.max(5_000, releaseAt - t - SEND_MARGIN_MS));
+    const res = await sendAndConfirm(deps.rpc, base64, signature, {
+      lastValidBlockHeight: lifetime.lastValidBlockHeight,
+      timeoutMs: budget,
+      sleep: deps.sleep,
+    });
+    let final: Commitment;
+    if (res.state === "confirmed") {
+      final = { ...sent, state: "confirmed", slot: res.slot ?? null, confirmedAt: clock(), blockTime: res.slot ? await blockTimeOf(deps.rpc, res.slot) : null };
+    } else if (res.state === "failed") {
+      final = { ...sent, state: "failed", error: res.error ?? "The commit transaction failed." };
+    } else if (await heightPassed(deps.rpc, sent.lastValidBlockHeight!)) {
+      final = { ...sent, state: "expired", error: "The commit transaction expired before it landed; the next run resends it." };
+    } else {
+      // Out of budget, not out of time: it may still land. The next run settles it and sends nothing new meanwhile.
+      final = { ...sent, error: "Not confirmed within this run's budget; the next run checks it." };
+    }
+    await store.putJSON(key, final);
+    return { acted: true, commitment: final };
   });
-  const done: Commitment =
-    r.state === "confirmed"
-      ? { ...sent, state: "confirmed", slot: r.slot ?? null, confirmedAt: Date.now() }
-      : r.state === "failed"
-        ? { ...sent, state: "failed", error: r.error ?? "The commit transaction failed." }
-        : { ...sent, state: "expired", error: "The commit transaction expired before it landed; the next run resends it." };
-  await store.putJSON(key, done);
-  return { acted: true, commitment: done };
+  return r ?? { acted: false, reason: "in-flight", commitment: seen };
 }
 
 async function signatureState(rpc: RpcClient, signature: string): Promise<{ state: "confirmed" | "failed" | "pending"; slot: number | null }> {
@@ -242,6 +351,18 @@ async function signatureState(rpc: RpcClient, signature: string): Promise<{ stat
   }
 }
 
+/** True only when the chain is known to be past `lastValidBlockHeight` (an RPC error reads as "not yet"). */
+async function heightPassed(rpc: RpcClient, lastValidBlockHeight: number): Promise<boolean> {
+  const h = await rpc.call<number>("getBlockHeight", [{ commitment: "confirmed" }], undefined, { retries: 1, timeoutMs: 5_000 }).catch(() => null);
+  return h !== null && h > lastValidBlockHeight;
+}
+
+/** The block's time in ms, or null when the RPC does not say. */
+async function blockTimeOf(rpc: RpcClient, slot: number): Promise<number | null> {
+  const s = await rpc.call<number | null>("getBlockTime", [slot], undefined, { retries: 1, timeoutMs: 5_000 }).catch(() => null);
+  return typeof s === "number" && Number.isFinite(s) ? s * 1000 : null;
+}
+
 /**
  * The commit key from env: a Solana CLI keypair file's JSON array of 64
  * numbers, or the same 64 bytes in base58. Never logged.
@@ -250,7 +371,13 @@ export function parseCommitSecret(raw: string): Uint8Array {
   const t = raw.trim();
   let bytes: Uint8Array;
   if (t.startsWith("[")) {
-    const arr = JSON.parse(t) as unknown;
+    let arr: unknown;
+    try {
+      arr = JSON.parse(t);
+    } catch {
+      // JSON.parse quotes the text around the error: never let key bytes into a message.
+      throw new Error("BRACE_COMMIT_SECRET_KEY: not a valid JSON byte array");
+    }
     if (!Array.isArray(arr) || !arr.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) throw new Error("BRACE_COMMIT_SECRET_KEY: not a byte array");
     bytes = Uint8Array.from(arr as number[]);
   } else {
@@ -283,5 +410,6 @@ export function commitDepsFromEnv(rpc: RpcClient, rpcUrl: string, env: Record<st
     cluster: clusterOf(env, rpcUrl),
     priorityMicroLamports: Number.isFinite(micro) && micro >= 0 ? Math.min(micro, 5_000_000) : 50_000,
     signer: () => (signer ??= createKeyPairSignerFromBytes(parseCommitSecret(raw))),
+    now: Date.now,
   };
 }

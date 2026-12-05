@@ -12,7 +12,7 @@
  */
 import type { EventDef } from "@/lib/types";
 
-import type { Commitment } from "./commit";
+import { type Commitment, landedBeforeRelease } from "./commit";
 import type { EventReceipt, EventSnapshot } from "./model";
 import { windowFor } from "./snapshot";
 import { KEYS, type Store } from "./store";
@@ -77,12 +77,18 @@ export function judge(
   if (!opts.commitConfigured) steps.push({ step: "commit", due: due.commit, state: "skipped", detail: "no BRACE_COMMIT_SECRET_KEY on this deployment" });
   else {
     const current = k && snap && k.takenAt === snap.takenAt;
-    const ok = current && k.state === "confirmed";
+    const ok = current && landedBeforeRelease(k);
+    const landedLate = current && k.state === "confirmed" && !ok;
     steps.push(
       ok
-        ? { step: "commit", due: due.commit, state: "ok", detail: `confirmed ${ago(event.releaseAt - (k.confirmedAt ?? k.sentAt))} before the release · ${k.signature}` }
-        : now >= event.releaseAt
-          ? { step: "commit", due: due.commit, state: "missed", detail: k ? `last attempt ${k.state}${k.error ? `: ${k.error}` : ""}` : "never sent" }
+        ? { step: "commit", due: due.commit, state: "ok", detail: `landed ${ago(event.releaseAt - (k.blockTime ?? k.confirmedAt ?? k.sentAt))} before the release · ${k.signature}` }
+        : landedLate || now >= event.releaseAt
+          ? {
+              step: "commit",
+              due: due.commit,
+              state: "missed",
+              detail: landedLate ? `landed after the release · ${k.signature}` : k ? `last attempt ${k.state}${k.error ? `: ${k.error}` : ""}` : "never sent",
+            }
           : now < due.commit
             ? { step: "commit", due: due.commit, state: "waiting", detail: k ? `${k.state}${current ? "" : " (for an earlier snapshot)"}` : `due in ${ago(due.commit - now)}` }
             : { step: "commit", due: due.commit, state: "late", detail: k ? `${k.state}${k.error ? `: ${k.error}` : ""}${current ? "" : " (for an earlier snapshot)"}` : "never sent" },

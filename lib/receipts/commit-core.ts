@@ -57,3 +57,14 @@ export function parseMemo(memo: string): { eventId: string; sha256: string } | n
 export function solscanTx(signature: string, cluster: "mainnet" | "devnet" | "testnet" = "mainnet"): string {
   return `https://solscan.io/tx/${signature}${cluster === "mainnet" ? "" : `?cluster=${cluster}`}`;
 }
+
+/**
+ * Whether a commitment proves anything: confirmed in a block whose time is
+ * before the release. Without the chain's block time, the time Brace saw it
+ * confirmed stands in (it is never earlier than the block).
+ */
+export function landedBeforeRelease(k: { state: string; releaseAt: number; confirmedAt: number | null; blockTime?: number | null }): boolean {
+  if (k.state !== "confirmed") return false;
+  const at = k.blockTime ?? k.confirmedAt;
+  return typeof at === "number" && at < k.releaseAt;
+}

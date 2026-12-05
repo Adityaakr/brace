@@ -21,7 +21,7 @@
  */
 import type { EventDef } from "@/lib/types";
 
-import { type CommitDeps, type Commitment, ensureCommitted } from "./commit";
+import { type CommitDeps, type Commitment, type EnsureResult, ensureCommitted, landedBeforeRelease, SEND_CUTOFF_MS, settleCommitment } from "./commit";
 import type { EventReceipt, EventSnapshot } from "./model";
 import { recomputeCalibration, type SettleDeps, settleReceipt } from "./receipt";
 import { type SnapshotDeps, takeSnapshot, windowFor } from "./snapshot";
@@ -104,20 +104,22 @@ export async function tick(now: number, deps: TickDeps, opts: TickOptions = {}):
       actions.push({ eventId: event.id, action: "error", step: "snapshot", message: errMsg(err) });
     }
     try {
-      if (deps.commit && now < event.releaseAt && (phase === "snapshot" || phase === "window" || current)) {
-        // In the window (no snapshot read this tick) only fetch the ~350 KB
-        // snapshot when the commitment is not already confirmed.
-        if (!current) {
-          const c = await deps.store.getJSON<Commitment>(KEYS.commitment(event.id));
-          if (c?.state !== "confirmed") current = await deps.store.getJSON<EventSnapshot>(KEYS.snapshot(event.id));
+      if (deps.commit && (phase === "snapshot" || phase === "window" || current)) {
+        let r: EnsureResult | null = null;
+        if (event.releaseAt - now >= SEND_CUTOFF_MS) {
+          // Always against the stored snapshot: a commitment confirmed for an
+          // earlier one must not stop the latest from being committed.
+          current ??= await deps.store.getJSON<EventSnapshot>(KEYS.snapshot(event.id));
+          if (current) r = await ensureCommitted(current, deps.store, deps.commit, now);
+        } else {
+          // Too late to send; record how the last send ended (it may land in the final minutes).
+          r = await settleCommitment(event.id, deps.store, deps.commit);
         }
-        if (current) {
-          const r = await ensureCommitted(current, deps.store, deps.commit, now);
-          if (r.acted) {
-            const c = r.commitment;
-            actions.push({ eventId: event.id, action: "commit", state: c.state, signature: c.signature, sha256: c.sha256, explorer: c.explorer });
-            if (c.state === "failed" || c.state === "expired") actions.push({ eventId: event.id, action: "error", step: "commit", message: c.error ?? c.state });
-          }
+        if (r?.acted) {
+          const c = r.commitment;
+          actions.push({ eventId: event.id, action: "commit", state: c.state, signature: c.signature, sha256: c.sha256, explorer: c.explorer });
+          if (c.state === "failed" || c.state === "expired") actions.push({ eventId: event.id, action: "error", step: "commit", message: c.error ?? c.state });
+          else if (c.state === "confirmed" && !landedBeforeRelease(c)) actions.push({ eventId: event.id, action: "error", step: "commit", message: "The commitment landed after the release; it proves nothing." });
         }
       }
     } catch (err) {

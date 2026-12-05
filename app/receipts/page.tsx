@@ -3,6 +3,7 @@ import { SectionTabs } from "../_components/shell/SectionTabs";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "../_components/Icon";
+import { landedBeforeRelease } from "@/lib/receipts/commit-core";
 import { getCommitment, getReceipt, getSlate } from "../_lib/data";
 import { fmtBrier, fmtDayEt, fmtEt, fmtUsdCompact } from "../_lib/format";
 import type { Receipt } from "../_lib/model";
@@ -73,7 +74,7 @@ async function Body() {
                 <span className="chip" data-band={real?.state === "settled" ? "calm" : real?.state === "live" ? "critical" : undefined}>
                   {real ? STATE_LABEL[real.state] : Date.parse(e.windowEnd) <= now ? "Not tracked" : "Awaiting snapshot"}
                 </span>
-                {k?.state === "confirmed" ? (
+                {k && landedBeforeRelease(k) ? (
                   <span className="chip" data-tone="accent" title="The frozen quotes' hash was written to Solana before the release">
                     On Solana
                   </span>

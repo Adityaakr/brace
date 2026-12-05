@@ -11,9 +11,12 @@ import {
   committedQuotes,
   commitDepsFromEnv,
   ensureCommitted,
+  landedBeforeRelease,
   memoFor,
   parseCommitSecret,
   parseMemo,
+  SEND_CUTOFF_MS,
+  settleCommitment,
   sha256Hex,
   solscanTx,
 } from "./commit";
@@ -78,9 +81,16 @@ async function testSigner(): Promise<{ signer: KeyPairSigner; secret: Uint8Array
   return { signer, secret };
 }
 
-/** A Solana RPC that never touches the network: records sends, lands them (or not) on demand. */
-function fakeRpc(land: "confirmed" | "never" | "fail" = "confirmed") {
+type Land = "confirmed" | "never" | "fail";
+
+/**
+ * A Solana RPC that never touches the network: records sends, and lands them
+ * (or not) as `chain.land` says, at block height `chain.height` and block
+ * time `chain.blockTime`. Each send's blockhash expires past height 100.
+ */
+function fakeRpc(land: Land = "confirmed") {
   const sent: string[] = [];
+  const chain = { land, height: 50, blockTime: RELEASE - 30 * MIN };
   const rpc: RpcClient = {
     async call<T>(method: string, params: unknown[]): Promise<T> {
       if (method === "sendTransaction") {
@@ -88,10 +98,11 @@ function fakeRpc(land: "confirmed" | "never" | "fail" = "confirmed") {
         return "sig" as T;
       }
       if (method === "getSignatureStatuses") {
-        if (!sent.length || land === "never") return { value: [null] } as T;
-        return { value: [land === "fail" ? { slot: 7, err: { InstructionError: [0, "Custom"] }, confirmationStatus: "processed" } : { slot: 321, err: null, confirmationStatus: "confirmed" }] } as T;
+        if (!sent.length || chain.land === "never") return { value: [null] } as T;
+        return { value: [chain.land === "fail" ? { slot: 7, err: { InstructionError: [0, "Custom"] }, confirmationStatus: "processed" } : { slot: 321, err: null, confirmationStatus: "confirmed" }] } as T;
       }
-      if (method === "getBlockHeight") return 50 as T;
+      if (method === "getBlockHeight") return chain.height as T;
+      if (method === "getBlockTime") return Math.floor(chain.blockTime / 1000) as T;
       throw new Error(`unexpected ${method}`);
     },
     async latestBlockhash() {
@@ -101,13 +112,27 @@ function fakeRpc(land: "confirmed" | "never" | "fail" = "confirmed") {
       return 0;
     },
   };
-  return { rpc, sent };
+  return { rpc, sent, chain };
 }
 
-async function deps(land: "confirmed" | "never" | "fail" = "confirmed"): Promise<CommitDeps & { sent: string[] }> {
-  const { rpc, sent } = fakeRpc(land);
+type TestDeps = CommitDeps & { sent: string[]; chain: { land: Land; height: number; blockTime: number }; at: number };
+
+/** Commit deps on a fake chain, with a wall clock the test sets (`d.at`). */
+async function deps(land: Land = "confirmed"): Promise<TestDeps> {
+  const { rpc, sent, chain } = fakeRpc(land);
   const { signer } = await testSigner();
-  return { rpc, sent, signer: async () => signer, cluster: "mainnet", priorityMicroLamports: 10_000, sleep: async () => {}, timeoutMs: 30 };
+  const d: TestDeps = { rpc, sent, chain, at: 0, signer: async () => signer, cluster: "mainnet", priorityMicroLamports: 10_000, sleep: async () => {}, timeoutMs: 30 };
+  d.now = () => d.at;
+  return d;
+}
+
+/** Distinct transactions sent (a rebroadcast resends the same bytes). */
+const txs = (d: TestDeps) => new Set(d.sent).size;
+
+/** ensureCommitted as a tick at `t` whose wall clock also reads `t`. */
+function ensureAt(snap: EventSnapshot, store: ReturnType<typeof memoryStore>, d: TestDeps, t: number) {
+  d.at = t;
+  return ensureCommitted(snap, store, d, t);
 }
 
 describe("canonical JSON and the hash", () => {
@@ -151,6 +176,17 @@ describe("the commit key", () => {
     expect(parseCommitSecret(getBase58Decoder().decode(secret))).toEqual(secret);
     expect(() => parseCommitSecret("[1,2,3]")).toThrow(/64 bytes/);
     expect(() => parseCommitSecret("not-base58-0OIl")).toThrow(/BRACE_COMMIT_SECRET_KEY/);
+    // A malformed array never echoes key bytes in the error (it reaches cron output and ops alerts).
+    const bad = `[${[...secret].slice(0, 20).join(",")},,${[...secret].slice(20).join(",")}]`;
+    const msg = (() => {
+      try {
+        parseCommitSecret(bad);
+        return "";
+      } catch (e) {
+        return (e as Error).message;
+      }
+    })();
+    expect(msg).toBe("BRACE_COMMIT_SECRET_KEY: not a valid JSON byte array");
     const d = commitDepsFromEnv(fakeRpc().rpc, "https://rpc.example", { BRACE_COMMIT_SECRET_KEY: JSON.stringify([...secret]) });
     expect((await d!.signer()).address).toBe(signer.address);
     expect(commitDepsFromEnv(fakeRpc().rpc, "https://rpc.example", {})).toBeNull();
@@ -164,19 +200,20 @@ describe("the commit key", () => {
 });
 
 describe("ensureCommitted", () => {
-  it("stores the payload, sends one memo tx with the hash, and records it confirmed", async () => {
+  it("stores the payload, sends one memo tx with the hash, and records it confirmed with its block time", async () => {
     const store = memoryStore();
     const d = await deps();
     const snap = snapshot(RELEASE - 60 * MIN);
-    const r = await ensureCommitted(snap, store, d, RELEASE - 59 * MIN);
+    const r = await ensureAt(snap, store, d, RELEASE - 59 * MIN);
     expect(r.acted).toBe(true);
     const c = (await store.getJSON<Commitment>(KEYS.commitment(FED.id)))!;
-    expect(c).toMatchObject({ state: "confirmed", slot: 321, takenAt: snap.takenAt, lines: 1, cluster: "mainnet" });
+    expect(c).toMatchObject({ state: "confirmed", slot: 321, takenAt: snap.takenAt, lines: 1, cluster: "mainnet", lastValidBlockHeight: 100, blockTime: RELEASE - 30 * MIN });
+    expect(landedBeforeRelease(c)).toBe(true);
     expect(c.explorer).toBe(`https://solscan.io/tx/${c.signature}`);
     // The memo on the wire is the hash of the stored payload.
     const payload = await store.getJSON(c.payloadKey);
     expect(await sha256Hex(canonicalJson(payload))).toBe(c.sha256);
-    expect(d.sent).toHaveLength(1);
+    expect(txs(d)).toBe(1);
     const wire = Buffer.from(d.sent[0], "base64");
     expect(wire.toString("latin1")).toContain(memoFor(FED.id, c.sha256));
     // Signed by the commit key as fee payer, signature matches the record.
@@ -184,31 +221,53 @@ describe("ensureCommitted", () => {
     const [[payer, sig]] = Object.entries(tx.signatures);
     expect(payer).toBe((await d.signer()).address);
     expect(getBase58Decoder().decode(sig!)).toBe(c.signature);
+    // The lease is released.
+    expect(await store.getJSON(KEYS.commitLock(FED.id))).toMatchObject({ token: "" });
   });
 
   it("is idempotent: a confirmed commitment is not sent again", async () => {
     const store = memoryStore();
     const d = await deps();
     const snap = snapshot(RELEASE - 60 * MIN);
-    await ensureCommitted(snap, store, d, RELEASE - 59 * MIN);
-    const again = await ensureCommitted(snap, store, d, RELEASE - 50 * MIN);
+    await ensureAt(snap, store, d, RELEASE - 59 * MIN);
+    const again = await ensureAt(snap, store, d, RELEASE - 50 * MIN);
     expect(again).toMatchObject({ acted: false, reason: "committed" });
-    expect(d.sent).toHaveLength(1);
+    expect(txs(d)).toBe(1);
   });
 
-  it("never commits at or after the release", async () => {
+  it("overlapping runs send one transaction: the second finds the lease held", async () => {
     const store = memoryStore();
     const d = await deps();
-    expect(await ensureCommitted(snapshot(RELEASE - 60 * MIN), store, d, RELEASE)).toMatchObject({ acted: false, reason: "after-release" });
-    expect(d.sent).toHaveLength(0);
+    const snap = snapshot(RELEASE - 60 * MIN);
+    d.at = RELEASE - 59 * MIN;
+    const [a, b] = await Promise.all([ensureCommitted(snap, store, d, d.at), ensureCommitted(snap, store, d, d.at)]);
+    expect(txs(d)).toBe(1);
+    expect([a, b].filter((r) => r.acted)).toHaveLength(1);
+    expect([a, b].find((r) => !r.acted)).toMatchObject({ reason: "in-flight" });
+    // A lease left by a run that died stops blocking after two minutes.
+    const fresh = memoryStore();
+    await fresh.putJSON(KEYS.commitLock(FED.id), { at: RELEASE - 59 * MIN, token: "dead" });
+    expect(await ensureAt(snap, fresh, d, RELEASE - 58 * MIN)).toMatchObject({ acted: false, reason: "in-flight" });
+    expect((await ensureAt(snap, fresh, d, RELEASE - 56 * MIN)).acted).toBe(true);
+  });
+
+  it("never starts a send in the last two minutes, judged by the wall clock right before signing", async () => {
+    const store = memoryStore();
+    const d = await deps();
+    expect(await ensureAt(snapshot(RELEASE - 60 * MIN), store, d, RELEASE - SEND_CUTOFF_MS + 1)).toMatchObject({ acted: false, reason: "after-release" });
+    expect(await ensureAt(snapshot(RELEASE - 60 * MIN), store, d, RELEASE)).toMatchObject({ acted: false, reason: "after-release" });
+    // A tick that started at T-5 but reaches the send at T-1 (a slow snapshot) sends nothing.
+    d.at = RELEASE - 1 * MIN;
+    expect(await ensureCommitted(snapshot(RELEASE - 60 * MIN), store, d, RELEASE - 5 * MIN)).toMatchObject({ acted: false, reason: "after-release" });
+    expect(txs(d)).toBe(0);
   });
 
   it("recommits a refreshed snapshot and keeps the earlier one in history", async () => {
     const store = memoryStore();
     const d = await deps();
-    await ensureCommitted(snapshot(RELEASE - 110 * MIN), store, d, RELEASE - 109 * MIN);
+    await ensureAt(snapshot(RELEASE - 110 * MIN), store, d, RELEASE - 109 * MIN);
     const first = (await store.getJSON<Commitment>(KEYS.commitment(FED.id)))!;
-    await ensureCommitted(snapshot(RELEASE - 64 * MIN, 0.2), store, d, RELEASE - 63 * MIN);
+    await ensureAt(snapshot(RELEASE - 64 * MIN, 0.2), store, d, RELEASE - 63 * MIN);
     const second = (await store.getJSON<Commitment>(KEYS.commitment(FED.id)))!;
     expect(second.sha256).not.toBe(first.sha256);
     expect(second.previous).toEqual([{ takenAt: first.takenAt, sha256: first.sha256, signature: first.signature, state: "confirmed" }]);
@@ -216,24 +275,53 @@ describe("ensureCommitted", () => {
     expect(await store.getJSON(first.payloadKey)).not.toBeNull();
   });
 
-  it("records an expired send, leaves a fresh one to its run, then resends once it is stale", async () => {
+  it("keeps an unconfirmed send in flight until the chain passes its blockhash height, then resends", async () => {
     const store = memoryStore();
-    const never = await deps("never");
+    const d = await deps("never");
     const snap = snapshot(RELEASE - 60 * MIN);
-    const r1 = await ensureCommitted(snap, store, never, RELEASE - 60 * MIN);
-    expect(r1.acted && r1.commitment.state).toBe("expired");
-    // Simulate a run that crashed mid-send: a "sent" record 30 s old is left alone...
-    const c = (await store.getJSON<Commitment>(KEYS.commitment(FED.id)))!;
-    await store.putJSON(KEYS.commitment(FED.id), { ...c, state: "sent", sentAt: RELEASE - 60 * MIN });
-    expect(await ensureCommitted(snap, store, never, RELEASE - 60 * MIN + 30_000)).toMatchObject({ acted: false, reason: "in-flight" });
-    // ...and resent once it is older than the in-flight budget.
-    const ok = await deps();
-    const r3 = await ensureCommitted(snap, store, ok, RELEASE - 57 * MIN);
+    const r1 = await ensureAt(snap, store, d, RELEASE - 60 * MIN);
+    // Out of budget, not out of time: still "sent", not "expired".
+    expect(r1.acted && r1.commitment.state).toBe("sent");
+    expect(await ensureAt(snap, store, d, RELEASE - 55 * MIN)).toMatchObject({ acted: false, reason: "in-flight" });
+    expect(txs(d)).toBe(1);
+    // The chain passes height 100: the send is expired for sure, and a new one goes out.
+    d.chain.height = 101;
+    d.chain.land = "confirmed";
+    const r3 = await ensureAt(snap, store, d, RELEASE - 50 * MIN);
     expect(r3.acted && r3.commitment.state).toBe("confirmed");
   });
 
+  it("settles a send that landed while unobserved, instead of sending another", async () => {
+    const store = memoryStore();
+    const d = await deps("never");
+    const snap = snapshot(RELEASE - 60 * MIN);
+    await ensureAt(snap, store, d, RELEASE - 60 * MIN);
+    d.chain.land = "confirmed";
+    const r = await ensureAt(snap, store, d, RELEASE - 50 * MIN);
+    expect(r.acted && r.commitment).toMatchObject({ state: "confirmed", blockTime: RELEASE - 30 * MIN });
+    expect(txs(d)).toBe(1);
+  });
+
+  it("after the cutoff, records how the last send ended, and only a block before the release counts", async () => {
+    const store = memoryStore();
+    const d = await deps("never");
+    await ensureAt(snapshot(RELEASE - 60 * MIN), store, d, RELEASE - 3 * MIN);
+    expect((await store.getJSON<Commitment>(KEYS.commitment(FED.id)))!.state).toBe("sent");
+    d.chain.land = "confirmed";
+    d.chain.blockTime = RELEASE - 30_000;
+    d.at = RELEASE + 5 * MIN;
+    const r = await settleCommitment(FED.id, store, d);
+    expect(r.acted && r.commitment).toMatchObject({ state: "confirmed", blockTime: RELEASE - 30_000 });
+    expect(landedBeforeRelease(r.commitment!)).toBe(true);
+    expect(txs(d)).toBe(1);
+    // The same memo in a block after the release proves nothing.
+    expect(landedBeforeRelease({ ...r.commitment!, blockTime: RELEASE + 10_000 })).toBe(false);
+    // Without a block time, Brace's own confirmation time stands in.
+    expect(landedBeforeRelease({ ...r.commitment!, blockTime: null, confirmedAt: RELEASE + 1 })).toBe(false);
+  });
+
   it("reports an on-chain failure with the error", async () => {
-    const r = await ensureCommitted(snapshot(RELEASE - 60 * MIN), memoryStore(), await deps("fail"), RELEASE - 59 * MIN);
+    const r = await ensureAt(snapshot(RELEASE - 60 * MIN), memoryStore(), await deps("fail"), RELEASE - 59 * MIN);
     expect(r.acted && r.commitment.state).toBe("failed");
   });
 });
@@ -242,6 +330,7 @@ describe("the tick commits the snapshot it takes", () => {
   const clock = { t: 0 };
   async function at(t: number, d: TickDeps) {
     clock.t = t;
+    if (d.commit) (d.commit as TestDeps).at = t;
     return tick(t, d);
   }
   async function tickDeps(commit: CommitDeps | null): Promise<TickDeps> {
@@ -257,25 +346,50 @@ describe("the tick commits the snapshot it takes", () => {
     };
   }
 
-  it("snapshots then commits at T-60, does nothing more at T-55, and retries in the window until the release", async () => {
+  it("snapshots then commits at T-60, and does nothing more at T-55", async () => {
     const d = await deps();
     const td = await tickDeps(d);
     const a1 = await at(RELEASE - 60 * MIN, td);
     expect(a1.map((a) => a.action)).toEqual(["snapshot", "commit"]);
     expect(a1[1]).toMatchObject({ action: "commit", state: "confirmed" });
     expect(await at(RELEASE - 55 * MIN, td)).toEqual([]);
-    expect(d.sent).toHaveLength(1);
+    expect(txs(d)).toBe(1);
   });
 
-  it("flags a commit that did not land as an error, so the cron run fails loudly", async () => {
-    const td = await tickDeps(await deps("never"));
+  it("leaves a send in flight, flags one that expired, resends in the window, and settles a late landing after the cutoff", async () => {
+    const d = await deps("never");
+    const td = await tickDeps(d);
     const a = await at(RELEASE - 60 * MIN, td);
-    expect(a.map((x) => x.action)).toEqual(["snapshot", "commit", "error"]);
-    expect(a[2]).toMatchObject({ step: "commit" });
-    // The window retries it (the snapshot is read again only because it is not confirmed).
-    td.commit = await deps();
+    expect(a.map((x) => x.action)).toEqual(["snapshot", "commit"]);
+    expect(a[1]).toMatchObject({ state: "sent" });
+    // Its blockhash expires; the window's tick resends, and that one expires too: an error.
+    d.chain.height = 101;
     const b = await at(RELEASE - 20 * MIN, td);
-    expect(b).toMatchObject([{ action: "commit", state: "confirmed" }]);
+    expect(b.map((x) => x.action)).toEqual(["commit", "error"]);
+    expect(b[0]).toMatchObject({ state: "expired" });
+    // The next resend is still unconfirmed when the cutoff passes...
+    d.chain.height = 50;
+    expect((await at(RELEASE - 10 * MIN, td))[0]).toMatchObject({ action: "commit", state: "sent" });
+    // ...and lands at T-30 s: the tick after the release records it.
+    d.chain.land = "confirmed";
+    d.chain.blockTime = RELEASE - 30_000;
+    expect(await at(RELEASE + 5 * MIN, td)).toMatchObject([{ action: "commit", state: "confirmed" }]);
+    expect(await at(RELEASE + 15 * MIN, td)).toEqual([]);
+  });
+
+  it("commits the latest snapshot even when an earlier one is confirmed", async () => {
+    const d = await deps();
+    const td = await tickDeps(d);
+    await at(RELEASE - 110 * MIN, td);
+    const older = (await td.store.getJSON<Commitment>(KEYS.commitment(FED.id)))!;
+    // A later snapshot is stored, but its commitment never got a record (the send crashed before writing).
+    const snap = (await td.store.getJSON<EventSnapshot>(KEYS.snapshot(FED.id)))!;
+    await td.store.putJSON(KEYS.snapshot(FED.id), { ...snap, takenAt: RELEASE - 62 * MIN, leadMinutes: 62 });
+    const w = await at(RELEASE - 20 * MIN, td);
+    expect(w).toMatchObject([{ action: "commit", state: "confirmed" }]);
+    const now = (await td.store.getJSON<Commitment>(KEYS.commitment(FED.id)))!;
+    expect(now.takenAt).toBe(RELEASE - 62 * MIN);
+    expect(now.previous.at(-1)).toMatchObject({ takenAt: older.takenAt });
   });
 
   it("skips commitments when no commit key is configured", async () => {

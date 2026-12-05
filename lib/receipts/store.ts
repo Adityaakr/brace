@@ -26,6 +26,8 @@ export const KEYS = {
   receipt: (eventId: string) => `events/${eventId}/receipt.json`,
   /** The Solana commitment of the event's frozen quotes (lib/receipts/commit.ts). */
   commitment: (eventId: string) => `events/${eventId}/commitment.json`,
+  /** Lease so overlapping ticks send one commitment (lib/receipts/commit.ts). */
+  commitLock: (eventId: string) => `events/${eventId}/commit-lock.json`,
   calibration: () => "calibration.json",
   runLog: (eventId: string, kind: string, at: number) => `runs/${eventId}/${kind}-${at}.json`,
 };

@@ -43,7 +43,7 @@ describe("judging week's releases", () => {
 describe("the watchdog's verdicts", () => {
   const snap = (leadMinutes = 60) => ({ takenAt: FED.releaseAt - leadMinutes * MIN, leadMinutes, lines: [{}, {}] as never[] });
   const commit = (state: Commitment["state"], takenAt = FED.releaseAt - 60 * MIN) =>
-    ({ takenAt, state, signature: "SIG", sentAt: FED.releaseAt - 59 * MIN, confirmedAt: state === "confirmed" ? FED.releaseAt - 58 * MIN : null, error: null }) as Commitment;
+    ({ takenAt, releaseAt: FED.releaseAt, state, signature: "SIG", sentAt: FED.releaseAt - 59 * MIN, confirmedAt: state === "confirmed" ? FED.releaseAt - 58 * MIN : null, error: null }) as Commitment;
   const states = (now: number, held: Parameters<typeof judge>[2], commitConfigured = true) =>
     Object.fromEntries(judge(FED, now, held, { commitConfigured }).map((s) => [s.step, s.state]));
   const none = { snapshot: null, commitment: null, receipt: null };
@@ -62,6 +62,16 @@ describe("the watchdog's verdicts", () => {
     expect(states(FED.releaseAt, { snapshot: snap(), commitment: commit("sent"), receipt: null }).commit).toBe("missed");
     expect(states(FED.releaseAt - 15 * MIN, { snapshot: snap(), commitment: commit("confirmed", FED.releaseAt - 110 * MIN), receipt: null }).commit).toBe("late");
     expect(states(FED.releaseAt - 15 * MIN, { snapshot: snap(), commitment: commit("confirmed"), receipt: null }).commit).toBe("ok");
+  });
+
+  it("calls a commitment whose block came after the release missed, not ok", () => {
+    const late = { ...commit("confirmed"), blockTime: FED.releaseAt + 20_000, confirmedAt: FED.releaseAt + 25_000 };
+    expect(judge(FED, FED.releaseAt + 5 * MIN, { snapshot: snap(), commitment: late, receipt: null }, { commitConfigured: true })[1]).toMatchObject({
+      state: "missed",
+      detail: expect.stringMatching(/after the release/),
+    });
+    const onTime = { ...commit("confirmed"), blockTime: FED.releaseAt - 40_000, confirmedAt: FED.releaseAt + 25_000 };
+    expect(states(FED.releaseAt + 5 * MIN, { snapshot: snap(), commitment: onTime, receipt: null }).commit).toBe("ok");
   });
 
   it("skips the commit step without a commit key, and the receipt without a snapshot", () => {

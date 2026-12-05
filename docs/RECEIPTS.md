@@ -9,7 +9,7 @@ realized is the calibration tally at `/calibration`.
 ```
            T-120 ............ T-30 (window opens) ...... T (release) ...... T+60 (window closes) +3 min
 snapshot:  [ first trigger quotes the book; refreshed once at T-65 if older than T-75 ]
-commit:    [ hash of the frozen quotes → Solana memo, retried every tick until confirmed ...... ] stops at T
+commit:    [ hash of the frozen quotes → Solana memo, retried every tick until confirmed ... ] no send after T-2 min
 receipt:                                                                                   [ settle, then tally ]
 ```
 
@@ -53,7 +53,8 @@ Vercel Blob, **private** store `brace-receipts` (iad1), connected to the
 | `events/<eventId>/snapshot.json` | snapshot | ~350 KB for ~720 positions |
 | `events/<eventId>/receipt.json` | receipt | similar, plus compact paths |
 | `calibration.json` | tally | < 5 KB |
-| `events/<eventId>/commitment.json` | commit | < 2 KB: hash, memo, signature, state, earlier attempts |
+| `events/<eventId>/commitment.json` | commit | < 2 KB: hash, memo, signature, state, blockhash height, block time, earlier attempts |
+| `events/<eventId>/commit-lock.json` | commit | the per-event lease (token and time) |
 | `events/<eventId>/committed-<sha16>.json` | commit | the committed quotes (content-addressed by their hash) |
 | `ops/alerts/<eventId>/<step>.json` | watch | when an ops alert last reached someone |
 
@@ -70,8 +71,10 @@ Before each release the frozen quotes are committed to Solana, so anyone can che
 1. **Hash.** The tick hashes the snapshot's quotes and the inputs behind them: event, release, `takenAt`, window, model inputs, every quoted line, market odds. It never includes run-specific fields such as perf or errors. The hash is SHA-256 of canonical JSON: sorted keys, no whitespace, ECMAScript number form (RFC 8785 for this data).
 2. **Store.** That JSON goes to `committed-<sha16>.json`.
 3. **Memo.** A memo transaction `brace:quotes:v1:<eventId>:<sha256>` is sent, paid and signed by `BRACE_COMMIT_SECRET_KEY`, with a 30k CU limit and a small priority fee (`BRACE_COMMIT_PRIORITY_MICROLAMPORTS`, default 50,000).
-4. **Retry.** Every tick retries until the transaction confirms. A send younger than 90 s is left to its run. A refreshed snapshot (T-65) is committed again, and the earlier commitment stays in `previous`.
-5. **Cut-off.** Nothing is sent at or after the release; a late commitment would prove nothing. Without the key, the step is skipped.
+4. **One at a time.** A send runs under a per-event lease in the store (write, wait 1.5 s, read back), so overlapping ticks (Vercel Cron, the 10-minute Action, the judging-week runs) send one transaction.
+5. **Retry.** A send that is not confirmed within its run stays `sent` until the chain passes its blockhash height; meanwhile nothing new is sent. Then it is `expired` and the next tick resends. A refreshed snapshot (T-65) is committed again, and the earlier commitment stays in `previous`. Before the cut-off, every tick compares the stored snapshot with the committed one.
+6. **Cut-off.** No send starts in the last two minutes before the release, judged on the wall clock right before signing, and rebroadcasting stops a minute before it. After the cut-off the tick only settles the last send, so a memo that lands in the final minutes is recorded. Without the key, the step is skipped.
+7. **Counts only before the release.** On confirmation the chain's block time is stored. "Committed on Solana", the "On Solana" chip and the watchdog count a commitment only when that block time is before the release; one that landed after it says so.
 
 **Verifying:**
 - **The receipt.** `/r/<event>` shows "Committed on Solana" with the time, the hash and the Solscan link. **Verify** downloads the committed JSON, hashes it in the browser (WebCrypto), and checks it against the memo Solana holds, the block time (before the release) and the fee payer.
@@ -94,7 +97,7 @@ curl -s https://<host>/api/receipts/fed-2026-12-09/commitment?chain=1   # memo, 
 | commitment confirmed for the current snapshot | T-20 min | at the release |
 | receipt settled | window end + 20 min | never; the next tick can still settle it |
 
-A late or missed step pages ops once per (event, step) per 6 h (`lib/receipts/ops.ts`) and makes the route answer 500, which fails the calling GitHub run. The ops channels:
+A late step pages ops once per (event, step, state) per 6 h (`lib/receipts/ops.ts`) and makes the route answer 500, which fails the calling GitHub run and pages from there too. A missed step is final: it pages once per day, and the route answers 500 only on the run whose alert was not already delivered. So one missed Fed commitment does not fail every later CPI run. The ops channels:
 - `BRACE_OPS_TELEGRAM_CHAT_ID` with `TELEGRAM_BOT_TOKEN`;
 - `BRACE_OPS_WEBHOOK_URL` (Slack or Discord incoming webhook);
 - `BRACE_OPS_EMAIL` with Resend.
