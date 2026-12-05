@@ -50,7 +50,9 @@ async function loadAccount(address: string): Promise<{ account: Account; demo: b
 async function Ticket({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
   const [{ address: raw, pos }, sp] = await Promise.all([params, searchParams]);
   const address = decodeURIComponent(raw).trim();
-  const [loaded, now] = await Promise.all([loadAccount(address), requestNow()]);
+  // The request time first: Phoenix's account cache reads the clock, which a prerender may not.
+  const now = await requestNow();
+  const loaded = await loadAccount(address);
   if ("error" in loaded) {
     return (
       <section className={`card card-pad ${s.empty}`} role="alert">
