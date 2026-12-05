@@ -3,8 +3,8 @@
  * so caches, coalescing and circuit breakers are shared across requests
  * (Fluid Compute reuses instances). Configuration comes from env:
  *
- *   BRACE_WORLD=1           enable World (fixture mode until WORLD_API_KEY is set)
- *   WORLD_API_KEY           World API key (server-side only)
+ *   WORLD_API_KEY           World API key (server-side only); World is live once it is set
+ *   BRACE_WORLD=1           enable World's recorded fixtures without a key (dev); BRACE_WORLD=0 switches World off
  *   WORLD_FEE_ACCOUNT       CASH token account for Brace's platform fee (optional)
  *   BRACE_KALSHI=0          switch Kalshi off (default on)
  *   KALSHI_PUBLIC_DISPLAY=0 also switches Kalshi off here: its prices would
@@ -32,8 +32,8 @@ export function createRegistry(env: Record<string, string | undefined> = process
   const kalshiOn = env.BRACE_KALSHI !== "0" && kalshiPublicDisplay(env);
   const kalshi = new KalshiProvider({ fetchImpl });
   const world = new WorldProvider({
-    enabled: env.BRACE_WORLD === "1",
-    apiKey: env.WORLD_API_KEY || null,
+    enabled: env.BRACE_WORLD === "1" || (!!env.WORLD_API_KEY?.trim() && env.BRACE_WORLD !== "0"),
+    apiKey: env.WORLD_API_KEY?.trim() || null,
     feeAccount: env.WORLD_FEE_ACCOUNT || null,
     fetchImpl,
   });

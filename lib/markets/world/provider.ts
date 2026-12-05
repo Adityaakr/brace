@@ -7,9 +7,13 @@
  * Every request carries `x-api-key: WORLD_API_KEY`.
  *
  * States:
- *   BRACE_WORLD unset/0        → disabled
+ *   no key, BRACE_WORLD unset  → disabled
  *   BRACE_WORLD=1, no key      → fixture: recorded sample markets, never executable
- *   BRACE_WORLD=1 + key        → live, executable in-app where the gate allows
+ *   WORLD_API_KEY set          → live, executable in-app where the gate allows (BRACE_WORLD=0 turns it off)
+ *
+ * The Fed Hedge and the hourly Floor on the ticket use lib/world (the
+ * dedicated client behind /api/world/*); this provider keeps World in the
+ * venue-agnostic quote engine.
  *
  * World lists no price ladders, so it offers no Floor; it offers macro outcome
  * markets (Hedge) when it lists them, and crypto Up/Down windows.
@@ -65,8 +69,9 @@ export function parseWorldMarket(m: Raw): Contract {
     noBid,
     noAsk,
     lastPrice: yesBid && yesAsk ? (yesBid + yesAsk) / 2 : yesAsk || yesBid,
-    volume: num(m.volume),
-    openInterest: num(m.openInterest),
+    // *Fp twins are World's exact fixed-point strings; prefer them.
+    volume: num(m.volumeFp) || num(m.volume),
+    openInterest: num(m.openInterestFp) || num(m.openInterest),
     openTime: num(m.openTime) * 1000,
     closeTime: num(m.closeTime) * 1000,
     status: str(m.status),
@@ -311,7 +316,8 @@ export class WorldProvider implements VenueProvider {
         jsonrpc: "2.0",
         id: 1,
         method: "sendTransaction",
-        params: [signedBase64, { encoding: "base64", skipPreflight: false }],
+        // World's docs: skip preflight (state moves before landing); Lander adds World's signature.
+        params: [signedBase64, { encoding: "base64", skipPreflight: true, maxRetries: 2 }],
       },
       ttlMs: 0,
       parse: (raw) => {
