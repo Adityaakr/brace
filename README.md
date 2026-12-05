@@ -1,15 +1,20 @@
-# Brace
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/brand/logo-dark.png">
+  <img alt="Brace Markets" src="public/brand/logo-light.png" height="40">
+</picture>
+
+# Brace Markets
 
 **Live:** https://brace-beta.vercel.app · API: https://brace-beta.vercel.app/api/v1/events ([docs](docs/API.md))
 
-Brace is a trading platform for Phoenix perps on Solana (crypto, stocks, FX and commodities) with every event priced in. It covers every scheduled event that can move a position: jobs, Fed, CPI, earnings, unlocks, sports. For each event it shows the crowd's odds and the **modeled liq odds** that it liquidates each position, plus a quiet-day comparison.
+Brace Markets is a trading platform for Phoenix perps on Solana (crypto, stocks, FX and commodities) with every event priced in. It covers every scheduled event that can move a position: jobs, Fed, CPI, earnings, unlocks, sports. For each event it shows the crowd's odds and the **modeled liq odds** that it liquidates each position, plus a quiet-day comparison.
 
 - Sign in with email, Google or X (Privy creates a Solana wallet) or connect Phantom, Solflare or Backpack. You sign every transaction; Brace never holds a key.
 - Any wallet can be viewed read-only at `/w/<address>`.
 - Positions, collateral and margin mode come from Phoenix's public API.
 - Liq odds = probability that price **touches** the liquidation level in a 90-minute window around the release, from a diffusion + release-jump model whose inputs are shown next to every number.
 
-Product brief: [docs/brief.md](docs/brief.md). Design system and its reasons: [docs/DESIGN.md](docs/DESIGN.md), with screens of every page in [docs/screens/](docs/screens/). How the product is structured (five sections: Trade, Markets, Events, Portfolio, Proof) and why: [docs/PRODUCT-IA.md](docs/PRODUCT-IA.md).
+Product brief: [docs/brief.md](docs/brief.md). Design system and its reasons: [docs/DESIGN.md](docs/DESIGN.md); the name, the mark and every icon: [docs/BRAND.md](docs/BRAND.md), with screens of every page in [docs/screens/](docs/screens/). How the product is structured (five sections: Trade, Markets, Events, Portfolio, Proof) and why: [docs/PRODUCT-IA.md](docs/PRODUCT-IA.md).
 
 ## Pages
 
@@ -74,6 +79,7 @@ The site follows the Nebulink Framer template: tokens, type, components and sect
 | `pnpm bench` | vitest benchmarks (odds engine, parsers, receipts loop, markets, alert fan-out, ticket repricing) |
 | `pnpm receipts quote <event-id>` | quote the live Phoenix book for an event; `snapshot`, `settle`, `tick`, `calibration` run the loop ([docs/RECEIPTS.md](docs/RECEIPTS.md)) |
 | `pnpm build && pnpm e2e` | production build + Playwright smoke (desktop + mobile) |
+| `pnpm brand` | regenerate the favicons, app icons, badge, bare marks and lockups from `app/_lib/brand.ts` ([docs/BRAND.md](docs/BRAND.md)) |
 | `node scripts/screens.mjs http://localhost:3000` | desktop and phone screenshots of every product route into `docs/screens/` (`BOOK=<address>` for the personalised views) |
 | `node scripts/measure-ui.mjs http://localhost:3000` | route budget against `pnpm start`: HTML, JS, CSS and font bytes, and LCP on a throttled phone ([docs/PERF.md](docs/PERF.md)) |
 

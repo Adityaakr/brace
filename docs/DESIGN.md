@@ -99,7 +99,7 @@ Brace is a calendar for leveraged traders. Most of the time nothing is happening
 | `--line` / `--line-strong` | 7.5% / 13% white | 8% / 14% black | Hairlines, panel borders |
 | `--text` / `-2` / `-3` | `#f1f1ee` / `#a3a3a8` / `#707077` | ink / grey / grey | Three tones; a headline's second clause uses `-2`'s family |
 | `--brand` | ink | ink | Primary buttons only |
-| `--accent` | `#9d93ff` | `#5446e0` | Live state, focus, "now" lines, the active nav item, the logo's level line |
+| `--accent` | `#9d93ff` | `#5446e0` | Live state, focus, "now" lines, the active nav item |
 | `--calm` `--watch` `--danger` `--critical` | `#5bbf8e` `#e6b54a` `#f5803e` `#f0545c` | darker equivalents | Liq odds bands only, always next to a word or number |
 | `--up` / `--down` | calm / critical | | Price change and PnL |
 

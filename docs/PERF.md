@@ -984,3 +984,24 @@ Rig: local `next build && next start`, `node scripts/measure-ui.mjs <base> /` (3
 - **CPU.** `pnpm bench` (`app/_lib/week.bench.ts`): `weekDays` over the 8-day calendar takes 0.013 ms with one shared `Intl.DateTimeFormat`, against 2.8 ms when a new formatter is made per row. `movesSummary` for six events against 115 markets takes 0.017 ms.
 
 Screens: [landing-events-desktop.jpg](screens/landing-events-desktop.jpg), [landing-events-phone.jpg](screens/landing-events-phone.jpg), [landing-sources-desktop.jpg](screens/landing-sources-desktop.jpg), [landing-sources-phone.jpg](screens/landing-sources-phone.jpg), [landing-footer-desktop.jpg](screens/landing-footer-desktop.jpg), [landing-footer-phone.jpg](screens/landing-footer-phone.jpg) and the hero without the trust row at [landing-built-on-desktop.jpg](screens/landing-built-on-desktop.jpg) and [landing-built-on-phone.jpg](screens/landing-built-on-phone.jpg). Before: [before/landing-events-desktop.jpg](screens/before/landing-events-desktop.jpg), [before/landing-sources-desktop.jpg](screens/before/landing-sources-desktop.jpg). The whole page is at [home-desktop.jpg](screens/home-desktop.jpg) and [home-phone.jpg](screens/home-phone.jpg); the phone shot is now at 1x, because the page is too tall to encode at 2x.
+
+## Brand: Brace Markets mark, icons and social cards — brace-markets-brand
+
+Before is the live site at `303df50` (Dec 5 2026). After is this change: local measurements, confirmed byte-for-byte on https://brace-beta.vercel.app once `97e113f` deployed.
+
+| What | Before | After | Change |
+|---|---|---|---|
+| `/favicon.ico` (every browser asks for it) | 15,086 B | 1,419 B (16, 32, 48 px PNGs) | −91% |
+| `/icon.svg` | 765 B (a gradient coin) | 450 B (the tile, icon weight) | −41% |
+| `/manifest.webmanifest`, `/apple-icon.png` | 404 | 658 B, 1,676 B | installable, iOS icon |
+| All generated brand files together | — | 32.8 KB on disk; a page load fetches only the favicon it needs | |
+| Home social card (`/opengraph-image`) | 57,468 B | 59,568 B | +4% (the lockup) |
+| Social-card fonts read once per instance | 42,916 B (Instrument Sans ×2) | 86,240 B (Inter Tight 400/500/600) | +43 KB, once per cold instance, off the request path after that |
+| Home social card render, warm (local dev, 5 runs) | — | 22–39 ms | |
+| Header mark | CSS gradient coin + SVG, 5 elements | one SVG, 8 elements | |
+
+**Design choices for speed:**
+- Every icon is a static file generated ahead of time (`pnpm brand`), not an `ImageResponse` route, so tab and home-screen icons cost no function time. Vercel serves them with `max-age=0, must-revalidate`, so a repeat visit is a 304, not a re-download.
+- The `.ico` holds PNG entries instead of the old bitmap ones, which is where most of the 91% went.
+- The header mark is inline SVG. It adds no request and has no web-font dependency, so it paints with the shell. Each copy gets its own gradient id (`useId`), so the hidden app header on the landing can no longer blank the other copies.
+- Tests: `app/_lib/brand.test.ts` (7 tests). Among them: the icon weight sits on whole pixels at 16 px, the committed SVGs match `brand.ts`, the `.ico` holds 16/32/48 PNGs, and each manifest icon exists at its stated size.

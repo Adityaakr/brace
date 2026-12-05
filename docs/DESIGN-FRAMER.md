@@ -32,7 +32,7 @@ Where to find the evidence:
 
 **Changed:**
 - **Content.** Every word and number is Brace's. The landing hero dashboard, the strips, the coverage chips and the proof cards are live data from `lib/`. The one exception is the problem bento's spike chart, which is labelled illustrative.
-- **Brand.** Nothing of Nebulink's appears in Brace: no name, logo, stock image or icon. The brace mark is new, set on a coin in the template's cyan-to-coral treatment.
+- **Brand.** Nothing of Nebulink's appears in Brace: no name, logo, stock image or icon. The mark is new: square brackets around an event diamond, the diamond in the template's cyan-to-coral, and the product is named Brace Markets (see [BRAND.md](BRAND.md)).
 - **Fonts.** The template's two families are kept, because both are open source (see [Fonts](#fonts)).
 - **Product pages.** The template has no app screens, so the product pages use its parts (tag pills, cards, buttons, stat tiles, tables) and its centred inner-page hero with light leaks.
 
@@ -49,7 +49,7 @@ All tokens live in `app/globals.css` (`:root`).
 | `--text-3` | `rgb(255 255 255 / .42)` | captions | captions, axis labels |
 | `--line` / `--line-strong` | white at 8% / 14% | hairlines | hairlines, card borders |
 | `--cyan` | `#40f1f0` | accent, plan chip text | accent, calm band, "up" |
-| `--cyan-hi` | `#6effff` | dashboard glow | dashboard glow, mark coin |
+| `--cyan-hi` | `#6effff` | dashboard glow | dashboard glow |
 | `--coral` | `#ff8b73` | end of the brand gradient | end of the brand gradient, danger band |
 | `--amber` | `#eb9f2d` | right-hand light leak | right-hand light leak, watch band |
 | `--teal-deep` / `--teal` | `#054645` / `#048282` | plan chip fill | plan chip, icon tiles |
