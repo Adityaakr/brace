@@ -1,0 +1,222 @@
+"use client";
+
+import { useState } from "react";
+import { useWallet } from "@/lib/wallet/store";
+import { payLine, usd } from "@/lib/world/hedge";
+import type { WorldCoverQuote } from "@/lib/world/types";
+import { fmtProb } from "../../_lib/format";
+import { SourceBadge } from "../SourceBadge";
+import { WalletMenu } from "../trade/WalletMenu";
+import s from "../trade/ticket.module.css";
+import { useWorldBuy, useWorldCover, type WorldCoverArgs } from "./useWorldCover";
+
+/**
+ * World Hedge / Floor on a ticket: the live quote in money ("Pay $0.55 to
+ * get $25 back if the Fed's decision is “50+ bps increase”"), its max size and
+ * age, the bracket picker, and the buy: sign in the wallet, land through
+ * World's Lander, confirm, link Solscan. Split like CoverPanel into details
+ * (ticket body) and action (the action bar) sharing one state.
+ */
+export function useWorldCoverPanel(args: WorldCoverArgs | null, onFilled?: () => void) {
+  const cover = useWorldCover(args);
+  const buy = useWorldBuy(args, cover.market, onFilled);
+  const wallet = useWallet();
+  const [country, setCountry] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const [attestErr, setAttestErr] = useState<string | null>(null);
+
+  async function attest() {
+    setAttestErr(null);
+    const r = await fetch("/api/markets/attest", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ country: country.trim().toUpperCase(), confirm: true }),
+    });
+    if (!r.ok) {
+      const j = (await r.json().catch(() => ({}))) as { error?: string };
+      setAttestErr(j.error ?? "Could not save that.");
+      return;
+    }
+    cover.refresh();
+  }
+
+  const q = cover.result?.state === "ok" ? cover.result : null;
+  return { args, cover, buy, wallet, q, country, setCountry, confirm, setConfirm, attest, attestErr };
+}
+
+export type WorldCoverPanel = ReturnType<typeof useWorldCoverPanel>;
+
+const STEP: Record<string, string> = {
+  ordering: "Asking World for the order…",
+  signing: "Sign in your wallet…",
+  sending: "Sending through World's Lander…",
+  confirming: "Confirming on Solana…",
+};
+
+export function WorldCoverDetails({ p }: { p: WorldCoverPanel }) {
+  const { cover, q, buy } = p;
+  const kind = p.args?.kind ?? "hedge";
+  if (cover.loading && !cover.result) {
+    return (
+      <p className={s.pulse} role="status">
+        <span className={s.spinner} aria-hidden="true" />
+        Quoting World…
+      </p>
+    );
+  }
+  const r = cover.result;
+  return (
+    <div className="stack" style={{ "--gap": "10px" } as React.CSSProperties} data-testid="world-cover">
+      <p className="tiny faint">
+        <SourceBadge source="world" label="World" /> {kind === "hedge" ? "event market" : "hourly Up/Down round"}, settled on Solana in your own wallet
+      </p>
+      {cover.error && !r ? (
+        <div className="row wrap" role="alert">
+          <span className={s.bad}>{cover.error}</span>
+          <button className="btn btn-sm" type="button" onClick={cover.refresh}>
+            Retry
+          </button>
+        </div>
+      ) : null}
+      {r && r.state !== "ok" ? (
+        <div className="stack" style={{ "--gap": "8px" } as React.CSSProperties}>
+          <p className="small muted" role="status">
+            {r.reason}
+          </p>
+          {r.fallback ? (
+            <a className="btn btn-sm" href={r.fallback.url} target="_blank" rel="noreferrer">
+              {r.fallback.label} ↗
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+      {q ? <Quote p={p} q={q} /> : null}
+      {buy.phase.step === "done" ? (
+        <p className={s.good} role="status">
+          Bought on World.{" "}
+          <a className="link" href={buy.phase.explorer} target="_blank" rel="noreferrer">
+            View on Solscan ↗
+          </a>{" "}
+          It shows under World positions in your portfolio.
+        </p>
+      ) : null}
+      {buy.phase.step === "failed" ? (
+        <p className={s.bad} role="alert">
+          {buy.phase.message}{" "}
+          {buy.phase.explorer ? (
+            <a className="link" href={buy.phase.explorer} target="_blank" rel="noreferrer">
+              Solscan ↗
+            </a>
+          ) : null}
+        </p>
+      ) : null}
+      {STEP[buy.phase.step] ? (
+        <p className={s.pulse} role="status">
+          <span className={s.spinner} aria-hidden="true" />
+          {STEP[buy.phase.step]}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Quote({ p, q }: { p: WorldCoverPanel; q: WorldCoverQuote }) {
+  const { cover } = p;
+  return (
+    <>
+      <p className="small" data-testid="world-payline">
+        <strong>{payLine(q.payUsd, q.getUsd, q.pays)}</strong>
+      </p>
+      {q.options.length > 1 ? (
+        <label className="tiny row wrap" style={{ "--gap": "8px" } as React.CSSProperties}>
+          <span className="faint">Bracket</span>
+          <select className="input" value={cover.market ?? q.marketTicker} onChange={(e) => cover.setMarket(e.target.value)} aria-label="World bracket to buy">
+            {q.options.map((o) => (
+              <option key={o.ticker} value={o.ticker}>
+                {o.label}
+                {o.prob !== null ? ` · ${fmtProb(o.prob)}` : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      <p className="tiny faint num" data-testid="world-quote-meta">
+        {Math.round(q.price * 1000) / 10}¢ a contract · max size {q.maxContracts !== null ? Math.floor(q.maxContracts).toLocaleString("en-US") : "?"} contracts ·{" "}
+        {cover.stale ? <span className={s.bad}>quote stale, re-quoting</span> : `quoted ${cover.age}s ago`}
+        {q.capped ? ` · capped at the book's size (you asked for ${usd(q.wantedUsd)})` : ""}
+      </p>
+      <ul className={s.caveats}>
+        {p.args?.kind === "hedge" ? (
+          <li className="tiny muted">
+            Pays on the Fed&apos;s decision, not on the price move. A hawkish statement with the expected hike can still hurt the position while this pays nothing.
+          </li>
+        ) : (
+          <li className="tiny muted">Pays on the hour&apos;s direction, not on reaching your liquidation price: a small move pays, a wick that recovers does not.</li>
+        )}
+        <li className="tiny muted">Sized to pay your margin at risk. Paid in USDC from your wallet; World routes it through its CASH token.</li>
+      </ul>
+      {q.needsAttest ? (
+        <form
+          className="stack"
+          style={{ "--gap": "8px" } as React.CSSProperties}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void p.attest();
+          }}
+        >
+          <p className="small muted">World is not available in some countries. Confirm where you live to buy.</p>
+          <div className="row wrap">
+            <input
+              className="input"
+              aria-label="Country of residence (two-letter code)"
+              placeholder="Country, e.g. IN"
+              maxLength={2}
+              value={p.country}
+              onChange={(e) => p.setCountry(e.target.value)}
+              style={{ width: 120 }}
+            />
+            <label className="tiny row" style={{ "--gap": "6px" } as React.CSSProperties}>
+              <input type="checkbox" checked={p.confirm} onChange={(e) => p.setConfirm(e.target.checked)} /> I live there and am not a restricted person
+            </label>
+            <button className="btn btn-sm" type="submit" disabled={p.country.trim().length !== 2 || !p.confirm}>
+              Check
+            </button>
+          </div>
+          {p.attestErr ? <p className={s.bad}>{p.attestErr}</p> : null}
+        </form>
+      ) : null}
+    </>
+  );
+}
+
+/** The action bar's half: the buy button, or why there is none. */
+export function WorldCoverAction({ p, demo, authority, label }: { p: WorldCoverPanel; demo: boolean; authority: string | null; label: string }) {
+  const { cover, q, buy, wallet } = p;
+  if (cover.loading && !cover.result) return <span className="small muted">Quoting World…</span>;
+  if (buy.phase.step === "done") return <span className={s.good}>Bought on World.</span>;
+  if (!q) {
+    const r = cover.result;
+    if (r && r.state !== "ok" && r.fallback)
+      return (
+        <a className="btn" href={r.fallback.url} target="_blank" rel="noreferrer">
+          {r.fallback.label} ↗
+        </a>
+      );
+    return <span className="small muted">{r && r.state !== "ok" ? r.reason : "No World quote."}</span>;
+  }
+  if (demo) return <span className="small muted">Demo book: World prices live, nothing to buy.</span>;
+  if (q.needsAttest) return <span className="small muted">Confirm your country above to buy.</span>;
+  if (!q.executable) return <span className="small muted">Quote only: {q.blockedReason}</span>;
+  if (wallet.status !== "connected" || (authority && wallet.address !== authority)) return <WalletMenu label="Connect wallet to buy" />;
+  return (
+    <button
+      className="btn btn-primary"
+      type="button"
+      data-testid="world-buy"
+      disabled={buy.busy || cover.stale}
+      onClick={() => wallet.address && void buy.buy(wallet.address, { payUsd: q.payUsd, getUsd: q.getUsd })}
+    >
+      {buy.busy ? "Working…" : cover.stale ? "Re-quoting…" : `${label} for ${usd(q.payUsd)}`}
+    </button>
+  );
+}

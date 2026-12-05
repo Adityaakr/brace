@@ -12,6 +12,7 @@ import { RiskMatrix } from "../book/RiskMatrix";
 import { PnlChart } from "../charts/PnlChart";
 import type { WindowStats } from "./AccountCard";
 import { AccountCard, LiveAccount, PnlEmpty, PositionCards, PositionCount } from "./client";
+import { WorldPositions } from "../world/WorldPositions";
 import type { FundsMode } from "./figures";
 import s from "./portfolio.module.css";
 
@@ -130,7 +131,10 @@ export async function Portfolio({ address, now, tab, range, base, readOnly, acti
             ))}
           </nav>
           {tab === "positions" ? (
-            <PositionCards emptyHint={readOnly ? "This wallet holds nothing on Phoenix right now." : undefined} />
+            <>
+              <PositionCards emptyHint={readOnly ? "This wallet holds nothing on Phoenix right now." : undefined} />
+              <WorldPositions address={address} />
+            </>
           ) : tab === "risk" ? (
             <div className="box-body">
               {positions.length ? (

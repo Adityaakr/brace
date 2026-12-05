@@ -7,6 +7,7 @@
  */
 import { stressMove } from "@/lib/trade/plays";
 import type { TicketSeed } from "@/lib/trade/seed";
+import { updownAsset, worldEventFor } from "@/lib/world/events";
 import type { PlayKind, Ticket, Trigger } from "@/lib/trade/types";
 import { band, fmtEt, fmtLev, fmtPct, fmtPrice, fmtProb, fmtUsd } from "../../_lib/format";
 import type { Band } from "../../_lib/model";
@@ -40,7 +41,7 @@ export interface PlayStatus {
  * devnet and a mainnet fork only; on mainnet the trader signs each leg as a
  * plain Phoenix order, and the chip says so rather than implying the program runs.
  */
-export function playStatus(play: PlayKind, seed: Pick<TicketSeed, "demo" | "position" | "crossFreeCollateral">): PlayStatus {
+export function playStatus(play: PlayKind, seed: Pick<TicketSeed, "demo" | "position" | "crossFreeCollateral"> & { event: Pick<TicketSeed["event"], "id"> }): PlayStatus {
   if (seed.demo) return { tone: "demo", label: "Demo", note: "Demo book: it prices live, there is nothing to sign." };
   switch (play) {
     case "timeout":
@@ -56,8 +57,13 @@ export function playStatus(play: PlayKind, seed: Pick<TicketSeed, "demo" | "posi
       return { tone: "live", label: "Available", note: "Two Phoenix margin transfers, each signed in your wallet." };
     }
     case "hedge":
+      return worldEventFor(seed.event.id)
+        ? { tone: "quote", label: "Live quote", note: "Priced from World's market on the decision, re-quoted every 5 s; you sign in your own wallet where World allows it." }
+        : { tone: "quote", label: "Live quote", note: "Priced from Kalshi depth when a contract trades; buying depends on your region." };
     case "floor":
-      return { tone: "quote", label: "Live quote", note: "Priced from Kalshi or World depth when a contract trades; buying depends on your region." };
+      return updownAsset(seed.position.symbol)
+        ? { tone: "quote", label: "Live quote", note: `Priced from World's hourly ${updownAsset(seed.position.symbol)} Up/Down round over the release; you sign in your own wallet where World allows it.` }
+        : { tone: "quote", label: "Live quote", note: "Priced from Kalshi's price ladder when one trades; buying depends on your region." };
   }
 }
 

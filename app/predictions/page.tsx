@@ -9,6 +9,7 @@ import { QuestionRow } from "../_components/predictions/QuestionRow";
 import { ReaderPanel } from "../_components/predictions/ReaderPanel";
 import { Ticker } from "../_components/motion/Ticker";
 import { SectionTabs } from "../_components/shell/SectionTabs";
+import { WorldOddsStrip } from "../_components/world/WorldOdds";
 import { fmtAgo, fmtUsdCompact } from "../_lib/format";
 import { getPredictions, resolveGroups, type PredCard } from "../_lib/predictions";
 import { questionTrends } from "../_lib/predtrends";
@@ -101,6 +102,10 @@ async function Body() {
           </dd>
         </div>
       </dl>
+
+      <Suspense fallback={null}>
+        <WorldOddsStrip now={now} />
+      </Suspense>
 
       {view.next ? (
         <section className={x.lead} aria-label="Next to resolve">

@@ -33,6 +33,10 @@ import { upsertPlan } from "./usePlans";
 import { useLeg, type DoneStatus } from "./useLeg";
 import { toCoverQuote, useCover } from "./useCover";
 import { WalletMenu } from "./WalletMenu";
+import { worldCoverQuote } from "@/lib/world/browser";
+import { updownAsset, worldEventFor } from "@/lib/world/events";
+import { useWorldCoverPanel, WorldCoverAction, WorldCoverDetails } from "../world/WorldCover";
+import type { WorldCoverArgs } from "../world/useWorldCover";
 import n from "./neutralize.module.css";
 import s from "./ticket.module.css";
 
@@ -113,8 +117,24 @@ export function NeutralizeTicket({
   const rec = useMemo(() => recommend(timeoutT, shieldT, seed.event.short), [timeoutT, shieldT, seed.event.short]);
   const [play, setPlay] = useState<PlayKind>(rec.play);
 
-  const cover = useCover(play === "hedge" || play === "floor" ? play : null, seed, timeoutT.before.liquidationPrice, windowEnd);
-  const quote = useMemo(() => (cover.ticket ? toCoverQuote(cover.ticket, cover.gate) : null), [cover.ticket, cover.gate]);
+  // World covers the Fed (Hedge: the bracket that hurts this side) and the
+  // release hour of SOL, BTC, ETH, XRP and HYPE (Floor: the hourly Down round).
+  // Everything else keeps the venue-agnostic quote (Kalshi where it is shown).
+  const liqPrice = timeoutT.before.liquidationPrice;
+  // The margin at risk through this release: the whole margin when the stress
+  // move reaches liquidation, else the loss that move would cause.
+  const atRisk = timeoutT.worstCaseWithout;
+  const worldArgs: WorldCoverArgs | null = useMemo(() => {
+    const covered = play === "hedge" ? !!worldEventFor(seed.event.id) : play === "floor" ? !!updownAsset(p.symbol) : false;
+    if (!covered) return null;
+    return { kind: play as "hedge" | "floor", eventId: seed.event.id, side: p.side, symbol: p.symbol, payoutUsd: Math.max(1, Math.round(atRisk)), slippageBps: 100 };
+  }, [play, seed.event.id, p.symbol, p.side, atRisk]);
+  const worldCover = useWorldCoverPanel(worldArgs);
+  const cover = useCover((play === "hedge" || play === "floor") && !worldArgs ? play : null, seed, liqPrice, windowEnd);
+  const quote = useMemo(() => {
+    if (worldArgs) return worldCover.q ? worldCoverQuote(worldCover.q) : null;
+    return cover.ticket ? toCoverQuote(cover.ticket, cover.gate) : null;
+  }, [worldArgs, worldCover.q, cover.ticket, cover.gate]);
   const coverBuy = useCoverBuy(cover);
 
   const ticket: Ticket = useMemo(() => {
@@ -438,7 +458,7 @@ export function NeutralizeTicket({
 
               <p className={n.keep}>{t.keep}</p>
 
-              {play === "hedge" || play === "floor" ? <CoverDetails cover={cover} buy={coverBuy} /> : null}
+              {play === "hedge" || play === "floor" ? worldArgs ? <WorldCoverDetails p={worldCover} /> : <CoverDetails cover={cover} buy={coverBuy} /> : null}
 
               <details className={n.adv}>
                 <summary>
@@ -562,7 +582,9 @@ export function NeutralizeTicket({
           <span className={n.summaryLabel}>{info.name}</span> {!t.executable && (play === "timeout" || play === "shield") ? t.blockedReason : summary.text}
         </p>
         <div className={n.cta}>
-          {play === "hedge" || play === "floor" ? (
+          {(play === "hedge" || play === "floor") && worldArgs ? (
+            <WorldCoverAction p={worldCover} demo={seed.demo} authority={seed.authority} label={play === "hedge" ? "Buy the hedge" : "Buy the floor"} />
+          ) : play === "hedge" || play === "floor" ? (
             <CoverAction cover={cover} buy={coverBuy} demo={seed.demo} authority={seed.authority} label={play === "hedge" ? "Buy the hedge" : "Buy the floor"} />
           ) : !t.executable ? (
             <button className="btn btn-primary" type="button" disabled>

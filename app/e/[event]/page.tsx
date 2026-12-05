@@ -11,6 +11,7 @@ import { RiskMatrix } from "../../_components/book/RiskMatrix";
 import { OddsChart, SERIES_COLORS } from "../../_components/charts/OddsChart";
 import { Countdown } from "../../_components/Countdown";
 import { SourceBadge } from "../../_components/SourceBadge";
+import { WorldOdds } from "../../_components/world/WorldOdds";
 import { MarketLogo } from "../../_components/markets/MarketLogo";
 import { savedBookAddress } from "../../_lib/book";
 import { getUpcoming } from "../../_lib/data";
@@ -20,6 +21,7 @@ import { band, cssPct, fmtDayEt, fmtEt, fmtIst, fmtLev, fmtMove, fmtPct, fmtPric
 import { moveFor } from "../../_lib/events";
 import { eventHref, tradeHref } from "../../_lib/links";
 import type { SlateEvent } from "../../_lib/model";
+import { worldEventFor } from "@/lib/world/events";
 import { requestNow } from "../../_lib/time";
 import s from "./event.module.css";
 
@@ -158,6 +160,11 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
       <div className={s.grid}>
         <div className={s.main}>
           {page.crowd ? <Crowd page={page} /> : null}
+          {worldEventFor(row.id) ? (
+            <Suspense fallback={<div className="box" style={{ minHeight: 220 }} aria-busy="true" />}>
+              <WorldOdds eventId={row.id} />
+            </Suspense>
+          ) : null}
           <Impact page={page} />
           <PastReleases h={page.hist} />
           {page.slate ? <Board page={page} /> : null}

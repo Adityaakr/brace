@@ -23,7 +23,8 @@
     "timeout:fork": "bash scripts/timeout-fork.sh",
     "timeout:devnet": "bash scripts/timeout-devnet.sh",
     "timeout:test": "bash programs/timeout/scripts/test.sh",
-    "trade:fork": "bash scripts/trade-fork.sh"
+    "trade:fork": "bash scripts/trade-fork.sh",
+    "world:mock": "tsx scripts/world-mock.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

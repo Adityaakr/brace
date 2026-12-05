@@ -48,7 +48,9 @@ function cleanUrl(v: string | undefined, fallback: string): string {
   } catch {
     throw new Error(`World URL is not valid: ${raw}`);
   }
-  if (u.protocol !== "https:") throw new Error(`World URL must be https: ${raw}`);
+  // Plain http only for a local mock World (scripts/world-mock.ts), never in production.
+  const local = u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1") && process.env.VERCEL_ENV !== "production";
+  if (u.protocol !== "https:" && !local) throw new Error(`World URL must be https: ${raw}`);
   if (/(^|\.)workers\.dev$/i.test(u.hostname)) {
     throw new Error("World's workers.dev proxies are World's private web-app plumbing; use the documented hosts.");
   }
