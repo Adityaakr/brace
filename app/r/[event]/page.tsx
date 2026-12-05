@@ -6,7 +6,8 @@ import { Countdown } from "../../_components/Countdown";
 import { ModeledBadge, OddsFigure } from "../../_components/Odds";
 import { ShareButton } from "../../_components/ShareButton";
 import { phaseOf } from "../../_components/Slate";
-import { getEvent, getReceipt } from "../../_lib/data";
+import { Committed } from "../../_components/receipts/Committed";
+import { getCommitment, getEvent, getReceipt } from "../../_lib/data";
 import { fmtDayEt, fmtEt, fmtLev, fmtMove, fmtPrice, fmtProb, fmtUsdCompact } from "../../_lib/format";
 import type { RealizedPathView, Receipt, ReceiptLine } from "../../_lib/model";
 import { requestNow } from "../../_lib/time";
@@ -35,7 +36,7 @@ export default function ReceiptPage({ params }: PageProps<"/r/[event]">) {
 async function ReceiptBody({ params }: Pick<PageProps<"/r/[event]">, "params">) {
   const { event: slug } = await params;
   const now = await requestNow();
-  const res = await getReceipt(slug);
+  const [res, commitment] = await Promise.all([getReceipt(slug), getCommitment(slug)]);
   if (!res) notFound();
   if (!res.ok) {
     return (
@@ -73,6 +74,8 @@ async function ReceiptBody({ params }: Pick<PageProps<"/r/[event]">, "params">) 
             {r.summary.traders ? ` · ${r.summary.traders} wallets` : ""}
           </p>
         ) : null}
+
+        {commitment ? <Committed commitment={commitment} snapshotAt={r.snapshotAt ?? null} /> : null}
 
         {!settled ? (
           <div className={s.pending}>

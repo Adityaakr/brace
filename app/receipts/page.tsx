@@ -3,7 +3,7 @@ import { SectionTabs } from "../_components/shell/SectionTabs";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "../_components/Icon";
-import { getReceipt, getSlate } from "../_lib/data";
+import { getCommitment, getReceipt, getSlate } from "../_lib/data";
 import { fmtDayEt, fmtEt, fmtProb, fmtUsdCompact } from "../_lib/format";
 import type { Receipt } from "../_lib/model";
 import { requestNow } from "../_lib/time";
@@ -47,10 +47,17 @@ async function Body() {
   const ahead = all.filter((e) => Date.parse(e.windowEnd) > now).slice(0, 2).reverse();
   const past = all.filter((e) => Date.parse(e.windowEnd) <= now).reverse();
   const events = [...ahead, ...past];
-  const receipts = await Promise.all(events.map(async (e) => ({ e, r: await getReceipt(e.slug) })));
+  const receipts = await Promise.all(
+    events.map(async (e) => {
+      const r = await getReceipt(e.slug);
+      // Only events with frozen quotes can have a Solana commitment.
+      const k = r && r.ok && r.data.lines.length ? await getCommitment(e.slug) : null;
+      return { e, r, k };
+    }),
+  );
   return (
     <ol className={s.list}>
-      {receipts.map(({ e, r }) => {
+      {receipts.map(({ e, r, k }) => {
         const real = r && r.ok && r.data.lines.length ? r.data : null;
         const sum = real?.summary;
         return (
@@ -66,6 +73,11 @@ async function Body() {
                 <span className="chip" data-band={real?.state === "settled" ? "calm" : real?.state === "live" ? "critical" : undefined}>
                   {real ? STATE_LABEL[real.state] : Date.parse(e.windowEnd) <= now ? "Not tracked" : "Awaiting snapshot"}
                 </span>
+                {k?.state === "confirmed" ? (
+                  <span className="chip" data-tone="accent" title="The frozen quotes' hash was written to Solana before the release">
+                    On Solana
+                  </span>
+                ) : null}
               </span>
               {sum ? (
                 <span className={s.bands}>

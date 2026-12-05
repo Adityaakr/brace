@@ -9,6 +9,7 @@
  *    memo so a burst of page views costs one storage read. Until the first
  *    snapshot exists, pages show an honest empty or pending state.
  */
+import type { Commitment } from "@/lib/receipts/commit";
 import { after } from "next/server";
 import { classifySymbol } from "@/config/models";
 import { earningsEvents, MACRO_EVENTS, nearTermEvents } from "@/lib/events";
@@ -168,6 +169,11 @@ export async function getReceipt(slug: string): Promise<Result<Receipt> | null> 
   const snap = await readStore<EventSnapshot>(KEYS.snapshot(slug));
   if (snap) return { ok: true, data: receiptFromSnapshot(event, snap) };
   return { ok: true, data: emptyReceipt(event) };
+}
+
+/** The Solana commitment of an event's frozen quotes; null when none was made (no commit key, or before this existed). */
+export async function getCommitment(slug: string): Promise<Commitment | null> {
+  return readStore<Commitment>(KEYS.commitment(slug));
 }
 
 /** The pre-release board for one event; null until the receipts loop has snapshotted it. */

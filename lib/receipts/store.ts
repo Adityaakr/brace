@@ -24,6 +24,8 @@ export interface Store {
 export const KEYS = {
   snapshot: (eventId: string) => `events/${eventId}/snapshot.json`,
   receipt: (eventId: string) => `events/${eventId}/receipt.json`,
+  /** The Solana commitment of the event's frozen quotes (lib/receipts/commit.ts). */
+  commitment: (eventId: string) => `events/${eventId}/commitment.json`,
   calibration: () => "calibration.json",
   runLog: (eventId: string, kind: string, at: number) => `runs/${eventId}/${kind}-${at}.json`,
 };

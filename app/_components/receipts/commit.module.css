@@ -1,0 +1,59 @@
+.commit {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 14px;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.seal[data-state="confirmed"] {
+  color: var(--calm);
+}
+.seal[data-state="sent"] {
+  color: var(--watch);
+}
+.seal[data-state="failed"],
+.seal[data-state="expired"] {
+  color: var(--danger);
+}
+.hash {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.checks {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.checks li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 6px;
+}
+.ok {
+  color: var(--calm);
+}
+.no {
+  color: var(--danger);
+}
+.wait {
+  color: var(--text-3);
+}

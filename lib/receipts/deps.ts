@@ -6,8 +6,11 @@
 import { classifySymbol } from "@/config/models";
 import { eventMoves, MACRO_EVENTS } from "@/lib/events";
 import { computeLiqOdds } from "@/lib/odds";
+import { readTradeConfig } from "@/lib/trade/config";
+import { createRpc } from "@/lib/trade/server/rpc";
 import type { EventDef } from "@/lib/types";
 
+import { commitDepsFromEnv } from "./commit";
 import { discoverActiveAuthorities } from "./discovery";
 import type { IoStats } from "./io";
 import { marketOddsForRelease } from "./kalshi";
@@ -44,6 +47,13 @@ export function productionDeps(overrides: Partial<TickDeps> & { store?: Store } 
     marketOdds: (event, stats) => marketOddsForRelease(event.kind, event.releaseAt, { stats }),
     fetchCandles: (symbol, from, to, stats) => fetchCandles(symbol, from, to, { stats }),
     concurrency: 8,
+    // Solana commitments of the frozen quotes, when BRACE_COMMIT_SECRET_KEY is set.
+    commit: commitOnce(),
     ...overrides,
   };
+}
+
+function commitOnce() {
+  const { rpcUrl } = readTradeConfig();
+  return commitDepsFromEnv(createRpc(rpcUrl), rpcUrl);
 }
