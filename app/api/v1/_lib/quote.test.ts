@@ -16,7 +16,7 @@ describe("what-if quotes", () => {
     expect(q.liquidationPrice).toBeCloseTo(96.9388, 3);
     expect(q.withEvent).toBeCloseTo(0.0194, 3);
     expect(q.quiet).toBeCloseTo(0.0088, 3);
-    expect(q.inputs).toMatchObject({ tailDf: 4, jumpSource: "floor", modelVersion: "2.0.0" });
+    expect(q.inputs).toMatchObject({ tailDf: 4, jumpSource: "floor", modelVersion: "2.1.0" });
     expect(q.shockScenario.withEvent).toBeGreaterThan(q.withEvent);
   });
 
@@ -61,8 +61,8 @@ describe("v2 answer: hold-through, window, quiet, crowd", () => {
     expect(q.risk!.label).not.toBe("Low");
     expect(q.hold!.releases).toEqual(["fed-2026-12-09"]);
     expect(q.hold!.paths).toBe(20_000);
-    expect(q.inputs).toMatchObject({ volSource: "realized", annualVol: 0.7, modelVersion: "2.0.0" });
-    expect(q.modelVersion).toBe("2.0.0");
+    expect(q.inputs).toMatchObject({ volSource: "realized", annualVol: 0.7, modelVersion: "2.1.0" });
+    expect(q.modelVersion).toBe("2.1.0");
   });
 
   it("puts the crowd beside the model, and flags a 2x gap", () => {

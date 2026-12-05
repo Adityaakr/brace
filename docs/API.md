@@ -34,32 +34,55 @@ Errors: `400 invalid_address`, `429 rate_limited` (60/min per IP),
 
 ## `GET /api/v1/odds`
 
-Liq odds for a hypothetical isolated position: the calculator behind embeds.
-Cache: 5 min.
+Liq odds for a hypothetical isolated position, three ways (model v2,
+docs/MODEL.md): through the whole hold, through the release window, and what
+the crowd's price ladders imply. The calculator behind embeds. Cache: 1 min
+fresh, 5 min stale.
 
 | Param | Required | Example |
 |---|---|---|
 | `symbol` | yes | `SOL` (any Phoenix market) |
 | `side` | yes | `long` / `short` |
 | `leverage` | yes | `20` (1–200) |
-| `event` | no | `fed-2026-12-09` (default: next release) |
-| `price` | no | `64.8` (to report a liquidation price) |
+| `event` | no | `fed-2026-12-09` (default: the next release that moves this market) |
+| `price` | no | `64.8` (default: Phoenix's mark) |
 | `notional` | no | `10000` (picks the leverage tier) |
+
+A live answer (Dec 5, 2026, abridged):
 
 ```json
 {
-  "event": { "id": "jobs-2026-12-04", "title": "US jobs report (November)", "releaseAt": "2026-12-04T13:30:00.000Z" },
-  "symbol": "SOL", "side": "long", "leverage": 20, "maintenanceRate": 0.02, "marketMaxLeverage": 25,
-  "distance": 0.030612, "liquidationPrice": 62.816327,
-  "withEvent": 0.0969331, "quiet": 0.0006990735, "multiple": 138.66,
-  "shockScenario": { "withEvent": 0.126, "jump": [{ "weight": 0.85, "mean": 0, "sd": 0.018 }, { "weight": 0.15, "mean": 0, "sd": 0.045 }] },
-  "safeLeverage": [{ "target": 0.01, "distance": 0.049794, "maxLeverage": 14.54 }, { "target": 0.05, "distance": 0.037098, "maxLeverage": 17.74 }],
-  "inputs": { "annualVol": 0.7, "jumpSd": 0.018, "windowMinutes": 90, "releaseOffsetMinutes": 30, "method": "closed-form", "volSource": "config" }
+  "event": { "id": "fed-2026-12-09", "title": "Fed decision", "releaseAt": "2026-12-09T19:00:00.000Z" },
+  "holdThrough": 0.47875,
+  "window": 0.00278681, "releaseAdds": 0.00019811,
+  "hold": { "from": "2026-12-05T13:02:45.907Z", "to": "2026-12-09T20:00:00.000Z", "hours": 102.95, "releases": ["fed-2026-12-09"],
+            "method": "monte-carlo", "paths": 20000, "seed": 20261205, "stderr": 0.003532 },
+  "crowd": { "venue": "polymarket", "venueLabel": "Polymarket", "market": "SOL this week", "url": "https://polymarket.com/event/…",
+             "probability": 0.69281, "volume": 115363, "asOf": "2026-12-05T13:02:39.827Z", "closesAt": "2026-12-07T05:00:00.000Z",
+             "impliedVol": 2.3815, "nearest": { "strike": 50, "direction": "down", "prob": 0.5005 }, "strikesUsed": 5 },
+  "crowdNote": null, "disagreement": false,
+  "risk": { "band": "critical", "label": "Severe", "basis": "holdThrough" },
+  "holdSafeLeverage": [{ "target": 0.01, "distance": 0.404898, "maxLeverage": 2.4 }, { "target": 0.05, "distance": 0.262266, "maxLeverage": 3.61 }, { "target": 0.1, "distance": 0.206812, "maxLeverage": 4.49 }],
+  "symbol": "SOL", "side": "long", "leverage": 10, "maintenanceRate": 0.02, "marketMaxLeverage": 25,
+  "distance": 0.081633, "liquidationPrice": 49.371429,
+  "withEvent": 0.00278681, "quiet": 0.0025887018, "multiple": 1.08,
+  "shockScenario": { "withEvent": 0.00313158, "jump": [{ "weight": 0.85, "mean": 0, "sd": 0.00825 }, { "weight": 0.15, "mean": 0, "sd": 0.020625 }] },
+  "safeLeverage": [{ "target": 0.01, "distance": 0.058954, "maxLeverage": 12.86 }, { "target": 0.05, "distance": 0.037484, "maxLeverage": 17.63 }],
+  "inputs": { "annualVol": 1.359132, "jumpSd": 0.00825, "windowMinutes": 90, "releaseOffsetMinutes": 30, "method": "closed-form",
+              "volSource": "realized", "vol": { "method": "ewma", "halfLifeDays": 3, "lookbackDays": 30, "samples": 12119, "bars": "1m+15m", "asOf": 1796475720000 },
+              "tailDf": 4, "jumpSource": "floor", "modelVersion": "2.1.0" },
+  "modelVersion": "2.1.0"
 }
 ```
 
-`safeLeverage[i].maxLeverage` is the highest leverage whose liq odds through
-the event stay at or below `target` (capped at the market's max).
+| Field | Meaning |
+|---|---|
+| `holdThrough` | Odds the liquidation price trades from now to the end of the event's window, through every release on the way (`hold.releases`). The headline; `risk` reads it (Low under 1%, Watch under 5%, High under 25%, Severe above). |
+| `window` (= legacy `withEvent`), `quiet`, `releaseAdds` | The 90-minute release window, the same window with no release, and the difference. |
+| `crowd` | Prediction-market odds for the same price over the same hold: one touch vol fitted to the ladder nearest the hold's end, evaluated at the liquidation distance. `null` with `crowdNote` when the ladder traded under $10k, no strike sits within 2× of the liquidation distance, or no ladder lists the market. |
+| `disagreement` | `true` when model and crowd differ by more than 2× (and either is over 0.5%); `null` without a crowd price. |
+| `holdSafeLeverage[i]` | The highest leverage whose odds through the same hold stay at or under `target` (capped at the market's max). `safeLeverage` is the same for the release window only. |
+| `inputs` | Everything the number used: `volSource` is `realized` (live EWMA of Phoenix marks, described by `vol`) or `config` (Phoenix had no data), `tailDf` the Student-t degrees of freedom, `jumpSource` fitted, scaled, floor or prior. |
 
 Errors: `400 invalid_*`, `404 unknown_market | unknown_event`, `429 rate_limited` (120/min per IP).
 

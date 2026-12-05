@@ -137,9 +137,10 @@ mark, so it touches slightly more often than Phoenix would have.
 Run on December 5, 2026: 11,392 quotes from 1,364 windows. 676 windows were
 left out, all on Phoenix and all because the market was not listed yet (two
 of them are quiet windows before a market's first day). The committed scores
-(`backtest.json`) are those of the model in this tree: **v2.0.0**, with
-Student-t(4) diffusion and release jumps fitted on 2026's releases with a
-floor. Its inputs are the backtest's defaults: SOL and BTC at config vol, the
+(`backtest.json`) are those of the model in this tree: **v2.1.0**, with
+Student-t(4) diffusion and release jumps fitted on 2026's releases, ×1.3 for
+touches (`TOUCH_JUMP_FACTOR`, below), with a floor. v2.0.0 (the same without
+the factor) is kept in the tables for comparison. Its inputs are the backtest's defaults: SOL and BTC at config vol, the
 other markets at realized 30-day vol. For comparison, the same script and
 dataset were run against **v1.0.0**, the engine before `798d01e` (Gaussian
 diffusion, the brief's jumps). Its quotes match the first committed
@@ -155,40 +156,54 @@ diffusion, the brief's jumps). Its quotes match the first committed
 overstated the odds, over 1 means it understated them. Intervals are 95%,
 resampling whole releases.
 
-| | v1 | v2 (committed) | v2 at live-style vol (`--vol=ewma`) |
-|---|---|---|---|
-| **Binance, release windows** | 102 / 135.2 (0.75, 0.54–0.99) | 102 / 68.5 (**1.49, 1.08–1.94**) | 102 / 69.7 (1.46, 1.06–1.92) |
-| before 2026 (33 releases; out of sample for v2's jumps) | 63 / 73.7 (0.85, 0.53–1.16) | 63 / 37.8 (**1.67, 1.04–2.32**) | 63 / 41.4 (1.52, 0.99–2.11) |
-| 2026 (29 releases; v2's jumps fitted on these) | 39 / 61.5 (0.63, 0.34–0.98) | 39 / 30.6 (1.27, 0.69–1.98) | 39 / 28.3 (1.38, 0.75–2.14) |
-| Binance, quiet windows | 41 / 11.9 (3.46, 1.70–5.80) | 41 / 18.0 (2.28, 1.12–3.77) | 41 / 23.7 (1.73, 0.93–2.87) |
-| **Phoenix, release windows** | 45 / 70.8 (0.64, 0.33–0.96) | 45 / 35.3 (1.27, 0.68–1.93) | 45 / 33.2 (1.36, 0.73–2.07) |
-| Phoenix, quiet windows | 19 / 5.2 (3.67, 0.79–7.48) | 19 / 8.6 (2.21, 0.47–4.53) | 19 / 9.4 (2.02, 0.51–4.37) |
-| Brier, Binance release windows | 0.0266 (0.0209–0.0332) | 0.0269 (0.0196–0.0348) | 0.0263 (0.0193–0.0343) |
-| Brier, Phoenix release windows | 0.0163 (0.0106–0.0231) | 0.0156 (0.0086–0.0236) | 0.0156 (0.0085–0.0236) |
+| | v1 | v2.0 | **v2.1 (committed)** | v2.0 at live-style vol (`--vol=ewma`) |
+|---|---|---|---|---|
+| **Binance, release windows** | 102 / 135.2 (0.75, 0.54–0.99) | 102 / 68.5 (1.49, 1.08–1.94) | 102 / 92.2 (**1.11, 0.80–1.45**) | 102 / 69.7 (1.46, 1.06–1.92) |
+| before 2026 (33 releases; out of sample for v2's jumps) | 63 / 73.7 (0.85, 0.53–1.16) | 63 / 37.8 (1.67, 1.04–2.32) | 63 / 50.2 (1.25, 0.78–1.76) | 63 / 41.4 (1.52, 0.99–2.11) |
+| 2026 (29 releases; v2's jumps fitted on these) | 39 / 61.5 (0.63, 0.34–0.98) | 39 / 30.6 (1.27, 0.69–1.98) | 39 / 42.0 (0.93, 0.50–1.47) | 39 / 28.3 (1.38, 0.75–2.14) |
+| Binance, quiet windows | 41 / 11.9 (3.46, 1.70–5.80) | 41 / 18.0 (2.28, 1.12–3.77) | 41 / 18.0 (2.28, 1.12–3.77) | 41 / 23.7 (1.73, 0.93–2.87) |
+| **Phoenix, release windows** | 45 / 70.8 (0.64, 0.33–0.96) | 45 / 35.3 (1.27, 0.68–1.93) | 45 / 49.3 (**0.91, 0.49–1.39**) | 45 / 33.2 (1.36, 0.73–2.07) |
+| Phoenix, quiet windows | 19 / 5.2 (3.67, 0.79–7.48) | 19 / 8.6 (2.21, 0.47–4.53) | 19 / 8.6 (2.21, 0.47–4.53) | 19 / 9.4 (2.02, 0.51–4.37) |
+| Brier, Binance release windows | 0.0266 (0.0209–0.0332) | 0.0269 (0.0196–0.0348) | 0.0267 (0.0200–0.0340) | 0.0263 (0.0193–0.0343) |
+| Brier, Phoenix release windows | 0.0163 (0.0106–0.0231) | 0.0156 (0.0086–0.0236) | 0.0155 (0.0091–0.0229) | 0.0156 (0.0085–0.0236) |
 
-Reliability, v2, release windows. Each cell gives the mean quote, then the
-share touched, its 95% interval and the number of quotes:
+Reliability, v2.1, release windows. Each cell gives the mean quote, then the
+share touched, its 95% interval and the number of quotes (v2.0's 5–10% bucket
+read 7.7% → 14.9% on Binance):
 
 | Quoted | Binance spot | Phoenix mark |
 |---|---|---|
-| 0–1% | 0.08% → 0.04% (0–0.1%), 2,424 | 0.06% → 0.05% (0–0.2%), 2,020 |
-| 1–5% | 2.4% → 4.6% (2.0–7.7%), 325 | 2.2% → 3.7% (0.5–7.9%), 219 |
-| 5–10% | 7.7% → 14.9% (9.2–21.0%), 188 | 7.7% → 8.8% (3.0–15.5%), 102 |
-| 10–25% | 15.3% → 20.4% (14.7–26.3%), 285 | 15.2% → 19.1% (10.9–27.1%), 141 |
+| 0–1% | 0.05% → 0% (0–0%), 2,277 | 0.05% → 0.05% (0–0.2%), 1,926 |
+| 1–5% | 2.2% → 2.6% (0.9–4.6%), 348 | 2.3% → 1.3% (0–3.4%), 233 |
+| 5–10% | 7.7% → 10.8% (6.4–15.5%), 241 | 7.4% → 7.8% (2.4–14.1%), 141 |
+| 10–25% | 17.5% → 18.1% (12.8–23.6%), 332 | 17.5% → 16.1% (8.8–23.4%), 174 |
+| 25–50% | 26.7% → 26.9% (12–44%), 26 | 26.3% → 25% (0–57%), 8 |
 
 By leverage, Binance spot release windows, longs and shorts together
 (Phoenix's current tiers: BTC up to 40x, ETH and SOL up to 25x):
 
-| Leverage | Quotes | v1 quoted | v2 quoted | Touched (95%) |
-|---|---|---|---|---|
-| 2x–10x | 1,860 | ≤ 0.01% | ≤ 0.02% | 0 |
-| 15x | 372 | 1.35% | 0.40% | 0.54% (0–1.3%) |
-| 20x | 372 | 7.4% | 2.9% | 4.8% (2.4–7.5%) |
-| 25x | 372 | 16.5% | 9.3% | 13.4% (10.2–17.2%) |
-| 30x (BTC) | 124 | 8.8% | 2.9% | 5.6% (2.4–9.7%) |
-| 40x (BTC) | 124 | 24.5% | 14.3% | 20.2% (14.5–26.6%) |
+| Leverage | Quotes | v1 quoted | v2.0 quoted | v2.1 quoted | Touched (95%) |
+|---|---|---|---|---|---|
+| 2x–10x | 1,860 | ≤ 0.01% | ≤ 0.02% | ≤ 0.04% | 0 |
+| 15x | 372 | 1.35% | 0.40% | 0.89% | 0.54% (0–1.3%) |
+| 20x | 372 | 7.4% | 2.9% | 4.6% | 4.8% (2.4–7.5%) |
+| 25x | 372 | 16.5% | 9.3% | 11.6% | 13.4% (10.2–17.2%) |
+| 30x (BTC) | 124 | 8.8% | 2.9% | 5.1% | 5.6% (2.4–9.7%) |
+| 40x (BTC) | 124 | 24.5% | 14.3% | 18.1% | 20.2% (14.5–26.6%) |
 
 **What it says.**
+
+- **v2.1 is calibrated on release windows, in both sources.** v2.0's fitted
+  jumps measured each release's close-to-close move, but a liquidation is a
+  touch, and prints overshoot their close inside the window. Scored against
+  touches, the factor that calibrates the fitted jumps is about 1.45 on
+  2024–25 Binance releases, 1.25 on 2026's and 1.2 on Phoenix's 2026 marks;
+  v2.1 uses 1.3 (`TOUCH_JUMP_FACTOR`, `config/models.ts`). Binance went from
+  1.49 to 1.11 (interval now spans 1), Phoenix from 1.27 to 0.91, and every
+  reliability bucket from 1% up now holds its quote inside the interval. The
+  factor was chosen on these windows, so the by-year split is the honest
+  check: 1.25 before 2026, 0.93 in 2026. The rest of this section describes
+  v2.0, the finding that led to it.
 
 - **v1 overstated release odds; v2 understates them.** On Binance spot v1
   expected 135 touches through releases and 102 happened. v2 expects 68.5.

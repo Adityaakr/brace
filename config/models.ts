@@ -19,8 +19,13 @@ import { eventBetaTable, measuredBeta } from "@/lib/reactions";
  *    event kind from the 2026 backtest with a floor, hold-through odds
  *    (now → end of the window) by seeded Monte Carlo, and the crowd's touch
  *    odds beside the model's.
+ *  - 2.1.0 (Dec 5): fitted release jumps × 1.3 (TOUCH_JUMP_FACTOR). The fit
+ *    measured close-to-close moves; touches come from the overshoot inside
+ *    the window. Two years of Binance releases went from 102 touches against
+ *    68.5 expected (ratio 1.49) to 92.2 (1.11); Phoenix marks from 1.20 to
+ *    0.92 (docs/BACKTEST.md).
  */
-export const MODEL_VERSION = "2.0.0";
+export const MODEL_VERSION = "2.1.0";
 
 /** Brief defaults; the acceptance test is pinned to these. */
 export const SOL_VOL = 0.7;
@@ -264,6 +269,16 @@ export const FITTED_JUMP: Record<string, Partial<Record<FitKind, number>>> = {
  */
 export const JUMP_FLOOR = 0.5;
 
+/**
+ * Fitted jumps measure the release's close-to-close move; a liquidation is a
+ * touch, and prints overshoot their close inside the window. Scoring fitted
+ * jumps against touches (pnpm backtest --windows) put the factor at 1.45 on
+ * 2024–25 Binance releases, 1.25 on 2026's and about 1.2 on Phoenix's 2026
+ * marks; 1.3 sits between them and brings both sources within ~10% of
+ * calibrated (Binance 102 touched / 92.2 expected, Phoenix 45 / 49.1).
+ */
+export const TOUCH_JUMP_FACTOR = 1.3;
+
 export type JumpSource = "fitted" | "floor" | "scaled" | "prior";
 
 /**
@@ -286,7 +301,7 @@ export function jumpFor(symbol: string, assetClass: AssetClass, kind: EventKind,
     source = "scaled";
   }
   if (fit === undefined) return { sd: prior, source: "prior" };
-  fit *= presser;
+  fit *= presser * TOUCH_JUMP_FACTOR;
   const floor = JUMP_FLOOR * prior;
   return fit >= floor ? { sd: fit, source } : { sd: floor, source: "floor" };
 }

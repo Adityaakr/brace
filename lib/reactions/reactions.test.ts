@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifySymbol, FITTED_JUMP, JUMP_FLOOR, jumpFor, jumpSdFor, MEASURED_EVENT_BETA, MEASURED_SOL_BETA, MIN_FIT_RELEASES, priorJumpSd } from "@/config/models";
+import { classifySymbol, FITTED_JUMP, JUMP_FLOOR, jumpFor, jumpSdFor, MEASURED_EVENT_BETA, MEASURED_SOL_BETA, MIN_FIT_RELEASES, priorJumpSd, TOUCH_JUMP_FACTOR } from "@/config/models";
 import jumpsFile from "@/docs/calibration/jumps-2026-12-03.json";
 import { eventBetaTable, lastPrints, measuredBeta, reaction, REACTIONS_META, reactionSentence } from "./index";
 
@@ -57,11 +57,13 @@ describe("model config reads the measured table", () => {
     expect(jumpSdFor("ETH", "crypto", "gdp")).toBeGreaterThan(0);
   });
 
-  it("v2 jumps: each fit from the backtest, floored at half the prior, BTC's fit scaled for other crypto", () => {
-    expect(jumpFor("SOL", "crypto", "cpi")).toEqual({ sd: 0.01389, source: "fitted" });
+  it("v2 jumps: each fit from the backtest × the touch factor, floored at half the prior, BTC's fit scaled for other crypto", () => {
+    expect(TOUCH_JUMP_FACTOR).toBe(1.3);
+    expect(jumpFor("SOL", "crypto", "cpi")).toEqual({ sd: expect.closeTo(0.01389 * 1.3, 12), source: "fitted" });
+    // 0.644% × 1.3 = 0.84% is still under half the brief's 1.8%.
     expect(jumpFor("SOL", "crypto", "jobs")).toEqual({ sd: expect.closeTo(0.009, 12), source: "floor" });
-    expect(jumpFor("BTC", "crypto", "jobs")).toEqual({ sd: 0.0076, source: "fitted" });
-    expect(jumpFor("ETH", "crypto", "cpi")).toEqual({ sd: 0.01675, source: "fitted" });
+    expect(jumpFor("BTC", "crypto", "jobs")).toEqual({ sd: expect.closeTo(0.0076 * 1.3, 12), source: "fitted" });
+    expect(jumpFor("ETH", "crypto", "cpi")).toEqual({ sd: expect.closeTo(0.01675 * 1.3, 12), source: "fitted" });
     const avax = jumpFor("AVAX", "crypto", "cpi");
     expect(avax.source).toBe("scaled");
     expect(avax.sd).toBeGreaterThanOrEqual(JUMP_FLOOR * priorJumpSd("AVAX", "crypto", "cpi"));

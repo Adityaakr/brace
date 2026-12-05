@@ -281,14 +281,14 @@ describe("engine", () => {
     expect(Math.abs(odds.withEvent - 0.094)).toBeLessThan(0.01);
     expect(odds.quiet).toBeLessThan(0.0012);
     expect(odds.multiple).toBeGreaterThan(50);
-    expect(odds.inputs).toMatchObject({ annualVol: 0.7, windowMinutes: 90, releaseOffsetMinutes: 30, tailDf: 0, modelVersion: "2.0.0" });
+    expect(odds.inputs).toMatchObject({ annualVol: 0.7, windowMinutes: 90, releaseOffsetMinutes: 30, tailDf: 0, modelVersion: "2.1.0" });
     expect(odds.inputs.jumpSd).toBeCloseTo(0.018, 12);
     expect(odds.crossMarginLabel).toBeNull();
   });
 
   it("v2 defaults: Student-t(4) diffusion and the fitted SOL jobs jump, floored at half the brief's", () => {
     const odds = computeLiqOdds(solLong20x(), JOBS_TEST_EVENT);
-    expect(odds.inputs).toMatchObject({ tailDf: 4, jumpSource: "floor", volSource: "config", modelVersion: "2.0.0" });
+    expect(odds.inputs).toMatchObject({ tailDf: 4, jumpSource: "floor", volSource: "config", modelVersion: "2.1.0" });
     expect(odds.inputs.jumpSd).toBeCloseTo(0.009, 12);
     expect(odds.withEvent).toBeGreaterThan(odds.quiet);
     expect(odds.quiet).toBeGreaterThan(0.006);
@@ -302,10 +302,10 @@ describe("engine", () => {
     expect(odds.crossMarginLabel).toMatch(/Cross margin/);
   });
 
-  it("BTC uses 45% vol and its fitted 0.76% jobs jump (above the 0.6% floor)", () => {
+  it("BTC uses 45% vol and its fitted 0.76% jobs jump × 1.3 for touches (above the 0.6% floor)", () => {
     const odds = computeLiqOdds(solLong20x({ symbol: "BTC" }), JOBS_TEST_EVENT);
     expect(odds.inputs.annualVol).toBe(0.45);
-    expect(odds.inputs.jumpSd).toBeCloseTo(0.0076, 10);
+    expect(odds.inputs.jumpSd).toBeCloseTo(0.0076 * 1.3, 10);
     expect(odds.inputs.jumpSource).toBe("fitted");
   });
 
