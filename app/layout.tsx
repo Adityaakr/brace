@@ -27,7 +27,8 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   applicationName: BRAND_NAME,
   // Favicons (app/icon.svg, app/favicon.ico, app/apple-icon.png) and the manifest are file conventions; see `pnpm brand`.
-  appleWebApp: { title: BRAND_SHORT, statusBarStyle: "black-translucent" },
+  // Installed on iOS: the short name under the icon, and a solid black status bar (the header has no top safe-area inset to sit under a translucent one).
+  appleWebApp: { title: BRAND_SHORT, statusBarStyle: "black" },
   openGraph: { type: "website", siteName: BRAND_NAME },
   twitter: { card: "summary_large_image" },
 };
