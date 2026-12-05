@@ -52,13 +52,13 @@ describe("MovesPanel", () => {
     expect(oddsText(html, 10)[0]).toContain("Watch");
   });
 
-  it("fills the meter up to the band: one step for calm, four for critical", () => {
+  it("gives the meter its band, so the stylesheet lights one to four steps", () => {
     const html = render([line({ symbol: "BTC", ladder: LADDER })]);
-    const meters = [...html.matchAll(/data-lev="(\d+)"[^]*?aria-hidden="true">((?:<i[^>]*><\/i>){4})</g)].map((m) => [m[1], (m[2]!.match(/data-on/g) ?? []).length]);
+    const meters = [...html.matchAll(/data-lev="(\d+)" data-band="(\w+)"[^]*?<i class="[^"]*" aria-hidden="true"><\/i>/g)].map((m) => [m[1], m[2]]);
     expect(meters).toEqual([
-      ["5", 1],
-      ["10", 2],
-      ["20", 4],
+      ["5", "calm"],
+      ["10", "watch"],
+      ["20", "critical"],
     ]);
   });
 

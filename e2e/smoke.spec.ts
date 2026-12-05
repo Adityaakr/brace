@@ -156,3 +156,24 @@ test("the app home leads with the next high-impact events and a way in", async (
   await expect(page.getByText(/demo book|sample positions/i)).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /every position against every event/i })).toBeVisible();
 });
+
+test("the hero prices the markets an event moves at the leverage the trader picks", async ({ page }) => {
+  await page.goto("/app");
+  const panel = page.getByRole("region", { name: "How it moves your markets" }).first();
+  await expect(panel).toBeVisible();
+  const lev = panel.getByRole("group", { name: "Liq odds at" });
+  await expect(lev.getByRole("radio", { name: "20x" })).toBeChecked();
+  // Each market card shows exactly one leverage's odds, and the toggle swaps every card at once.
+  const cards = panel.getByRole("listitem");
+  const n = await cards.count();
+  test.skip(n === 0, "no Phoenix market priced off the next event");
+  const shown = (l: number) => panel.locator(`[data-lev="${l}"]:visible`);
+  await expect(shown(20)).toHaveCount(n);
+  await expect(shown(5)).toHaveCount(0);
+  await lev.getByRole("radio", { name: "5x" }).check();
+  await expect(shown(5)).toHaveCount(n);
+  await expect(shown(20)).toHaveCount(0);
+  // The summary sits apart from the cards and links to the event.
+  const sum = panel.getByRole("complementary", { name: "Every market it moves" });
+  await expect(sum.getByRole("link", { name: /Event details/ })).toHaveAttribute("href", /^\/e\//);
+});

@@ -12,7 +12,6 @@
 import Link from "next/link";
 import { pickOdds } from "../../_lib/eventinsight";
 import { BAND_LABEL, band, fmtLev, fmtPct, fmtPrice, fmtProb, fmtUsdCompact } from "../../_lib/format";
-import type { Band } from "../../_lib/model";
 import type { MoveLine } from "../../_lib/home";
 import { tradeHref } from "../../_lib/links";
 import { MarketLogo } from "../markets/MarketLogo";
@@ -20,7 +19,6 @@ import m from "./moves.module.css";
 
 export const MOVE_LEVS = [5, 10, 20] as const;
 const DEFAULT = 20;
-const STEPS: Band[] = ["calm", "watch", "danger", "critical"];
 
 const pct = (x: number) => fmtPct(x, x < 0.01 ? 2 : 1);
 
@@ -59,7 +57,7 @@ export function MovesPanel({ id, moves, marketsMoved, oiMoved, href }: { id: str
                     <b>{x.symbol}</b>
                     {x.mark !== null ? <span className="num">{fmtPrice(x.mark)}</span> : null}
                   </span>
-                  <span className={m.move} title="Typical release move (1σ)">
+                  <span className={m.move}>
                     <span className="num">±{pct(x.move)}</span>
                     <span className={m.band} aria-hidden="true">
                       <i style={{ width: `${Math.max(6, Math.round((x.move / top) * 100))}%` }} />
@@ -102,7 +100,11 @@ export function MovesPanel({ id, moves, marketsMoved, oiMoved, href }: { id: str
   );
 }
 
-/** Liq odds at one leverage: the lead number, the four-step meter and its word. Shown only while its leverage is checked. */
+/**
+ * Liq odds at one leverage: the lead number, the four-step meter and its word. Shown only while its
+ * leverage is checked. Rendered once per leverage, so it carries no tooltip: the panel's footnote
+ * says what the odds are once.
+ */
 function Odds({ x, lev }: { x: MoveLine; lev: number }) {
   const o = pickOdds(x.ladder, lev as 5 | 10 | 20);
   if (!o) {
@@ -114,17 +116,12 @@ function Odds({ x, lev }: { x: MoveLine; lev: number }) {
     );
   }
   const b = band(o.worst);
-  const step = STEPS.indexOf(b);
   const capped = o.leverage < lev;
   return (
-    <span className={m.odds} data-lev={lev} data-band={b} title={`Isolated liq odds through the release at ${fmtLev(o.leverage)}, worst side`}>
+    <span className={m.odds} data-lev={lev} data-band={b}>
       <span className={`num ${m.fig}`}>{fmtProb(o.worst)}</span>
       <span className={m.risk}>
-        <span className={m.meter} aria-hidden="true">
-          {STEPS.map((st, k) => (
-            <i key={st} data-on={k <= step ? "" : undefined} />
-          ))}
-        </span>
+        <i className={m.meter} aria-hidden="true" />
         <span className={m.word}>
           {BAND_LABEL[b]}
           {capped ? <span className={m.cap}> · {fmtLev(o.leverage)} max</span> : null}

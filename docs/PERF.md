@@ -1202,3 +1202,34 @@ Rig: local `next build`, Dec 5 2026, the same rig as the section above. The base
 **Layout.** Checked at 1440×900 and 390×844, signed out and with a saved book, and with a day picked. No sideways overflow at either width. `e2e/shell.spec.ts` covers the two week rows, the legend, picking a day and clearing it.
 
 Screens: [events-top-desktop.jpg](screens/events-top-desktop.jpg), [events-top-phone.jpg](screens/events-top-phone.jpg), [events-strip-desktop.jpg](screens/events-strip-desktop.jpg), [events-strip-phone.jpg](screens/events-strip-phone.jpg), [events-day-desktop.jpg](screens/events-day-desktop.jpg), [events-day-phone.jpg](screens/events-day-phone.jpg), [events-desktop.jpg](screens/events-desktop.jpg), [events-phone.jpg](screens/events-phone.jpg), [events-mine-desktop.jpg](screens/events-mine-desktop.jpg), [events-mine-phone.jpg](screens/events-mine-phone.jpg). Before: [before/events-strip-desktop.jpg](screens/before/events-strip-desktop.jpg), [before/events-strip-phone.jpg](screens/before/events-strip-phone.jpg).
+
+## App home: "How it moves your markets" (`/app` hero) — brace-moves-markets
+
+The hero's market block was four tall cards and a fifth summary card in one row, with the risk shown only as coloured text. It is now a 2 × 2 grid of tight market cards. Each card has the logo, symbol and price, the typical move as a ± band, and the liq odds as the lead number with a four-step meter and a word (Low, Watch, High, Severe). A 5x / 10x / 20x toggle sits above the grid. Beside the grid, a separate summary shows the count and open interest of every market the event moves, with the Event details button. When Phoenix stats do not answer, open interest reads "unavailable" instead of "$0.00" (`app/_components/home/MovesPanel.tsx`).
+
+**Design choices measured.**
+- **The toggle ships no JavaScript.** It is three radio inputs per slide, and the stylesheet (`:has`) shows the checked leverage. All three leverages come from the engine's memoised ladder (`perpLines`), the same `riskThrough` result the old 20x read already paid for. Client JS on `/app` is unchanged, 187.2 → 187.1 KB.
+- **One pass over the markets per event instead of two.** Before, `getHome` ran `movedMarkets` once for the count and open interest and again inside `lines()`. Now `moveLines` takes the top four, the count and the open interest from one `rankMoved` pass.
+- **The meter is drawn in CSS from the band** (one element and a pseudo-element), not four elements per reading. Repeated per-leverage tooltips were dropped; the panel's footnote says once what ± and the odds mean.
+
+**CPU** (`pnpm bench`, `app/_components/home/moves.bench.ts`, recorded Phoenix fixtures, the six carousel events). The machine was at a load average of about 24 (other builds), so the means are noisy and the p50s are the fairer read.
+
+| Case | p50 ms | p99 ms |
+|---|---|---|
+| Hero join, 6 events, cold memo: before → after | 159 → 170 | 235 → 254 |
+| Hero join, 6 events, warm: before → after | 0.031 → 0.018 | 0.65 → 0.50 |
+| `MovesPanel` server render, 6 slides | 4.3 | 53 |
+
+Cold is the odds engine itself (about 25 ms per uncached market), and it is the same work before and after: the ladder is a byproduct of the call the 20x read made. Warm, the single pass is faster.
+
+**Route** (`node scripts/measure-ui.mjs`, phone rig, local `next build && next start`, base `57f7a17` built and measured in the same session)
+
+| `/app` | HTML gz | Client JS | CSS | LCP |
+|---|---|---|---|---|
+| Before (`57f7a17`) | 40.6 KB | 187.2 KB | 41.3 KB | 1040 ms |
+| After | 44.5 KB | 187.1 KB | 42.3 KB | 1004–1036 ms |
+
+**Reading it.**
+- **HTML.** The six panels are 25 KB raw and 1.6 KB gzipped in the page's HTML, and about as much again in the RSC payload. The page has six panels because the carousel renders every slide on the server. The rest of the +3.9 KB is live-data drift between runs: the crowd cards and ticker change from minute to minute.
+- **CSS +1 KB** (`moves.module.css`). The old card rules were removed from `home.module.css`.
+- **LCP** is within the rig's spread. The hero's largest paint is the event title, above this block.
