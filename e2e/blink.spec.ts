@@ -38,12 +38,22 @@ test("the Action answers preflight and serves its intro card", async ({ request,
   expect(icon.headers()["content-type"]).toBe("image/png");
 });
 
+const SIGNER = "J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH";
+const OTHER = "CHq7sweZ5nvSsbAi43CaSd55zdoWwbZ77QFiHvTtSnVv";
+
 test("the Action refuses bad input with a spec error, CORS still on", async ({ request }) => {
+  const json = { "content-type": "application/json" };
   for (const [res, status] of [
     [await request.get("/api/actions/odds?wallet=not-a-wallet"), 400],
+    [await request.get("/api/actions/odds/w/%25"), 400],
     [await request.post("/api/actions/odds?do=check", { data: { account: "nope" } }), 400],
-    [await request.post("/api/actions/odds?do=reduce&key=SOL-0&lev=999", { data: { account: "J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH" } }), 400],
-    [await request.post("/api/actions/odds?do=launch", { data: { account: "J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH" } }), 400],
+    [await request.post("/api/actions/odds?do=check", { headers: json, data: "null" }), 400],
+    [await request.post("/api/actions/odds?do=reduce&key=SOL-0&lev=999", { data: { account: SIGNER } }), 400],
+    // No wallet named: a cut link must say whose position it is for.
+    [await request.post("/api/actions/odds?do=reduce&key=SOL-0&lev=5", { data: { account: SIGNER } }), 400],
+    // Someone else's card: the viewer's own position is never cut from it.
+    [await request.post(`/api/actions/odds?do=reduce&key=SOL-0&lev=5&w=${OTHER}`, { data: { account: SIGNER } }), 403],
+    [await request.post("/api/actions/odds?do=launch", { data: { account: SIGNER } }), 400],
   ] as const) {
     expect(res.status()).toBe(status);
     expect(res.headers()["access-control-allow-origin"]).toBe("*");
@@ -52,6 +62,7 @@ test("the Action refuses bad input with a spec error, CORS still on", async ({ r
 });
 
 test("the embed is its own frameable document", async ({ request }) => {
+  expect((await request.get("/embed/%25")).status()).toBe(400);
   const res = await request.get("/embed/not-a-wallet");
   expect(res.status()).toBe(400);
   expect(res.headers()["content-type"]).toContain("text/html");

@@ -1,5 +1,6 @@
 import { parseAddress } from "@/lib/phoenix/address";
 import { clientKey, rateLimiter } from "@/lib/trade/server/validate";
+import { safeDecode } from "../../_lib/blink";
 import { embedHtml } from "../../_lib/embed";
 import { walletOdds } from "../../_lib/walletOdds";
 
@@ -27,7 +28,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ address: st
       },
     });
   if (!limit(clientKey(request.headers))) return html("<!doctype html><p>Too many requests; this card refreshes in a minute.</p>", 429, "no-store");
-  const address = parseAddress(decodeURIComponent((await ctx.params).address));
+  const address = parseAddress(safeDecode((await ctx.params).address));
   if (!address) return html("<!doctype html><p>That is not a Solana wallet address.</p>", 400, "public, max-age=300");
   const url = new URL(request.url);
   const theme = url.searchParams.get("theme") === "light" ? "light" : "dark";

@@ -41,7 +41,7 @@ export function embedHtml(w: WalletOdds, base: string, opts: { theme?: EmbedThem
       ? `<p class="empty t2">Phoenix didn't answer just now. Positions are unaffected; this card refreshes in a minute.</p>`
       : !w.lines.length
         ? `<p class="empty t2">No open Phoenix or Jupiter perps on this wallet.</p>`
-        : `<ul>${lines.map(row).join("")}</ul>${more > 0 ? `<p class="t3 more">+${more} more on Brace</p>` : ""}`;
+        : `${w.phoenix === "down" ? `<p class="t3 more">Phoenix didn't answer just now; showing Jupiter only.</p>` : ""}<ul>${lines.map(row).join("")}</ul>${more > 0 ? `<p class="t3 more">+${more} more on Brace</p>` : ""}`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><meta http-equiv="refresh" content="120">

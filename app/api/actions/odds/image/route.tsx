@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { parseAddress } from "@/lib/phoenix/address";
+import { clientKey, rateLimiter } from "@/lib/trade/server/validate";
 import { C, Wordmark, bandColor, ogOptions } from "../../../../_og/frame";
 import { fmtDayEt, fmtEt, fmtLev, fmtProb, shortAddr } from "../../../../_lib/format";
 import { walletOdds } from "../../../../_lib/walletOdds";
@@ -7,6 +8,7 @@ import { ACTION_HEADERS } from "../../../../_lib/blink";
 
 export const maxDuration = 20;
 const SIZE = 640;
+const limit = rateLimiter(60, 60_000);
 
 /**
  * GET /api/actions/odds/image[?wallet=]: the Blink's square icon. With a
@@ -14,6 +16,7 @@ const SIZE = 640;
  * without, the pitch. PNG, CDN-cached like the card.
  */
 export async function GET(request: Request) {
+  if (!limit(clientKey(request.headers))) return new Response("Too many requests", { status: 429, headers: { "retry-after": "60", "cache-control": "no-store" } });
   const raw = new URL(request.url).searchParams.get("wallet");
   const address = raw ? parseAddress(raw) : null;
   const w = address ? await walletOdds(address, Date.now()) : null;
@@ -53,6 +56,11 @@ export async function GET(request: Request) {
     ...opts,
     width: SIZE,
     height: SIZE,
-    headers: { "access-control-allow-origin": ACTION_HEADERS["access-control-allow-origin"], "cache-control": top ? "public, s-maxage=60, stale-while-revalidate=300" : "public, s-maxage=86400" },
+    headers: {
+      "access-control-allow-origin": ACTION_HEADERS["access-control-allow-origin"],
+      // The pitch is the same for everyone: a day. A wallet's card: a minute, and
+      // never cached when Phoenix did not answer (it would pin the wrong icon).
+      "cache-control": !address ? "public, s-maxage=86400" : w?.phoenix === "down" ? "no-store" : "public, s-maxage=60, stale-while-revalidate=300",
+    },
   });
 }

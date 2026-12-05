@@ -1609,11 +1609,12 @@ The baseline is the wallet page, which was the only way to show a wallet's odds 
 | Blink GET card (`?wallet=`) | 1.0 KB JSON | 7–8 ms | (same reads as the embed) |
 | Blink intro card | 0.5 KB JSON | 2 ms | — |
 | Blink icon (PNG, 640²) | 40 KB | 22 ms | — |
-| Blink `reduce`: build and simulate the order | 1.3 KB JSON | 90–175 ms | 2–4 s (blockhash, priority fees, Phoenix snapshot, simulate) |
+| Blink `reduce`: fresh account read, build and simulate the order | 1.3 KB JSON | 0.36–0.58 s (90–175 ms when it read the 15 s cache) | 1–4 s (account, blockhash, priority fees, Phoenix snapshot, simulate) |
 
 What sets the server time:
 - The wallet lines: `phoenixLines` costs 1.4 ms per position (the hold, plus the hold after the suggested cut), so 35 ms for a 12-position book.
 - The CDN caches the embed and the card for 15 s, so that work runs at most once per wallet per 15 s.
+- `reduce` reads the signer's account fresh (`noResolve`, no cache), because a card can be minutes old and the cut is sized from the live position. That one Phoenix call is the 0.3–0.4 s it added; a stale copy (Phoenix throttling) is refused with a 503, never sized from.
 
 
 ## World odds, Hedge/Floor, Solana commitments, judging-week watchdog — brace-judge-world

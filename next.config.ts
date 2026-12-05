@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/**/opengraph-image": ["./app/_og/fonts/*.woff"],
     "/opengraph-image": ["./app/_og/fonts/*.woff"],
+    // The Blink's icon is a route handler, not an opengraph-image file.
+    "/api/actions/odds/image": ["./app/_og/fonts/*.woff"],
   },
   reactStrictMode: true,
   // Old sections fold into the new ones; links people shared keep working.

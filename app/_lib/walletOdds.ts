@@ -8,29 +8,38 @@ import { classifySymbol } from "@/config/models";
 import { MACRO_EVENTS } from "@/lib/events";
 import { getAccount } from "@/lib/phoenix";
 import { getMarkets } from "@/lib/phoenix/markets";
+import type { RiskEvent } from "@/lib/terminal/risk";
+import type { AssetClass } from "@/lib/types";
 import { portfolio } from "@/lib/venues";
 import { priceBook } from "@/lib/venues/odds";
 import { byHold, phoenixLines, venueLines, type WalletOdds } from "./blink";
 import { liveEvents } from "./live";
 
+/** The releases positions are priced through and each market's asset class, as the position cards use them. */
+export async function riskContext(now: number): Promise<{ events: RiskEvent[]; classOf: (symbol: string) => AssetClass }> {
+  const markets = await getMarkets().catch(() => null);
+  return {
+    events: liveEvents(now, markets?.values() ?? [], { back: 1 / 24, ahead: 30 }),
+    classOf: (s: string) => classifySymbol(s, markets?.get(s)?.assetClass),
+  };
+}
+
 export async function walletOdds(address: string, now: number, opts: { jupiter?: boolean } = {}): Promise<WalletOdds> {
-  const [account, markets, jup] = await Promise.all([
+  const [account, ctx, jup] = await Promise.all([
     getAccount(address).catch((e: unknown): "none" | "down" => (isNotFound(e) ? "none" : "down")),
-    getMarkets().catch(() => null),
+    riskContext(now),
     opts.jupiter === false
       ? Promise.resolve(null)
       : portfolio(address, { venues: ["jupiter-perps"] })
           .then((p) => p.venues[0] ?? null)
           .catch(() => null),
   ]);
-  const events = liveEvents(now, markets?.values() ?? [], { back: 1 / 24, ahead: 30 });
-  const classOf = (s: string) => classifySymbol(s, markets?.get(s)?.assetClass);
   const phoenix: WalletOdds["phoenix"] = typeof account === "string" ? account : account.empty ? "none" : "ok";
   const lines = [
-    ...(typeof account === "string" ? [] : phoenixLines(account, events, classOf, now)),
+    ...(typeof account === "string" ? [] : phoenixLines(account, ctx.events, ctx.classOf, now)),
     ...(jup && !jup.error ? venueLines(priceBook(jup.positions, MACRO_EVENTS, now)) : []),
   ].sort(byHold);
-  return { address, asOf: now, phoenix, lines };
+  return { address, owner: typeof account === "string" || account.empty ? null : account.authority, asOf: now, phoenix, lines };
 }
 
 function isNotFound(e: unknown): boolean {

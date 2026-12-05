@@ -18,7 +18,7 @@ import { holdFor, oddsByEvent, type RiskEvent } from "@/lib/terminal/risk";
 import { positionKey } from "@/lib/trade/seed";
 import type { Account, AssetClass, Position, Side } from "@/lib/types";
 import type { PricedPosition } from "@/lib/venues/odds";
-import { fmtDayEt, fmtEt, fmtLev, fmtProb } from "./format";
+import { fmtDayEt, fmtEt, fmtLev, fmtProb, shortAddr } from "./format";
 
 export interface OddsLine {
   venue: "phoenix" | "jupiter-perps";
@@ -40,7 +40,10 @@ export interface OddsLine {
 }
 
 export interface WalletOdds {
+  /** The address asked about (a wallet, or a trader account Phoenix resolved to its owner). */
   address: string;
+  /** The Phoenix authority that signs for these positions; null when Phoenix had no answer. */
+  owner: string | null;
   asOf: number;
   /** "down": Phoenix did not answer; "none": no Phoenix account. */
   phoenix: "ok" | "none" | "down";
@@ -59,30 +62,30 @@ export function cutTo(p: Position, target: number): { position: Position; size: 
   return { position: { ...p, size: p.size * keep, notional: p.notional * keep, leverage: target }, size: p.size * (1 - keep) };
 }
 
+/** One Phoenix position through the next release that moves it, with the cut to `target` (default: the Neutralize default). */
+export function phoenixLine(p: Position, events: readonly RiskEvent[], classOf: (symbol: string) => AssetClass, now: number, target = defaultTarget(p.leverage)): OddsLine {
+  const cls = classOf(p.symbol);
+  const o = oddsByEvent(p, cls, events, now, 1, {}, true)[0];
+  const c = o ? cutTo(p, target) : null;
+  return {
+    venue: "phoenix",
+    key: positionKey(p),
+    symbol: p.symbol,
+    side: p.side,
+    leverage: p.leverage,
+    notional: p.notional,
+    event: o ? { id: o.event.id, short: o.event.short, title: o.event.title, releaseAt: o.event.releaseAt } : null,
+    hold: o ? (o.holdThrough ?? o.withEvent) : null,
+    window: o ? o.withEvent : null,
+    quiet: o ? o.quiet : null,
+    liqPrice: o && Number.isFinite(o.liquidationPrice) ? o.liquidationPrice : null,
+    cut: o && c ? { leverage: target, size: c.size, hold: holdFor(c.position, cls, events, o.event, now).touch } : null,
+  };
+}
+
 /** Phoenix lines through the next release that moves each market, worst hold first. */
 export function phoenixLines(account: Pick<Account, "positions">, events: readonly RiskEvent[], classOf: (symbol: string) => AssetClass, now: number): OddsLine[] {
-  return account.positions
-    .map((p): OddsLine => {
-      const cls = classOf(p.symbol);
-      const o = oddsByEvent(p, cls, events, now, 1, {}, true)[0];
-      const target = defaultTarget(p.leverage);
-      const c = o ? cutTo(p, target) : null;
-      return {
-        venue: "phoenix",
-        key: positionKey(p),
-        symbol: p.symbol,
-        side: p.side,
-        leverage: p.leverage,
-        notional: p.notional,
-        event: o ? { id: o.event.id, short: o.event.short, title: o.event.title, releaseAt: o.event.releaseAt } : null,
-        hold: o ? (o.holdThrough ?? o.withEvent) : null,
-        window: o ? o.withEvent : null,
-        quiet: o ? o.quiet : null,
-        liqPrice: o && Number.isFinite(o.liquidationPrice) ? o.liquidationPrice : null,
-        cut: o && c ? { leverage: target, size: c.size, hold: holdFor(c.position, cls, events, o.event, now).touch } : null,
-      };
-    })
-    .sort(byHold);
+  return account.positions.map((p) => phoenixLine(p, events, classOf, now)).sort(byHold);
 }
 
 /** Jupiter Perps lines from lib/venues/odds, read-only. */
@@ -101,6 +104,15 @@ export function venueLines(book: PricedPosition[]): OddsLine[] {
     liqPrice: p.liq,
     cut: null,
   }));
+}
+
+/** Next has already decoded route params; a second decode of a lone "%" throws. */
+export function safeDecode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
 }
 
 export function byHold(a: OddsLine, b: OddsLine): number {
@@ -169,8 +181,14 @@ export function introAction(base: string): ActionCard {
   };
 }
 
-/** A wallet's card: its worst position up top, a cut, a World hedge when the release has one, and the full page. */
-export function walletAction(base: string, w: WalletOdds): ActionCard {
+/**
+ * A wallet's card: its worst position up top, a cut, a World hedge when the
+ * release has one, and the full page. A card fetched by URL may be someone
+ * else's (a shared /w/<wallet> link), so it also offers "My liq odds", and its
+ * cut names the wallet it is for: the server refuses it from any other signer.
+ * `owner: true` is the signer's own card (the answer to "Check my liq odds").
+ */
+export function walletAction(base: string, w: WalletOdds, opts: { owner?: boolean } = {}): ActionCard {
   const page = `${base}/w/${encodeURIComponent(w.address)}`;
   const icon = iconUrl(base, w.address);
   if (w.phoenix === "down" && !w.lines.length) {
@@ -191,22 +209,28 @@ export function walletAction(base: string, w: WalletOdds): ActionCard {
   }
   const top = priced[0];
   const ev = top.event!;
-  const cut = w.lines.find((l) => l.venue === "phoenix" && l.cut && l.event?.id === ev.id) ?? w.lines.find((l) => l.cut);
+  const cut = w.owner ? (w.lines.find((l) => l.venue === "phoenix" && l.cut && l.event?.id === ev.id) ?? w.lines.find((l) => l.cut)) : undefined;
   const actions: LinkedAction[] = [];
-  if (cut?.cut && cut.key) {
-    actions.push({ type: "transaction", label: `Cut ${cut.symbol} to ${cut.cut.leverage}x`, href: `${base}/api/actions/odds?do=reduce&key=${encodeURIComponent(cut.key)}&lev=${cut.cut.leverage}` });
+  if (cut?.cut && cut.key && w.owner) {
+    actions.push({
+      type: "transaction",
+      label: `Cut ${cut.symbol} to ${cut.cut.leverage}x`,
+      href: `${base}/api/actions/odds?do=reduce&key=${encodeURIComponent(cut.key)}&lev=${cut.cut.leverage}&w=${encodeURIComponent(w.owner)}`,
+    });
   }
   const hedge = w.lines.find((l) => l.venue === "phoenix" && l.key && l.event && worldEventFor(l.event.id));
   if (hedge?.key && hedge.event) {
     actions.push({ type: "external-link", label: `Hedge the ${hedge.event.short} on World`, href: `${page}/n/${encodeURIComponent(hedge.key)}?e=${encodeURIComponent(hedge.event.id)}&play=hedge` });
   }
   actions.push({ type: "external-link", label: "Every release", href: `${page}?tab=risk` });
-  const cutLine = cut?.cut ? ` Cut ${cut.symbol} to ${cut.cut.leverage}x and its odds fall to ${fmtProb(cut.cut.hold)} (before fees): a reduce-only Phoenix order.` : "";
+  if (!opts.owner) actions.push({ type: "post", label: "My liq odds", href: `${base}/api/actions/odds?do=check` });
+  const cutLine = cut?.cut ? ` Cut ${cut.symbol} to ${cut.cut.leverage}x and its odds fall to ${fmtProb(cut.cut.hold)} (before fees): a reduce-only Phoenix order, for ${shortAddr(w.owner!)} only.` : "";
+  const down = w.phoenix === "down" ? "Phoenix didn't answer just now, so only Jupiter positions are shown. " : "";
   return {
     type: "action",
     icon,
     title: `${fmtProb(top.hold!)} liq odds for ${name(top)} through the ${ev.short}`,
-    description: `${priced
+    description: `${down}${priced
       .slice(0, 3)
       .map((l, i, a) => lineText(l, a[i - 1]))
       .join(" ")}${cutLine} ${NOT_ADVICE}`,
