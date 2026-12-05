@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { BraceMark, Wordmark } from "./_components/Brand";
 import { Spark } from "./_components/charts/Spark";
 import { Countdown } from "./_components/Countdown";
-import { BRANDS, type Brand } from "./_components/landing/brands";
+import { BRANDS, type Brand } from "./_lib/brands";
 import { BuiltOn } from "./_components/landing/BuiltOn";
 import { REFERENCES, type Reference } from "./_components/landing/references";
 import { Icon, type IconName } from "./_components/Icon";
@@ -14,6 +14,7 @@ import { LeverageExplainer } from "./_components/landing/LeverageExplainer";
 import { LocalTime } from "./_components/landing/LocalTime";
 import { MarketLogo } from "./_components/markets/MarketLogo";
 import { MarketingHeader } from "./_components/SiteHeader";
+import { SourceBadge, SourceList } from "./_components/SourceBadge";
 import { CATEGORY_LABEL } from "@/lib/calendar";
 import { SOURCE_LABEL } from "@/lib/crowd";
 import { getCalendar, getCalibration, getVenueScan } from "./_lib/data";
@@ -135,7 +136,7 @@ function Src({ k }: { k: SourceKey }) {
         <span key={x.href}>
           {i ? ", " : null}
           <a href={x.href} className={s.source} target="_blank" rel="noopener noreferrer">
-            {x.text}
+            <SourceBadge source={x.text} />
           </a>
         </span>
       ))}
@@ -446,7 +447,7 @@ function Strips({ data, now }: { data: LandingData; now: number }) {
             <a key={c.key} href={c.url} className={s.tick} target="_blank" rel="noreferrer">
               <strong>{c.title}</strong>
               <span className="num">{c.stale ? "Source unavailable" : c.headline}</span>
-              <span className="faint">{SOURCE_LABEL[c.source]}</span>
+              <SourceBadge source={c.source} label={SOURCE_LABEL[c.source]} className="faint" />
             </a>
           ))
         ) : (
@@ -509,21 +510,21 @@ function Problem({ data }: { data: LandingData }) {
                 <span className={s.flowLabel}>Quiet day</span>
                 <span className={`num ${s.flowVal}`}>{fmtProb(r.long.quiet)}</span>
                 <span className={s.flowPill} data-tone="calm">
-                  <i /> {L.symbol} {r.leverage}x long
+                  {L.symbol} {r.leverage}x long
                 </span>
               </span>
               <span className={s.flowCard} style={{ right: "6%", top: "15%" }}>
                 <span className={s.flowLabel}>Liq level</span>
                 <span className={`num ${s.flowVal}`}>−{pctMove(r.distance.long)}</span>
                 <span className={s.flowPill} data-tone="calm">
-                  <i /> from mark
+                  from mark
                 </span>
               </span>
               <span className={`${s.flowCard} ${s.flowHot}`} style={{ left: "34%", top: "52%" }}>
                 <span className={s.flowLabel}>{L.event.short}</span>
                 <span className={`num ${s.flowVal}`}>{fmtProb(r.long.event)}</span>
                 <span className={s.flowPill} data-tone="hot">
-                  <i /> through the event
+                  through the event
                 </span>
               </span>
               <svg className={s.flowLines} viewBox="0 0 400 300" aria-hidden="true">
@@ -944,7 +945,9 @@ function How({ data }: { data: LandingData }) {
                       <li key={o.label} style={{ opacity: 1 - i * 0.18 }}>
                         <span className={s.historyText}>
                           <span className={s.alertTitle}>{o.label}</span>
-                          <span className="tiny faint">{SOURCE_LABEL[h.crowd!.source]}</span>
+                          <span className="tiny faint">
+                            <SourceBadge source={h.crowd!.source} label={SOURCE_LABEL[h.crowd!.source]} />
+                          </span>
                         </span>
                         <span className={s.historyVal}>
                           <span className="num">{Math.round(o.prob * 100)}%</span>
@@ -1214,7 +1217,7 @@ function PricedCard({ h, now }: { h: HeroEvent; now: number }) {
             <strong className={`num ${s.pxCrowd}`}>{c.headline}</strong>
             <span className="tiny faint">
               <a href={c.url} target="_blank" rel="noreferrer" className={s.pxSrc}>
-                {SOURCE_LABEL[c.source]} <Icon name="external" size={12} />
+                <SourceBadge source={c.source} label={SOURCE_LABEL[c.source]} /> <Icon name="external" size={12} />
               </a>
               {c.volumeUsd ? <span className="num"> · {fmtUsdCompact(c.volumeUsd)} traded</span> : null}
             </span>
@@ -1224,7 +1227,9 @@ function PricedCard({ h, now }: { h: HeroEvent; now: number }) {
         )}
       </div>
       <div className={s.pxBlock}>
-        <span className={s.pxLabel}>On Phoenix</span>
+        <span className={s.pxLabel}>
+          On <SourceBadge source="phoenix" />
+        </span>
         {h.marketsMoved ? (
           <span className="small muted">
             Moves {plural(h.marketsMoved, "market")} with <span className="num">{fmtUsdCompact(h.oiMoved)}</span> of open interest.
@@ -1769,9 +1774,6 @@ function ProofCard({ href, icon, children, foot }: { href: string; icon: IconNam
   );
 }
 
-/** "Polymarket", "Polymarket and Kalshi", "Polymarket, Kalshi and Hyperliquid". */
-const andList = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
-
 async function ProofCards() {
   const now = await requestNow();
   const [{ home }, cal, calendar] = await Promise.all([getLanding(now), getCalibration().catch(() => null), getCalendar(now).catch(() => null)]);
@@ -1784,7 +1786,7 @@ async function ProofCards() {
   const ahead = calendar?.filter((e) => Date.parse(e.at) > now) ?? [];
   const earnings = ahead.filter((e) => e.kind === "earnings").length;
   const crowd = home.crowdTicker.filter((c) => !c.stale);
-  const sources = [...new Set(crowd.map((c) => SOURCE_LABEL[c.source]))];
+  const sources = [...new Set(crowd.map((c) => c.source))].map((src) => ({ source: src, label: SOURCE_LABEL[src] }));
   return (
     <div className={`${s.proofGrid} reveal`}>
       <ProofCard href="/markets" icon="markets" foot={<span className="muted">Phoenix public API, refreshed every 15 seconds.</span>}>
@@ -1849,7 +1851,7 @@ async function ProofCards() {
       ) : null}
       {crowd.length ? (
         <ProofCard href="/predictions" icon="odds" foot={<span className="muted">Public prediction markets, each linked to its source.</span>}>
-          Crowd odds on <span className="num">{plural(crowd.length, "question")}</span> the calendar asks, read live from {andList(sources)} and never edited.
+          Crowd odds on <span className="num">{plural(crowd.length, "question")}</span> the calendar asks, read live from <SourceList items={sources} /> and never edited.
         </ProofCard>
       ) : null}
     </div>

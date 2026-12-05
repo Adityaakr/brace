@@ -1,6 +1,7 @@
 import type { BoardEvent } from "../../_lib/catalog";
 import { fmtDayEt, fmtEt, fmtUsdCompact } from "../../_lib/format";
 import { Icon } from "../Icon";
+import { SourceBadge } from "../SourceBadge";
 import s from "./BoardCard.module.css";
 
 /** One Kalshi event as a compact card: the priced outcomes (or the ladder around its median). */
@@ -35,7 +36,7 @@ export function BoardCard({ ev }: { ev: BoardEvent }) {
       <footer className={s.foot}>
         <span className="tiny faint num">{ev.volume ? `${fmtUsdCompact(ev.volume).replace("$", "")} contracts traded` : "Thin book"}</span>
         <a href={ev.url} target="_blank" rel="noopener noreferrer" className={`tiny ${s.src}`}>
-          Kalshi <Icon name="external" size={12} />
+          <SourceBadge source="kalshi" /> <Icon name="external" size={12} />
         </a>
       </footer>
     </article>

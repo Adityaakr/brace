@@ -11,6 +11,7 @@ import { MovesPanel } from "../_components/home/MovesPanel";
 import { MarketLogo } from "../_components/markets/MarketLogo";
 import { LiveAccount, PositionCards } from "../_components/portfolio/client";
 import { PredictionCard } from "../_components/predictions/PredictionCard";
+import { SourceBadge } from "../_components/SourceBadge";
 import { savedBookAddress } from "../_lib/book";
 import { getWalletView } from "../_lib/data";
 import { liveDataFor } from "../_lib/live";
@@ -198,7 +199,7 @@ function HeroSlide({ h, now }: { h: HeroEvent; now: number }) {
                 ))}
               </ul>
               <p className="tiny faint">
-                {SOURCE_LABEL[c.source]}
+                <SourceBadge source={c.source} label={SOURCE_LABEL[c.source]} />
                 {c.volumeUsd ? ` · ${fmtUsdCompact(c.volumeUsd)} traded` : ""} ·{" "}
                 <a href={c.url} target="_blank" rel="noreferrer" className="link">
                   open market
@@ -331,7 +332,7 @@ function Ticker({ home }: { home: HomeData }) {
         <a key={`c-${c.key}`} href={c.url} target="_blank" rel="noreferrer" className={s.tick} tabIndex={-1}>
           <strong>{c.title}</strong>
           <span className="num">{c.stale ? "Source unavailable" : c.headline}</span>
-          <span className="faint">{SOURCE_LABEL[c.source]}</span>
+          <SourceBadge source={c.source} label={SOURCE_LABEL[c.source]} className="faint" />
         </a>
       ))}
     </>

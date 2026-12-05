@@ -1,4 +1,4 @@
-import { BRANDS, type Brand } from "./brands";
+import { BRANDS, type Brand } from "../../_lib/brands";
 import s from "./landing.module.css";
 
 /**

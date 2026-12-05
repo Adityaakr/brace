@@ -21,7 +21,7 @@ export function OddsFigure({ p, size = "md", label }: { p: number; size?: "sm" |
 export function BandChip({ p }: { p: number }) {
   const b = band(p);
   return (
-    <span className="chip chip-dot" data-band={b}>
+    <span className="chip" data-band={b}>
       {BAND_LABEL[b]}
     </span>
   );

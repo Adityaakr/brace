@@ -8,6 +8,7 @@
 import Link from "next/link";
 import type { CalendarRow } from "@/lib/calendar";
 import { AskBrace } from "../_components/events/AskBrace";
+import { SourceBadge } from "../_components/SourceBadge";
 import { CrowdOutcomes, Forecast, History, Meaning, PerpRows, Venue } from "../_components/events/parts";
 import { meaning, noCrowdNote, type Lev } from "../_lib/eventinsight";
 import type { HubRow } from "../_lib/eventshub";
@@ -65,7 +66,7 @@ export function RowDetail({ h, lev, now }: { h: HubRow; lev: Lev; now: number })
         </Link>
         <AskBrace about={about(r)} />
         <a href={r.source.url} className="btn btn-ghost btn-sm" target="_blank" rel="noreferrer">
-          {r.source.name} ↗
+          <SourceBadge source={r.source.name} /> ↗
         </a>
       </div>
     </div>

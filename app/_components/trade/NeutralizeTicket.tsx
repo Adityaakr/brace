@@ -306,7 +306,7 @@ export function NeutralizeTicket({
                   <span className={`num ${n.oddsBig}`} data-band-text={band(t.before.withEvent)}>
                     {fmtProb(t.before.withEvent)}
                   </span>
-                  <span className="chip chip-dot" data-band={band(t.before.withEvent)}>
+                  <span className="chip" data-band={band(t.before.withEvent)}>
                     {BAND_LABEL[band(t.before.withEvent)]}
                   </span>
                 </div>

@@ -80,13 +80,6 @@
 .venue:hover {
   color: var(--text);
 }
-.venueDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--buy);
-  box-shadow: 0 0 8px var(--buy);
-}
 
 /* ---------- picker ---------- */
 .pickWrap {

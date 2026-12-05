@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SOURCE_LABEL } from "@/lib/crowd/types";
+import { SourceBadge } from "../SourceBadge";
 import { band, fmtDayEt, fmtEt, fmtLev, fmtPrice, fmtProb, fmtUsdCompact } from "../../_lib/format";
 import { tradeHref } from "../../_lib/links";
 import type { PredCard } from "../../_lib/predictions";
@@ -25,8 +26,8 @@ export function PredictionCard({ c, now, lead = false }: { c: PredCard; now: num
     <article className={`box ${s.card}`} data-lead={lead ? "" : undefined} aria-labelledby={hid}>
       <header className={s.cardHead}>
         <span className={s.venue} title={c.lead.stale ? "The venue is not answering; this is its last good price" : undefined}>
-          <span className={s.venueDot} data-stale={c.lead.stale ? "" : undefined} aria-hidden="true" />
-          {SOURCE_LABEL[c.lead.source]}
+          <SourceBadge source={c.lead.source} label={SOURCE_LABEL[c.lead.source]} />
+          {c.lead.stale ? <span className={s.stale}> · last price</span> : null}
           {c.lead.volumeUsd ? <span className={s.dim}> · {fmtUsdCompact(c.lead.volumeUsd)} traded</span> : null}
         </span>
         {c.closesAt && c.closesAt > now ? (
@@ -64,7 +65,7 @@ export function PredictionCard({ c, now, lead = false }: { c: PredCard; now: num
             <span key={v.source + i}>
               {i ? " · " : ""}
               <a href={v.url} target="_blank" rel="noreferrer">
-                {SOURCE_LABEL[v.source]}
+                <SourceBadge source={v.source} label={SOURCE_LABEL[v.source]} />
               </a>{" "}
               {v.headline}
             </span>
@@ -126,7 +127,7 @@ export function PredictionCard({ c, now, lead = false }: { c: PredCard; now: num
 
       <footer className={s.cardFoot}>
         <a href={c.lead.url} target="_blank" rel="noreferrer">
-          Open on {SOURCE_LABEL[c.lead.source]} ↗
+          Open on <SourceBadge source={c.lead.source} label={SOURCE_LABEL[c.lead.source]} /> ↗
         </a>
         {c.event ? <Link href={c.event.href}>Event page →</Link> : c.underlying ? <Link href={tradeHref(c.underlying.symbol)}>Trade {c.underlying.symbol} →</Link> : null}
       </footer>

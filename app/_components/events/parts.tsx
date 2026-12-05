@@ -10,6 +10,7 @@ import Link from "next/link";
 import { SOURCE_LABEL } from "@/lib/crowd";
 import type { ConsensusRead, CrowdRead, HistoryRead, Lev, PerpLine, VenueRead } from "../../_lib/eventinsight";
 import { levLabel, pickOdds } from "../../_lib/eventinsight";
+import { SourceBadge } from "../SourceBadge";
 import { band, cssPct, fmtAgo, fmtLev, fmtPct, fmtProb, fmtUsdCompact, plural } from "../../_lib/format";
 import { tradeHref } from "../../_lib/links";
 import { MarketLogo } from "../markets/MarketLogo";
@@ -60,7 +61,7 @@ export function CrowdMini({ c, spark = true }: { c: CrowdRead; spark?: boolean }
   return (
     <div className={s.crowd}>
       <span className={s.lbl}>
-        Crowd · {SOURCE_LABEL[c.source]}
+        Crowd · <SourceBadge source={c.source} label={SOURCE_LABEL[c.source]} />
         {c.stale ? (
           <span className="tag" data-tone="watch">
             stale
@@ -88,7 +89,7 @@ export function CrowdOutcomes({ c, trend = false }: { c: CrowdRead; trend?: bool
       <p className={s.q}>
         {c.question}{" "}
         <a href={c.url} target="_blank" rel="noreferrer" className="link tiny">
-          {SOURCE_LABEL[c.source]} ↗
+          <SourceBadge source={c.source} label={SOURCE_LABEL[c.source]} /> ↗
         </a>
       </p>
       <ul>
@@ -223,7 +224,9 @@ export function Venue({ v, now }: { v: VenueRead; now: number }) {
   const x = v.expectedLiqUsdQuiet > 0 ? v.expectedLiqUsd / v.expectedLiqUsdQuiet : null;
   return (
     <div className={s.venue}>
-      <span className={s.lbl}>Phoenix positions riding in · scanned {fmtAgo(new Date(v.at).toISOString(), now)}</span>
+      <span className={s.lbl}>
+        <SourceBadge source="phoenix" label="Phoenix" /> positions riding in · scanned {fmtAgo(new Date(v.at).toISOString(), now)}
+      </span>
       <dl>
         <div>
           <dt>Open interest</dt>

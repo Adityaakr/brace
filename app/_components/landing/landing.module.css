@@ -723,12 +723,6 @@
   background: rgb(64 241 240 / 0.12);
   color: #9ff;
 }
-.flowPill i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-}
 .flowPill[data-tone="hot"] {
   background: rgb(255 90 90 / 0.16);
   color: #ff8f8f;
@@ -3407,27 +3401,22 @@ a.roadItem:focus-visible .roadGo {
   background: rgb(255 255 255 / 0.05);
   box-shadow: inset 0 0 0 1px var(--line);
 }
-.stepState::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--text-3);
-}
 .stepState[data-state="live"] {
   color: var(--cyan);
   box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.35);
 }
 .stepState[data-state="live"]::before {
+  /* Live is the one state with a dot: it says the thing is running now. */
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
   background: var(--cyan);
   box-shadow: 0 0 8px rgb(64 241 240 / 0.6);
 }
 .stepState[data-state="next"] {
   color: #ffb4a4;
   box-shadow: inset 0 0 0 1px rgb(255 139 115 / 0.35);
-}
-.stepState[data-state="next"]::before {
-  background: #ff8b73;
 }
 
 /* Try it in 60 seconds */

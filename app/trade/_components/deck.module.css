@@ -53,13 +53,6 @@
   letter-spacing: -0.005em;
   color: var(--text);
 }
-.brandDot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--grad-brand);
-  box-shadow: 0 0 10px rgb(74 249 249 / 0.55);
-}
 .barSub {
   min-width: 0;
   overflow: hidden;
@@ -391,17 +384,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.venueDot {
-  width: 6px;
-  height: 6px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--calm);
-  box-shadow: 0 0 8px var(--calm);
-}
-.venueDot[data-stale] {
-  background: var(--watch);
-  box-shadow: none;
+.stale {
+  color: var(--watch);
+  font-weight: 500;
 }
 .headline {
   color: var(--cyan);

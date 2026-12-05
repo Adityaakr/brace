@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SOURCE_LABEL, TOPIC_LABEL } from "@/lib/crowd/types";
 import { Countdown } from "../_components/Countdown";
+import { SourceBadge, SourceList } from "../_components/SourceBadge";
 import { PredictionCard } from "../_components/predictions/PredictionCard";
 import { SectionTabs } from "../_components/shell/SectionTabs";
 import { fmtAgo, fmtUsdCompact } from "../_lib/format";
@@ -70,8 +71,8 @@ async function Body() {
           <dt>Venues</dt>
           <dd>
             {view.sources.map((v) => (
-              <span key={v.source} className={s.src} data-on={v.enabled ? "" : undefined} title={v.note}>
-                {v.label}
+              <span key={v.source} className={s.src} data-on={v.enabled ? "" : undefined} title={v.note ?? (v.enabled ? undefined : `${v.label} is off on this deployment`)}>
+                <SourceBadge source={v.source} label={v.label} />
               </span>
             ))}
           </dd>
@@ -158,10 +159,7 @@ async function Body() {
       ))}
       <p className={s.foot}>
         Sources:{" "}
-        {view.sources
-          .filter((v) => v.enabled)
-          .map((v) => SOURCE_LABEL[v.source])
-          .join(", ")}
+        <SourceList items={view.sources.filter((v) => v.enabled).map((v) => ({ source: v.source, label: SOURCE_LABEL[v.source] }))} />
         . Mid of bid and ask, renormalised across exclusive outcomes. Read {fmtAgo(asOf, now)}.
       </p>
     </>

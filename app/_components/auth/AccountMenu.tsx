@@ -8,6 +8,7 @@ import { Icon } from "../Icon";
 import { forgetBook, useSavedBook } from "../shell/SideNav";
 import { WalletMenu } from "../trade/WalletMenu";
 import s from "./account.module.css";
+import { SourceBadge } from "../SourceBadge";
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const usd = (x: number) => x.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
@@ -96,7 +97,9 @@ export function AccountMenu() {
               </div>
               <dl className={s.bal}>
                 <div>
-                  <dt>Phoenix equity</dt>
+                  <dt>
+                    <SourceBadge source="phoenix" label="Phoenix equity" />
+                  </dt>
                   <dd className="num">{bal?.phoenix ? (bal.phoenix.hasAccount ? usd(bal.phoenix.equity) : "No account yet") : "—"}</dd>
                 </div>
                 <div>
@@ -181,7 +184,9 @@ export function AccountMenu() {
               </button>
               <dl className={s.bal}>
                 <div>
-                  <dt>Phoenix equity</dt>
+                  <dt>
+                    <SourceBadge source="phoenix" label="Phoenix equity" />
+                  </dt>
                   <dd className="num">{bal?.phoenix ? (bal.phoenix.hasAccount ? usd(bal.phoenix.equity) : "No account yet") : "—"}</dd>
                 </div>
                 <div>

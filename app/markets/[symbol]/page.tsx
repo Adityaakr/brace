@@ -7,6 +7,7 @@ import { Countdown } from "../../_components/Countdown";
 import { EventChart } from "../../_components/markets/EventChart";
 import { MarketLogo } from "../../_components/markets/MarketLogo";
 import { Icon } from "../../_components/Icon";
+import { SourceBadge } from "../../_components/SourceBadge";
 import { CLASS_LABEL, getEventOdds, getMarketDetail, kalshiShown, type ChartEvent, type MarketRow } from "../../_lib/catalog";
 import { getSavedBook } from "../../_lib/book";
 import { RiskMatrix } from "../../_components/book/RiskMatrix";
@@ -106,7 +107,9 @@ async function Body({ params }: Pick<PageProps<"/markets/[symbol]">, "params">) 
             <h2 id="chart-h" className="h3">
               What moved {r.symbol}, and what is next
             </h2>
-            <span className="tiny faint">Phoenix mark candles</span>
+            <span className="tiny faint">
+              <SourceBadge source="phoenix" label="Phoenix" /> mark candles
+            </span>
           </div>
           <div className={s.chartPad}>
             {bars && bars.length > 24 ? (

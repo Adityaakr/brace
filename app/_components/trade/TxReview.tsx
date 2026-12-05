@@ -60,7 +60,7 @@ export function TxReview({
     <div className={s.review} aria-live="polite">
       <div className={s.reviewHead}>
         <span className="eyebrow">Simulated on mainnet</span>
-        <span className="chip chip-dot" data-band={sim.ok ? "calm" : "critical"}>
+        <span className="chip" data-band={sim.ok ? "calm" : "critical"}>
           {sim.ok ? "Simulation passed" : "Simulation failed"}
         </span>
       </div>

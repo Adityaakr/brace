@@ -10,6 +10,7 @@ import { Delta, Meaning } from "../../_components/events/parts";
 import { RiskMatrix } from "../../_components/book/RiskMatrix";
 import { OddsChart, SERIES_COLORS } from "../../_components/charts/OddsChart";
 import { Countdown } from "../../_components/Countdown";
+import { SourceBadge } from "../../_components/SourceBadge";
 import { MarketLogo } from "../../_components/markets/MarketLogo";
 import { savedBookAddress } from "../../_lib/book";
 import { getUpcoming } from "../../_lib/data";
@@ -147,7 +148,7 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
               </Link>
             )}
             <a href={row.source.url} className="btn btn-ghost btn-sm" target="_blank" rel="noreferrer">
-              {row.source.name} ↗
+              <SourceBadge source={row.source.name} /> ↗
             </a>
           </div>
           <AskBrace about={{ kind: "event", id: row.id, title: row.title, at: row.at }} label="Ask Brace AI about this event" />
@@ -211,7 +212,7 @@ function Crowd({ page }: { page: EventPage }) {
               </span>
             ) : null}
             <a href={c.url} target="_blank" rel="noreferrer" className="small link">
-              {SOURCE_LABEL[c.source]} ↗
+              <SourceBadge source={c.source} label={SOURCE_LABEL[c.source]} /> ↗
             </a>
           </span>
         ) : null}
@@ -579,7 +580,7 @@ function Outcomes({ e }: { e: SlateEvent }) {
             {e.outcomes.map((o) => (
               <tr key={o.label}>
                 <td>
-                  {o.label} <span className="tag">{o.source === "kalshi" ? "Kalshi" : o.source === "polymarket" ? "Polymarket" : "Model"}</span>
+                  {o.label} <span className="tag">{o.source === "kalshi" || o.source === "polymarket" ? <SourceBadge source={o.source} /> : "Model"}</span>
                 </td>
                 <td className="r num">{fmtProb(o.prob)}</td>
                 {assets.map((a) => {
@@ -645,7 +646,7 @@ function Glance({ page }: { page: EventPage }) {
           <dt>Source</dt>
           <dd>
             <a href={page.row.source.url} target="_blank" rel="noreferrer" className="link">
-              {page.row.source.name}
+              <SourceBadge source={page.row.source.name} />
             </a>
           </dd>
         </div>

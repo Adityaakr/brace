@@ -6,6 +6,7 @@ import { SOURCE_LABEL } from "@/lib/crowd";
 import { AskBrace } from "../_components/events/AskBrace";
 import { CrowdOutcomes, Delta, Forecast, History, Meaning, PerpRows, Venue } from "../_components/events/parts";
 import { Countdown } from "../_components/Countdown";
+import { SourceBadge } from "../_components/SourceBadge";
 import { savedBookAddress } from "../_lib/book";
 import { dayKey, LEV_CHOICES, levLabel, levOf, meaning, noCrowdNote, pickOdds, riskiest, type Lev } from "../_lib/eventinsight";
 import { filterOf, getHub, HUB_FILTERS, inFilter, type HubFilter, type HubRow } from "../_lib/eventshub";
@@ -278,8 +279,8 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
         ) : null}
       </section>
       <p className="tiny faint">
-        Sources on each event: the Fed, BLS, BEA, Treasury, central banks, company and Phoenix metadata, DefiLlama unlocks, EIA, league schedules. Crowd odds from Polymarket and
-        Hyperliquid, with the leader&apos;s last day and week from Polymarket&apos;s price history. Past reactions: Binance spot, the hour after each release since January 2025.
+        Sources on each event: the Fed, BLS, BEA, Treasury, central banks, company and Phoenix metadata, DefiLlama unlocks, EIA, league schedules. Crowd odds from <SourceBadge source="polymarket" /> and{" "}
+        <SourceBadge source="hyperliquid" />, with the leader&apos;s last day and week from Polymarket&apos;s price history. Past reactions: Binance spot, the hour after each release since January 2025.
         Liq odds are modeled: isolated, at the leverage chosen (or the market max when lower), worst side, through the release window. Times in ET.
       </p>
     </>
@@ -373,7 +374,7 @@ function Featured({ h, lev, now }: { h: HubRow; lev: Lev; now: number }) {
           Alert me before it
         </Link>
         <a href={r.source.url} className="btn btn-ghost btn-sm" target="_blank" rel="noreferrer">
-          {r.source.name} ↗
+          <SourceBadge source={r.source.name} /> ↗
         </a>
       </div>
     </section>
@@ -421,7 +422,7 @@ function Row({ h, now, lev }: { h: HubRow; now: number; lev: Lev }) {
               <span className={s.sub}>
                 {h.crowd ? (
                   <span className={s.crowdLine}>
-                    <span className="faint">{SOURCE_LABEL[h.crowd.source]}</span> <strong>{h.crowd.headline}</strong>
+                    <SourceBadge source={h.crowd.source} label={SOURCE_LABEL[h.crowd.source]} logoOnly /> <strong>{h.crowd.headline}</strong>
                     {h.crowd.change24h !== null ? <Delta d={h.crowd.change24h} /> : null}
                   </span>
                 ) : null}

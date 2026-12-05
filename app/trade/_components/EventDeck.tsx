@@ -10,7 +10,9 @@ import { bandOf, roughDigits, roughLiqPrice } from "@/lib/terminal/risk";
 import { useSlice } from "@/lib/terminal/store";
 import { previewTicket } from "@/lib/terminal/ticket";
 import type { LiqOdds, Side } from "@/lib/types";
+import { BraceMark } from "../../_components/Brand";
 import { Countdown } from "../../_components/Countdown";
+import { SourceBadge } from "../../_components/SourceBadge";
 import { fmtLev, fmtProb, fmtUsdCompact } from "../../_lib/format";
 import type { Deck, DeckEvent, DeckTouch } from "../_lib/deck";
 import { useTerminal } from "./context";
@@ -127,7 +129,7 @@ export function EventDeck({ deck }: { deck: Deck }) {
       <section className={d.deck} data-collapsed="" aria-label={`Brace event risk for ${deck.symbol}`}>
         <div className={d.slim}>
           <span className={d.brand}>
-            <span className={d.brandDot} aria-hidden="true" /> Brace event risk
+            <BraceMark size={14} /> Brace event risk
           </span>
           {sel ? (
             <Link href={sel.href} className={d.slimEvent}>
@@ -140,7 +142,7 @@ export function EventDeck({ deck }: { deck: Deck }) {
               {sel.crowd ? (
                 <span className={d.dim}>
                   {" "}
-                  · Crowd: {sel.crowd.headline} ({SOURCE_LABEL[sel.crowd.source]})
+                  · Crowd: {sel.crowd.headline} (<SourceBadge source={sel.crowd.source} label={SOURCE_LABEL[sel.crowd.source]} />)
                 </span>
               ) : null}
             </Link>
@@ -159,7 +161,7 @@ export function EventDeck({ deck }: { deck: Deck }) {
     <section className={d.deck} aria-label={`Brace event risk for ${deck.symbol}`}>
       <div className={d.bar}>
         <span className={d.brand}>
-          <span className={d.brandDot} aria-hidden="true" /> Brace event risk
+          <BraceMark size={14} /> Brace event risk
         </span>
         <span className={d.barSub}>
           {upcoming.length ? `${upcoming.length} ${upcoming.length === 1 ? "event moves" : "events move"} ${deck.symbol} in the next 14 days` : `Nothing scheduled moves ${deck.symbol} in the next 14 days`}
@@ -321,7 +323,7 @@ function EventCard({
           Alert me before it
         </Link>
         <a href={e.source.url} target="_blank" rel="noreferrer" className={d.src}>
-          {e.source.name} ↗
+          <SourceBadge source={e.source.name} /> ↗
         </a>
       </div>
     </article>
@@ -359,8 +361,8 @@ function CrowdCard({ deck, e, side, lev, p, now }: { deck: Deck; e: DeckEvent | 
         <h3>What the crowd expects</h3>
         {c ? (
           <span className={d.venue}>
-            <span className={d.venueDot} data-stale={c.stale ? "" : undefined} aria-hidden="true" />
-            {SOURCE_LABEL[c.source]}
+            <SourceBadge source={c.source} label={SOURCE_LABEL[c.source]} />
+            {c.stale ? <span className={d.stale}> · last price</span> : null}
             {c.volumeUsd ? <span className={d.dim}> · {fmtUsdCompact(c.volumeUsd)}</span> : null}
           </span>
         ) : null}
@@ -385,7 +387,7 @@ function CrowdCard({ deck, e, side, lev, p, now }: { deck: Deck; e: DeckEvent | 
                 <span key={v.source}>
                   {i ? " · " : ""}
                   <a href={v.url} target="_blank" rel="noreferrer">
-                    {SOURCE_LABEL[v.source]}
+                    <SourceBadge source={v.source} label={SOURCE_LABEL[v.source]} />
                   </a>{" "}
                   {v.headline}
                 </span>
@@ -403,11 +405,11 @@ function CrowdCard({ deck, e, side, lev, p, now }: { deck: Deck; e: DeckEvent | 
       <footer className={d.cardFoot}>
         {c ? (
           <a href={c.url} target="_blank" rel="noreferrer">
-            Open on {SOURCE_LABEL[c.source]} ↗
+            Open on <SourceBadge source={c.source} label={SOURCE_LABEL[c.source]} /> ↗
           </a>
         ) : t ? (
           <a href={t.url} target="_blank" rel="noreferrer">
-            Open on {SOURCE_LABEL[t.source]} ↗
+            Open on <SourceBadge source={t.source} label={SOURCE_LABEL[t.source]} /> ↗
           </a>
         ) : (
           <span />
@@ -435,7 +437,9 @@ function TouchLadder({ symbol, t, side, lev, distance }: { symbol: string; t: De
   return (
     <div className={d.ladder}>
       <p className={d.ladderHead}>
-        {t.title} <span className={d.dim}>· {SOURCE_LABEL[t.source]}, chance it touches first</span>
+        {t.title} <span className={d.dim}>
+          · <SourceBadge source={t.source} label={SOURCE_LABEL[t.source]} />, chance it touches first
+        </span>
       </p>
       <ul className={d.levels}>
         {t.levels.map((l) => (

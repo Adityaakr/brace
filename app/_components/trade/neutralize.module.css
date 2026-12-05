@@ -410,7 +410,8 @@
   color: var(--text-3);
   white-space: nowrap;
 }
-.mStatus::before {
+.mStatus[data-tone="live"]::before {
+  /* Only "live" gets a dot: it is a running status, not a label decoration. */
   content: "";
   width: 6px;
   height: 6px;

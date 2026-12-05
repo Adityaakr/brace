@@ -1,4 +1,4 @@
-import { BRANDS, type Brand } from "./brands";
+import { BRANDS, type Brand } from "../../_lib/brands";
 
 /*
  * Who has asked for this. Public statements of the problem, quoted exactly

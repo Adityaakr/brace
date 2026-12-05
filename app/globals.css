@@ -620,13 +620,6 @@ select {
   color: var(--text-2);
   background: rgb(255 255 255 / 0.03);
 }
-.chip-dot::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
 .chip[data-band="calm"] {
   color: var(--calm);
   background: var(--calm-bg);

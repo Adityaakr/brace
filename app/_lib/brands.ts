@@ -1,7 +1,8 @@
 /**
- * Every outside brand the landing names, with its official mark. One list
- * feeds both the hero's "Built on" / "Odds from" rows and the Data sources
- * cards, so a mark or link is fixed in one place.
+ * Every outside brand Brace names, with its official mark. One list feeds
+ * the landing's "Built on" / "Odds from" rows and Data sources cards, and
+ * every source, venue and provider label in the app (SourceBadge), so a mark
+ * or link is fixed in one place.
  *
  * Marks are local files in public/brands, taken unchanged from each
  * organisation's own site or brand files (only the fill set for a dark page
@@ -19,6 +20,10 @@
  *   Bank of Japan  the emblem from the boj.or.jp header logo
  *   NYSE         the bracket of the NYSE logo on nyse.com, in its ICE blue (#71c5e8)
  *   CoinGlass    coinglass.com's own icon (cdn.coinglasscdn.com/static/icon_200.png), 64 px WebP
+ *   Jupiter      jup.ag/favicon.svg, unchanged
+ *   Treasury     treasurydirect.gov/images/favicon.svg, unchanged
+ *   EIA, Swiss National Bank, Bank of Canada
+ *                each site's own favicon or touch icon, 64 px WebP
  */
 
 export interface Brand {
@@ -58,4 +63,64 @@ export const BRANDS = {
   deribit: b("Deribit", "https://www.deribit.com", "/brands/deribit.webp"),
   coinglass: b("CoinGlass", "https://www.coinglass.com", "/brands/coinglass.webp"),
   espn: b("ESPN", "https://www.espn.com", "/brands/espn.webp", 18, { fill: true }),
+  jupiter: b("Jupiter", "https://jup.ag", "/brands/jupiter.svg", 19),
+  treasury: b("US Treasury", "https://www.treasurydirect.gov", "/brands/treasury.svg"),
+  eia: b("EIA", "https://www.eia.gov", "/brands/eia.webp", 18, { bg: "#fff" }),
+  snb: b("Swiss National Bank", "https://www.snb.ch", "/brands/snb.webp", 18, { fill: true }),
+  boc: b("Bank of Canada", "https://www.bankofcanada.ca", "/brands/boc.webp", 18, { fill: true }),
 } satisfies Record<string, Brand>;
+
+export type BrandKey = keyof typeof BRANDS;
+
+/**
+ * Source names as the data spells them ("Federal Reserve G.17", "Phoenix
+ * market (SPCX)", "DefiLlama unlocks", "TreasuryDirect") mapped to a brand by
+ * prefix, longest first so "Bank of England" never falls to a shorter match.
+ */
+const PREFIXES: [string, BrandKey][] = (
+  [
+    ["federal reserve", "fed"],
+    ["fomc", "fed"],
+    ["the fed", "fed"],
+    ["fed", "fed"],
+    ["bureau of labor statistics", "bls"],
+    ["bureau of economic analysis", "bea"],
+    ["census", "census"],
+    ["university of michigan", "umich"],
+    ["umich", "umich"],
+    ["european central bank", "ecb"],
+    ["treasurydirect", "treasury"],
+    ["us treasury", "treasury"],
+    ["treasury", "treasury"],
+    ["swiss national bank", "snb"],
+    ["energy information administration", "eia"],
+    ["nyse", "nyse"],
+    ["phoenix", "phoenix"],
+    ...Object.entries(BRANDS).map(([k, v]) => [v.name.toLowerCase(), k as BrandKey] as [string, BrandKey]),
+    ...Object.keys(BRANDS).map((k) => [k, k as BrandKey] as [string, BrandKey]),
+  ] as [string, BrandKey][]
+).sort((a, b) => b[0].length - a[0].length);
+
+const cache = new Map<string, Brand | null>();
+
+/**
+ * The brand behind a source, venue or provider name: a registry key
+ * ("polymarket"), a crowd source id, or a display name as the data spells it.
+ * Null when Brace has no official mark for it; callers then show the name only.
+ * A prefix must end at a word boundary, so "Fedex" is not the Fed.
+ */
+export function brandFor(name: string | null | undefined): Brand | null {
+  if (!name) return null;
+  const key = name.trim().toLowerCase();
+  const hit = cache.get(key);
+  if (hit !== undefined) return hit;
+  let out: Brand | null = null;
+  for (const [p, k] of PREFIXES) {
+    if (key === p || (key.startsWith(p) && !/[a-z0-9]/.test(key[p.length]))) {
+      out = BRANDS[k];
+      break;
+    }
+  }
+  cache.set(key, out);
+  return out;
+}

@@ -4,6 +4,7 @@ import { liveEventOdds } from "@/lib/markets/cached";
 import type { EventOdds, EventOutcome } from "@/lib/markets/types";
 import type { EventKind } from "@/lib/types";
 import { fmtProb } from "../../_lib/format";
+import { SourceBadge } from "../SourceBadge";
 import s from "./LiveOdds.module.css";
 
 /**
@@ -27,7 +28,7 @@ export async function LiveOdds({ id, kind, releaseAt }: { id: string; kind: Even
       <div className={s.head}>
         <span className={s.headline}>{odds.headline}</span>
         <span className="badge-modeled" title="Live public quotes, read-only">
-          Live · {odds.venue === "kalshi" ? "Kalshi" : odds.venue}
+          Live · <SourceBadge source={odds.venue} />
         </span>
       </div>
       <ul className={s.list} aria-label={odds.shape === "ladder" ? "Chance the print lands above each level" : "Priced outcomes"}>
@@ -65,7 +66,7 @@ function CrowdOdds({ m }: { m: CrowdMarket }) {
       <div className={s.head}>
         <span className={s.headline}>{m.headline}</span>
         <span className="badge-modeled" title={`Read from ${SOURCE_LABEL[m.source]} at ${at} UTC`}>
-          {m.stale ? "Delayed" : "Live"} · {SOURCE_LABEL[m.source]}
+          {m.stale ? "Delayed" : "Live"} · <SourceBadge source={m.source} label={SOURCE_LABEL[m.source]} />
         </span>
       </div>
       <ul className={s.list} aria-label="Priced outcomes">

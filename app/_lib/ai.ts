@@ -11,6 +11,9 @@
  *    (or replaces `askHref` / the component with a drawer of its own).
  *  - Off, it renders a quiet "Soon" chip that does nothing, so no page links
  *    to a route that does not exist yet.
+ *  - Citations name their source with `<SourceBadge source={name} />`
+ *    (app/_components/SourceBadge.tsx), the official mark beside the name, as
+ *    every other source label in the app does.
  */
 export const BRACE_AI_ON = process.env.NEXT_PUBLIC_BRACE_AI === "1";
 

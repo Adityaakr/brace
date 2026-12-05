@@ -3,6 +3,7 @@
 import { compactUsd, fundingPct, px, signedPct, toNextHour } from "@/lib/terminal/format";
 import { useSlice } from "@/lib/terminal/store";
 import { MarketLogo } from "../../_components/markets/MarketLogo";
+import { SourceBadge } from "../../_components/SourceBadge";
 import { useTerminal } from "./context";
 import { MarketPicker } from "./MarketPicker";
 import { useNow } from "./useNow";
@@ -66,9 +67,11 @@ export function MarketHeader() {
       </dl>
 
       <a className={h.venue} href="https://phoenix.trade" target="_blank" rel="noreferrer" title="Orders are built and simulated by Brace, signed in your wallet and executed on Phoenix's on-chain order book">
-        <span className={h.venueDot} aria-hidden="true" />
-        Executes on Phoenix
-        <span className={h.dim}> · Solana</span>
+        Executes on <SourceBadge source="phoenix" />
+        <span className={h.dim}>
+          {" "}
+          · <SourceBadge source="solana" />
+        </span>
       </a>
     </header>
   );

@@ -3,6 +3,7 @@ import { SectionTabs } from "../../_components/shell/SectionTabs";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BoardCard } from "../../_components/markets/BoardCard";
+import { SourceBadge } from "../../_components/SourceBadge";
 import { getPredictionsView, kalshiShown } from "../../_lib/catalog";
 import { fmtAgo } from "../../_lib/format";
 import { requestNow } from "../../_lib/time";
@@ -63,7 +64,7 @@ async function Body() {
         </section>
       ))}
       <p className="tiny faint">
-        Source: Kalshi public market data, read {fmtAgo(new Date(view.at).toISOString(), now)}. Prices are the mid of the best bid and ask, else the last
+        Source: <SourceBadge source="kalshi" /> public market data, read {fmtAgo(new Date(view.at).toISOString(), now)}. Prices are the mid of the best bid and ask, else the last
         trade. Brace shows these for information; buying them is subject to Kalshi&apos;s and DFlow&apos;s access rules.
         {view.missing.length ? ` Not loaded this time: ${view.missing.join(", ")}.` : ""}
       </p>
