@@ -12,6 +12,7 @@ import { OnlineDot } from "./shell/OnlineDot";
 import { PlayAlerts } from "./trade/PlayAlerts";
 import { Icon } from "./Icon";
 import s from "./SiteHeader.module.css";
+import { SourceBadge } from "./SourceBadge";
 
 const MARKETING_NAV = [
   { href: "#markets", label: "Markets" },
@@ -111,7 +112,9 @@ export function StatusBar() {
       <div className={s.statusLeft}>
         <OnlineDot />
         <span className={s.statusSep} aria-hidden="true" />
-        <span>Phoenix perps · Solana mainnet</span>
+        <span>
+          <SourceBadge source="phoenix" label="Phoenix perps" /> · <SourceBadge source="solana" label="Solana mainnet" />
+        </span>
         <span className={s.statusHide}>Modeled odds, not advice. You sign every transaction.</span>
       </div>
       <nav className={s.statusLinks} aria-label="Footer">

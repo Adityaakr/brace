@@ -1172,3 +1172,36 @@ body:has([data-marketing]:not([style*="display: none"])) .app-main {
   background: currentColor;
   box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent);
 }
+
+/* ---------- Source marks (app/_components/SourceBadge.tsx) ----------
+   .sb: a source's official mark beside its name. .sm: the mark, sized to the
+   text it sits in; its width/height attributes reserve the box before the
+   file loads, so nothing shifts. .sm-t: a square icon on its own tile. */
+.sb {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.sb > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sm {
+  flex: none;
+  width: auto;
+  height: 1.15em;
+  min-height: 12px;
+  max-height: 20px;
+  object-fit: contain;
+}
+.sm-t {
+  border-radius: 0.25em;
+}
+.sm[style] {
+  padding: 1px;
+}

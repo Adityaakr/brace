@@ -65,7 +65,7 @@ describe("brands", () => {
 describe("SourceBadge", () => {
   it("puts the mark before the name, with the name as its alt text and read once", () => {
     const out = html(createElement(SourceBadge, { source: "polymarket" }));
-    expect(out).toMatch(/<img src="\/brands\/polymarket.svg" alt="Polymarket" width="18" height="18"/);
+    expect(out).toMatch(/<img src="\/brands\/polymarket.svg" alt="Polymarket" width="18" height="18" class="sm"\/>/);
     expect(out).toContain('<span aria-hidden="true">Polymarket</span>');
   });
 

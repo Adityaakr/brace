@@ -1,5 +1,4 @@
 import { brandFor, type Brand } from "../_lib/brands";
-import s from "./source-badge.module.css";
 
 /**
  * A source, venue or data provider as its official mark, instead of a
@@ -12,6 +11,8 @@ import s from "./source-badge.module.css";
  * sized to the surrounding text by CSS, so it never shifts the layout while
  * it loads. A name with no mark renders as plain text, unchanged.
  * No client code: it renders on the server and inside client components alike.
+ * Styles are two short global classes (globals.css, "Source marks"): a page
+ * can carry a hundred of these, so the markup stays small.
  */
 
 /** The mark alone, sized to the text around it. */
@@ -23,11 +24,8 @@ export function SourceLogo({ brand, alt = brand.name, className }: { brand: Bran
       alt={alt}
       width={brand.w}
       height={18}
-      className={className ? `${s.logo} ${className}` : s.logo}
-      data-tile={brand.fill ? "" : undefined}
+      className={`sm${brand.fill || brand.bg ? " sm-t" : ""}${className ? ` ${className}` : ""}`}
       style={brand.bg ? { background: brand.bg } : undefined}
-      data-bg={brand.bg ? "" : undefined}
-      decoding="async"
     />
   );
 }
@@ -52,7 +50,7 @@ export function SourceBadge({ source, label, logoOnly, className }: SourceBadgeP
   // A bare id ("polymarket", "fed") shows as the brand's own name.
   const text = label ?? (brand && source === source.toLowerCase() && !source.includes(" ") ? brand.name : source);
   if (!brand) return logoOnly ? <span className={className}>{text}</span> : <>{text}</>;
-  const cls = className ? `${s.badge} ${className}` : s.badge;
+  const cls = className ? `sb ${className}` : "sb";
   if (logoOnly) {
     return (
       <span className={cls} title={typeof text === "string" ? text : brand.name}>

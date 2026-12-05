@@ -427,7 +427,7 @@ function Strips({ data, now }: { data: LandingData; now: number }) {
   const ago = data.home.statsAt ? Math.max(1, Math.round((now - data.home.statsAt) / 1000)) : null;
   return (
     <div className={s.tickerWrap}>
-      <Strip aria="Live marks from Phoenix" label={<>Live from Phoenix{ago !== null && ago < 3600 ? <span className="num"> · updated {ago}s ago</span> : null}</>}>
+      <Strip aria="Live marks from Phoenix" label={<>Live from <SourceBadge source="phoenix" />{ago !== null && ago < 3600 ? <span className="num"> · updated {ago}s ago</span> : null}</>}>
         {items.length ? (
           items.map((r) => (
             <Link key={r.symbol} href={tradeHref(r.symbol)} className={s.tick}>
