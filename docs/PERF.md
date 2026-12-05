@@ -1742,3 +1742,21 @@ Live vol stays off the request path:
 - **A far release on the chart.**
   - Before: on 1m, 5m and 15m the edge chip did nothing. lightweight-charts will not scroll past the last real bar.
   - After: it switches to the first timeframe whose 280-bar fit reaches the release. That costs one candle fetch on a path the timeframe buttons already use, and adds no whitespace points.
+
+## The one-page landing restored — brace-landing-restore
+
+The captain preferred the landing as it was before the split (`d2ac541`), so the homepage again renders every section (plus Fix my odds, alerts and Brace AI under Inside the app, and the backtest leading the proof grid). Before is `d6841ce` (the six-section homepage), after is this branch. Both were built and served with `next start` on the same machine within minutes of each other, warm, with Chrome on localhost. LCP is the median of three loads, and the curl figures are the median of five.
+
+| `/` | Six sections (`d6841ce`) | Restored | |
+|---|---|---|---|
+| HTML, raw | 207,077 B | 593,349 B | 2.9× larger, back to the pre-split 582 KB |
+| HTML, gzip | 36.2 KB | 85.4 KB | |
+| DOM elements | 1,061 | 2,966 | |
+| Page height, 1440 / 390 | 9,273 / 13,388 px | 25,250 / 38,810 px | |
+| Server, full response (p50) | 23.5 ms | 36.9 ms | +13 ms, streamed after the hero |
+| LCP, 1440 / 390 (p50) | 100 / 96 ms | 96 / 100 ms | same element (the hero subhead), within noise |
+| JS / CSS on the wire | 558 / 228 KB | 558 / 229 KB | unchanged: the sections are server components |
+
+The extra bytes are below the fold and stream in after the hero's shell, so first paint and LCP do not move. The live sections still share one `getLanding` read per request, and Venue still reads the stored scan.
+
+The hero overlap was a cascade bug, not a layout one. The global `.page { margin: 0 auto }` loads after `landing.module.css` in production, so `.dashWrap`'s 104 px top margin computed to 0. The dashboard sat flush against the logo rows, with its glow line through them. The footer's `padding-block` was lost the same way. Both rules now use two classes. The gap between the logo rows and the dashboard measures 104 px at 1440 and 1280 and 72 px at 390, and `e2e/smoke.spec.ts` asserts at least 48 px.
