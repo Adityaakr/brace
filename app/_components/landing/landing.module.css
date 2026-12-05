@@ -3870,3 +3870,23 @@ a.roadItem:focus-visible .roadGo {
   margin-top: auto;
   padding-top: 6px;
 }
+
+/* Home proof: "This week on Brace", the usage counters (/stats). */
+.usage {
+  margin-top: 28px;
+}
+.usageHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+@media (min-width: 900px) {
+  .vnStats[data-four] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

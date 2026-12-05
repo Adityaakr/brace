@@ -156,3 +156,28 @@ new deployment answers `202 {"status":"warming"}`. Cache: 60 s.
 
 Each event carries `phase` (`upcoming` / `live` / `done`), its 90-minute
 window and its source. Cache: 1 min.
+
+## `GET /stats`
+
+Brace's usage over the last seven UTC days, today included: `wallets`
+(distinct wallets whose positions were read and priced for someone),
+`walletViews`, `quotes` (liq-odds quotes served: one per position per release
+on a wallet page or `/api/v1/wallet`, one per `/api/v1/odds` answer),
+`phoenixOrders` (user-signed Phoenix transactions Brace relayed that
+confirmed) and `worldHedges` (World hedges landed), each order and hedge
+counted once by its signature. Then `byDay`, one row per day, and `shards`.
+
+Counts live in memory per server instance and are written to the store as
+one file per instance per day (`usage/<day>/<instance>.json`), at most once a
+minute and at once for a signature, so no write races another. Wallets and
+signatures are kept as 16-hex HMAC-SHA256 digests (`USAGE_SALT`), enough to
+count distinct ones and never to list them. Share images and crawlers are not
+counted; `/api/v1/wallet` is CDN-cached for 15 s, so it counts origin reads.
+Cache: 60 s.
+
+```json
+{ "v": 1, "from": "2026-11-29", "to": "2026-12-05", "days": 7,
+  "wallets": 1, "walletViews": 2, "quotes": 169, "phoenixOrders": 0, "worldHedges": 0,
+  "byDay": [{ "day": "2026-12-05", "wallets": 1, "walletViews": 2, "quotes": 169, "phoenixOrders": 0, "worldHedges": 0 }],
+  "shards": 2, "asOf": "2026-12-05T13:52:11.000Z" }
+```

@@ -5,6 +5,7 @@ import { getAccount } from "@/lib/phoenix/trader";
 import { HttpError } from "@/lib/receipts/io";
 import { cacheHeaders, clientKey, error, json, preflight, rateLimiter, r } from "../../_lib/http";
 import { quoteAccount, wireEvent, wirePosition } from "../../_lib/quote";
+import { noteWalletView } from "@/lib/stats/usage";
 
 export const maxDuration = 20;
 const limit = rateLimiter(60, 60_000);
@@ -29,6 +30,8 @@ export async function GET(request: Request, ctx: RouteContext<"/api/v1/wallet/[a
     const horizon = now + (all ? 400 : 21) * 86_400_000;
     const earnings = markets ? earningsBetween(markets.values(), now - 86_400_000, horizon).filter((e) => e.symbol && held.has(e.symbol)) : [];
     const events = all ? upcomingEvents([...MACRO_EVENTS, ...earnings], now) : nearTermEvents([...MACRO_EVENTS, ...earnings], now);
+    const odds = quoteAccount(account, events);
+    if (!account.empty) noteWalletView(account.authority, odds.length, now);
     return json(
       {
         authority: account.authority,
@@ -41,7 +44,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/v1/wallet/[a
         cross: account.cross,
         positions: account.positions.map(wirePosition),
         events: events.map(wireEvent),
-        odds: quoteAccount(account, events),
+        odds,
         model: "modeled: lognormal diffusion + one jump at the release; probability of touching the liquidation level",
       },
       { headers: account.stale ? cacheHeaders(5, 15) : cacheHeaders(15, 60) },

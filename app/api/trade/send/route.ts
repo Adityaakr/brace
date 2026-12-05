@@ -4,6 +4,7 @@ import { getDefaultDeps, TradeError } from "@/lib/trade/server/build";
 import { inspectSigned, sendAndConfirm, sendViaPhoenixOnboarding } from "@/lib/trade/server/send";
 import { getTransactionDecoder, getBase64Encoder } from "@solana/kit";
 import { clientKey, rateLimiter } from "@/lib/trade/server/validate";
+import { noteSignature } from "@/lib/stats/usage";
 
 export const maxDuration = 60;
 
@@ -39,9 +40,11 @@ export async function POST(request: Request) {
       const authority = Object.keys(tx.signatures)[0];
       const sig = await sendViaPhoenixOnboarding(config.phoenixApiUrl, body.transaction, authority);
       const status = await sendAndConfirm(getDefaultDeps().rpc, body.transaction, sig, { lastValidBlockHeight, broadcast: false });
+      if (status.state === "confirmed") noteSignature("phoenix", sig);
       return Response.json(status, { headers: { "cache-control": "no-store" } });
     }
     const status = await sendAndConfirm(getDefaultDeps().rpc, body.transaction, signature, { lastValidBlockHeight });
+    if (status.state === "confirmed") noteSignature("phoenix", signature);
     return Response.json(status, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     if (e instanceof TradeError) return Response.json({ error: e.message, code: e.code }, { status: e.status });

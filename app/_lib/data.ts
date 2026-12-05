@@ -11,6 +11,7 @@
  */
 import type { Commitment } from "@/lib/receipts/commit";
 import { after } from "next/server";
+import { noteWalletView } from "@/lib/stats/usage";
 import { classifySymbol } from "@/config/models";
 import { earningsEvents, MACRO_EVENTS, nearTermEvents } from "@/lib/events";
 import { getAccount, getMarkets, isAddress } from "@/lib/phoenix";
@@ -109,7 +110,8 @@ function walletEvents(defs: EventDef[], held: Set<string>, now: number): EventDe
   return relevant.filter((d) => ahead.has(d) || (d.releaseAt + 60 * 60_000 > now - RECENT_MS && d.releaseAt <= now));
 }
 
-export async function getWalletView(address: string, now: number): Promise<Result<WalletView>> {
+/** `track: false` for crawlers and share images: only a person's view counts toward usage (lib/stats/usage). */
+export async function getWalletView(address: string, now: number, opts: { track?: boolean } = {}): Promise<Result<WalletView>> {
   if (!isAddress(address)) {
     return { ok: false, error: { kind: "invalid-address", message: "That doesn't look like a Solana address. Paste the wallet that owns the Phoenix account." } };
   }
@@ -121,6 +123,8 @@ export async function getWalletView(address: string, now: number): Promise<Resul
     const assetClassOf = (s: string) => classifySymbol(s, markets?.get(s)?.assetClass);
     const held = new Set(account.positions.map((p) => p.symbol));
     const view = buildWalletView(account, walletEvents(defs, held, now), { source: "phoenix", assetClassOf });
+    // One quote per position per release it is priced through, as /api/v1/wallet counts them.
+    if (opts.track !== false) noteWalletView(account.authority, view.exposures.reduce((n, x) => n + x.odds.length, 0), now);
     return { ok: true, data: { ...view, resolvedFrom: account.resolvedFrom } };
   } catch (err) {
     const status = err instanceof HttpError ? err.status : 0;

@@ -5,6 +5,7 @@ import { BadRequest } from "@/lib/markets/validate";
 import { world, WorldError } from "@/lib/world/client";
 import { inspectWorldSigned } from "@/lib/world/land";
 import { NO_STORE, parseWallet, worldErrorResponse } from "@/lib/world/route";
+import { noteSignature } from "@/lib/stats/usage";
 
 /**
  * POST /api/world/submit  body: { signed: base64, wallet, token }
@@ -33,6 +34,7 @@ export async function POST(req: NextRequest) {
     expected = (await inspectWorldSigned(body.signed, wallet, body.token)).signature;
     relaying = true;
     const signature = await w.land(body.signed);
+    noteSignature("world", signature);
     return Response.json({ signature, expected }, { headers: NO_STORE });
   } catch (err) {
     if (relaying) {

@@ -75,6 +75,13 @@ test("one headline everywhere: hero, footer, title, description and social card"
   }
   await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", `Brace Markets: ${line}`);
   expect((await request.get("/opengraph-image")).status()).toBe(200);
+  // Usage: seven days of counts, totals and one row per day.
+  const stats = await request.get("/stats");
+  expect(stats.status()).toBe(200);
+  const week = await stats.json();
+  expect(week).toMatchObject({ v: 1, days: 7 });
+  for (const k of ["wallets", "walletViews", "quotes", "phoenixOrders", "worldHedges"]) expect(typeof week[k], k).toBe("number");
+  expect(week.byDay).toHaveLength(7);
   // The brand: favicons, the manifest and the lockup in the header.
   for (const href of ["/icon.svg", "/favicon.ico", "/apple-icon.png", "/brand/icon-192.png", "/brand/logo-dark.png"]) {
     expect((await request.get(href)).status(), href).toBe(200);

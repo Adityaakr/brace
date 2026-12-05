@@ -6,6 +6,7 @@ import { crowdLadders } from "../../../_lib/crowd";
 import { liveVolFor } from "../../../_lib/vol";
 import { cacheHeaders, clientKey, error, json, preflight, rateLimiter } from "../_lib/http";
 import { quoteWhatIf } from "../_lib/quote";
+import { noteQuotes } from "@/lib/stats/usage";
 
 const limit = rateLimiter(120, 60_000);
 
@@ -55,6 +56,7 @@ export async function GET(request: Request) {
   ]);
   const spot = price ?? stats?.get(symbol)?.markPrice ?? vol.mark ?? null;
   const body = quoteWhatIf({ symbol, side, leverage, price: price ?? spot ?? undefined, notional }, market, event, { now, releases: moving, vol, ladders, spot });
+  noteQuotes(1, now);
   return json({ event: { id: event.id, title: event.title, releaseAt: new Date(event.releaseAt).toISOString() }, ...body }, {
     headers: cacheHeaders(60, 300),
   });

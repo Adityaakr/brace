@@ -24,6 +24,7 @@ import { CATEGORY_LABEL } from "@/lib/calendar";
 import { SOURCE_LABEL } from "@/lib/crowd";
 import { getCalendar, getCalibration, getCommitment, getReceipt, getSlate, getUpcoming, getVenueScan, storedVenueScan } from "../../_lib/data";
 import { BACKTEST as MODEL_BACKTEST } from "@/lib/backtest/dataset";
+import { usageWeek } from "@/lib/stats/usage";
 import { getMarketDetail, kalshiShown, type MarketRow } from "../../_lib/catalog";
 import { BAND_LABEL, band, fmtAgo, fmtDateNumEt, fmtDayEt, fmtDowEt, fmtEt, fmtMove, fmtMultiple, fmtPrice, fmtProb, fmtUsdCompact, plural } from "../../_lib/format";
 import { pickOdds } from "../../_lib/eventinsight";
@@ -1829,11 +1830,47 @@ export function HomeProof() {
           <LatestReceipt />
         </Suspense>
       </div>
+      <Suspense fallback={null}>
+        <ThisWeek />
+      </Suspense>
       <p className={s.proofMore}>
         <Link href="/proof" className={s.more}>
           All the proof: live receipts, the whole venue, who&apos;s asking for this <Icon name="arrow" size={16} />
         </Link>
       </p>
+    </section>
+  );
+}
+
+/** "This week": what people did with Brace over the last seven days (/stats). Hidden until something is counted. */
+async function ThisWeek() {
+  const now = await requestNow();
+  const w = await usageWeek(now).catch(() => null);
+  if (!w || w.walletViews + w.quotes + w.phoenixOrders + w.worldHedges === 0) return null;
+  const items: [string, number][] = [
+    ["Wallets checked", w.wallets],
+    ["Liq odds quotes served", w.quotes],
+    ["Phoenix orders confirmed", w.phoenixOrders],
+    ["World hedges landed", w.worldHedges],
+  ];
+  return (
+    <section className={s.usage} aria-labelledby="week-h">
+      <h3 id="week-h" className={s.usageHead}>
+        This week on Brace{" "}
+        <a href="/stats" className="faint small">
+          /stats
+        </a>
+      </h3>
+      <dl className={s.vnStats} data-four="">
+        {items.map(([label, n]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd className="num">
+              <Ticker value={n.toLocaleString("en-US")} />
+            </dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }
