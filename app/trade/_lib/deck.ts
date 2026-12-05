@@ -14,7 +14,8 @@
  *
  * Server-only (import types only from client code). Inputs are all cached
  * upstream: the crowd board 60 s across visitors, the calendar 5 min, the
- * markets 10 min, the crowd's price history 5 min, the venue scan 30 s memo,
+ * markets 10 min, the crowd's price history 5 min, the stored venue scan 30 s memo (read only: a
+ * trade view never starts a scan),
  * engine results memoised per (market, event). `buildDeck` is pure and
  * unit-tested.
  */
@@ -28,7 +29,7 @@ import { getMarkets, type MarketInfo } from "@/lib/phoenix";
 import type { VenueRisk } from "@/lib/phoenix/venue";
 import type { AssetClass, EventDef } from "@/lib/types";
 import { crowdHistory } from "../../_lib/crowd";
-import { getVenueScan } from "../../_lib/data";
+import { storedVenueScan } from "../../_lib/data";
 import { dayChange, leaderRef, leadOutcome, thin } from "../../_lib/eventinsight";
 import { defForRow, riskThrough } from "../../_lib/eventrisk";
 import { eventHref } from "../../_lib/links";
@@ -283,7 +284,7 @@ export async function loadDeck(symbol: string, now: number): Promise<DeckSources
     getMarkets().catch(() => null),
     cachedCalendar({ from: now - 2 * 3600_000, to: now + DECK_HORIZON }).catch(() => [] as CalendarRow[]),
     cachedCrowdBoard().catch(() => null),
-    getVenueScan(now).catch(() => null),
+    storedVenueScan().catch(() => null),
   ]);
   const info = markets?.get(symbol);
   if (!info) return null;

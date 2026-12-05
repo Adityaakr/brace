@@ -7,8 +7,8 @@
  * Three cards of one height: the event (title, clock, four stats, the
  * leverage heat table, what it means), the crowd (lead outcome with its 24 h
  * move, other outcomes, other venues, the price-target chips) and the next
- * 14 days (aligned rows, a summary foot). Motion is transform and opacity
- * only, behind prefers-reduced-motion.
+ * 14 days (aligned rows, a summary foot). Motion comes from the shared
+ * layer, app/motion.css (see the motion section below).
  */
 
 .deck {
@@ -92,7 +92,7 @@
   box-shadow: inset 0 0 0 1px var(--hair);
   color: var(--text-2);
   font: 550 12px/1 var(--font-head);
-  transition: color 0.15s, background-color 0.15s;
+  transition: color 0.15s, background-color 0.15s, scale var(--dur-1) var(--ease-out);
 }
 .toggle:hover {
   color: var(--text);
@@ -117,7 +117,7 @@
 /* ---------- body: three cards of one height ---------- */
 .body {
   display: grid;
-  grid-template-columns: minmax(0, 1.36fr) minmax(0, 1fr) minmax(0, 0.94fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.86fr);
   gap: var(--gap, 6px);
   min-width: 0;
 }
@@ -232,6 +232,7 @@
 }
 .kickerMain {
   color: var(--text);
+  white-space: nowrap;
 }
 .kickerSub {
   min-width: 0;
@@ -244,17 +245,26 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: auto;
-  flex: none;
-  color: var(--text-3);
-  font: 500 11.5px/1 var(--font-body);
-  letter-spacing: 0;
-  text-transform: none;
+  color: var(--text-2);
   white-space: nowrap;
   transition: color 0.15s;
 }
+.kickActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: -4px 0 -4px auto;
+  flex: none;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.kickActions .cta,
+.kickActions .ghost {
+  padding: 6px 11px;
+  font-size: 12px;
+}
 .src:hover {
-  color: var(--text-2);
+  color: var(--text);
 }
 .titleRow {
   display: flex;
@@ -281,7 +291,7 @@
 .when {
   color: var(--text-2);
   font-size: 12px;
-  white-space: nowrap;
+  line-height: 1.45;
 }
 .clock {
   display: grid;
@@ -322,9 +332,9 @@
 }
 .stats > div {
   display: grid;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
-  padding: 9px 11px;
+  padding: 8px 11px;
 }
 .stats > div + div {
   border-left: 1px solid var(--hair);
@@ -338,7 +348,8 @@
 }
 .stats dd {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 2px 8px;
   margin: 0;
   font: 600 15px/1.1 var(--font-head);
   font-variant-numeric: tabular-nums;
@@ -424,12 +435,12 @@
 .heatTable th,
 .heatTable td {
   padding: 0 6px;
-  height: 30px;
+  height: 27px;
   text-align: center;
   white-space: nowrap;
 }
 .heatTable thead th {
-  height: 22px;
+  height: 20px;
   border-radius: 6px;
   color: var(--text-3);
   font: 550 11.5px/1 var(--font-head);
@@ -469,8 +480,8 @@
 /* ---------- what this means ---------- */
 .means {
   display: grid;
-  gap: 7px;
-  padding: 10px 12px;
+  gap: 6px;
+  padding: 9px 12px;
   border-radius: 10px;
   background: rgb(255 255 255 / 0.028);
   border: 1px solid var(--hair);
@@ -490,10 +501,17 @@
 }
 .means li {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
+  grid-template-columns: 96px minmax(0, 1fr);
   gap: 10px;
   font-size: 12.5px;
   line-height: 1.4;
+}
+.means li > span {
+  /* Two lines at most: the release note can run long; its full text is on the event page. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .means b {
   color: var(--text);
@@ -521,10 +539,10 @@
   background: var(--grad-brand);
   color: #0b0b0b;
   font: 650 12.5px/1 var(--font-head);
-  transition: transform 0.2s var(--spring), filter 0.2s;
+  transition: translate 0.2s var(--ease-out), filter 0.2s, scale var(--dur-1) var(--ease-out);
 }
 .cta:hover {
-  transform: translateY(-1px);
+  translate: 0 -1px;
   filter: brightness(1.06);
 }
 .ghost {
@@ -537,11 +555,11 @@
   color: var(--text);
   font: 550 12.5px/1 var(--font-head);
   white-space: nowrap;
-  transition: background-color 0.15s, transform 0.2s var(--spring);
+  transition: background-color 0.15s, translate 0.2s var(--ease-out), scale var(--dur-1) var(--ease-out);
 }
 .ghost:hover {
   background: rgb(255 255 255 / 0.1);
-  transform: translateY(-1px);
+  translate: 0 -1px;
 }
 
 /* ---------- crowd card ---------- */
@@ -651,18 +669,17 @@
   background: rgb(255 255 255 / 0.06);
   overflow: hidden;
 }
-.fill {
+.bar {
+  /* Grows and glides through the shared .fill primitive (app/motion.css). */
   display: block;
   height: 100%;
   border-radius: inherit;
   background: rgb(255 255 255 / 0.3);
-  transform-origin: left center;
-  transition: width 0.45s var(--spring);
 }
 .leadTrack {
   height: 6px;
 }
-.leadTrack .fill {
+.leadTrack .bar {
   background: var(--grad-brand);
 }
 .bars {
@@ -717,7 +734,7 @@
   box-shadow: inset 0 0 0 1px var(--hair);
   color: var(--text);
   font: 550 12px/1.2 var(--font-head);
-  transition: background-color 0.15s, transform 0.2s var(--spring);
+  transition: background-color 0.15s, translate 0.2s var(--ease-out), scale var(--dur-1) var(--ease-out);
 }
 .venueChip > span:last-child {
   min-width: 0;
@@ -727,7 +744,39 @@
 }
 .venueChip:hover {
   background: rgb(255 255 255 / 0.08);
-  transform: translateY(-1px);
+  translate: 0 -1px;
+}
+.week {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 6px;
+  flex: 1 1 auto;
+  min-height: 72px;
+  max-height: 150px;
+  margin: 0;
+  padding: 8px 10px 6px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.022);
+  border: 1px solid var(--hair);
+}
+.week figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-2);
+  font: 550 11.5px/1.2 var(--font-head);
+}
+.week figcaption > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.weekChart {
+  width: 100%;
+  height: 100%;
+  min-height: 40px;
 }
 .emptyCrowd {
   display: grid;
@@ -810,10 +859,10 @@
   background: rgb(255 255 255 / 0.07);
   overflow: hidden;
 }
-.levels li[data-dir="up"] .fill {
+.levels li[data-dir="up"] .bar {
   background: var(--up);
 }
-.levels li[data-dir="down"] .fill {
+.levels li[data-dir="down"] .bar {
   background: var(--down);
 }
 .levels li[data-dir="up"] .lvStrike {
@@ -872,6 +921,10 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+.listCols span:last-child {
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
 .listCols span:first-child {
   grid-column: 1 / 3;
 }
@@ -900,7 +953,7 @@
   border-radius: 8px;
   text-align: left;
   color: var(--text);
-  transition: background-color 0.18s, box-shadow 0.18s;
+  transition: background-color 0.18s, box-shadow 0.18s, scale var(--dur-1) var(--ease-out);
 }
 .row:hover {
   background: rgb(255 255 255 / 0.04);
@@ -989,6 +1042,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.listFoot [data-band="calm"] {
+  color: var(--calm);
+}
 .listFoot [data-band="watch"] {
   color: var(--watch);
 }
@@ -1000,66 +1056,19 @@
 }
 
 .skeleton {
+  /* An empty aria-busy box: the motion layer's shimmer sweeps it (app/motion.css). */
   grid-area: deck;
   height: 330px;
   border: 1px solid var(--hair);
   border-radius: 12px;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.03), transparent) 0 0 / 200% 100%, var(--panel);
-  animation: shimmer 1.4s linear infinite;
-}
-@keyframes shimmer {
-  to {
-    background-position: -200% 0, 0 0;
-  }
+  background-color: var(--panel);
 }
 
-/* ---------- motion: cards settle in, a picked event swaps in place, fills grow ---------- */
-@media (prefers-reduced-motion: no-preference) {
-  .card {
-    animation: card-in 0.42s var(--spring) both;
-  }
-  .crowdCard {
-    animation-delay: 40ms;
-  }
-  .listCard {
-    animation-delay: 80ms;
-  }
-  .fill {
-    animation: grow 0.7s var(--spring) both;
-  }
-  .heatTable td {
-    animation: cell-in 0.36s var(--spring) both;
-  }
-  .means li {
-    animation: card-in 0.4s var(--spring) both;
-  }
-  .means li:nth-child(2) {
-    animation-delay: 30ms;
-  }
-  .means li:nth-child(3) {
-    animation-delay: 60ms;
-  }
-  .means li:nth-child(4) {
-    animation-delay: 90ms;
-  }
-}
-@keyframes card-in {
-  from {
-    opacity: 0.35;
-    transform: translateY(6px);
-  }
-}
-@keyframes grow {
-  from {
-    transform: scaleX(0);
-  }
-}
-@keyframes cell-in {
-  from {
-    opacity: 0.3;
-    transform: scale(0.94);
-  }
-}
+/* ---------- motion ----------
+ * From the shared layer (app/motion.css): bars grow with .fill, a picked event
+ * eases in with .swap (never on first paint), buttons and rows .press, the
+ * skeleton shimmers free. Here only value changes glide: heat cells, pills and
+ * odds recolour as the ticket's leverage moves. */
 
 /* ---------- laptop: event and crowd side by side, the list as a row below ---------- */
 @media (max-width: 1279px) {
@@ -1166,6 +1175,16 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 1px;
   }
+  .means li > span {
+    -webkit-line-clamp: 3;
+  }
+  /* The release note is on the event page; the phone card keeps to the numbers. */
+  /* Phones read the venue line in the list card's foot ("At risk into …"), one swipe over. */
+  .means li[data-k="expected"],
+  .means li[data-k="venue"],
+  .kickerSub {
+    display: none;
+  }
   .leadProb {
     font-size: 30px;
   }
@@ -1182,11 +1201,3 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .skeleton {
-    animation: none;
-  }
-  .fill {
-    transition: none;
-  }
-}

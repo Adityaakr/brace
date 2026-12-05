@@ -22,6 +22,24 @@ test.describe("trade terminal", () => {
     await expect(page.getByText(/demo book/i)).toHaveCount(0);
   });
 
+  test("the event deck swaps the picked event in place and rings the ticket's leverage", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the three cards swipe on phones; the swap itself is the same component");
+    await page.goto("/trade/SOL");
+    const deck = page.getByRole("region", { name: "Brace event risk for SOL" });
+    await expect(deck).toBeVisible({ timeout: 20_000 });
+    const rows = deck.getByRole("list").last().getByRole("button");
+    test.skip((await rows.count()) < 2, "fewer than two events move SOL in the next 14 days");
+    // The heat table always holds the ticket's leverage as a column.
+    await expect(deck.getByRole("table", { name: /Liq odds through .* by leverage/ }).getByText("(your ticket)")).toHaveCount(1);
+    await rows.nth(1).click();
+    await expect(rows.nth(1)).toHaveAttribute("aria-pressed", "true");
+    await expect(deck.getByText("Selected event")).toBeVisible();
+    // One event card, one crowd card: the pick replaces the card, never stacks a second one.
+    await expect(deck.getByText(/^(Next|Selected) event$/)).toHaveCount(1);
+    await expect(deck.getByRole("article", { name: "What the prediction markets price" })).toHaveCount(1);
+    await expect(deck.getByRole("heading", { name: "What this means" })).toHaveCount(1);
+  });
+
   test("ticket prices a market order without signing in", async ({ page, isMobile }) => {
     await page.goto("/trade/SOL");
     if (isMobile) await page.getByRole("button", { name: "Trade", exact: true }).click();

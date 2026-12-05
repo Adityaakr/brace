@@ -40,8 +40,6 @@ interface Priced {
   short: LiqOdds | null;
 }
 
-
-
 /** An isolated position of `lev` on each side at the reference price, ready for the engine. */
 function positionsAt(lev: number, ref: number, spec: Parameters<typeof previewTicket>[1], symbol: string) {
   const size = REF_NOTIONAL / ref;
@@ -146,7 +144,7 @@ export function EventDeck({ deck }: { deck: Deck }) {
           ) : (
             <span className={d.dim}>No scheduled event moves {deck.symbol} in the next 14 days</span>
           )}
-          <button type="button" className={d.toggle} onClick={() => setCollapsed(false)} aria-expanded="false">
+          <button type="button" className={`${d.toggle} press`} onClick={() => setCollapsed(false)} aria-expanded="false">
             Show events
           </button>
         </div>
@@ -171,7 +169,7 @@ export function EventDeck({ deck }: { deck: Deck }) {
           <Link href="/events">Calendar</Link>
           <Link href="/predictions">Prediction markets</Link>
           <Link href="/calibration">Accuracy</Link>
-          <button type="button" className={d.toggle} onClick={() => setCollapsed(true)} aria-expanded="true">
+          <button type="button" className={`${d.toggle} press`} onClick={() => setCollapsed(true)} aria-expanded="true">
             Hide
           </button>
         </nav>
@@ -179,16 +177,19 @@ export function EventDeck({ deck }: { deck: Deck }) {
 
       <div className={d.body}>
         {sel ? (
-          <EventCard key={sel.id} e={sel} p={p} side={side} lev={lev} ladder={ladder} symbol={deck.symbol} oiUsd={data.row.oiUsd} now={now} isNext={sel === upcoming[0]} />
+          <EventCard key={`ev:${sel.id}`} swap={selId !== null} e={sel} p={p} side={side} lev={lev} ladder={ladder} symbol={deck.symbol} oiUsd={data.row.oiUsd} now={now} isNext={sel === upcoming[0]} />
         ) : (
           <QuietCard symbol={deck.symbol} />
         )}
-        <CrowdCard key={sel?.id ?? "none"} deck={deck} e={sel} side={side} lev={lev} p={p} now={now} />
+        <CrowdCard key={`cr:${sel?.id ?? ""}`} swap={selId !== null} deck={deck} e={sel} side={side} lev={lev} p={p} now={now} />
         <ListCard deck={deck} events={upcoming} priced={priced} side={side} lev={lev} sel={sel} onSelect={setSelId} oiUsd={data.row.oiUsd} now={now} />
       </div>
     </section>
   );
 }
+
+/** Dollars, compact; a plain "$0" for nothing rather than "$0.00". */
+const usdOrZero = (v: number) => (v > 0 ? fmtUsdCompact(v) : "$0");
 
 const IMPACT_WORD: Record<DeckEvent["impact"], string> = { high: "High impact", medium: "Medium impact", low: "Low impact" };
 
@@ -212,6 +213,7 @@ const BANDS = [
 ] as const;
 
 function EventCard({
+  swap,
   e,
   p,
   side,
@@ -222,6 +224,8 @@ function EventCard({
   now,
   isNext,
 }: {
+  /** The reader picked this event: it eases in (app/motion.css .swap). Never on first paint. */
+  swap: boolean;
   e: DeckEvent;
   p: Priced | undefined;
   side: Side;
@@ -241,14 +245,19 @@ function EventCard({
   // A hidden terminal for another market can stay mounted after navigation; ids must not collide.
   const titleId = useId();
   return (
-    <article className={`${d.card} ${d.eventCard}`} data-band={mine ? bandOf(mine.withEvent) : "calm"} aria-labelledby={titleId}>
+    <article className={`${d.card} ${d.eventCard}${swap ? " swap" : ""}`} data-band={mine ? bandOf(mine.withEvent) : "calm"} aria-labelledby={titleId}>
       <div className={d.kicker}>
         <Impact level={e.impact} />
         <span className={d.kickerMain}>{isNext ? "Next event" : "Selected event"}</span>
         <span className={d.kickerSub}>{e.category}</span>
-        <a href={e.source.url} target="_blank" rel="noreferrer" className={d.src} title={`Source: ${e.source.name}`}>
-          <SourceBadge source={e.source.name} /> ↗
-        </a>
+        <span className={d.kickActions}>
+          <Link href="/alerts" className={`${d.ghost} press`}>
+            Alert me
+          </Link>
+          <Link href={e.href} className={`${d.cta} press`}>
+            Event page →
+          </Link>
+        </span>
       </div>
       <div className={d.titleRow}>
         <div className={d.titleMain}>
@@ -257,7 +266,10 @@ function EventCard({
           </h2>
           <span className={d.when}>
             {when(e, now)}
-            {e.timeKnown ? " ET" : ""} · {IMPACT_WORD[e.impact].toLowerCase()}
+            {e.timeKnown ? " ET" : ""} · {IMPACT_WORD[e.impact].toLowerCase()} ·{" "}
+            <a href={e.source.url} target="_blank" rel="noreferrer" className={d.src} title={`Source: ${e.source.name}`}>
+              <SourceBadge source={e.source.name} /> ↗
+            </a>
           </span>
         </div>
         <div className={d.clock}>
@@ -342,29 +354,25 @@ function EventCard({
       <div className={d.means}>
         <h3 className={d.meansHead}>What this means</h3>
         <ul>
-          {mine ? (
-            <li>
-              <b>Your {fmtLev(lev)} {side}</b>
-              <span>
-                liquidates on a <strong>{(mine.distance * 100).toFixed(1)}%</strong> move {side === "long" ? "down" : "up"}
-                {e.jumpSd > 0 ? (
-                  <>
-                    , <strong>{times(mine.distance / e.jumpSd)}</strong> the {jump} {e.short} typically moves {symbol}
-                  </>
-                ) : null}
-                .
-              </span>
-            </li>
-          ) : null}
           <li>
-            <b>Safe line</b>
+            <b>Your {fmtLev(lev)} {side}</b>
             <span>
-              under 1% liq odds up to <strong>{fmtLev(safe)}</strong> {side}
-              {safe >= 1 ? (lev <= safe + 0.05 ? "; your ticket is inside it." : `; your ${fmtLev(lev)} is above it.`) : "."}
+              {mine ? (
+                <>
+                  liquidates on a <strong>{(mine.distance * 100).toFixed(1)}%</strong> {side === "long" ? "drop" : "rise"}
+                  {e.jumpSd > 0 ? (
+                    <>
+                      , <strong>{times(mine.distance / e.jumpSd)}</strong> {e.short}&apos;s typical {jump} {symbol} move
+                    </>
+                  ) : null}
+                  ;{" "}
+                </>
+              ) : null}
+              {safe >= 1 ? (lev <= safe + 0.05 ? <>inside the {fmtLev(safe)} line for under 1% odds.</> : <>above the {fmtLev(safe)} line for under 1% odds.</>) : <>no leverage keeps odds under 1%.</>}
             </span>
           </li>
           {e.consensus || e.prior || e.note ? (
-            <li>
+            <li data-k="expected">
               <b>Expected</b>
               <span>
                 {e.consensus ? (
@@ -381,31 +389,29 @@ function EventCard({
             </li>
           ) : null}
           {e.venue ? (
-            <li>
+            <li data-k="venue">
               <b>On Phoenix</b>
               <span>
-                <strong>{fmtUsdCompact(e.venue.oiUsd)}</strong> of {symbol} open interest ({plural(e.venue.positions, "position")}) rides into it;{" "}
-                <strong>{fmtUsdCompact(e.venue.atRiskUsd)}</strong> carries over {fmtProb(e.venue.threshold)} liq odds.
+                <strong>{usdOrZero(e.venue.oiUsd)}</strong> of {symbol} open interest rides in ({plural(e.venue.positions, "position")}),{" "}
+                {e.venue.atRiskUsd > 0 ? (
+                  <>
+                    <strong>{usdOrZero(e.venue.atRiskUsd)}</strong> of it
+                  </>
+                ) : (
+                  "none of it"
+                )}{" "}
+                over {fmtProb(e.venue.threshold)} liq odds.
               </span>
             </li>
           ) : oiUsd > 0 ? (
-            <li>
+            <li data-k="venue">
               <b>On Phoenix</b>
               <span>
-                <strong>{fmtUsdCompact(oiUsd)}</strong> of {symbol} open interest rides into it.
+                <strong>{usdOrZero(oiUsd)}</strong> of {symbol} open interest rides in.
               </span>
             </li>
           ) : null}
         </ul>
-      </div>
-
-      <div className={d.actions}>
-        <Link href={e.href} className={d.cta}>
-          Event page →
-        </Link>
-        <Link href="/alerts" className={d.ghost}>
-          Alert me before it
-        </Link>
       </div>
     </article>
   );
@@ -423,7 +429,7 @@ function QuietCard({ symbol }: { symbol: string }) {
         still shows your liquidation price.
       </p>
       <div className={d.actions}>
-        <Link href="/events" className={d.cta}>
+        <Link href="/events" className={`${d.cta} press`}>
           Full calendar →
         </Link>
       </div>
@@ -432,29 +438,27 @@ function QuietCard({ symbol }: { symbol: string }) {
 }
 
 /** The crowd's lead over the last week: a thin line, no axes (the 24 h chip carries the number). */
-function Spark({ points, up }: { points: number[]; up: boolean }) {
+function Spark({ points, up, w = 84, h = 26, className }: { points: number[]; up: boolean; w?: number; h?: number; className?: string }) {
   const lo = Math.min(...points);
   const hi = Math.max(...points);
   const span = hi - lo || 1;
-  const w = 84;
-  const h = 26;
   const xy = points.map((v, i) => `${((i / (points.length - 1)) * w).toFixed(1)},${(h - 2 - ((v - lo) / span) * (h - 4)).toFixed(1)}`).join(" ");
   return (
-    <svg className={d.spark} data-dir={up ? "up" : "down"} viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true" preserveAspectRatio="none">
+    <svg className={className ?? d.spark} data-dir={up ? "up" : "down"} viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true" preserveAspectRatio="none">
       <polygon points={`0,${h} ${xy} ${w},${h}`} />
       <polyline points={xy} />
     </svg>
   );
 }
 
-function CrowdCard({ deck, e, side, lev, p, now }: { deck: Deck; e: DeckEvent | null; side: Side; lev: number; p: Priced | undefined; now: number }) {
+function CrowdCard({ swap, deck, e, side, lev, p, now }: { swap: boolean; deck: Deck; e: DeckEvent | null; side: Side; lev: number; p: Priced | undefined; now: number }) {
   const c = e?.crowd ?? null;
   const t = deck.touch;
   const lead = c ? (c.outcomes.find((o) => o.label === c.lead) ?? c.outcomes[0] ?? null) : null;
   const rest = c && lead ? c.outcomes.filter((o) => o !== lead).slice(0, t ? 2 : 3) : [];
   const chg = c?.change24h ?? null;
   return (
-    <article className={`${d.card} ${d.crowdCard}`} aria-label="What the prediction markets price">
+    <article className={`${d.card} ${d.crowdCard}${swap ? " swap" : ""}`} aria-label="What the prediction markets price">
       <header className={d.cardHead}>
         <h3>What the crowd expects</h3>
         {c ? (
@@ -487,7 +491,7 @@ function CrowdCard({ deck, e, side, lev, p, now }: { deck: Deck; e: DeckEvent | 
             ) : null}
           </div>
           <span className={`${d.track} ${d.leadTrack}`} aria-hidden="true">
-            <span className={d.fill} style={{ width: `${Math.max(2, lead.prob * 100)}%` }} />
+            <span className={`fill ${d.bar}`} style={{ width: `${Math.max(2, lead.prob * 100)}%` }} />
           </span>
           {rest.length ? (
             <ul className={d.bars} aria-label={`${c.title}: other outcomes`}>
@@ -496,17 +500,33 @@ function CrowdCard({ deck, e, side, lev, p, now }: { deck: Deck; e: DeckEvent | 
                   <span className={d.barLabel}>{o.label}</span>
                   <span className={d.barProb}>{fmtProb(o.prob)}</span>
                   <span className={d.track} aria-hidden="true">
-                    <span className={d.fill} style={{ width: `${Math.max(1.5, o.prob * 100)}%` }} />
+                    <span className={`fill ${d.bar}`} style={{ width: `${Math.max(1.5, o.prob * 100)}%` }} />
                   </span>
                 </li>
               ))}
             </ul>
           ) : null}
+          {!t && c.spark ? (
+            // No price-target ladder for this market: the lead's week fills the card, real prices only.
+            <figure className={d.week}>
+              <figcaption>
+                <span>
+                  {c.lead} · last 7 days
+                </span>
+                <span className={d.dim}>
+                  {c.closesAt ? `closes ${dayFmt.format(c.closesAt)}` : ""}
+                  {c.closesAt && c.volumeUsd ? " · " : ""}
+                  {c.volumeUsd ? `${fmtUsdCompact(c.volumeUsd)} traded` : ""}
+                </span>
+              </figcaption>
+              <Spark points={c.spark} up={(chg ?? 0) >= 0} w={300} h={64} className={`${d.spark} ${d.weekChart}`} />
+            </figure>
+          ) : null}
           {c.others.length ? (
             <div className={d.others}>
               <span className={d.othersLabel}>Also priced</span>
               {c.others.map((v) => (
-                <a key={v.source} href={v.url} target="_blank" rel="noreferrer" className={d.venueChip}>
+                <a key={v.source} href={v.url} target="_blank" rel="noreferrer" className={`${d.venueChip} press`}>
                   <SourceBadge source={v.source} logoOnly label={SOURCE_LABEL[v.source]} />
                   <span>{v.headline}</span>
                 </a>
@@ -520,7 +540,7 @@ function CrowdCard({ deck, e, side, lev, p, now }: { deck: Deck; e: DeckEvent | 
             {e ? `No prediction market prices ${e.short} yet.` : "Nothing to price this fortnight."} Brace&apos;s odds are modeled from how {deck.symbol} moved through
             past releases.
           </p>
-          <Link href="/predictions" className={d.ghost}>
+          <Link href="/predictions" className={`${d.ghost} press`}>
             Every live question →
           </Link>
         </div>
@@ -577,7 +597,7 @@ function TouchLadder({ symbol, t, side, lev, distance }: { symbol: string; t: De
               <b>{fmtProb(l.prob)}</b>
             </span>
             <span className={d.lvTrack} aria-hidden="true">
-              <span className={d.fill} style={{ width: `${Math.max(3, l.prob * 100)}%` }} />
+              <span className={`fill ${d.bar}`} style={{ width: `${Math.max(3, l.prob * 100)}%` }} />
             </span>
           </li>
         ))}
@@ -643,7 +663,7 @@ function ListCard({
               const o = priced.get(e.id)?.[side] ?? null;
               return (
                 <li key={e.id}>
-                  <button type="button" className={d.row} aria-pressed={sel?.id === e.id} onClick={() => onSelect(e.id)} title={e.title}>
+                  <button type="button" className={`${d.row} press`} aria-pressed={sel?.id === e.id} onClick={() => onSelect(e.id)} title={e.title}>
                     <Impact level={e.impact} />
                     <span className={d.rowMain}>
                       <span className={d.rowTitle}>{e.short}</span>
@@ -674,12 +694,23 @@ function ListCard({
         </div>
         <div>
           <dt>Riskiest</dt>
-          <dd>{worst ? <span data-band={bandOf(worst.p)}>{worst.e.short}</span> : "—"}</dd>
+          <dd>
+            {worst ? worst.p < 0.01 ? <span data-band="calm">All under 1%</span> : <span data-band={bandOf(worst.p)}>{worst.e.short}</span> : "—"}
+          </dd>
         </div>
         <div>
           <dt>{v ? `At risk into ${sel!.short}` : `${deck.symbol} open interest`}</dt>
           <dd title={v ? `Phoenix open interest in ${deck.symbol} over ${fmtProb(v.threshold)} liq odds through it, of ${fmtUsdCompact(v.oiUsd)}` : undefined}>
-            {v ? fmtUsdCompact(v.atRiskUsd) : oiUsd > 0 ? fmtUsdCompact(oiUsd) : "—"}
+            {v ? (
+              <>
+                {usdOrZero(v.atRiskUsd)}
+                <span className={d.dim}> of {usdOrZero(v.oiUsd)}</span>
+              </>
+            ) : oiUsd > 0 ? (
+              usdOrZero(oiUsd)
+            ) : (
+              "—"
+            )}
           </dd>
         </div>
       </dl>

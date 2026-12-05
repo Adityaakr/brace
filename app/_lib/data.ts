@@ -220,6 +220,15 @@ export async function getVenueScan(now: number): Promise<VenueRisk | null> {
 }
 let venueRefreshUntil = 0;
 
+/**
+ * The last stored venue scan, read only: never schedules a refresh. For the
+ * trade terminal, whose instance must keep Phoenix's rate limit for the
+ * market it serves; the home and event pages keep the scan fresh.
+ */
+export async function storedVenueScan(): Promise<VenueRisk | null> {
+  return readStore<VenueRisk>(VENUE_KEY);
+}
+
 /** True once the receipts loop has settled this event. */
 export async function hasReceipt(slug: string): Promise<boolean> {
   return (await readStore<EventReceipt>(KEYS.receipt(slug))) !== null;
