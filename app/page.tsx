@@ -24,6 +24,7 @@ import { getMarketDetail, kalshiShown, type MarketRow } from "./_lib/catalog";
 import { BAND_LABEL, band, fmtAgo, fmtDateNumEt, fmtDayEt, fmtDowEt, fmtEt, fmtMove, fmtMultiple, fmtPrice, fmtProb, fmtUsdCompact, plural } from "./_lib/format";
 import { pickOdds } from "./_lib/eventinsight";
 import type { HeroEvent } from "./_lib/home";
+import { BACKTEST, pooled } from "./_lib/backtest";
 import { getLanding, rungAt, venueNow, type Ladder, type LandingData } from "./_lib/landing";
 import { eventHref, tradeHref } from "./_lib/links";
 import { sparks } from "./_lib/spark";
@@ -1125,7 +1126,7 @@ function Odds({ data }: { data: LandingData }) {
         }
       />
       <div className={`${s.oddsGrid} reveal`}>
-        <LeverageExplainer ladder={L} />
+        <LeverageExplainer ladder={L} proof={{ ...pooled(BACKTEST.rows, "3.06%"), releases: BACKTEST.releases }} />
         <ol className={s.oddsSteps}>
           <li>
             <strong>Distance.</strong> Your margin and Phoenix&apos;s maintenance rate set how far price can move before you&apos;re liquidated. On {L.symbol} that is

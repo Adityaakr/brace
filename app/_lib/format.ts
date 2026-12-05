@@ -44,11 +44,12 @@ export function fmtNum(v: number): string {
 }
 
 /**
- * Probabilities: never print "0%" for a non-zero chance, and keep two
- * significant figures in the tails, where traders actually live.
+ * Probabilities: never print "0%" (a modeled chance that rounds to zero is
+ * "<0.01%"), and keep two significant figures in the tails, where traders
+ * actually live. An observed share of exactly none is the caller's to word.
  */
 export function fmtProb(p: number): string {
-  if (!Number.isFinite(p) || p <= 0) return "0%";
+  if (!Number.isFinite(p) || p <= 0) return "<0.01%";
   if (p >= 1) return "100%";
   const pct = p * 100;
   if (pct < 0.01) return "<0.01%";
@@ -56,6 +57,11 @@ export function fmtProb(p: number): string {
   if (pct < 10) return `${pct.toFixed(1)}%`;
   if (pct > 99.5) return ">99%";
   return `${Math.round(pct)}%`;
+}
+
+/** Brier score: one format everywhere, three decimals. */
+export function fmtBrier(b: number | null | undefined): string {
+  return b === null || b === undefined || !Number.isFinite(b) ? "—" : b.toFixed(3);
 }
 
 /** Signed percent move, e.g. +1.8% / −3.06%. */

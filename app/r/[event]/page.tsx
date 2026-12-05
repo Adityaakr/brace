@@ -8,7 +8,7 @@ import { ShareButton } from "../../_components/ShareButton";
 import { phaseOf } from "../../_components/Slate";
 import { Committed } from "../../_components/receipts/Committed";
 import { getCommitment, getEvent, getReceipt } from "../../_lib/data";
-import { fmtDayEt, fmtEt, fmtLev, fmtMove, fmtPrice, fmtProb, fmtUsdCompact } from "../../_lib/format";
+import { fmtBrier, fmtDayEt, fmtEt, fmtLev, fmtMove, fmtPrice, fmtProb, fmtUsdCompact } from "../../_lib/format";
 import type { RealizedPathView, Receipt, ReceiptLine } from "../../_lib/model";
 import { requestNow } from "../../_lib/time";
 import s from "./receipt.module.css";
@@ -158,7 +158,7 @@ function Summary({ r }: { r: Receipt }) {
       </div>
       <div>
         <dt title="Mean squared error of the quoted odds; lower is better, 0.25 is a coin flip">Brier</dt>
-        <dd className="num">{summary.brier === null ? "—" : summary.brier.toFixed(3)}</dd>
+        <dd className="num">{fmtBrier(summary.brier)}</dd>
       </div>
     </dl>
   );

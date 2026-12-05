@@ -35,7 +35,7 @@ export function AccountPanel() {
         <ul className={a.points}>
           <li>Every order is simulated on mainnet before you sign</li>
           <li>Liq odds through the next release, on every order and position</li>
-          <li>Neutralize any position before a print in one tap</li>
+          <li>Neutralize any position before a print: cut, shield or hedge, and you sign</li>
         </ul>
       </div>
     );

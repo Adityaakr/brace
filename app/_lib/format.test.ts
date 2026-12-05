@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { band, extractAddress, fmtCountdown, fmtMove, fmtMultiple, fmtProb, fmtUsd } from "./format";
+import { band, extractAddress, fmtBrier, fmtCountdown, fmtMove, fmtMultiple, fmtProb, fmtUsd } from "./format";
 
 const ADDR = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";
 
 describe("fmtProb", () => {
   it.each([
-    [0, "0%"],
+    [0, "<0.01%"],
     [0.094, "9.4%"],
     [0.0006, "0.06%"],
     [0.0092, "0.92%"],
@@ -14,6 +14,14 @@ describe("fmtProb", () => {
     [0.999, ">99%"],
     [1, "100%"],
   ])("%s → %s", (p, out) => expect(fmtProb(p)).toBe(out));
+});
+
+describe("fmtBrier", () => {
+  it("always prints three decimals", () => {
+    expect(fmtBrier(0.0006)).toBe("0.001");
+    expect(fmtBrier(0.02667)).toBe("0.027");
+    expect(fmtBrier(null)).toBe("—");
+  });
 });
 
 describe("fmtMultiple", () => {

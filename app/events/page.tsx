@@ -109,11 +109,12 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
   const selLabel = selCell ? `${selCell.dow}, ${selCell.month} ${selCell.date}` : "";
 
   // The riskiest market at this leverage through anything in the next seven days.
-  let worst: { h: HubRow; sym: string; p: number; at: number } | null = null;
+  // pickOdds caps the leverage at each market's own max, so the tile prints the leverage it used.
+  let worst: { h: HubRow; sym: string; p: number; lev: number } | null = null;
   for (const h of hub.rows) {
     if (h.row.at < now || h.row.at - now > 7 * DAY) continue;
     const r = riskiest(h.perps, lev);
-    if (r && (!worst || r.odds.worst > worst.p)) worst = { h, sym: r.line.symbol, p: r.odds.worst, at: r.odds.leverage };
+    if (r && (!worst || r.odds.worst > worst.p)) worst = { h, sym: r.line.symbol, p: r.odds.worst, lev: r.odds.leverage };
   }
 
   return (
@@ -126,7 +127,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
         stats={{
           high: hub.rows.filter((h) => h.row.impact === "high" && h.row.at > now && h.row.at - now < 7 * DAY).map((h) => ({ short: h.row.short })),
           events: hub.rows.filter((h) => phaseOf(h.row, now) !== "done" && h.row.at - now < 14 * DAY).length,
-          worst: worst ? { href: eventHref(worst.h.row), sym: worst.sym, p: worst.p, title: worst.h.row.title, at: worst.h.row.at } : null,
+          worst: worst ? { href: eventHref(worst.h.row), sym: worst.sym, p: worst.p, lev: worst.lev, title: worst.h.row.title, at: worst.h.row.at } : null,
           levLabel: levLabel(lev),
           touching: book ? hub.touchingBook : null,
         }}

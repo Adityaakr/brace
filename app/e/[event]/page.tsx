@@ -244,7 +244,7 @@ function Crowd({ page }: { page: EventPage }) {
               })}
             </ul>
             <p className="tiny faint">
-              {c.volumeUsd ? `${fmtUsdCompact(c.volumeUsd)} traded · ` : ""}read-only quotes, shown as an input to the model, not something you buy here
+              {c.volumeUsd ? `${fmtUsdCompact(c.volumeUsd)} traded · ` : ""}read-only quotes, shown beside the model (not an input to it), not something you buy here
             </p>
           </div>
           {charted.length ? (
@@ -669,7 +669,7 @@ async function YourBook({ row, now }: { row: CalendarRow; now: number }) {
       <section className={`box ${s.cta}`} aria-labelledby="yb-h">
         <div className="box-body">
           <h2 id="yb-h">Your positions through it</h2>
-          <p className="small muted">Sign in and Brace quotes every position you hold through this event, with one tap to hedge or step aside.</p>
+          <p className="small muted">Sign in and Brace quotes every position you hold through this event, with Neutralize beside each one to cut or hedge it before the print.</p>
           <SignInButton label="Sign in to see your book" />
         </div>
       </section>

@@ -3,10 +3,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Countdown } from "../_components/Countdown";
 import { SectionTabs } from "../_components/shell/SectionTabs";
+import { MODEL_VERSION } from "@/config/models";
+import { BACKTEST as MODEL_BACKTEST, backtestSeries, ratio as touchRatio, spanLabel, type BacktestBucket, type BacktestSeries } from "@/lib/backtest/dataset";
 import { BACKTEST, BACKTEST_KIND_LABEL, pooled } from "../_lib/backtest";
+import { REPO } from "../_lib/changelog";
 import { getCalibration, getUpcoming } from "../_lib/data";
 import { requestNow } from "../_lib/time";
-import { fmtDayEt, fmtProb } from "../_lib/format";
+import { fmtBrier, fmtDayEt, fmtProb } from "../_lib/format";
 import type { Calibration, CalibrationBucket } from "../_lib/model";
 import s from "./calibration.module.css";
 
@@ -52,6 +55,8 @@ async function Body() {
   const next = upcoming[0];
   return (
     <>
+      <ModelBacktest />
+
       {data.totalPositions > 0 ? (
         <section className={`card card-pad ${s.chartCard}`} aria-labelledby="rel-h">
           <div className="section-head">
@@ -64,6 +69,7 @@ async function Body() {
             <span className="num small muted">{data.totalPositions} positions scored</span>
           </div>
           <Reliability c={data} />
+          <LiveBuckets c={data} />
         </section>
       ) : (
         <section className={`panel ${s.first}`} aria-labelledby="first-h">
@@ -124,7 +130,7 @@ async function Body() {
                     <span className="tiny faint"> · {fmtDayEt(e.at)}</span>
                   </th>
                   <td className="r num">{e.positions || "—"}</td>
-                  <td className="r num">{e.brier === null ? "—" : e.brier.toFixed(3)}</td>
+                  <td className="r num">{fmtBrier(e.brier)}</td>
                   <td className="r">
                     <span className="chip" data-band={e.state === "settled" ? "calm" : undefined} data-tone={e.state === "live" ? "accent" : undefined}>
                       {e.state === "settled" ? "Scored" : e.state === "live" ? "In the window" : e.state === "untracked" ? "Not tracked" : "Upcoming"}
@@ -158,17 +164,201 @@ async function Body() {
 const WINDOW_BEFORE_MS = 30 * 60_000;
 const WINDOW_AFTER_MS = 60 * 60_000;
 
-/** The pre-launch record: 2026 releases replayed on Phoenix's own marks. */
+/** A probability or an observed share; a share of exactly none says so instead of "0%". */
+function share(x: number): string {
+  return x > 0 ? fmtProb(x) : "none";
+}
+
+function bucketLabel(lo: number, hi: number): string {
+  return lo > 0 ? `${fmtProb(lo)}–${fmtProb(hi)}` : `Under ${fmtProb(hi)}`;
+}
+
+/**
+ * The model's backtest, first: every 2024–26 jobs, CPI and Fed release
+ * replayed on Binance spot and Phoenix's mark, the ladder of isolated
+ * leverages quoted by the model in this tree, scored on whether each level
+ * was touched in the window. Quoted against touched per bucket, with n.
+ */
+function ModelBacktest() {
+  const series = backtestSeries(MODEL_BACKTEST);
+  const ref = series.find((x) => x.source === "reference")?.s;
+  const px = series.find((x) => x.source === "phoenix")?.s;
+  if (!ref) return null;
+  const all = ref.event.all;
+  const r = touchRatio(all);
+  const pre = ref.byPeriod["before-2026"].event;
+  const lev20 = ref.byLeverage.find((l) => l.leverage === 20);
+  const label = (src: string) => MODEL_BACKTEST.sources[src as keyof typeof MODEL_BACKTEST.sources]?.label ?? src;
+  return (
+    <section className="panel" aria-labelledby="mb-h">
+      <div className={s.btHead}>
+        <span className="eyebrow">
+          Backtest · {ref.releases} releases, {spanLabel(ref.span)} · model {MODEL_BACKTEST.model.version}
+        </span>
+        <h2 id="mb-h" className="h2">
+          Quoted against touched, on two years of releases.
+        </h2>
+        <p className="small muted">
+          Every jobs, CPI and Fed release since {spanLabel(ref.span).split(" – ")[0]} was replayed minute by minute. At each one the model quoted an
+          isolated long and short at every leverage, and each level was checked against the price path through the 90-minute window. On{" "}
+          {label("reference")} it expected{" "}
+          <strong className="num">{all.expectedHits.toFixed(0)}</strong> touches across{" "}
+          <span className="num">{all.n.toLocaleString("en-US")}</span> quotes and{" "}
+          <strong className="num">{all.hits}</strong> happened
+          {r !== null && all.ratioCi ? (
+            <>
+              {" "}
+              (ratio <span className="num">{r.toFixed(2)}</span>, 95% interval <span className="num">{all.ratioCi[0].toFixed(2)}–{all.ratioCi[1].toFixed(2)}</span>)
+            </>
+          ) : null}
+          . Before 2026, out of sample for the fitted jumps: <span className="num">{pre.hits}</span> touched,{" "}
+          <span className="num">{pre.expectedHits.toFixed(0)}</span> expected.
+          {lev20 ? (
+            <>
+              {" "}
+              At 20x the model quoted <span className="num">{share(lev20.meanP)}</span> and <span className="num">{share(lev20.hitRate)}</span> of{" "}
+              <span className="num">{lev20.n}</span> were touched.
+            </>
+          ) : null}
+        </p>
+      </div>
+      <div className="table-scroll">
+        <table className="table" style={{ minWidth: 520 }}>
+          <caption className="tiny faint" style={{ captionSide: "bottom", textAlign: "left", paddingTop: 8 }}>
+            Each cell: the mean quote, the share touched (95% interval, resampling whole releases), and n, the number of quotes in the bucket.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Quoted odds</th>
+              <th scope="col" className="r">
+                {label("reference")}
+              </th>
+              {px ? (
+                <th scope="col" className="r">
+                  {label("phoenix")}
+                </th>
+              ) : null}
+            </tr>
+          </thead>
+          <tbody>
+            {ref.event.all.buckets
+              .filter((b) => b.n > 0)
+              .map((b) => (
+                <tr key={b.lo}>
+                  <th scope="row" className="num">
+                    {Math.round(b.lo * 100)}–{Math.round(b.hi * 100)}%
+                  </th>
+                  <td className="r num">
+                    <BucketCell b={b} />
+                  </td>
+                  {px ? (
+                    <td className="r num">
+                      <BucketCell b={px.event.all.buckets.find((x) => x.lo === b.lo)} />
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            <tr>
+              <th scope="row">Release windows, all</th>
+              <td className="r num">
+                <SeriesCell s={ref} />
+              </td>
+              {px ? (
+                <td className="r num">
+                  <SeriesCell s={px} />
+                </td>
+              ) : null}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className={`tiny faint ${s.btFoot}`}>
+        {label("reference")}: {ref.symbols.join(", ")}. {px ? `${label("phoenix")}: ${px.symbols.length} markets from each listing. ` : ""}
+        Model {MODEL_VERSION}: Student-t windows, release jumps fitted per market and scaled for touches; v1 expected{" "}
+        <span className="num">135</span> touches where <span className="num">102</span> happened, v2.0 <span className="num">68.5</span>.{" "}
+        <a className="link" href={`${REPO}/blob/main/docs/BACKTEST.md`} target="_blank" rel="noreferrer">
+          Method, data and every quote
+        </a>
+        .
+      </p>
+    </section>
+  );
+}
+
+function BucketCell({ b }: { b: BacktestBucket | undefined }) {
+  if (!b || !b.n) return <span className="faint">—</span>;
+  return (
+    <>
+      {share(b.meanP)} → <strong>{share(b.hitRate)}</strong>{" "}
+      <span className="faint">
+        {b.ci && b.ci[1] > 0 ? `(${b.ci[0] > 0 ? share(b.ci[0]) : "0"}–${share(b.ci[1])}) ` : ""}n={b.n.toLocaleString("en-US")}
+      </span>
+    </>
+  );
+}
+
+function SeriesCell({ s: x }: { s: BacktestSeries }) {
+  const e = x.event.all;
+  return (
+    <>
+      {e.hits} touched / {e.expectedHits.toFixed(1)} expected{" "}
+      <span className="faint">n={e.n.toLocaleString("en-US")}</span>
+    </>
+  );
+}
+
+/** The live record's buckets as a table: the chart's points, with how many positions each holds. */
+function LiveBuckets({ c }: { c: Calibration }) {
+  const rows = c.buckets.filter((b) => b.n > 0);
+  if (!rows.length) return null;
+  return (
+    <div className="table-scroll">
+      <table className="table" style={{ minWidth: 360 }}>
+        <thead>
+          <tr>
+            <th scope="col">Quoted</th>
+            <th scope="col" className="r">
+              Mean quote
+            </th>
+            <th scope="col" className="r">
+              Touched
+            </th>
+            <th scope="col" className="r">
+              n
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((b) => (
+            <tr key={b.lo}>
+              <th scope="row" className="num">
+                {bucketLabel(b.lo, b.hi)}
+              </th>
+              <td className="r num">{fmtProb(b.meanQuoted)}</td>
+              <td className="r num">{share(b.touchedShare)}</td>
+              <td className="r num">{b.n}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="tiny faint">
+        Small buckets swing: with n under 30, one touch moves the share by several points. The backtest above is the larger sample.
+      </p>
+    </div>
+  );
+}
+
+/** The 2026 touch study: release windows against quiet hours on Phoenix's own marks. */
 function Backtest() {
   const rows = BACKTEST.rows;
   const two = pooled(rows, "2.00%");
   const lev20 = pooled(rows, "3.06%");
-  const pct = (r: { hit: number; n: number }) => (!r.n ? "—" : r.hit === 0 ? "0%" : `${((r.hit / r.n) * 100).toFixed(r.hit / r.n < 0.1 ? 1 : 0)}%`);
+  const pct = (r: { hit: number; n: number }) => (!r.n ? "—" : r.hit === 0 ? `none of ${r.n}` : `${((r.hit / r.n) * 100).toFixed(r.hit / r.n < 0.1 ? 1 : 0)}%`);
   const ratio = two.quiet.hit ? (two.event.hit / two.event.n) / (two.quiet.hit / two.quiet.n) : null;
   return (
     <section className="panel" aria-labelledby="bt-h">
       <div className={s.btHead}>
-        <span className="eyebrow">Backtest · {BACKTEST.releases} releases since Jan 2026</span>
+        <span className="eyebrow">Touch study · {BACKTEST.releases} releases since Jan 2026</span>
         <h2 id="bt-h" className="h2">
           Release windows reach levels that quiet hours rarely do.
         </h2>
@@ -250,7 +440,7 @@ function Backtest() {
       </div>
       <p className={`tiny faint ${s.btFoot}`}>
         Source: Phoenix 1-minute mark candles, {fmtDayEt(BACKTEST.since)} to {fmtDayEt(BACKTEST.asOf)}; release times from the BLS calendar and settled
-        Kalshi Fed events. Method and fitted jump sizes: docs/MODEL.md. A backtest, not a live score: the live record above starts with the first
+        Kalshi Fed events. Method and fitted jump sizes: docs/MODEL.md. A backtest, not a live score: the live record starts with the first
         receipt.
       </p>
     </section>
@@ -273,7 +463,7 @@ function Reliability({ c }: { c: Calibration }) {
         <title id="rel-title">Reliability diagram</title>
         <desc id="rel-desc">
           {pts.length
-            ? pts.map((b) => `Quoted ${fmtProb(b.meanQuoted)}, touched ${fmtProb(b.touchedShare)} of ${b.n}`).join("; ")
+            ? pts.map((b) => `Quoted ${fmtProb(b.meanQuoted)}, touched ${share(b.touchedShare)} of ${b.n}`).join("; ")
             : "No settled quotes yet."}
         </desc>
         {ticks.map((t) => (
@@ -306,7 +496,7 @@ function Reliability({ c }: { c: Calibration }) {
 function Point({ b, cx, cy, r }: { b: CalibrationBucket; cx: number; cy: number; r: number }) {
   return (
     <circle cx={cx} cy={cy} r={r} className={s.pt}>
-      <title>{`${fmtProb(b.lo)}–${fmtProb(b.hi)}: quoted ${fmtProb(b.meanQuoted)}, touched ${fmtProb(b.touchedShare)} (n=${b.n})`}</title>
+      <title>{`${bucketLabel(b.lo, b.hi)}: quoted ${fmtProb(b.meanQuoted)}, touched ${share(b.touchedShare)} (n=${b.n})`}</title>
     </circle>
   );
 }

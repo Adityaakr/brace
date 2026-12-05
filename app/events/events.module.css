@@ -141,6 +141,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.kpiLev {
+  color: var(--text-2);
+  font: 500 13px/1 var(--font-body);
+  letter-spacing: 0;
+}
+
 .kpiSub {
   overflow: hidden;
   color: var(--text-2);

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "../_components/Icon";
 import { getCommitment, getReceipt, getSlate } from "../_lib/data";
-import { fmtDayEt, fmtEt, fmtProb, fmtUsdCompact } from "../_lib/format";
+import { fmtBrier, fmtDayEt, fmtEt, fmtUsdCompact } from "../_lib/format";
 import type { Receipt } from "../_lib/model";
 import { requestNow } from "../_lib/time";
 import s from "../board/board.module.css";
@@ -98,7 +98,7 @@ async function Body() {
                         · touched <span className="num">{sum.touched}</span>
                       </>
                     ) : null}
-                    {sum.brier !== null ? ` · Brier ${fmtProb(sum.brier)}` : ""}
+                    {sum.brier !== null ? ` · Brier ${fmtBrier(sum.brier)}` : ""}
                   </span>
                 </span>
               ) : (

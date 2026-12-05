@@ -15,8 +15,8 @@ export interface FortnightStats {
   high: { short: string }[];
   /** Events ahead in the next fourteen days. */
   events: number;
-  /** The riskiest market at the chosen leverage through anything in the next seven days. */
-  worst: { href: string; sym: string; p: number; title: string; at: number } | null;
+  /** The riskiest market at the chosen leverage (or its own max, when lower: `lev`) through anything in the next seven days. */
+  worst: { href: string; sym: string; p: number; lev: number; title: string; at: number } | null;
   levLabel: string;
   /** Events in the next fourteen days that move the saved book (null: no book). */
   touching: number | null;
@@ -118,14 +118,15 @@ export function Fortnight({
           <dd className={s.kpiSub}>{busiest ? `Busiest ${busiest.dow} ${busiest.date} · ${plural(busiest.count, "event")}` : "A quiet fortnight"}</dd>
         </div>
         <div className={s.kpi} data-link={worst ? "" : undefined}>
-          <dt>Riskiest at {stats.levLabel} · 7 days</dt>
+          <dt>Riskiest at up to {stats.levLabel} · 7 days</dt>
           {worst ? (
             <>
               <dd className={`num ${s.kpiVal}`}>
-                <Link href={worst.href} prefetch={false} className={s.kpiLink} aria-label={`${worst.sym} ${fmtProb(worst.p)} liq odds through ${worst.title}`}>
+                <Link href={worst.href} prefetch={false} className={s.kpiLink} aria-label={`${worst.sym} at ${worst.lev}x: ${fmtProb(worst.p)} liq odds through ${worst.title}`}>
                   <span data-band-text={band(worst.p)}>
                     {worst.sym} {fmtProb(worst.p)}
-                  </span>
+                  </span>{" "}
+                  <span className={s.kpiLev}>at {worst.lev}x</span>
                 </Link>
               </dd>
               <dd className={s.kpiSub}>

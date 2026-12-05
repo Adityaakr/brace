@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { Ladder } from "../../_lib/landing";
 import s from "./landing.module.css";
 
-const pct = (p: number) => (p <= 0 ? "0%" : p < 0.0001 ? "<0.01%" : p < 0.01 ? `${(p * 100).toFixed(2)}%` : p < 0.1 ? `${(p * 100).toFixed(1)}%` : `${Math.round(p * 100)}%`);
+const pct = (p: number) => (p <= 0 ? "<0.01%" : p < 0.0001 ? "<0.01%" : p < 0.01 ? `${(p * 100).toFixed(2)}%` : p < 0.1 ? `${(p * 100).toFixed(1)}%` : `${Math.round(p * 100)}%`);
 const band = (p: number) => (p >= 0.25 ? "critical" : p >= 0.05 ? "danger" : p >= 0.01 ? "watch" : "calm");
 /** Log bar width so 0.01% and 40% are both visible: 0.001% .. 100%. */
 const bar = (p: number) => Math.max(1.5, ((Math.log10(Math.max(p, 1e-5)) + 5) / 5) * 100);
@@ -16,14 +17,20 @@ const bar = (p: number) => Math.max(1.5, ((Math.log10(Math.max(p, 1e-5)) + 5) / 
  * The numbers are precomputed on the server by the same engine as the rest
  * of Brace (app/_lib/landing.ts), so the slider costs no math in the browser.
  */
-export function LeverageExplainer({ ladder }: { ladder: Ladder }) {
+/** Observed touches of the 20x liquidation level (3.06% away) in 2026's release and quiet windows, long and short pooled. */
+export interface TouchProof {
+  event: { hit: number; n: number };
+  quiet: { hit: number; n: number };
+  releases: number;
+}
+
+export function LeverageExplainer({ ladder, proof }: { ladder: Ladder; proof?: TouchProof | null }) {
   const start = Math.max(0, ladder.rungs.findIndex((r) => r.leverage >= 20));
   const [i, setI] = useState(start === -1 ? ladder.rungs.length - 1 : start);
   const [side, setSide] = useState<"long" | "short">("long");
   const r = ladder.rungs[i]!;
   const o = r[side];
   const d = r.distance[side];
-  const mult = o.quiet > 0 ? o.event / o.quiet : null;
   return (
     <div className={s.lx}>
       <div className={s.lxControls}>
@@ -98,16 +105,30 @@ export function LeverageExplainer({ ladder }: { ladder: Ladder }) {
       </div>
 
       <p className={s.lxNote}>
-        {mult !== null && mult >= 1.5 ? (
+        {proof && proof.event.n && proof.quiet.n && proof.quiet.hit ? (
           <>
-            {ladder.event.title} makes this {ladder.symbol} {side} about{" "}
-            <strong className="num">{mult >= 10 ? Math.round(mult).toLocaleString("en-US") : mult.toFixed(1)}</strong> times as likely to be liquidated as the same 90
-            minutes on a quiet day.
+            Observed, not modeled: across {proof.releases} jobs, CPI and Fed releases in 2026, the level a 20x long or short liquidates at (3.06% away) was
+            touched in{" "}
+            <strong className="num">
+              {proof.event.hit} of {proof.event.n}
+            </strong>{" "}
+            release windows and{" "}
+            <span className="num">
+              {proof.quiet.hit} of {proof.quiet.n}
+            </span>{" "}
+            quiet ones, about{" "}
+            <strong className="num">{Math.round(proof.event.hit / proof.event.n / (proof.quiet.hit / proof.quiet.n))}×</strong> as often.{" "}
+            <Link href="/calibration" className="link">
+              See the backtest
+            </Link>
+            .
           </>
         ) : o.event < 0.001 ? (
           <>At {r.leverage}x, {ladder.event.title} barely registers: the liquidation level sits well outside its typical move.</>
         ) : (
-          <>At {r.leverage}x, {ladder.event.title} adds little: the risk here is mostly ordinary volatility.</>
+          <>
+            At {r.leverage}x {side}, {ladder.event.title} adds {pct(Math.max(0, o.event - o.quiet))} to the quiet window&apos;s {pct(o.quiet)}.
+          </>
         )}
       </p>
     </div>
