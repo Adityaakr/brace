@@ -11,7 +11,7 @@ order books, and opt-in alerts before the print.
 | Venue | What we read | Status | Execution |
 |---|---|---|---|
 | Kalshi | Public REST v2, no key. `KXPAYROLLS` (jobs), `KXFEDDECISION` (Fed), `KXCPIYOY` (CPI), hourly SOL/BTC/ETH ladders (`KXSOLD`…), monthly low/high (`KXSOLMINMON`…) | live | external: we hand the user a limit-priced order to place on kalshi.com |
-| World | Up/Down windows (`WX{ASSET}{N}M`), order book, quote-api `/order`, Lander submit | off by default; fixtures with `BRACE_WORLD=1`, live once `WORLD_API_KEY` is also set | sign: unsigned Solana transaction, signed in the user's wallet, submitted via `/api/markets/submit` |
+| World | Up/Down windows (`WX{ASSET}{N}M`), order book, quote-api `/order`, Lander submit | live once `WORLD_API_KEY` is set (`BRACE_WORLD=0` forces it off); fixtures with `BRACE_WORLD=1` and no key | sign: unsigned Solana transaction, signed in the user's wallet, submitted via `/api/markets/submit` |
 | DFlow | none | dormant | none |
 
 Every venue implements `VenueProvider` (`lib/markets/venue.ts`):
@@ -145,16 +145,16 @@ With none set, failures go to the function log only.
 
 ## Environment
 
-None of these are needed for `pnpm dev`. Without them, Kalshi quotes work, World is off, and the alert card stays hidden.
+None of these are needed for `pnpm dev`. Without them, Kalshi quotes work, World says its quotes are unavailable, and the alert card stays hidden.
 
 | Variable | For |
 |---|---|
 | `BRACE_ATTEST_SECRET` | HMAC for the country attestation cookie. Required in production; dev uses a random per-process key. |
 | `BRACE_DEV_COUNTRY` | Dev only: pretend the request came from this ISO country |
 | `BRACE_KALSHI=0` | Turn Kalshi off |
-| `BRACE_WORLD=1` | Turn World on: recorded fixtures (never executable) without a key, live with `WORLD_API_KEY` |
-| `WORLD_API_KEY` | World API key (server only, never sent to the browser) |
-| `WORLD_FEE_ACCOUNT` | Our platform fee account on World orders |
+| `WORLD_API_KEY` | World API key (server only, never sent to the browser). Setting it turns World on; World odds, Hedge, Floor and positions use it through `/api/world/*` (docs/WORLD.md) |
+| `BRACE_WORLD` | `0` keeps World off even with a key; `1` turns it on with recorded fixtures (never executable) when there is no key |
+| `WORLD_FEE_ACCOUNT`, `WORLD_FEE_SCALE` | Our platform fee account and scale on World orders |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web push. Generate a pair with `npx web-push generate-vapid-keys`. |
 | `RESEND_API_KEY`, `ALERTS_FROM_EMAIL` | Email alerts through Resend |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` | Telegram alerts. Point the bot's `setWebhook` at `/api/alerts/telegram` with `secret_token`. |

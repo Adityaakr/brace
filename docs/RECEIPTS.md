@@ -9,6 +9,7 @@ realized is the calibration tally at `/calibration`.
 ```
            T-120 ............ T-30 (window opens) ...... T (release) ...... T+60 (window closes) +3 min
 snapshot:  [ first trigger quotes the book; refreshed once at T-65 if older than T-75 ]
+commit:    [ hash of the frozen quotes → Solana memo, retried every tick until confirmed ...... ] stops at T
 receipt:                                                                                   [ settle, then tally ]
 ```
 
@@ -52,12 +53,53 @@ Vercel Blob, **private** store `brace-receipts` (iad1), connected to the
 | `events/<eventId>/snapshot.json` | snapshot | ~350 KB for ~720 positions |
 | `events/<eventId>/receipt.json` | receipt | similar, plus compact paths |
 | `calibration.json` | tally | < 5 KB |
+| `events/<eventId>/commitment.json` | commit | < 2 KB: hash, memo, signature, state, earlier attempts |
+| `events/<eventId>/committed-<sha16>.json` | commit | the committed quotes (content-addressed by their hash) |
+| `ops/alerts/<eventId>/<step>.json` | watch | when an ops alert last reached someone |
 
 Why Blob: three documents per event, written whole by one cron step and never
 read-modify-written concurrently, so a key-value document store is all that
 is needed. The tally is recomputed from every receipt each time, so retries
 and duplicate triggers converge. No schema, no migrations, no connection
 pool. Locally, without a token, `.data/` is used; tests use memory.
+
+## Committed on Solana
+
+Before each release the frozen quotes are committed to Solana, so anyone can check they were not edited after the print (`lib/receipts/commit.ts`).
+
+1. **Hash.** The tick hashes the snapshot's quotes and the inputs behind them: event, release, `takenAt`, window, model inputs, every quoted line, market odds. It never includes run-specific fields such as perf or errors. The hash is SHA-256 of canonical JSON: sorted keys, no whitespace, ECMAScript number form (RFC 8785 for this data).
+2. **Store.** That JSON goes to `committed-<sha16>.json`.
+3. **Memo.** A memo transaction `brace:quotes:v1:<eventId>:<sha256>` is sent, paid and signed by `BRACE_COMMIT_SECRET_KEY`, with a 30k CU limit and a small priority fee (`BRACE_COMMIT_PRIORITY_MICROLAMPORTS`, default 50,000).
+4. **Retry.** Every tick retries until the transaction confirms. A send younger than 90 s is left to its run. A refreshed snapshot (T-65) is committed again, and the earlier commitment stays in `previous`.
+5. **Cut-off.** Nothing is sent at or after the release; a late commitment would prove nothing. Without the key, the step is skipped.
+
+**Verifying:**
+- **The receipt.** `/r/<event>` shows "Committed on Solana" with the time, the hash and the Solscan link. **Verify** downloads the committed JSON, hashes it in the browser (WebCrypto), and checks it against the memo Solana holds, the block time (before the release) and the fee payer.
+- **By hand:**
+
+```bash
+curl -s https://<host>/api/receipts/fed-2026-12-09/committed | shasum -a 256
+curl -s https://<host>/api/receipts/fed-2026-12-09/commitment?chain=1   # memo, block time, fee payer from Solana
+```
+
+**Funding:** a commit costs 5,000 lamports plus about 1,500 lamports of priority fee, so 0.01 SOL covers about 1,500 commitments. The watch route reports the key's address and balance and pages when it holds under 0.002 SOL.
+
+## Watchdog and ops alerts
+
+`GET /api/cron/watch` (`CRON_SECRET`) checks every release from T-3 h to a day after its window (`lib/receipts/watch.ts`):
+
+| Step | Due | Late becomes missed |
+|---|---|---|
+| snapshot stored | T-55 min | when the window opens (T-30) |
+| commitment confirmed for the current snapshot | T-20 min | at the release |
+| receipt settled | window end + 20 min | never; the next tick can still settle it |
+
+A late or missed step pages ops once per (event, step) per 6 h (`lib/receipts/ops.ts`) and makes the route answer 500, which fails the calling GitHub run. The ops channels:
+- `BRACE_OPS_TELEGRAM_CHAT_ID` with `TELEGRAM_BOT_TOKEN`;
+- `BRACE_OPS_WEBHOOK_URL` (Slack or Discord incoming webhook);
+- `BRACE_OPS_EMAIL` with Resend.
+
+The response also carries `preflight`: storage, RPC host, commit key address and balance, ops channels, World and the cron secret, each with the problem in words.
 
 ## Triggers
 
@@ -67,6 +109,7 @@ All triggers call the same idempotent `tick(now)`.
 |---|---|---|
 | Vercel Cron (`vercel.json`) | daily at 12:35, 14:40, 18:05, 20:10, 23:00 UTC (placed around 13:30 and 19:00 UTC releases; valid on Hobby, which allows one run per day per job inside its hour) | `CRON_SECRET` (sent by Vercel) |
 | GitHub Actions `receipts-cron.yml` | every 10 min, best effort | repo secret `CRON_SECRET`, repo variable `BRACE_URL`; skips until `BRACE_URL` is set |
+| GitHub Actions `judging-week.yml` | dated runs around Dec 8, 9, 10 and 15 2026 releases: tick, then watch; fails and pages ops on a late step or an unreachable site | as above, plus optional `BRACE_OPS_WEBHOOK_URL`, `TELEGRAM_BOT_TOKEN` secrets and `BRACE_OPS_TELEGRAM_CHAT_ID` variable |
 | Admin | `POST /api/admin/receipts` `{ "eventId", "forceSnapshot"?, "forceReceipt"? }` | `BRACE_ADMIN_TOKEN` or `CRON_SECRET` |
 | Terminal | `pnpm receipts tick \| quote <id> \| snapshot <id> \| settle <id> \| calibration` | local env |
 

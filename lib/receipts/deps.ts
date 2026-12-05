@@ -4,14 +4,14 @@
  * with.
  */
 import { classifySymbol } from "@/config/models";
-import { eventMoves, MACRO_EVENTS } from "@/lib/events";
+import { eventMoves } from "@/lib/events";
 import { computeLiqOdds } from "@/lib/odds";
 import { readTradeConfig } from "@/lib/trade/config";
 import { createRpc } from "@/lib/trade/server/rpc";
-import type { EventDef } from "@/lib/types";
 
 import { commitDepsFromEnv } from "./commit";
 import { discoverActiveAuthorities } from "./discovery";
+import { RECEIPT_EVENTS } from "./events";
 import type { IoStats } from "./io";
 import { marketOddsForRelease } from "./kalshi";
 import { fetchAccountLite, fetchMarks } from "./phoenix-lite";
@@ -19,15 +19,7 @@ import { fetchCandles } from "./realized";
 import { getStore, type Store } from "./store";
 import type { TickDeps } from "./tick";
 
-/**
- * Releases the loop snapshots and settles: the shared macro slate. Ids match
- * the slate's slugs, so a receipt lives at /r/<id>.
- */
-export const RECEIPT_EVENTS: EventDef[] = MACRO_EVENTS;
-
-export function receiptEvent(id: string): EventDef | undefined {
-  return RECEIPT_EVENTS.find((e) => e.id === id);
-}
+export { RECEIPT_EVENTS, receiptEvent } from "./events";
 
 /**
  * Build the loop's dependencies. Mark prices are read once per run and

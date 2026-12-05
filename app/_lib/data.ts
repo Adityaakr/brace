@@ -17,6 +17,7 @@ import { getAccount, getMarkets, isAddress } from "@/lib/phoenix";
 import { HttpError } from "@/lib/receipts/io";
 import type { BoardAggregate, CalibrationTally, EventReceipt, EventSnapshot } from "@/lib/receipts/model";
 import { refreshVenueRisk, VENUE_FRESH_MS, VENUE_KEY, type VenueRisk } from "@/lib/phoenix/venue";
+import { RECEIPT_EXTRAS } from "@/lib/receipts/events";
 import { getStore, KEYS } from "@/lib/receipts/store";
 import type { EventDef } from "@/lib/types";
 import { buildWalletView } from "./adapt";
@@ -68,6 +69,9 @@ async function allDefs(now: number, earningsDays = 14): Promise<EventDef[]> {
 export async function getEvent(slug: string): Promise<SlateEvent | null> {
   const macro = macroSlate.find((e) => e.slug === slug);
   if (macro) return macro;
+  // Judging week's extra receipt events (trade balance, PPI): receipt pages only.
+  const extra = RECEIPT_EXTRAS.find((d) => d.id === slug);
+  if (extra) return toSlateEvent(extra);
   // Earnings slugs carry their date ("earnings-avgo-2026-12-09"): look them up around it.
   const m = /^earnings-[a-z0-9]+-(\d{4}-\d{2}-\d{2})$/.exec(slug);
   if (!m) return null;
@@ -82,7 +86,7 @@ export async function getEvent(slug: string): Promise<SlateEvent | null> {
 
 /** The engine's definition behind a slate slug (macro, or earnings by its dated id). */
 export async function getEventDef(slug: string): Promise<EventDef | null> {
-  const macro = MACRO_EVENTS.find((d) => d.id === slug);
+  const macro = MACRO_EVENTS.find((d) => d.id === slug) ?? RECEIPT_EXTRAS.find((d) => d.id === slug);
   if (macro) return macro;
   const m = /^earnings-[a-z0-9]+-(\d{4}-\d{2}-\d{2})$/.exec(slug);
   if (!m) return null;

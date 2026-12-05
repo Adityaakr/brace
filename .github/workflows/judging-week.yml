@@ -1,0 +1,103 @@
+# Judging week, Dec 8-15 2026: dated runs around each release on top of the
+# every-10-minutes receipts tick. Each run ticks the loop (snapshot, Solana
+# commitment, receipt), then asks the watchdog whether every step landed by its
+# due time. A late or missed step fails the run; the watchdog pages ops
+# itself, and the last step here pages too, so an outage of the site still
+# reaches someone.
+#
+# Release (T)            snapshot+commit runs       watch due          receipt runs
+# Mon Dec 8 trade 13:30  12:30 12:36 12:45 13:00    snap 12:35         14:36 14:55 15:40
+#                        13:15                      commit 13:10       (due 14:50)
+# Tue Dec 9 Fed 19:00    18:00 18:06 18:15 18:30    snap 18:05         20:06 20:25 21:10
+#                        18:45                      commit 18:40       (due 20:20)
+# Wed Dec 10 CPI 13:30   as Dec 8
+# Mon Dec 15 PPI 13:30   as Dec 8
+#
+# Needs: repository variable BRACE_URL and secret CRON_SECRET (as receipts-cron.yml);
+# optional secrets BRACE_OPS_WEBHOOK_URL, TELEGRAM_BOT_TOKEN and variable
+# BRACE_OPS_TELEGRAM_CHAT_ID for the outage page. All times UTC.
+name: Judging week releases
+
+on:
+  schedule:
+    - cron: "30,36,45 12 8,10,15 12 *"
+    - cron: "0,15 13 8,10,15 12 *"
+    - cron: "36,55 14 8,10,15 12 *"
+    - cron: "40 15 8,10,15 12 *"
+    - cron: "0,6,15,30,45 18 9 12 *"
+    - cron: "6,25 20 9 12 *"
+    - cron: "10 21 9 12 *"
+  workflow_dispatch:
+    inputs:
+      event:
+        description: "Only check this event (e.g. fed-2026-12-09); empty checks every release around now"
+        required: false
+
+# Its own group: sharing receipts-tick's would let a queued 10-minute tick
+# cancel a pending judging run. Two ticks at once are safe (both idempotent).
+concurrency:
+  group: judging-week
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      BRACE_URL: ${{ vars.BRACE_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Only in judging week 2026
+        id: guard
+        run: |
+          if [ "$(date -u +%Y)" != "2026" ] && [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]; then
+            echo "Not 2026; nothing to do."; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ -z "$BRACE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::error::BRACE_URL or CRON_SECRET is not configured: judging week runs cannot reach Brace."
+            exit 1
+          fi
+
+      - name: Tick (snapshot, commit, receipt)
+        if: steps.guard.outputs.skip != '1'
+        run: |
+          curl -sS --max-time 320 -o tick.json -w "%{http_code}" \
+            -H "Authorization: Bearer $CRON_SECRET" "$BRACE_URL/api/cron/receipts" > code.txt || echo 000 > code.txt
+          echo "HTTP $(cat code.txt)"; cat tick.json 2>/dev/null; echo
+          # A failed tick step is retried by the next run; the watch below decides whether it is late.
+
+      - name: Watch (every step on time?)
+        if: steps.guard.outputs.skip != '1'
+        env:
+          EVENT: ${{ github.event.inputs.event }}
+        run: |
+          q=""
+          if [ -n "$EVENT" ]; then
+            if ! printf '%s' "$EVENT" | grep -Eq '^[a-z0-9][a-z0-9-]{2,80}$'; then echo "::error::bad event id"; exit 1; fi
+            q="?event=$EVENT"
+          fi
+          code=$(curl -sS --max-time 60 -o watch.json -w "%{http_code}" \
+            -H "Authorization: Bearer $CRON_SECRET" "$BRACE_URL/api/cron/watch$q" || echo 000)
+          echo "HTTP $code"; cat watch.json 2>/dev/null; echo
+          if [ "$code" != "200" ]; then
+            echo "::error::Brace watchdog reports a late or missed step (HTTP $code)."
+            exit 1
+          fi
+
+      - name: Page ops (run failed)
+        if: failure()
+        env:
+          WEBHOOK: ${{ secrets.BRACE_OPS_WEBHOOK_URL }}
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ vars.BRACE_OPS_TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          msg="Brace judging week: a release step is late or Brace is unreachable. $RUN_URL"
+          if [ -n "$WEBHOOK" ]; then
+            curl -sS --max-time 10 -H "content-type: application/json" \
+              -d "$(jq -n --arg t "$msg" '{text:$t, content:$t}')" "$WEBHOOK" || true
+          fi
+          if [ -n "$TG_TOKEN" ] && [ -n "$TG_CHAT" ]; then
+            curl -sS --max-time 10 "https://api.telegram.org/bot$TG_TOKEN/sendMessage" \
+              --data-urlencode "chat_id=$TG_CHAT" --data-urlencode "text=$msg" > /dev/null || true
+          fi
