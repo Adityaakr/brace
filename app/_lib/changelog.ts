@@ -38,6 +38,7 @@ export interface PlannedItem {
 
 /** Newest first. */
 export const LIVE: LiveItem[] = [
+  { text: "Share the liquidation board as a link or an image, with live numbers", since: "2026-12-05", commit: "4d3acf0", href: "/board" },
   { text: "Liq odds embed card for any wallet's perps tab", since: "2026-12-05", commit: "78e0da9" },
   { text: "Jupiter Perps positions priced by Brace, read-only", since: "2026-12-05", commit: "6ac17c9", href: "/portfolio" },
   { text: "Timeout: cut leverage now, get a one-tap restore when the window closes", since: "2026-12-05", commit: "2ae5f71", href: "/portfolio" },
