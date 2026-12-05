@@ -1,19 +1,20 @@
 import Link from "next/link";
-import { SOURCE_LABEL } from "@/lib/crowd/types";
-import { band, fmtDayEt, fmtEt, fmtProb, fmtUsdCompact } from "../../_lib/format";
-import { getEventBand } from "../../_lib/home";
-import { tradeHref } from "../../_lib/links";
+import { fmtDayEt, fmtEt, fmtUsdCompact } from "../../_lib/format";
+import { getEventBand, type BandEvent } from "../../_lib/home";
 import { Countdown } from "../Countdown";
-import { MarketLogo } from "./MarketLogo";
+import { AskBrace } from "../events/AskBrace";
+import { CrowdMini, Forecast, History, Meaning, PerpRows } from "../events/parts";
 import s from "./EventBand.module.css";
 
 const iso = (t: number) => new Date(t).toISOString();
 
 /**
- * The events that will move these markets next, above a list of perps: when,
- * what the prediction markets price, how much open interest it touches, and
- * the market it shakes most with its 20x liq odds. Every card opens the event;
- * the market chip opens the terminal.
+ * The events that will move these markets next, above a list of perps. Each
+ * card is the event's analysis in brief: when, the read in one sentence, the
+ * crowd and how it moved over a day, forecasts against the last print, how
+ * the same release moved BTC before, real open interest riding in, and the
+ * three perps it shakes most with their 20x liq odds. The title opens the
+ * event; each perp opens its terminal.
  */
 export async function EventBand({ now, title = "Events moving these markets" }: { now: number; title?: string }) {
   const events = await getEventBand(now);
@@ -29,47 +30,53 @@ export async function EventBand({ now, title = "Events moving these markets" }: 
       </div>
       <ol className={s.grid}>
         {events.map((e) => (
-          <li key={e.row.id} className={`box ${s.card}`}>
-            <Link href={e.href} className={s.main}>
-              <span className={s.top}>
-                <span className={s.impact} data-level={e.row.impact} aria-label={`${e.row.impact} impact`}>
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                <span className={s.when}>
-                  {fmtDayEt(iso(e.row.at))} · {fmtEt(iso(e.row.at))}
-                </span>
-                <Countdown to={iso(e.row.at)} serverNow={now} className={`num ${s.cd}`} />
-              </span>
-              <span className={s.title}>{e.row.title}</span>
-              {e.crowd ? (
-                <span className={s.crowd}>
-                  <span className={s.crowdHead}>{e.crowd.headline}</span>
-                  <span className={s.dim}> · {SOURCE_LABEL[e.crowd.source]}</span>
-                </span>
-              ) : (
-                <span className={`${s.crowd} ${s.dim}`}>No prediction market prices it yet</span>
-              )}
-              <span className={s.reach}>
-                Moves {e.marketsMoved} {e.marketsMoved === 1 ? "perp" : "perps"}
-                {e.oiMoved ? <span className={s.dim}> · {fmtUsdCompact(e.oiMoved)} open interest</span> : null}
-              </span>
-            </Link>
-            {e.lead ? (
-              <Link href={tradeHref(e.lead.symbol)} className={s.lead} title={`Trade ${e.lead.symbol} with ${e.row.short} on the chart`}>
-                <MarketLogo symbol={e.lead.symbol} uri={e.lead.logoUri} size={18} />
-                <b>{e.lead.symbol}</b>
-                <span className={s.dim}>±{(e.lead.move * 100).toFixed(1)}%</span>
-                <span className={s.odds} data-band={band(e.lead.odds20)}>
-                  {fmtProb(e.lead.odds20)} at 20x
-                </span>
-                <span className={s.go}>Trade →</span>
-              </Link>
-            ) : null}
-          </li>
+          <Card key={e.row.id} e={e} now={now} />
         ))}
       </ol>
     </section>
+  );
+}
+
+function Card({ e, now }: { e: BandEvent; now: number }) {
+  const at = iso(e.row.at);
+  return (
+    <li className={`box ${s.card}`}>
+      <span className={s.top}>
+        <span className="imp" data-imp={e.row.impact} aria-label={`${e.row.impact} impact`}>
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className={s.when}>
+          {fmtDayEt(at)} · {e.row.timeKnown ? fmtEt(at) : "all day"}
+        </span>
+        <Countdown to={at} serverNow={now} className={`num ${s.cd}`} />
+      </span>
+      <Link href={e.href} className={s.title}>
+        {e.row.title}
+      </Link>
+      <Meaning text={e.meaning} />
+      {e.crowd ? <CrowdMini c={e.crowd} /> : <p className={s.dim}>No prediction market prices it yet.</p>}
+      {e.cons?.consensus ? <Forecast cons={e.cons} /> : null}
+      <History h={e.hist} assets={1} />
+      <div className={s.reach}>
+        <span>
+          Moves {e.marketsMoved} {e.marketsMoved === 1 ? "perp" : "perps"}
+          {e.oiMoved ? <span className={s.dim}> · {fmtUsdCompact(e.oiMoved)} OI</span> : null}
+        </span>
+        {e.venue ? (
+          <span className={s.dim} title="Every Phoenix position the venue scan quoted through it">
+            {fmtUsdCompact(e.venue.oiUsd)} riding in · {fmtUsdCompact(e.venue.expectedLiqUsd)} modeled liq vs {fmtUsdCompact(e.venue.expectedLiqUsdQuiet)} quiet
+          </span>
+        ) : null}
+      </div>
+      <PerpRows perps={e.perps} lev={20} limit={3} oi={false} />
+      <span className={s.actions}>
+        <Link href={e.href} className={s.open}>
+          Open the event →
+        </Link>
+        <AskBrace about={{ kind: "event", id: e.row.id, title: e.row.title, at: e.row.at }} />
+      </span>
+    </li>
   );
 }

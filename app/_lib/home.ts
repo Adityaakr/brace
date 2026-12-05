@@ -10,7 +10,22 @@ import { cachedCalendar } from "@/lib/calendar/cached";
 import type { CrowdMarket, CrowdSource } from "@/lib/crowd";
 import { getMarkets, type MarketInfo } from "@/lib/phoenix";
 import { getMarketsView, type MarketRow } from "./catalog";
-import { crowdFor, crowdSeries, type CrowdSeries } from "./crowd";
+import { crowdFor, crowdHistory, crowdSeries, type CrowdSeries } from "./crowd";
+import { getVenueScan } from "./data";
+import {
+  consensusRead,
+  crowdRead,
+  historyRead,
+  leaderRef,
+  meaning,
+  perpLines,
+  venueRead,
+  type ConsensusRead,
+  type CrowdRead,
+  type HistoryRead,
+  type PerpLine,
+  type VenueRead,
+} from "./eventinsight";
 import { movedMarkets, oddsAt, riskThrough, typicalMove } from "./eventrisk";
 import { eventHref } from "./links";
 
@@ -170,37 +185,63 @@ export async function getHome(now: number): Promise<HomeData> {
 export interface BandEvent {
   row: CalendarRow;
   href: string;
-  crowd: { headline: string; source: CrowdSource; url: string; stale: boolean } | null;
-  /** The market it shakes most, with Brace's numbers through it. */
-  lead: MoveLine | null;
+  /** The crowd's odds, the leader's move over a day and its week. */
+  crowd: CrowdRead | null;
+  cons: ConsensusRead | null;
+  /** How the same release moved BTC, ETH and SOL before; null when the study does not cover it. */
+  hist: HistoryRead | null;
+  /** Real Phoenix positions riding into it (venue scan). */
+  venue: VenueRead | null;
+  /** The markets it shakes most, with their liq-odds ladders. */
+  perps: PerpLine[];
   marketsMoved: number;
   oiMoved: number;
+  /** One plain sentence from the numbers above, at 20x. */
+  meaning: string;
 }
 
 /**
  * The next high-impact events (one per kind) for a strip above a list of
- * markets: the crowd's headline, how many perps each moves and the one it
- * shakes most. Same cached inputs as the home page, no history reads.
+ * markets, with the analysis each card shows: the crowd and its 24 h move,
+ * forecasts against the last print, past reactions, real open interest
+ * riding into it and the perps it shakes most at 20x. Same cached inputs as
+ * the home page, plus one leader-history read per card (cached 5 min) and
+ * the memoised venue scan.
  */
 export async function getEventBand(now: number, n = 4): Promise<BandEvent[]> {
-  const [view, info, rows] = await Promise.all([
+  const [view, info, rows, scan] = await Promise.all([
     getMarketsView(now).catch(() => null),
     getMarkets().catch(() => new Map<string, MarketInfo>()),
     cachedCalendar({ from: now - 2 * 3600_000, to: now + 21 * DAY }).catch(() => [] as CalendarRow[]),
+    getVenueScan(now).catch(() => null),
   ]);
   const markets = view?.rows ?? [];
   const picked = pickHeroes(rows, now, n);
-  const crowds = await Promise.all(picked.map((r) => (r.crowdKey ? crowdFor(r.crowdKey) : Promise.resolve(null))));
+  const crowds = await Promise.all(
+    picked.map(async (r) => {
+      const m = r.crowdKey ? await crowdFor(r.crowdKey) : null;
+      if (!m) return null;
+      const ref = leaderRef(m);
+      return crowdRead(m, ref ? await crowdHistory(ref) : []);
+    }),
+  );
   return picked.map((row, i) => {
-    const moved = movedMarkets(row, markets);
-    const c = crowds[i];
+    const { lines, moved, oiUsd } = perpLines(row, markets, info, 3);
+    const crowd = crowds[i] ?? null;
+    const cons = consensusRead(row);
+    const hist = historyRead(row);
+    const v = scan?.events.find((e) => e.event.id === (row.eventId ?? row.id));
     return {
       row,
       href: eventHref(row),
-      crowd: c && c.headline ? { headline: c.headline, source: c.source, url: c.url, stale: !!c.stale } : null,
-      lead: lines(row, markets, info, 1)[0] ?? null,
-      marketsMoved: moved.length,
-      oiMoved: moved.reduce((a, m) => a + m.oiUsd, 0),
+      crowd,
+      cons,
+      hist,
+      venue: v ? venueRead({ board: v.board, at: scan!.scannedAt, source: "venue" }) : null,
+      perps: lines,
+      marketsMoved: moved,
+      oiMoved: oiUsd,
+      meaning: meaning({ crowd, cons, hist, perps: lines, lev: 20 }),
     };
   });
 }
