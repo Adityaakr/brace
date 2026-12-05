@@ -40,7 +40,7 @@ import { sendAndConfirm } from "@/lib/trade/server/send";
 import type { EventSnapshot } from "./model";
 import { KEYS, type Store } from "./store";
 
-import { canonicalJson, memoFor, sha256Hex, solscanTx } from "./commit-core";
+import { canonicalJson, landedBeforeRelease, memoFor, sha256Hex, solscanTx } from "./commit-core";
 
 export { canonicalJson, landedBeforeRelease, memoFor, parseMemo, sha256Hex, solscanTx } from "./commit-core";
 
@@ -197,7 +197,9 @@ async function withLease<T>(store: Store, eventId: string, deps: CommitDeps, fn:
   }
 }
 
-const unsettled = (k: Commitment | null): k is Commitment => !!k && (k.state === "sent" || k.state === "expired");
+/** Confirmed, but without the chain's block time it cannot show it landed before the release: worth asking again. */
+const needsBlockTime = (k: Commitment) => k.state === "confirmed" && k.blockTime == null && k.slot !== null && !landedBeforeRelease(k);
+const unsettled = (k: Commitment | null): k is Commitment => !!k && (k.state === "sent" || k.state === "expired" || needsBlockTime(k));
 
 /**
  * Settle a send an earlier run made: confirmed (with the chain's block time),
@@ -207,6 +209,13 @@ const unsettled = (k: Commitment | null): k is Commitment => !!k && (k.state ===
  */
 async function settle(k: Commitment, store: Store, deps: CommitDeps): Promise<{ commitment: Commitment; changed: boolean; inFlight: boolean }> {
   const clock = deps.now ?? Date.now;
+  if (needsBlockTime(k)) {
+    const blockTime = await blockTimeOf(deps.rpc, k.slot!);
+    if (blockTime === null) return { commitment: k, changed: false, inFlight: false };
+    const next = { ...k, blockTime };
+    await store.putJSON(KEYS.commitment(k.eventId), next);
+    return { commitment: next, changed: true, inFlight: false };
+  }
   const st = await signatureState(deps.rpc, k.signature);
   let next: Commitment | null = null;
   if (st.state === "confirmed") {
@@ -255,7 +264,7 @@ export async function ensureCommitted(snap: EventSnapshot, store: Store, deps: C
   const tooLate = (t: number) => releaseAt - t < SEND_CUTOFF_MS;
   const seen = await store.getJSON<Commitment>(key);
   const mine = (k: Commitment | null): k is Commitment => !!k && k.takenAt === snap.takenAt;
-  if (mine(seen) && seen.state === "confirmed") return { acted: false, reason: "committed", commitment: seen };
+  if (mine(seen) && seen.state === "confirmed" && !needsBlockTime(seen)) return { acted: false, reason: "committed", commitment: seen };
   if (tooLate(now) && !unsettled(seen)) return { acted: false, reason: "after-release", commitment: seen };
 
   const r = await withLease(store, snap.eventId, deps, async (): Promise<EnsureResult> => {
@@ -321,7 +330,16 @@ export async function ensureCommitted(snap: EventSnapshot, store: Store, deps: C
     if (res.state === "confirmed") {
       final = { ...sent, state: "confirmed", slot: res.slot ?? null, confirmedAt: clock(), blockTime: res.slot ? await blockTimeOf(deps.rpc, res.slot) : null };
     } else if (res.state === "failed") {
-      final = { ...sent, state: "failed", error: res.error ?? "The commit transaction failed." };
+      // "failed" also covers an RPC error on the first send, which the network may have taken anyway: ask the chain.
+      const st = await signatureState(deps.rpc, signature);
+      if (st.state === "confirmed") {
+        final = { ...sent, state: "confirmed", slot: st.slot, confirmedAt: clock(), blockTime: st.slot !== null ? await blockTimeOf(deps.rpc, st.slot) : null };
+      } else if (st.state === "failed") {
+        final = { ...sent, state: "failed", slot: st.slot, error: res.error ?? "The commit transaction failed." };
+      } else {
+        // Not on chain (yet): settled by block height like any send in flight.
+        final = { ...sent, error: `The send reported an error (${res.error ?? "unknown"}); the next run checks whether it landed.` };
+      }
     } else if (await heightPassed(deps.rpc, sent.lastValidBlockHeight!)) {
       final = { ...sent, state: "expired", error: "The commit transaction expired before it landed; the next run resends it." };
     } else {

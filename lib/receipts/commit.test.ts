@@ -90,11 +90,13 @@ type Land = "confirmed" | "never" | "fail";
  */
 function fakeRpc(land: Land = "confirmed") {
   const sent: string[] = [];
-  const chain = { land, height: 50, blockTime: RELEASE - 30 * MIN };
+  const chain = { land, height: 50, blockTime: RELEASE - 30 * MIN, sendErrors: false, blockTimeFails: false };
   const rpc: RpcClient = {
     async call<T>(method: string, params: unknown[]): Promise<T> {
       if (method === "sendTransaction") {
         sent.push(params[0] as string);
+        // The network took it, but the RPC's answer was an error.
+        if (chain.sendErrors) throw new Error("RPC timeout");
         return "sig" as T;
       }
       if (method === "getSignatureStatuses") {
@@ -102,7 +104,10 @@ function fakeRpc(land: Land = "confirmed") {
         return { value: [chain.land === "fail" ? { slot: 7, err: { InstructionError: [0, "Custom"] }, confirmationStatus: "processed" } : { slot: 321, err: null, confirmationStatus: "confirmed" }] } as T;
       }
       if (method === "getBlockHeight") return chain.height as T;
-      if (method === "getBlockTime") return Math.floor(chain.blockTime / 1000) as T;
+      if (method === "getBlockTime") {
+        if (chain.blockTimeFails) throw new Error("getBlockTime unavailable");
+        return Math.floor(chain.blockTime / 1000) as T;
+      }
       throw new Error(`unexpected ${method}`);
     },
     async latestBlockhash() {
@@ -115,7 +120,7 @@ function fakeRpc(land: Land = "confirmed") {
   return { rpc, sent, chain };
 }
 
-type TestDeps = CommitDeps & { sent: string[]; chain: { land: Land; height: number; blockTime: number }; at: number };
+type TestDeps = CommitDeps & { sent: string[]; chain: ReturnType<typeof fakeRpc>["chain"]; at: number };
 
 /** Commit deps on a fake chain, with a wall clock the test sets (`d.at`). */
 async function deps(land: Land = "confirmed"): Promise<TestDeps> {
@@ -318,6 +323,38 @@ describe("ensureCommitted", () => {
     expect(landedBeforeRelease({ ...r.commitment!, blockTime: RELEASE + 10_000 })).toBe(false);
     // Without a block time, Brace's own confirmation time stands in.
     expect(landedBeforeRelease({ ...r.commitment!, blockTime: null, confirmedAt: RELEASE + 1 })).toBe(false);
+  });
+
+  it("keeps a send whose RPC answer was an error in flight, and records it when it lands", async () => {
+    const store = memoryStore();
+    const d = await deps("never");
+    d.chain.sendErrors = true;
+    const snap = snapshot(RELEASE - 60 * MIN);
+    const r1 = await ensureAt(snap, store, d, RELEASE - 60 * MIN);
+    expect(r1.acted && r1.commitment).toMatchObject({ state: "sent", error: expect.stringMatching(/next run checks/) });
+    d.chain.land = "confirmed";
+    const r2 = await ensureAt(snap, store, d, RELEASE - 55 * MIN);
+    expect(r2.acted && r2.commitment.state).toBe("confirmed");
+    expect(txs(d)).toBe(1);
+  });
+
+  it("asks again for a block time it could not read, when only that shows the memo beat the release", async () => {
+    const store = memoryStore();
+    const d = await deps("never");
+    await ensureAt(snapshot(RELEASE - 60 * MIN), store, d, RELEASE - 3 * MIN);
+    d.chain.land = "confirmed";
+    d.chain.blockTimeFails = true;
+    d.chain.blockTime = RELEASE - 40_000;
+    d.at = RELEASE + 5 * MIN;
+    const r1 = await settleCommitment(FED.id, store, d);
+    expect(r1.acted && r1.commitment).toMatchObject({ state: "confirmed", blockTime: null });
+    expect(landedBeforeRelease(r1.commitment!)).toBe(false);
+    d.chain.blockTimeFails = false;
+    const r2 = await settleCommitment(FED.id, store, d);
+    expect(r2.acted && r2.commitment).toMatchObject({ state: "confirmed", blockTime: RELEASE - 40_000 });
+    expect(landedBeforeRelease(r2.commitment!)).toBe(true);
+    // Settled: nothing more to ask.
+    expect(await settleCommitment(FED.id, store, d)).toMatchObject({ acted: false });
   });
 
   it("reports an on-chain failure with the error", async () => {
