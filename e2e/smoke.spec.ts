@@ -5,10 +5,22 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/Liquidation risk has a calendar/i);
   // The exchange chrome is hidden; the landing has its own header with one way in.
   // The pages show from tablet width up; phones get the one button.
-  if (!isMobile) await expect(page.getByRole("navigation", { name: "Brace Markets pages" })).toBeVisible();
-  // Six sections on the homepage; the rest live on How it works, Proof and About.
-  for (const id of ["odds", "how", "proof", "solana"]) await expect(page.locator(`section#${id}`), id).toBeAttached();
-  for (const id of ["markets", "events", "priced", "tour", "security", "sources", "roadmap", "faq"]) await expect(page.locator(`section#${id}`), id).toHaveCount(0);
+  if (!isMobile) await expect(page.getByRole("navigation", { name: "Brace Markets sections" })).toBeVisible();
+  // The whole story on one page, in order; How it works, Proof and About reuse its sections.
+  const order = ["problem", "markets", "events", "priced", "how", "tour", "odds", "solana", "security", "sources", "who", "proof", "roadmap", "faq"];
+  for (const id of order) await expect(page.locator(`section#${id}`), id).toHaveCount(1);
+  const ids = await page.locator("section[id]").evaluateAll((els) => els.map((e) => e.id));
+  expect(ids.filter((id) => order.includes(id))).toEqual(order);
+  // The header's anchors land on sections of this page.
+  for (const a of await page.getByRole("navigation", { name: "Brace Markets sections" }).getByRole("link").all()) {
+    const href = (await a.getAttribute("href")) ?? "";
+    expect(href).toMatch(/^\/#[a-z]+$/);
+    await expect(page.locator(href.slice(1)), href).toHaveCount(1);
+  }
+  // The hero's logo rows sit clear above the live dashboard: no overlap, its glow line below them.
+  const logos = await page.locator("ul[aria-labelledby='odds-from']").evaluate((el) => el.parentElement!.parentElement!.getBoundingClientRect().bottom);
+  const dash = await page.locator("[class*='dashWrap']").evaluate((el) => el.getBoundingClientRect().top);
+  expect(dash - logos).toBeGreaterThanOrEqual(48);
   // Why Solana: five claims, each linked to its proof.
   await expect(page.locator("#solana article")).toHaveCount(5);
   for (const a of await page.locator("#solana article a").all()) await expect(a).toHaveAttribute("href", /^(\/|https:\/\/solscan\.io\/)/);
@@ -39,7 +51,12 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
   await expect(page.locator("#how").getByText("Live: Timeout", { exact: true })).toBeAttached();
   await expect(page.locator("#how").getByText(/^Next: Hedge and Floor bought on World/)).toBeAttached();
 
-  // How it works: the next events priced, every market, the week and the app.
+  // More in the app: Fix my odds and alerts, each with its way in.
+  const more = page.locator("#tour article");
+  await expect(more.filter({ hasText: "Fix my odds" }).getByRole("link")).toHaveAttribute("href", "/trade/SOL");
+  await expect(more.filter({ hasText: "Alerts before the release" }).getByRole("link")).toHaveAttribute("href", "/alerts");
+
+  // How it works (its own page too): the next events priced, every market, the week and the app.
   await page.goto("/how-it-works");
   for (const id of ["problem", "priced", "markets", "events", "tour"]) await expect(page.locator(`section#${id}`), id).toBeAttached();
   // The next events, priced: each card links to its event page.
@@ -97,10 +114,12 @@ test("one headline everywhere: hero, footer, title, description and social card"
   await expect(page.getByText("Your keys, your wallet", { exact: true })).toHaveCount(0);
 });
 
-test("the proof page quotes its references with sources, and the changelog dates what is live", async ({ page }) => {
-  await page.goto("/proof");
+test("the landing's proof leads with the backtest, quotes its references with sources, and the changelog dates what is live", async ({ page }) => {
+  await page.goto("/");
   const proof = page.locator("section#proof");
   await expect(proof).not.toContainText(/Built during the hackathon/i);
+  // The backtest opens the proof, linked to the calibration page.
+  await expect(proof.getByRole("link", { name: /replayed minute by minute/ })).toHaveAttribute("href", "/calibration");
   // Five references; the hackathon brief and its judges line moved to About.
   const refs = proof.getByRole("list", { name: "Who's asking for this" }).getByRole("link");
   await expect(refs).toHaveCount(5);

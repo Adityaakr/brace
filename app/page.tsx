@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MarketingHeader } from "./_components/SiteHeader";
-import { FinalCta, Hero, HomeLive, HomeProof, LandingFooter, WhySolana } from "./_components/landing/sections";
+import { Faq, FinalCta, Hero, LandingFooter, LiveSections, Proof, Roadmap, Security, Sources, Venue, Who, WhySolana } from "./_components/landing/sections";
 import { SITE_DESCRIPTION, SITE_TITLE } from "./_lib/headline";
 import s from "./_components/landing/landing.module.css";
 
@@ -16,28 +16,45 @@ export const metadata: Metadata = {
 };
 
 /*
- * The homepage, six sections (the rest moved to /how-it-works, /proof and
- * /about, linked from the header and the footer):
- *   Hero          → the next event and one live liq odds number
- *   Liq odds      → the live slider on a real market, with the backtest's observed counts
- *   How it works  → four steps
- *   Proof         → the backtest, the latest receipt and its Solana commitment
- *   Why Solana    → five claims, each linked to its proof
- *   Start         → sign in, or open the app
+ * The landing page, in the Nebulink template's language (docs/DESIGN-FRAMER.md),
+ * in its full one-page order (the sections live in ./_components/landing/sections.tsx;
+ * /how-it-works, /proof and /about reuse them):
+ *   Hero + live dashboard → the next event and one live liq odds number
+ *   Live strips           → Phoenix marks, then what the crowd expects
+ *   Why events matter     → sourced numbers and a live demo card
+ *   Markets, Events       → every perp with its next event; the week from the calendar
+ *   Next events, priced   → the next high-impact events: crowd odds, markets moved, 20x liq odds
+ *   How it works          → four steps, then "Try it in 60 seconds"
+ *   Inside the app        → three screens of the public app, then Fix my odds, alerts and Brace AI
+ *   Liq odds, explained   → a toy on a real market: leverage vs odds, with the backtest's observed counts
+ *   The whole venue       → every open Phoenix position priced into the next release (venue scan)
+ *   Why Solana            → five claims, each linked to its proof
+ *   Self-custody, Data sources, Who it's for
+ *   Proof                 → the backtest, the latest receipt, live receipts, this week, who has asked for this
+ *   Roadmap, FAQ, final CTA, footer
  * Every number is live data, live model output, or a sourced figure with its source linked beside it.
+ * Where a live value is unavailable the sentence that needs it is left out.
  */
 export default function Landing() {
   return (
     <div data-marketing="" className={s.root}>
       <MarketingHeader />
       <Hero />
-      <Suspense fallback={<div className={s.section} style={{ minHeight: 1400 }} aria-busy="true" />}>
-        <HomeLive />
+      <Suspense fallback={<div className={s.tickerWrap} style={{ minHeight: 112 }} aria-busy="true" />}>
+        <LiveSections />
       </Suspense>
-      <HomeProof />
+      <Suspense fallback={null}>
+        <Venue />
+      </Suspense>
       <Suspense fallback={<div className={s.section} style={{ minHeight: 640 }} aria-busy="true" />}>
         <WhySolana />
       </Suspense>
+      <Security />
+      <Sources />
+      <Who />
+      <Proof />
+      <Roadmap />
+      <Faq />
       <FinalCta />
       <LandingFooter />
     </div>

@@ -16,15 +16,16 @@ import { Icon } from "./Icon";
 import s from "./SiteHeader.module.css";
 import { SourceBadge } from "./SourceBadge";
 
+/** Anchors on the one-page landing; from /how-it-works, /proof or /about they lead back to the same section. */
 const MARKETING_NAV = [
+  { href: "/#markets", label: "Markets" },
+  { href: "/#how", label: "How it works" },
   { href: "/#odds", label: "Liq odds" },
-  { href: "/how-it-works", label: "How it works" },
-  { href: "/proof", label: "Proof" },
-  { href: "/about", label: "About" },
-  { href: "/markets", label: "Markets" },
+  { href: "/#proof", label: "Proof" },
+  { href: "/#faq", label: "FAQ" },
 ];
 
-/** Landing header: the template's floating pill, the marketing pages and one way into the app. */
+/** Landing header: the template's floating pill, section anchors and one way into the app. */
 export function MarketingHeader() {
   return (
     <header className={s.mHeader}>
@@ -32,8 +33,8 @@ export function MarketingHeader() {
         <Link href="/" className={s.brand} aria-label={`${BRAND_NAME} home`}>
           <Wordmark size={24} />
         </Link>
-        <nav className={s.anchors} aria-label="Brace Markets pages">
-          {/* No prefetch: the header is always in view, and prefetching every page preloads stylesheets and photos this page never uses. */}
+        <nav className={s.anchors} aria-label="Brace Markets sections">
+          {/* No prefetch: the header is always in view, and prefetching "/" from the other pages preloads stylesheets and photos they never use. */}
           {MARKETING_NAV.map((n) => (
             <Link key={n.href} href={n.href} className={s.anchor} prefetch={false}>
               {n.label}

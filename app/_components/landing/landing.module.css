@@ -227,7 +227,10 @@
 
 /* ---------- Hero dashboard ---------- */
 
-.dashWrap {
+/* The global .page (margin: 0 auto) sits on the same element and loads after
+ * this module in production, so a bare .dashWrap margin lost the cascade and
+ * the card rode up into the logo rows. Two classes win regardless of order. */
+.hero .dashWrap {
   position: relative;
   margin-top: 104px;
   animation: dash-in 1.4s 0.35s var(--spring) both;
@@ -1638,7 +1641,7 @@
   }
 }
 @media (max-width: 559px) {
-  .dashWrap {
+  .hero .dashWrap {
     margin-top: 72px;
   }
   .dash {
@@ -2722,7 +2725,9 @@ a.roadItem:focus-visible .roadGo {
 
 /* ---------- Footer ---------- */
 
-.foot {
+/* .root .foot, not .foot: the footer also carries the global .page, whose
+ * padding shorthand would otherwise reset this padding-block in production. */
+.root .foot {
   display: grid;
   gap: 28px;
   padding-block: 48px 40px;
@@ -3899,4 +3904,46 @@ a.roadItem:focus-visible .roadGo {
 .stepNext strong {
   color: var(--text-2);
   font-weight: 600;
+}
+
+/* Tour: "More in the app", the newer tools the screenshots do not show. */
+.appMore {
+  margin-top: clamp(48px, 6vw, 72px);
+}
+.appMore > h3 {
+  margin: 0 0 clamp(20px, 3vw, 28px);
+  text-align: center;
+}
+@media (min-width: 1100px) {
+  .appMoreGrid[data-n="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .appMoreGrid[data-n="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 700px) and (max-width: 1099.98px) {
+  .appMoreGrid[data-n="3"] > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+.appMoreGrid .solProof {
+  margin-top: auto;
+  padding-top: 6px;
+}
+/* Brace AI's way in is a button styled as the cards' link. */
+.askLink {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+/* Proof: six cards two up; when a live card is absent the odd last one spans the row. */
+@media (min-width: 900px) {
+  .proofGrid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }

@@ -1,7 +1,7 @@
 /**
- * The landing's sections, shared by the homepage (six of them) and the pages
- * the rest moved to: How it works, Proof and About. Server components; each
- * reads live data the way it did on the one-page landing.
+ * The landing's sections: the homepage renders all of them in order, and
+ * How it works, Proof and About reuse them as pages of their own. Server
+ * components; each reads live data.
  */
 import Image from "next/image";
 import Link from "next/link";
@@ -20,6 +20,8 @@ import { LocalTime } from "./LocalTime";
 import { MarketLogo } from "../markets/MarketLogo";
 import { Ticker } from "../motion/Ticker";
 import { SourceBadge, SourceList } from "../SourceBadge";
+import { aiEnabled } from "@/lib/ai/config";
+import { AskAbout } from "../ai/AskBrace";
 import { CATEGORY_LABEL } from "@/lib/calendar";
 import { SOURCE_LABEL } from "@/lib/crowd";
 import { getCalendar, getCalibration, getCommitment, getReceipt, getSlate, getUpcoming, getVenueScan, storedVenueScan } from "../../_lib/data";
@@ -346,14 +348,20 @@ async function DashSide() {
 
 /* ---------- The live sections, read once per page ---------- */
 
-/** Homepage: the live slider, then how it works. */
-export async function HomeLive() {
+/** Homepage: the live strips, why events matter, every market, the week, the next events priced, how it works, the app, then the live slider. */
+export async function LiveSections() {
   const now = await requestNow();
   const data = await getLanding(now);
   return (
     <>
-      <Odds data={data} />
+      <Strips data={data} now={now} />
+      <Problem data={data} />
+      <Markets data={data} />
+      <Week data={data} now={now} />
+      <Priced data={data} now={now} />
       <How data={data} />
+      <Tour />
+      <Odds data={data} />
     </>
   );
 }
@@ -1027,9 +1035,9 @@ export function How({ data }: { data: LandingData }) {
             <p className={s.stepNext}>
               <strong>Next:</strong> Hedge and Floor bought on World, and a keeper that cuts and restores for you.
             </p>
-            <Link href="/proof#roadmap" className={s.more}>
+            <a href="#roadmap" className={s.more}>
               See the roadmap <Icon name="arrow" size={16} />
-            </Link>
+            </a>
           </div>
           <div className={`${s.rowArt} reveal-left`}>
             <div className={`${s.glass} ${s.ticket}`}>
@@ -1341,7 +1349,57 @@ export function Tour() {
           </Link>
         ))}
       </div>
+      <AppMore />
     </section>
+  );
+}
+
+/** Three newer tools the screens above do not show, each with its own way in. Brace AI only when it is on. */
+function AppMore() {
+  const ai = aiEnabled();
+  return (
+    <div className={s.appMore}>
+      <h3 id="more-h" className={`${s.h4} reveal`}>
+        More in the app
+      </h3>
+      <div className={`${s.secGrid} ${s.appMoreGrid} stagger`} data-n={ai ? 3 : 2}>
+        <article className={s.secCard}>
+          <span className={s.secIcon}>
+            <Icon name="target" size={22} />
+          </span>
+          <h3 className={s.h6}>Fix my odds</h3>
+          <p>
+            Pick the liq odds you accept through the next release. On the ticket, Brace takes the largest leverage that fits; on an open position, it opens Timeout at
+            that leverage, one signature to cut and one tap to restore.
+          </p>
+          <Link href="/trade/SOL" className={`${s.more} ${s.solProof}`} prefetch={false}>
+            Try it on SOL-PERP <Icon name="arrow" size={16} />
+          </Link>
+        </article>
+        <article className={s.secCard}>
+          <span className={s.secIcon}>
+            <Icon name="bell" size={22} />
+          </span>
+          <h3 className={s.h6}>Alerts before the release</h3>
+          <p>Rules per wallet: an odds line, a hold or a window, how far ahead, and where to send it, by browser push, email or Telegram.</p>
+          <Link href="/alerts" className={`${s.more} ${s.solProof}`} prefetch={false}>
+            Set an alert <Icon name="arrow" size={16} />
+          </Link>
+        </article>
+        {ai ? (
+          <article className={s.secCard}>
+            <span className={s.secIcon}>
+              <Icon name="spark" size={22} />
+            </span>
+            <h3 className={s.h6}>Brace AI</h3>
+            <p>Ask about a market, an event or your own positions. Answers are read from Brace&apos;s live data: the calendar, the crowd, Phoenix markets and the liq-odds model.</p>
+            <AskAbout className={`${s.more} ${s.solProof} ${s.askLink}`} prompt="What is the next release that moves SOL, and what are the liq odds at 20x through it?">
+              Ask Brace AI
+            </AskAbout>
+          </article>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -1794,53 +1852,33 @@ export function Who() {
   );
 }
 
-/* ---------- Home proof: the backtest, the latest receipt and its commitment ---------- */
+/* ---------- The model's backtest, as one proof card ---------- */
 
-export function HomeProof() {
+/** Two years of releases replayed against the model (v2.1): expected touches against observed. */
+function BacktestCard() {
   const ref = MODEL_BACKTEST.series.reference;
   const all = ref.event.all;
   const lev20 = ref.byLeverage.find((l) => l.leverage === 20);
   return (
-    <section id="proof" className={`page ${s.section}`} aria-labelledby="proof-h">
-      <Head
-        id="proof-h"
-        tag="Proof"
-        title="Checked against what happened"
-        sub="Two years of releases replayed, and every live quote frozen, committed to Solana before the print and scored after it."
-      />
-      <div className={`${s.proofGrid} stagger`}>
-        <ProofCard
-          href="/calibration"
-          icon="receipt"
-          foot={
-            <span className={s.more} style={{ margin: 0 }}>
-              See the backtest <Icon name="arrow" size={16} />
-            </span>
-          }
-        >
-          {ref.releases} jobs, CPI and Fed releases since {spanLabelOf(ref.span)} replayed minute by minute: the model expected{" "}
-          <span className="num">{Math.round(all.expectedHits)}</span> liquidation touches across <span className="num">{all.n.toLocaleString("en-US")}</span> quotes, and{" "}
-          <span className="num">{all.hits}</span> happened.
-          {lev20 ? (
-            <>
-              {" "}
-              At 20x it quoted <span className="num">{fmtProb(lev20.meanP)}</span>; <span className="num">{fmtProb(lev20.hitRate)}</span> were touched.
-            </>
-          ) : null}
-        </ProofCard>
-        <Suspense fallback={<div className={`${s.slideCard} ${s.proofCard}`} style={{ minHeight: 220 }} aria-busy="true" />}>
-          <LatestReceipt />
-        </Suspense>
-      </div>
-      <Suspense fallback={null}>
-        <ThisWeek />
-      </Suspense>
-      <p className={s.proofMore}>
-        <Link href="/proof" className={s.more}>
-          All the proof: live receipts, the whole venue, who&apos;s asking for this <Icon name="arrow" size={16} />
-        </Link>
-      </p>
-    </section>
+    <ProofCard
+      href="/calibration"
+      icon="receipt"
+      foot={
+        <span className={s.more} style={{ margin: 0 }}>
+          See the backtest <Icon name="arrow" size={16} />
+        </span>
+      }
+    >
+      {ref.releases} jobs, CPI and Fed releases since {spanLabelOf(ref.span)} replayed minute by minute: the model expected{" "}
+      <span className="num">{Math.round(all.expectedHits)}</span> liquidation touches across <span className="num">{all.n.toLocaleString("en-US")}</span> quotes, and{" "}
+      <span className="num">{all.hits}</span> happened.
+      {lev20 ? (
+        <>
+          {" "}
+          At 20x it quoted <span className="num">{fmtProb(lev20.meanP)}</span>; <span className="num">{fmtProb(lev20.hitRate)}</span> were touched.
+        </>
+      ) : null}
+    </ProofCard>
   );
 }
 
@@ -1931,7 +1969,7 @@ async function LatestReceipt() {
   );
 }
 
-/* ---------- Proof: live receipts, then who has asked for this ---------- */
+/* ---------- Proof: the backtest, live receipts, this week, then who has asked for this ---------- */
 
 export function Proof() {
   return (
@@ -1940,10 +1978,22 @@ export function Proof() {
         id="proof-h"
         tag="Proof"
         title="Receipts, not testimonials"
-        sub="Every number below was read from Phoenix, the calendar, the crowd or Brace's own record within the last minute."
+        sub="Two years of releases replayed, every live quote committed to Solana before the print and scored after it, and every other number read from Phoenix, the calendar or the crowd within the last minute."
       />
-      <Suspense fallback={<div className={s.proofGrid} style={{ minHeight: 520 }} />}>
-        <ProofCards />
+      <Suspense fallback={<div className={s.proofGrid} style={{ minHeight: 760 }} aria-busy="true" />}>
+        <ProofCards
+          lead={
+            <>
+              <BacktestCard />
+              <Suspense fallback={<div className={`${s.slideCard} ${s.proofCard}`} style={{ minHeight: 220 }} aria-busy="true" />}>
+                <LatestReceipt />
+              </Suspense>
+            </>
+          }
+        />
+      </Suspense>
+      <Suspense fallback={null}>
+        <ThisWeek />
       </Suspense>
       <References />
     </section>
@@ -1964,7 +2014,8 @@ function ProofCard({ href, icon, children, foot }: { href: string; icon: IconNam
   );
 }
 
-export async function ProofCards() {
+/** The live proof cards; `lead` (the backtest and the latest receipt) opens the same grid. */
+export async function ProofCards({ lead }: { lead?: React.ReactNode }) {
   const now = await requestNow();
   const [{ home }, cal, calendar] = await Promise.all([getLanding(now), getCalibration().catch(() => null), getCalendar(now).catch(() => null)]);
   const oi = home.markets.reduce((a, r) => a + r.oiUsd, 0);
@@ -1979,6 +2030,7 @@ export async function ProofCards() {
   const sources = [...new Set(crowd.map((c) => c.source))].map((src) => ({ source: src, label: SOURCE_LABEL[src] }));
   return (
     <div className={`${s.proofGrid} stagger`}>
+      {lead}
       <ProofCard href="/markets" icon="markets" foot={<span className="muted">Phoenix public API, refreshed every 15 seconds.</span>}>
         {home.markets.length ? (
           <>
