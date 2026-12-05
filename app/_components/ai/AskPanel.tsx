@@ -265,6 +265,8 @@ export default function AskPanel({ open, request, onClose }: { open: boolean; re
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [seen, setSeen] = useState(0);
+  // The last question a page filled in, so the next one replaces it but never a typed draft.
+  const [filled, setFilled] = useState("");
   const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -280,7 +282,12 @@ export default function AskPanel({ open, request, onClose }: { open: boolean; re
   if (request && request.n !== seen) {
     setSeen(request.n);
     if (request.context) setCtx({ context: request.context, label: request.label ?? (request.context.kind === "market" ? request.context.symbol : "This page") });
-    if (request.prompt) setInput(request.prompt.slice(0, MAX_Q));
+    else if (request.context === null) setCtx(null);
+    if (request.prompt && (!input.trim() || input === filled)) {
+      const q = request.prompt.slice(0, MAX_Q);
+      setInput(q);
+      setFilled(q);
+    }
   }
   // ...then remember who opened the panel and focus the input.
   useEffect(() => {

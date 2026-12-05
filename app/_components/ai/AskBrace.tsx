@@ -44,7 +44,7 @@ export function AskBraceHost() {
           data-raised={path?.startsWith("/trade") ? "" : undefined}
           onClick={() => {
             const context = contextFromPath(window.location.pathname);
-            openBraceAi(context ? { context, label: context.kind === "market" ? context.symbol : "This event" } : {});
+            openBraceAi(context ? { context, label: context.kind === "market" ? context.symbol : "This event" } : { context: null });
           }}
           aria-label="Ask Brace AI"
         >
@@ -64,7 +64,7 @@ export function AskBraceButton() {
       className="ai-launch"
       onClick={() => {
         const context = contextFromPath(window.location.pathname);
-        openBraceAi(context ? { context, label: context.kind === "market" ? context.symbol : "This event" } : {});
+        openBraceAi(context ? { context, label: context.kind === "market" ? context.symbol : "This event" } : { context: null });
       }}
       onPointerEnter={preloadPanel}
       onFocus={preloadPanel}

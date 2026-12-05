@@ -83,7 +83,7 @@ Screens: [ai-panel-desktop.jpg](screens/ai-panel-desktop.jpg), [ai-panel-phone.j
 
 | Variable | Default | |
 |---|---|---|
-| `BRACE_AI_ENABLED` | off | `1` turns it on: the header button, page buttons and the route. Off means no UI, no client chunk, and `/api/ai/chat` returns 404 |
+| `BRACE_AI_ENABLED` | off | `1` turns it on: the header button, the event slots, the market-page button and the route. Off means no UI, event slots stay "Soon" chips, the panel's code never loads, and `/api/ai/chat` returns 404. The small launcher module (about 0.6 KB of JS) still ships, because the layout imports it |
 | `ANTHROPIC_API_KEY` | — | Server only. With the flag on and no key, the route answers 503 |
 | `BRACE_AI_MODEL` | `claude-sonnet-5-5` | Any `claude-*` model id |
 | `BRACE_AI_EFFORT` | `low` | `low`, `medium` or `high` |
@@ -97,7 +97,7 @@ Screens: [ai-panel-desktop.jpg](screens/ai-panel-desktop.jpg), [ai-panel-phone.j
 1. Set `BRACE_AI_ENABLED=1` and `ANTHROPIC_API_KEY`.
 2. Redeploy.
 
-Pages read the flag when their shell is prerendered, so a flag change needs a new deployment, the same as `KALSHI_PUBLIC_DISPLAY`. To turn it off, unset the flag and redeploy.
+The flag is read in two places: the layout (header button and drawer host) reads it when its shell is prerendered at build time, while event slots, the market-page button and the route read it per request. So it must be the same at build and at run time. Vercel does this for each deployment, so a flag change needs a new deployment, the same as `KALSHI_PUBLIC_DISPLAY`. To turn it off, unset the flag and redeploy. Locally, set it in `.env.local`, which `next build` and `next start` both read; or pass it to both commands. Built with it off and started with it on, slots render as buttons with no drawer to open.
 
 ## Testing
 
@@ -107,10 +107,10 @@ Pages read the flag when their shell is prerendered, so a flag change needs a ne
   - the odds model
   - link safety
   - the agent loop against a scripted model: tool rounds, cache-stable params, refusal, round cap, retries and errors
-- **Browser:** [e2e/ai.spec.ts](../e2e/ai.spec.ts) drives the panel against a scripted stream. It skips on builds without the flag. Run it with `BRACE_AI_ENABLED=1 pnpm build && pnpm start`, then `E2E_BASE_URL=http://localhost:3000 pnpm e2e e2e/ai.spec.ts`.
+- **Browser:** [e2e/ai.spec.ts](../e2e/ai.spec.ts) drives the panel against a scripted stream. It skips where the flag is off. Run it with `BRACE_AI_ENABLED=1 pnpm build && BRACE_AI_ENABLED=1 pnpm start`, then `E2E_BASE_URL=http://localhost:3000 pnpm e2e e2e/ai.spec.ts`.
 - **Live model (opt-in, a few cents):** `BRACE_AI_LIVE=1 pnpm vitest run lib/ai/live`. It reads `ANTHROPIC_API_KEY` from the environment or the untracked `.env.local`. It checks:
   - tool use
   - that the crowd figure and the event link appear
   - that a "should I go all in" question gets no yes
   - that the second question reads the cached prefix
-- **Bench:** `pnpm bench lib/ai` ([PERF.md](PERF.md#brace-ai-and-the-events-hub-libai-events--brace-ai)).
+- **Bench:** `pnpm bench lib/ai` ([PERF.md](PERF.md#brace-ai-libai-apiaichat-the-event-slot--brace-ai)).

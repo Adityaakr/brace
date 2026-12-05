@@ -4,8 +4,11 @@ import type { ChatContext } from "@/lib/ai/types";
 export const OPEN_EVENT = "brace-ai:open";
 
 export interface OpenRequest {
-  /** What the page is about; the server tells the model, the panel shows it as a chip. */
-  context?: ChatContext;
+  /**
+   * What the page is about; the server tells the model, the panel shows it as a chip. `null`
+   * clears an earlier context (the header on a page about nothing in particular).
+   */
+  context?: ChatContext | null;
   /** Human label for the context chip ("Fed decision", "SOL"). */
   label?: string;
   /** Text to place in the input (never sent without the user pressing send). */

@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 // Brace AI's panel against a scripted stream (no model call). The assistant
-// is off unless BRACE_AI_ENABLED was set at build time, so this skips on
-// builds without it (CI by default).
+// is off unless BRACE_AI_ENABLED is set (at build and at run time), so this
+// skips where it is off (CI by default).
 const STREAM = [
   { t: "meta", id: "e2e", model: "claude-sonnet-5-5" },
   { t: "tool", name: "get_event", label: "Reading the event" },
@@ -17,8 +17,10 @@ const STREAM = [
 
 test("Brace AI opens from the events page, streams a grounded answer with safe links, and closes on Escape", async ({ page, isMobile }) => {
   await page.goto("/events");
+  // Off, every event slot is a "Soon" chip (a span); on, it is a button.
+  test.skip((await page.locator('span[data-ask-brace="event"]').count()) > 0, "Brace AI is off in this build");
   const launcher = page.getByRole("button", { name: "Ask Brace AI" }).first();
-  test.skip((await launcher.count()) === 0, "Brace AI is off in this build");
+  await expect(launcher).toBeVisible();
 
   let sent: { messages: { role: string; content: string }[]; context?: unknown } | null = null;
   await page.route("**/api/ai/chat", async (route) => {
@@ -48,8 +50,9 @@ test("Brace AI opens from the events page, streams a grounded answer with safe l
 test("an event slot opens Brace AI about that event, with its question ready to send", async ({ page }) => {
   await page.goto("/events");
   // The slot every event surface renders (app/_lib/ai.ts); a chip, not a button, when Brace AI is off.
+  test.skip((await page.locator('span[data-ask-brace="event"]').count()) > 0, "Brace AI is off in this build");
   const slot = page.locator('button[data-ask-brace="event"]:visible').first();
-  test.skip((await slot.count()) === 0, "Brace AI is off in this build");
+  await expect(slot).toBeVisible();
   const id = await slot.getAttribute("data-ask-id");
   const title = (await slot.getAttribute("data-ask-title"))!;
   let context: unknown = null;
