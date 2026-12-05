@@ -9,35 +9,10 @@
 import { classifySymbol, jumpSdFor } from "@/config/models";
 import type { CalendarRow } from "@/lib/calendar";
 import { eventRiskFor, type MarketInfo } from "@/lib/phoenix";
-import type { AssetClass, EventDef, EventKind, MarketBoardRow } from "@/lib/types";
+import { defForRow, engineKind, rowSymbol } from "@/lib/calendar/engine";
+import type { AssetClass, MarketBoardRow } from "@/lib/types";
 
-const MODELED: Partial<Record<CalendarRow["kind"], EventKind>> = { jobs: "jobs", cpi: "cpi", fomc: "fomc", pce: "pce", gdp: "gdp", earnings: "earnings" };
-
-/** The engine kind for a calendar row. */
-export function engineKind(row: CalendarRow): EventKind {
-  return MODELED[row.kind] ?? "other";
-}
-
-/** The symbol an earnings, unlock or lockup row is about, if any. */
-export function rowSymbol(row: CalendarRow): string | undefined {
-  return row.kind === "earnings" || row.kind === "unlock" || row.kind === "lockup" || row.kind === "expiry" ? row.moves.symbols[0] : undefined;
-}
-
-/** A calendar row as the EventDef the odds engine takes. */
-export function defForRow(row: CalendarRow): EventDef {
-  return {
-    id: row.eventId ?? row.id,
-    kind: engineKind(row),
-    title: row.title,
-    short: row.short,
-    releaseAt: row.at,
-    sourceZone: "America/New_York",
-    source: row.source,
-    moves: row.moves.classes,
-    ...(rowSymbol(row) ? { symbol: rowSymbol(row) } : {}),
-    ...(row.note ? { note: row.note } : {}),
-  };
-}
+export { defForRow, engineKind, rowSymbol } from "@/lib/calendar/engine";
 
 /** Typical release-minute move (1σ jump) of `symbol` through this row. */
 export function typicalMove(row: CalendarRow, symbol: string, assetClass: AssetClass): number {

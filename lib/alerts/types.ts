@@ -12,6 +12,13 @@ import type { EventKind } from "@/lib/types";
 
 export type Channel = "webpush" | "email" | "telegram";
 
+/**
+ * Which liq odds a rule's line is measured against:
+ *  - window: the 90-minute window around the release (30 min before to 60 after)
+ *  - hold: from now through the end of that window, i.e. holding until the print is over
+ */
+export type Basis = "window" | "hold";
+
 export interface PushTarget {
   endpoint: string;
   keys: { p256dh: string; auth: string };
@@ -34,6 +41,32 @@ export interface Subscription {
   /** Email needs a click to confirm; push and Telegram are confirmed by the grant itself. */
   confirmed: boolean;
   createdAt: number;
+  /** Which odds `minOdds` is measured against; default "window" (rules made before rules existed). */
+  basis?: Basis;
+  /** Only these event ids ("Alert me before it" on one event); empty or absent = every event of `kinds`. */
+  events?: string[];
+  /** A paused rule keeps its channel but sends nothing. */
+  paused?: boolean;
+}
+
+/** The fields a rule's owner can change after creating it. */
+export type RulePatch = Partial<Pick<Subscription, "leads" | "minOdds" | "kinds" | "basis" | "events" | "paused">>;
+
+/** A rule as its owner sees it: never the raw channel address. */
+export interface RuleView {
+  id: string;
+  channel: Channel;
+  /** "a•••@gmail.com", "Telegram chat", "This browser", or "Waiting for Telegram". */
+  to: string;
+  wallet: string;
+  leads: number[];
+  minOdds: number;
+  basis: Basis;
+  kinds: EventKind[];
+  events: string[];
+  paused: boolean;
+  confirmed: boolean;
+  createdAt: number;
 }
 
 /** One position line inside an alert. */
@@ -43,11 +76,15 @@ export interface AlertLine {
   leverage: number;
   withEvent: number;
   quiet: number;
+  /** Liq odds from now through the end of the event window (see Basis). */
+  hold?: number;
   /** Neutralize ticket route key, `${symbol}-${subaccountIndex}` (lib/trade/seed positionKey). */
   ticketKey?: string;
 }
 
 export interface AlertMessage {
+  /** What the message is, for its wording on each channel; default "alert". */
+  kind?: "alert" | "restore" | "ops";
   subId: string;
   channel: Channel;
   eventId: string;

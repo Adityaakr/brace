@@ -210,7 +210,7 @@ describe("subscribe flow", () => {
     expect((await refreshIndex(store))[0].confirmed).toBe(true);
     // Stored fields: nothing beyond what the channel needs.
     const doc = await store.getJSON<Subscription>(AK.sub(r.id));
-    expect(Object.keys(doc!).sort()).toEqual(["channel", "confirmed", "createdAt", "id", "kinds", "leads", "minOdds", "target", "wallet"]);
+    expect(Object.keys(doc!).sort()).toEqual(["basis", "channel", "confirmed", "createdAt", "events", "id", "kinds", "leads", "minOdds", "paused", "target", "wallet"]);
     const p = await subscribe(
       parseSubscribe({ channel: "webpush", wallet: WALLET, push: { endpoint: "https://fcm.googleapis.com/x", keys: { p256dh: "a", auth: "b" } } }, ENV),
       { store, senders, baseUrl: BASE, env: ENV },

@@ -6,6 +6,7 @@ import { Icon } from "../_components/Icon";
 import { getUpcoming } from "../_lib/data";
 import { fmtDayEt, fmtEt } from "../_lib/format";
 import { requestNow } from "../_lib/time";
+import { alertEvents } from "@/lib/alerts/events";
 import { AlertsForBook } from "./AlertsForBook";
 import s from "./alerts.module.css";
 
@@ -23,7 +24,7 @@ const HOW = [
   {
     icon: "target" as const,
     title: "Only past your line",
-    body: "Pick 2%, 5% or 10% liq odds. Brace re-quotes the book at send time and stays quiet when nothing crosses it.",
+    body: "Pick 2%, 5%, 10% or your own line, in the window or holding through it. Brace re-quotes the book at send time and stays quiet when nothing crosses it.",
   },
   {
     icon: "bolt" as const,
@@ -32,7 +33,7 @@ const HOW = [
   },
 ];
 
-export default function AlertsPage() {
+export default function AlertsPage({ searchParams }: PageProps<"/alerts">) {
   return (
     <div className="screen">
       <header className="screen-head">
@@ -47,7 +48,9 @@ export default function AlertsPage() {
 
       <div className={s.grid}>
         <div className={s.main}>
-          <AlertsForBook />
+          <Suspense fallback={<div className="card" style={{ minHeight: 320 }} aria-busy="true" />}>
+            <BookAlerts searchParams={searchParams} />
+          </Suspense>
           <Suspense fallback={<div className="card" style={{ minHeight: 280 }} aria-busy="true" />}>
             <NextPings />
           </Suspense>
@@ -66,6 +69,16 @@ export default function AlertsPage() {
       </div>
     </div>
   );
+}
+
+/** The rule card, prefilled from `?e=<event>` ("Alert me before it" on an event). */
+async function BookAlerts({ searchParams }: Pick<PageProps<"/alerts">, "searchParams">) {
+  const [sp, now] = await Promise.all([searchParams, requestNow()]);
+  const { events } = alertEvents(now);
+  const titles = Object.fromEntries(events.map((e) => [e.id, e.short]));
+  const wanted = typeof sp.e === "string" ? events.find((e) => e.id === sp.e && e.releaseAt > now) : undefined;
+  const event = wanted ? { id: wanted.id, title: wanted.title, short: wanted.short, at: wanted.releaseAt } : null;
+  return <AlertsForBook event={event} titles={titles} />;
 }
 
 /** The real slate: when an opted-in book would hear from Brace next. */

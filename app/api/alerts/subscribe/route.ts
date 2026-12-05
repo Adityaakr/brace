@@ -7,7 +7,7 @@ const NO_STORE = { "cache-control": "private, no-store" };
 
 /**
  * POST /api/alerts/subscribe
- * { channel: "webpush"|"email"|"telegram", wallet, push?|email?, leads?: [60,15], minOdds?: 0.02, kinds?: [] }
+ * { channel: "webpush"|"email"|"telegram", wallet, push?|email?, leads?: [60,15], minOdds?: 0.02, basis?: "window"|"hold", events?: [id], kinds?: [] }
  * Stores only what the channel needs. Email and Telegram need a confirmation step.
  */
 export async function POST(req: Request) {

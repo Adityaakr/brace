@@ -22,6 +22,8 @@ export const AK = {
   unsub: (id: string) => `alerts/unsub/${id}.json`,
   index: () => "alerts/index.json",
   sent: (eventId: string, lead: number) => `alerts/sent/${eventId}/${lead}.json`,
+  /** The rule's latest whole state, for its owner's reads (the dispatcher keeps using patches). */
+  state: (id: string) => `alerts/state/${id}.json`,
 };
 
 const ID_RE = /^[0-9a-z]{9}[0-9a-f]{12}$/;
@@ -41,12 +43,15 @@ function secret(): string {
   return devSecret;
 }
 
+/** What a capability token lets its holder do; each purpose signs differently. */
+export type TokenPurpose = "unsub" | "confirm" | "telegram" | "restore" | "rem-confirm";
+
 /** Capability token for unsubscribe / confirm links: no lookup table needed. */
-export function tokenFor(id: string, purpose: "unsub" | "confirm" | "telegram"): string {
+export function tokenFor(id: string, purpose: TokenPurpose): string {
   return createHmac("sha256", secret()).update(`${purpose}:${id}`).digest("base64url").slice(0, 32);
 }
 
-export function checkToken(id: string, purpose: "unsub" | "confirm" | "telegram", token: string): boolean {
+export function checkToken(id: string, purpose: TokenPurpose, token: string): boolean {
   if (!isId(id)) return false;
   const a = Buffer.from(tokenFor(id, purpose));
   const b = Buffer.from(token);
@@ -69,16 +74,33 @@ export async function createSubscription(store: Store, sub: Subscription): Promi
   await store.putJSON(AK.sub(sub.id), sub);
 }
 
-export async function patchSubscription(store: Store, id: string, patch: Partial<Pick<Subscription, "confirmed" | "target">>, now = Date.now()) {
+export type SubscriptionPatch = Partial<Pick<Subscription, "confirmed" | "target" | "leads" | "minOdds" | "kinds" | "basis" | "events" | "paused">>;
+
+/**
+ * Change a subscription: a new patch document for the dispatcher's index, and
+ * the rule's whole latest state for its owner's reads. Only the owner (and the
+ * one-time confirm or Telegram bind) writes a rule, so the state document has
+ * one writer at a time.
+ */
+export async function patchSubscription(store: Store, id: string, patch: SubscriptionPatch, now = Date.now()): Promise<Subscription | null> {
+  const cur = await getSubscription(store, id);
+  if (!cur) return null;
+  const next = { ...cur, ...patch, id };
+  await store.putJSON(AK.state(id), next);
   await store.putJSON(AK.patch(id, now), { id, patch });
+  return next;
 }
 
 export async function deleteSubscription(store: Store, id: string, now = Date.now()) {
   await store.putJSON(AK.unsub(id), { id, at: now });
 }
 
+/** A subscription as it stands now: its latest state, else as created. Null when deleted or unknown. */
 export async function getSubscription(store: Store, id: string): Promise<Subscription | null> {
-  return isId(id) ? store.getJSON<Subscription>(AK.sub(id)) : null;
+  if (!isId(id)) return null;
+  const [state, gone] = await Promise.all([store.getJSON<Subscription>(AK.state(id)), store.getJSON(AK.unsub(id))]);
+  if (gone) return null;
+  return state ?? store.getJSON<Subscription>(AK.sub(id));
 }
 
 const idOf = (key: string) => key.slice(key.lastIndexOf("/") + 1).replace(/\.json$/, "");

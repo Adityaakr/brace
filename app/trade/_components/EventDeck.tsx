@@ -251,7 +251,7 @@ function EventCard({
         <span className={d.kickerMain}>{isNext ? "Next event" : "Selected event"}</span>
         <span className={d.kickerSub}>{e.category}</span>
         <span className={d.kickActions}>
-          <Link href="/alerts" className={`${d.ghost} press`}>
+          <Link href={`/alerts?e=${encodeURIComponent(e.def.id)}`} className={`${d.ghost} press`}>
             Alert me
           </Link>
           <Link href={e.href} className={`${d.cta} press`}>

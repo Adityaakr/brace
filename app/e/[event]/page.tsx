@@ -19,7 +19,7 @@ import { bookThrough, eventHeadline, getEventPage, type EventPage, type ImpactLi
 import type { HistoryRead } from "../../_lib/eventinsight";
 import { band, cssPct, fmtDayEt, fmtEt, fmtIst, fmtLev, fmtMove, fmtPct, fmtPrice, fmtProb, fmtUsdCompact, plural } from "../../_lib/format";
 import { moveFor } from "../../_lib/events";
-import { eventHref, tradeHref } from "../../_lib/links";
+import { alertHref, eventHref, tradeHref } from "../../_lib/links";
 import type { SlateEvent } from "../../_lib/model";
 import { worldEventFor } from "@/lib/world/events";
 import { requestNow } from "../../_lib/time";
@@ -145,7 +145,7 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
                 Read the receipt
               </Link>
             ) : (
-              <Link href="/alerts" className="btn btn-sm">
+              <Link href={alertHref(row)} className="btn btn-sm">
                 Alert me before it
               </Link>
             )}

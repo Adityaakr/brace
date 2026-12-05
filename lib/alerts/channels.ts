@@ -53,14 +53,32 @@ export function emailHtml(m: AlertMessage, unsubscribeUrl: string): string {
   const origin = originOf(m.url);
   // PNG, not SVG: most mail clients drop SVG images. Hidden from screen readers; the name follows it in text.
   const logo = origin ? `<img src="${esc(origin)}/brand/icon-192.png" width="20" height="20" alt="" style="vertical-align:-5px;border-radius:5px;margin-right:8px">` : "";
+  const w = WORDING[m.kind ?? "alert"];
   return `<div style="font-family:system-ui,sans-serif;max-width:520px;margin:auto;color:#111">
-<p style="font-size:13px;color:#666;margin:0 0 8px">${logo}Brace Markets · pre-event alert</p>
+<p style="font-size:13px;color:#666;margin:0 0 8px">${logo}Brace Markets · ${w.eyebrow}</p>
 <h1 style="font-size:20px;margin:0 0 12px">${esc(m.title)}</h1>
 <p style="margin:0 0 12px">${esc(m.body)}</p>
 <table style="border-collapse:collapse;width:100%;font-size:14px">${rows}</table>
-<p style="margin:20px 0"><a href="${esc(m.url)}" style="background:#40f1f0;color:#0e0e0e;padding:10px 18px;border-radius:62px;text-decoration:none;font-weight:600">Open your ticket</a></p>
-<p style="font-size:12px;color:#888">Modeled liq odds: the chance price touches your liquidation level in the 90-minute window around the release. Not advice.<br><a href="${esc(unsubscribeUrl)}" style="color:#888">Stop these alerts</a></p></div>`;
+<p style="margin:20px 0"><a href="${esc(m.url)}" style="background:#40f1f0;color:#0e0e0e;padding:10px 18px;border-radius:62px;text-decoration:none;font-weight:600">${w.cta}</a></p>
+<p style="font-size:12px;color:#888">${w.foot}<br><a href="${esc(unsubscribeUrl)}" style="color:#888">${w.stop}</a></p></div>`;
 }
+
+/** Per-kind wording around the message: the eyebrow, the button, the footer and the stop link. */
+export const WORDING: Record<NonNullable<AlertMessage["kind"]>, { eyebrow: string; cta: string; foot: string; stop: string }> = {
+  alert: {
+    eyebrow: "pre-event alert",
+    cta: "Open your ticket",
+    foot: "Modeled liq odds: the chance price touches your liquidation level in the 90-minute window around the release. Not advice.",
+    stop: "Stop these alerts",
+  },
+  restore: {
+    eyebrow: "Timeout restore",
+    cta: "Open your restore ticket",
+    foot: "Brace never sends a transaction for you: the restore is an order you review and sign. Skip it and your position stays at its lower size.",
+    stop: "Cancel this reminder",
+  },
+  ops: { eyebrow: "operations", cta: "Open", foot: "Sent to the Brace operator.", stop: "Stop" },
+};
 
 /** Resend (resend.com) REST, no SDK: POST /emails/batch with up to 100 emails. */
 export function resendSender(apiKey: string, from: string, fetchImpl: typeof fetch = fetch): NonNullable<Senders["email"]> {
@@ -104,7 +122,7 @@ export function webPushSender(vapid: { publicKey: string; privateKey: string; su
       try {
         await wp.sendNotification(
           m.to,
-          JSON.stringify({ title: m.title, body: m.body, url: m.url, tag: `${m.eventId}` }),
+          JSON.stringify({ title: m.title, body: m.body, url: m.url, tag: m.kind === "restore" ? `restore-${m.subId}` : `${m.eventId}` }),
           { vapidDetails: vapid, TTL: 3600, urgency: "high", timeout: 10_000 },
         );
         r.sent.push(m.subId);
@@ -132,7 +150,7 @@ export function telegramSender(botToken: string, fetchImpl: typeof fetch = fetch
             chat_id: m.to,
             text: `<b>${esc(m.title)}</b>\n${esc(m.body)}`,
             parse_mode: "HTML",
-            reply_markup: { inline_keyboard: [[{ text: "Open your ticket", url: m.url }]] },
+            reply_markup: { inline_keyboard: [[{ text: WORDING[m.kind ?? "alert"].cta, url: m.url }]] },
           }),
           signal: AbortSignal.timeout(10_000),
         });

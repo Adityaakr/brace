@@ -11,6 +11,11 @@ export function eventHref(row: { id: string; eventId?: string }): string {
   return `/e/${encodeURIComponent(row.eventId ?? row.id)}`;
 }
 
+/** The alerts page with a rule for this one release prefilled ("Alert me before it"). */
+export function alertHref(row: { id: string; eventId?: string }): string {
+  return `/alerts?e=${encodeURIComponent(row.eventId ?? row.id)}`;
+}
+
 /** The trade terminal for one market. */
 export function tradeHref(symbol: string): string {
   return `/trade/${encodeURIComponent(symbol)}`;

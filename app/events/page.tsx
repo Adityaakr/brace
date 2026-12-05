@@ -11,7 +11,7 @@ import { savedBookAddress } from "../_lib/book";
 import { dayKey, LEV_CHOICES, levLabel, levOf, meaning, noCrowdNote, pickOdds, riskiest, type Lev } from "../_lib/eventinsight";
 import { filterOf, getHub, HUB_FILTERS, inFilter, type HubFilter, type HubRow } from "../_lib/eventshub";
 import { band, fmtDayEt, fmtEt, fmtIst, fmtLev, fmtPct, fmtProb, fmtUsdCompact, plural } from "../_lib/format";
-import { eventHref } from "../_lib/links";
+import { alertHref, eventHref } from "../_lib/links";
 import { requestNow } from "../_lib/time";
 import { about, PerpHead } from "./detail";
 import { Fortnight } from "./Fortnight";
@@ -375,7 +375,7 @@ function Featured({ h, lev, now }: { h: HubRow; lev: Lev; now: number }) {
           Open the event →
         </Link>
         <AskBrace about={about(r)} />
-        <Link href="/alerts" className="btn btn-ghost btn-sm">
+        <Link href={alertHref(r)} className="btn btn-ghost btn-sm">
           Alert me before it
         </Link>
         <a href={r.source.url} className="btn btn-ghost btn-sm" target="_blank" rel="noreferrer">
