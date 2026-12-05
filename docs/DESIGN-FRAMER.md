@@ -179,12 +179,16 @@ Every app route uses the same system: the sticky pill nav, the centred `.page-he
 | Events | A dated fixture list in tag-pill rows, with filters for macro, earnings and priced-on-Kalshi |
 | Markets | Every Phoenix perp in one table with stat tiles and per-market next release and odds |
 | My risk / wallet | A next-up hero, the slate, per-position cards with the liq bar and odds, and scenarios |
-| Neutralize ticket | The four plays as tabs, the live quote in stat tiles, and the cut and restore timeline |
+| Neutralize ticket | A decision in one dialog: the risk (odds now, distance to liquidation against the 3σ move), the four plays as cards with honest status and one Recommended, before → after, a cut/print/restore timeline, Advanced closed, and one pinned action bar. Centred modal on desktop, bottom sheet on phones |
 | Board | New: **live leverage heat** between snapshots. For the largest markets it shows the next release and the liq odds at 5x/10x/20x long and short, plus the highest leverage under 1% liq odds. |
 | Receipts / receipt | State chips (awaiting snapshot, settled, not tracked) on grain rows |
 | Accuracy | Stat tiles and the calibration chart |
 | Alerts | New: three explainer cards (before not after, only past your line, one tap to act) and the live slate of when pings would go out |
 | Guided tour | A ringed spotlight and a card in the template's dark glass |
+
+## No edge stripes
+
+Cards never carry a coloured bar on one edge (left, top or bottom) to signal side, impact, category or selection. Selected and today states use a full hairline in cyan at 30–55% with a faint cyan tint; impact and side live in the existing chips and labels. The template's gradient glow line on top of a dashboard is not an edge stripe and stays.
 
 ## Motion
 

@@ -11,7 +11,8 @@ test("a live position opens a Neutralize ticket and switches plays", async ({ pa
   test.skip((await cell.count()) === 0, "the reference wallet holds no position an upcoming release moves");
   await cell.click();
   await expect(page).toHaveURL(/\/n\/[A-Z0-9]+-\d+\?e=/);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // The ticket streams in after a live Phoenix read: give it the cold budget the other live tests use.
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 20_000 });
 
   // The recommended play opens first, with its before → after table and the action bar.
   await expect(page.getByRole("tab", { selected: true })).toHaveCount(1);

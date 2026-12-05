@@ -70,6 +70,14 @@ describe("Neutralize view", () => {
     expect(recommend(flat, sh, "Jobs").play).toBe("hedge");
   });
 
+  it("explains the pick by what moves: odds when they change, else worst case and liq distance", () => {
+    const changed = recommend(timeout, shieldTicket(ctx, { amount: 0 }), "Jobs");
+    expect(changed.why).toMatch(/^Takes liq odds through Jobs from \S+ to \S+ for \$[\d.,]+, then restores your size\.$/);
+    const quiet = { ...timeout, before: { ...timeout.before, withEvent: 0.00001 }, after: { ...timeout.after, withEvent: 0.000001 } };
+    const flat = recommend(quiet, shieldTicket(ctx, { amount: 0 }), "Jobs");
+    expect(flat.why).toMatch(/^Cuts the worst case from \$[\d.,]+ to \$[\d.,]+ and moves liq to \d+\.\d% away for/);
+  });
+
   it("reads the odds as a decision with the band word", () => {
     const v = verdict(timeout, "Jobs");
     expect(["calm", "watch", "danger", "critical"]).toContain(v.band);

@@ -41,6 +41,18 @@
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
     align-items: start;
   }
+  /* The risk card stays in view beside a long plan, only where the screen
+   * is tall enough to show all of it (a sticky block taller than its
+   * scrollport would hide its own end). */
+  @media (min-height: 860px) {
+    .colA {
+      position: sticky;
+      top: 0;
+    }
+    .root[data-variant="page"] .colA {
+      top: 84px;
+    }
+  }
 }
 
 /* ---------- Risk card ---------- */

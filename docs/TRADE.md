@@ -30,13 +30,15 @@ wallet `solana:signTransaction` ─▶ POST /api/trade/send (allowlist, rebroadc
 | **Hedge** | Buys the event outcome that hurts the position, on Kalshi or World. | Through brace-markets: an in-app wallet signature, or a venue deep link. It is quote-only where the jurisdiction gate says no. |
 | **Floor** | Buys a price ladder or touch contract that pays near liquidation. | Same as Hedge. Falls back to a touch contract when no ladder trades. |
 
-Each ticket shows:
-- **Cost:** Phoenix taker fees, the builder fee, price impact from the live book, network fees, and the premium.
-- **What you keep.**
-- **Worst case:** a 3σ move through the window plus the play's cost, next to the same figure without the play.
-- **Liq odds after:** computed by the same `lib/odds` engine as the wallet page.
-- **Liq price after.**
-- **Each step and its trigger.**
+The ticket reads top to bottom as a decision (`app/_components/trade/NeutralizeTicket.tsx`, view model in `neutralize.ts`):
+- **The risk.** The release (event chips wrap, never clip), its countdown, liq odds through the window now with the band word, the same window on a quiet day, and a distance-to-liquidation track: the 3σ move through the window as a band, liquidation now as a white pin and with the chosen play as a cyan pin. One line reads the odds as a verdict ("Low risk through this print…").
+- **The method.** Timeout, Shield, Hedge and Floor as cards, each with one plain sentence, its status and the odds after at the current settings. Status is honest: Timeout is **Devnet-tested** (the sign-once program is not on mainnet; on mainnet each leg is a Phoenix order the trader signs when it is due), Shield is **Isolated only** or **No free margin** when it cannot run, Hedge and Floor are **Live quote**. One card is **Recommended**, with one line of why: Shield when it can run and gets the odds as low as Timeout (full size, no trading fee), else Timeout when there is anything to cut, else Hedge. The why names what moves: the odds when they visibly change, else the worst case and the distance to liquidation.
+- **Before → after.** Liq odds through the window, liquidation price and its distance, worst case (a 3σ move plus the play's cost), size held through the print and the all-in cost, every figure from the same `lib/trade/plays.ts` ticket.
+- **When.** Cut (or move in, or buy) → print → restore, with the protected span.
+- **Advanced** (closed by default): cut and restore timing, the slippage cap, the cost breakdown (Phoenix taker fees, builder fee, price impact from the live book, network, premium), each step with its trigger, and the caveats.
+- **One action bar**, pinned: the exact sentence of what happens and when ("Cut SOL to 3x at 1:55 PM ET; restore at 3:00 PM ET. About $0.01 all in.") and the one button (Review the cut, Arm Timeout, Arm Shield, Buy the hedge, or Connect wallet). Hedge and Floor's buy lives here too; their quote legs and region check stay in the body.
+
+In the terminal it opens as a centred modal (two columns from 860 px of dialog width, by container query) and as a bottom sheet under 720 px of viewport.
 
 ### Triggers and armed plays
 
@@ -96,7 +98,7 @@ A full perps terminal on Phoenix, with Brace's event layer on every surface. Pho
   - Liq odds through the next release, with the quiet-day comparison and the riskiest event this week.
 - **Positions, open orders, trade, order and funding history, deposits and withdrawals.** Rows can be closed, cut 50%, given a TP/SL, or neutralized; open orders can be cancelled one at a time or all together. History pages come from Phoenix on scroll.
 - **Account.** Equity, available and withdrawable balances, a margin meter, deposit and withdraw, and every armed Neutralize play with its next step. On-chain Timeout plays are included.
-- **Neutralize drawer.** The `/w/<addr>/n` ticket opens in place on any position.
+- **Neutralize dialog.** The `/w/<addr>/n` ticket opens in place on any position: a centred modal on desktop, a bottom sheet on phones.
 - **Signed out.** A saved book (the `brace_book` cookie) shows read-only.
 
 Sign-in is Privy: email, Google or a Solana wallet, with an embedded self-custodied wallet created when the trader has none. Every action below is built and simulated on the server, then signed in the trader's wallet.

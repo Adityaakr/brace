@@ -73,21 +73,29 @@ export interface Recommendation {
  * Timeout when there is anything to cut, else Hedge, which keeps full size.
  */
 export function recommend(timeout: Ticket, shield: Ticket, eventShort: string): Recommendation {
-  const before = timeout.before.withEvent;
   if (shield.executable && shield.after.withEvent <= Math.max(0.02, timeout.after.withEvent)) {
-    return {
-      play: "shield",
-      why: `Keeps your full size with no trading fee and takes liq odds from ${fmtProb(before)} to ${fmtProb(shield.after.withEvent)}.`,
-    };
+    return { play: "shield", why: `Keeps your full size with no trading fee and ${effect(shield, eventShort)}.` };
   }
   if (timeout.executable) {
-    return {
-      play: "timeout",
-      why: `Takes liq odds through ${eventShort} from ${fmtProb(before)} to ${fmtProb(timeout.after.withEvent)} for ${fmtUsd(timeout.cost.total, { cents: true })}, then restores your size.`,
-    };
+    return { play: "timeout", why: `${capital(effect(timeout, eventShort))} for ${fmtUsd(timeout.cost.total, { cents: true })}, then restores your size.` };
   }
   return { play: "hedge", why: `Your leverage is already low; a hedge keeps full size and pays if ${eventShort} goes against you.` };
 }
+
+/**
+ * What the play changes, in the terms that move: the odds when they visibly
+ * change, else the worst case and the distance to liquidation (at "<0.01%"
+ * both sides of an odds change print the same).
+ */
+function effect(t: Ticket, eventShort: string): string {
+  const b = fmtProb(t.before.withEvent);
+  const a = fmtProb(t.after.withEvent);
+  if (a !== b) return `takes liq odds through ${eventShort} from ${b} to ${a}`;
+  const away = t.after.distance >= 1 ? "out of reach" : `${fmtPct(t.after.distance, 1)} away`;
+  return `cuts the worst case from ${fmtUsd(t.worstCaseWithout, { cents: true })} to ${fmtUsd(t.worstCase, { cents: true })} and moves liq to ${away}`;
+}
+
+const capital = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 export interface Verdict {
   band: Band;

@@ -690,7 +690,7 @@ function TimelineView({ tl }: { tl: Timeline }) {
         <span className={n.label}>When</span>
         <span className="tiny faint">{tl.covered}</span>
       </div>
-      <ol className={n.tl}>
+      <ol className={n.tl} aria-label="Timeline">
         {tl.steps.map((st) => (
           <li key={st.key} data-k={st.key}>
             <span className={n.tlDot} aria-hidden="true" />
