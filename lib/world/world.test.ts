@@ -347,6 +347,16 @@ describe("landing", () => {
       priorityFee: async () => 0,
     } as never;
     await expect(confirmOnce(racing, "sig", 200)).resolves.toMatchObject({ state: "confirmed", slot: 9 });
+    // A failing height read never hides a confirmed status.
+    const noHeight = {
+      call: async (method: string) => {
+        if (method === "getBlockHeight") throw new Error("RPC down");
+        return { value: [{ slot: 4, err: null, confirmationStatus: "confirmed" }] };
+      },
+      latestBlockhash: async () => ({ blockhash: "x", lastValidBlockHeight: 1n }),
+      priorityFee: async () => 0,
+    } as never;
+    await expect(confirmOnce(noHeight, "sig", 200)).resolves.toMatchObject({ state: "confirmed", slot: 4 });
     // Already in a block (processed): it cannot expire, whatever the height says.
     await expect(confirmOnce(rpc({ slot: 5, err: null, confirmationStatus: "processed" }, 300), "sig", 200)).resolves.toMatchObject({ state: "pending" });
     await expect(confirmOnce(rpc(null, 100), "sig", 200)).resolves.toMatchObject({ state: "pending" });

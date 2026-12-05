@@ -143,6 +143,20 @@ describe("World browser contract", () => {
     expect(signedTxId(new Uint8Array(getTransactionEncoder().encode(tx)))).toBeNull();
   });
 
+  it("gives up on a stalled confirm poll and polls again", async () => {
+    vi.useFakeTimers();
+    let n = 0;
+    vi.stubGlobal("fetch", (_url: string, init?: RequestInit) => {
+      // The first poll hangs until it is aborted; the second answers.
+      if (n++ === 0) return new Promise((_, reject) => init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
+      return Promise.resolve(new Response(JSON.stringify({ state: "confirmed" })));
+    });
+    const p = waitWorldConfirmed("SIG", 123, { timeoutMs: 60_000 });
+    await vi.advanceTimersByTimeAsync(12_000);
+    await expect(p).resolves.toMatchObject({ state: "confirmed" });
+    vi.useRealTimers();
+  });
+
   it("polls confirmation until it settles and links Solscan", async () => {
     vi.useFakeTimers();
     respond({ body: { state: "pending" } }, { body: { state: "confirmed" } });

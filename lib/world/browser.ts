@@ -134,6 +134,9 @@ export interface Confirmed {
   explorer: string;
 }
 
+/** One confirm poll may take this long; a stalled connection must not outlive the deadline. */
+const POLL_TIMEOUT_MS = 10_000;
+
 /** Poll Brace's confirm route each second until the transaction settles, expires, or `timeoutMs` passes. */
 export async function waitWorldConfirmed(signature: string, lastValidBlockHeight: number | null, opts: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<Confirmed> {
   const deadline = Date.now() + (opts.timeoutMs ?? 75_000);
@@ -142,12 +145,20 @@ export async function waitWorldConfirmed(signature: string, lastValidBlockHeight
   const explorer = worldExplorer(signature);
   while (Date.now() < deadline) {
     if (opts.signal?.aborted) break;
+    // Each poll is bounded (and still follows the caller's signal), so the loop always reaches its deadline.
+    const ac = new AbortController();
+    const stop = () => ac.abort();
+    const timer = setTimeout(stop, Math.min(POLL_TIMEOUT_MS, Math.max(1, deadline - Date.now())));
+    opts.signal?.addEventListener("abort", stop, { once: true });
     try {
-      const r = await fetch(`/api/world/confirm?${q}`, { cache: "no-store", signal: opts.signal });
+      const r = await fetch(`/api/world/confirm?${q}`, { cache: "no-store", signal: ac.signal });
       const j = (await r.json().catch(() => ({}))) as { state?: ConfirmState; error?: string | null };
       if (j.state && j.state !== "pending") return { state: j.state, error: j.error ?? null, explorer };
     } catch {
-      /* transient: keep polling */
+      /* transient or timed out: keep polling */
+    } finally {
+      clearTimeout(timer);
+      opts.signal?.removeEventListener("abort", stop);
     }
     await new Promise((r) => setTimeout(r, 1_000));
   }
