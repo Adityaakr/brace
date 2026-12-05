@@ -13,6 +13,7 @@ import { band, fmtDayEt, fmtEt, fmtIst, fmtLev, fmtPct, fmtProb, fmtUsdCompact, 
 import { eventHref } from "../_lib/links";
 import { requestNow } from "../_lib/time";
 import { about, PerpHead } from "./detail";
+import { Fortnight } from "./Fortnight";
 import s from "./events.module.css";
 import { LazyRow } from "./LazyRow";
 
@@ -58,13 +59,16 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
   // The list follows the strip: the next two weeks, the rest of the 60 days one tap away.
   const all = sp.span === "60";
   const hub = await getHub(now, book);
+  // A day picked on the strip: the list shows only that day (one of the strip's fourteen, or nothing).
+  const dayParam = one(sp.day);
+  const sel = dayParam && hub.week.some((c) => c.key === dayParam) ? dayParam : null;
   // What the list can show: released in the last day, then everything ahead in the next two weeks (or 60 days).
   const inWindow = (h: HubRow) => phaseOf(h.row, now) === "done" || all || h.row.at - now < 14 * DAY;
   const windowed = hub.rows.filter((h) => inWindow(h) && (!high || h.row.impact === "high"));
   const counts = Object.fromEntries(HUB_FILTERS.map((f) => [f.k, windowed.filter((h) => inFilter(h.row, f.k)).length])) as Record<HubFilter, number>;
   const shown = hub.rows.filter((h) => inFilter(h.row, k) && (!high || h.row.impact === "high"));
 
-  const href = (o: { cat?: HubFilter; imp?: boolean; lev?: Lev; span?: boolean; hash?: string } = {}) => {
+  const href = (o: { cat?: HubFilter; imp?: boolean; lev?: Lev; span?: boolean; day?: string | null; hash?: string } = {}) => {
     const q = new URLSearchParams();
     const cat = o.cat ?? k;
     const imp = o.imp ?? high;
@@ -73,16 +77,23 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
     if (imp) q.set("imp", "high");
     if (l !== 20) q.set("lev", String(l));
     if (o.span ?? all) q.set("span", "60");
+    const d = o.day === undefined ? sel : o.day;
+    if (d) q.set("day", d);
     const qs = q.toString();
     return `/events${qs ? `?${qs}` : ""}${o.hash ?? ""}`;
   };
 
-  const released = shown.filter((h) => phaseOf(h.row, now) === "done");
+  const released = sel ? [] : shown.filter((h) => phaseOf(h.row, now) === "done");
   const ahead = shown.filter((h) => phaseOf(h.row, now) !== "done");
   const featured = ahead.find((h) => h.row.impact === "high") ?? null;
-  const listed = all ? ahead : ahead.filter((h) => h.row.at - now < 14 * DAY);
-  const later = ahead.length - listed.length;
+  const listed = sel ? [] : all ? ahead : ahead.filter((h) => h.row.at - now < 14 * DAY);
+  const later = sel ? 0 : ahead.length - listed.length;
   const days: { key: string; label: string; rows: HubRow[] }[] = [];
+  if (sel) {
+    // One day, whatever has happened to its events yet: released ones stay in place, marked Released.
+    const rows = shown.filter((h) => dayKey(h.row.at) === sel);
+    if (rows.length) days.push({ key: sel, label: fmtDayEt(new Date(rows[0]!.row.at).toISOString()), rows });
+  }
   for (const h of listed) {
     // Anything already under way (a sports week, a multi-day summit) leads as one group, not under the day it began.
     const on = h.row.at <= now;
@@ -91,7 +102,10 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
     if (last?.key === key) last.rows.push(h);
     else days.push({ key, label: on ? "Under way" : fmtDayEt(new Date(h.row.at).toISOString()), rows: [h] });
   }
-  const shownDays = new Set(days.map((d) => d.key));
+  // Days on the strip with something in this view (category and impact applied) link to the list.
+  const inView = new Set(shown.map((h) => dayKey(h.row.at)));
+  const selCell = sel ? hub.week.find((c) => c.key === sel)! : null;
+  const selLabel = selCell ? `${selCell.dow}, ${selCell.month} ${selCell.date}` : "";
 
   // The riskiest market at this leverage through anything in the next seven days.
   let worst: { h: HubRow; sym: string; p: number; at: number } | null = null;
@@ -103,84 +117,23 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
 
   return (
     <>
-      <section className={`box ${s.week}`} aria-labelledby="week-h">
-        <div className={s.weekHead}>
-          <h2 id="week-h">The next two weeks</h2>
-          <dl className={s.kpis}>
-            <div>
-              <dt>High impact, 7 days</dt>
-              <dd className="num">{hub.highThisWeek}</dd>
-            </div>
-            <div>
-              <dt>Events, 14 days</dt>
-              <dd className="num">{hub.rows.filter((h) => phaseOf(h.row, now) !== "done" && h.row.at - now < 14 * DAY).length}</dd>
-            </div>
-            <div>
-              <dt>Riskiest at {levLabel(lev)}, 7 days</dt>
-              <dd>
-                {worst ? (
-                  <Link href={eventHref(worst.h.row)} prefetch={false}>
-                    <span data-band-text={band(worst.p)} className="num">
-                      {worst.sym} {fmtProb(worst.p)}
-                    </span>{" "}
-                    <span className="faint">· {worst.h.row.title}</span>
-                  </Link>
-                ) : (
-                  "—"
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt>Touching your book</dt>
-              <dd className="num">{book ? hub.touchingBook : <span className="faint">sign in</span>}</dd>
-            </div>
-          </dl>
-        </div>
-        <ol className={s.days14} aria-label="Next fourteen days by impact">
-          {hub.week.map((c) => {
-            const on = shownDays.has(c.key);
-            const body = (
-              <>
-                <span className={s.dow}>{c.dow}</span>
-                <span className={`num ${s.dnum}`}>{c.date}</span>
-                <span className={s.heat} aria-hidden="true">
-                  <span style={{ opacity: c.heat ? 0.25 + c.heat * 0.75 : 0, width: `${Math.round(c.heat * 100)}%` }} data-high={c.high ? "" : undefined} />
-                </span>
-                <span className={s.dtop}>
-                  {c.top.length ? (
-                    c.top.map((t, i) => (
-                      <span key={i} data-imp={t.impact}>
-                        {t.short}
-                      </span>
-                    ))
-                  ) : (
-                    <span className={s.quiet}>Quiet</span>
-                  )}
-                </span>
-                <span className={`num ${s.dcount}`}>{c.count ? plural(c.count, "event") : ""}</span>
-              </>
-            );
-            const label = `${c.dow} ${c.month} ${c.date}: ${c.count ? `${plural(c.count, "event")}${c.high ? `, ${c.high} high impact` : ""}` : "quiet"}`;
-            return (
-              <li key={c.key} data-today={c.today ? "" : undefined}>
-                {on ? (
-                  <a href={`#d-${c.key}`} aria-label={label}>
-                    {body}
-                  </a>
-                ) : (
-                  <span aria-label={label} data-off="">
-                    {body}
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </section>
+      <Fortnight
+        cells={hub.week}
+        selected={sel}
+        inView={inView}
+        dayHref={(day) => href({ day, hash: "#list" })}
+        stats={{
+          high: hub.rows.filter((h) => h.row.impact === "high" && h.row.at > now && h.row.at - now < 7 * DAY).map((h) => ({ short: h.row.short })),
+          events: hub.rows.filter((h) => phaseOf(h.row, now) !== "done" && h.row.at - now < 14 * DAY).length,
+          worst: worst ? { href: eventHref(worst.h.row), sym: worst.sym, p: worst.p, title: worst.h.row.title, at: worst.h.row.at } : null,
+          levLabel: levLabel(lev),
+          touching: book ? hub.touchingBook : null,
+        }}
+      />
 
       {featured ? <Featured h={featured} lev={lev} now={now} /> : null}
 
-      <section className={`box ${s.cal}`} aria-labelledby="cal-h">
+      <section id="list" className={`box ${s.cal}`} aria-labelledby="cal-h">
         <h2 id="cal-h" className="sr-only">
           Calendar
         </h2>
@@ -195,6 +148,12 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
             )}
           </nav>
           <div className={s.tools}>
+            {sel ? (
+              <Link href={href({ day: null })} className={s.dayChip} scroll={false} aria-label={`Showing ${selLabel} only. Show every day`}>
+                <span className="num">{selLabel}</span>
+                <span aria-hidden="true">×</span>
+              </Link>
+            ) : null}
             <Link href={href({ imp: !high })} className={s.toggle} aria-pressed={high} scroll={false}>
               <span className="imp" data-imp="high" aria-hidden="true">
                 <i />
@@ -241,13 +200,21 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
         {days.length === 0 ? (
           <div className="empty">
             <strong>
-              {later
+              {sel
+                ? `Nothing in this view on ${selLabel}.`
+                : later
                 ? `Nothing in this view for the next two weeks; ${plural(later, "event")} later in the 60 days.`
                 : high
                   ? "No high-impact event in this view for the next 60 days."
                   : "Nothing scheduled in this view for the next 60 days."}
             </strong>
             <p>
+              {sel ? (
+                <Link href={href({ day: null })} className="link" scroll={false}>
+                  Show every day
+                </Link>
+              ) : null}
+              {sel && (high || k !== "all") ? " · " : null}
               {later ? (
                 <Link href={href({ span: true })} className="link" scroll={false}>
                   Show the next 60 days
@@ -290,7 +257,13 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
             })}
           </div>
         )}
-        {later && days.length ? (
+        {sel && days.length ? (
+          <div className={s.more}>
+            <Link href={href({ day: null })} className="btn btn-ghost btn-sm" scroll={false}>
+              Show every day in the next two weeks
+            </Link>
+          </div>
+        ) : later && days.length ? (
           <div className={s.more}>
             <Link href={href({ span: true })} className="btn btn-sm" scroll={false}>
               Show the rest of the 60 days · {plural(later, "more event")}

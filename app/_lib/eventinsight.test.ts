@@ -22,6 +22,7 @@ import {
   riskiest,
   thin,
   venueRead,
+  heatLevel,
   weekStrip,
   type CrowdRead,
   type PerpLine,
@@ -416,9 +417,34 @@ describe("the fortnight", () => {
     expect(cells[0]!).toMatchObject({ key: "2026-12-05", dow: "Sat", today: true, count: 0, heat: 0 });
     const thu = cells.find((c) => c.key === "2026-12-10")!;
     expect(thu).toMatchObject({ count: 3, high: 1 });
-    expect(thu.top.map((t) => t.short)).toEqual(["CPI", "PPI", "Claims"]);
+    // The top two, highest impact first, with the time the strip prints.
+    expect(thu.top.map((t) => t.short)).toEqual(["CPI", "PPI"]);
+    expect(thu.top[0]).toMatchObject({ id: "b", at: at(10, 13), timeKnown: true, impact: "high" });
     expect(thu.heat).toBeCloseTo(4.3 / 7, 2);
+    expect(thu.level).toBe(2);
+    expect(cells[0]!.level).toBe(0);
     expect(cells.some((c) => c.top.some((t) => t.short === "Far"))).toBe(false);
+  });
+
+  it("orders a day's top events by impact, then by time", () => {
+    const at = (h: number) => Date.UTC(2026, 11, 9, h);
+    const rows = [
+      row({ id: "boc", short: "BoC", at: at(15), impact: "medium" }),
+      row({ id: "avgo", short: "AVGO", at: at(21), impact: "high" }),
+      row({ id: "fed", short: "Fed", at: at(19), impact: "high" }),
+    ];
+    const wed = weekStrip(rows, NOW).find((c) => c.key === "2026-12-09")!;
+    expect(wed.top.map((t) => t.short)).toEqual(["Fed", "AVGO"]);
+    expect(wed.level).toBe(3);
+  });
+
+  it("steps the heat: quiet, light, busy, heavy", () => {
+    expect(heatLevel(0, 0)).toBe(0);
+    expect(heatLevel(0.04, 1)).toBe(1);
+    expect(heatLevel(0.29, 2)).toBe(1);
+    expect(heatLevel(0.43, 1)).toBe(2);
+    expect(heatLevel(0.86, 2)).toBe(3);
+    expect(heatLevel(1, 9)).toBe(3);
   });
 });
 

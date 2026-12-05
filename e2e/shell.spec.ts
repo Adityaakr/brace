@@ -143,10 +143,24 @@ test("a market page charts the releases that move it and prices the next one", a
 
 test("the events hub shows the fortnight, filters, prices at a leverage and opens each event", async ({ page }) => {
   await page.goto("/events");
-  // Fourteen New York days with their load, and the next high-impact event opened up.
-  await expect(page.getByRole("list", { name: "Next fourteen days by impact" }).getByRole("listitem")).toHaveCount(14);
+  // Fourteen New York days as two weeks with their load, and the next high-impact event opened up.
+  const thisWeek = page.getByRole("list", { name: /^This week, / });
+  await expect(thisWeek.getByRole("listitem")).toHaveCount(7);
+  await expect(page.getByRole("list", { name: /^Next week, / }).getByRole("listitem")).toHaveCount(7);
+  await expect(page.getByRole("list", { name: "How loaded a day is" }).getByRole("listitem")).toHaveCount(5);
   await expect(page.getByText("Next high impact", { exact: true })).toBeVisible();
   await expect(page.getByText("What this means").first()).toBeVisible();
+
+  // Picking a day lists only that day, marks it, and one chip puts every day back.
+  const day = page.locator('section[aria-labelledby="week-h"] ol a').first();
+  const key = (await day.getAttribute("href"))!.match(/day=([\d-]+)/)![1]!;
+  await day.click();
+  await expect(page).toHaveURL(new RegExp(`day=${key}`));
+  await expect(page.locator('section[aria-labelledby="week-h"] ol a[aria-current="page"]')).toHaveCount(1);
+  await expect(page.locator('section[id^="d-"]')).toHaveCount(1);
+  await expect(page.locator(`section#d-${key}`)).toBeVisible();
+  await page.getByRole("link", { name: /Show every day$/ }).first().click();
+  await expect(page).not.toHaveURL(/day=/);
 
   // Filters and the leverage choice keep each other.
   await page.getByRole("navigation", { name: "Event categories" }).getByRole("link", { name: /^Rates/ }).click();

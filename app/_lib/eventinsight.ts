@@ -466,12 +466,20 @@ export interface DayCell {
   high: number;
   /** 0–1: how loaded the day is (high 3, medium 1, low 0.3; 7 points is full). */
   heat: number;
-  /** The day's biggest events, at most three, highest impact first. */
-  top: { short: string; impact: Impact }[];
+  /** The heat in four steps for the strip's fill and legend: 0 quiet, 1 light, 2 busy, 3 heavy. */
+  level: 0 | 1 | 2 | 3;
+  /** The day's biggest events, at most two, highest impact first, then earliest. */
+  top: { id: string; short: string; impact: Impact; at: number; timeKnown: boolean }[];
 }
 
 const W: Record<Impact, number> = { high: 3, medium: 1, low: 0.3 };
 const RANK: Record<Impact, number> = { high: 0, medium: 1, low: 2 };
+
+/** Heat to its step: light below one high-impact print's worth, heavy from two. */
+export function heatLevel(heat: number, count: number): DayCell["level"] {
+  if (!count) return 0;
+  return heat < 0.3 ? 1 : heat < 0.7 ? 2 : 3;
+}
 
 /** `days` New York days from today, each with its load (the landing's week, bucketed by app/_lib/week). */
 export function weekStrip(rows: readonly CalendarRow[], now: number, days = 14): DayCell[] {
@@ -482,6 +490,7 @@ export function weekStrip(rows: readonly CalendarRow[], now: number, days = 14):
       score += W[r.impact];
       if (r.impact === "high") high++;
     }
+    const heat = Math.min(1, Math.round((score / 7) * 100) / 100);
     return {
       key: d.key,
       dow: d.dow,
@@ -490,11 +499,13 @@ export function weekStrip(rows: readonly CalendarRow[], now: number, days = 14):
       today: d.today,
       count: d.rows.length,
       high,
-      heat: Math.min(1, Math.round((score / 7) * 100) / 100),
+      heat,
+      level: heatLevel(heat, d.rows.length),
+      // The day's rows come in time order, so a stable sort by impact keeps the earliest first within each impact.
       top: [...d.rows]
         .sort((a, b) => RANK[a.impact] - RANK[b.impact])
-        .slice(0, 3)
-        .map((r) => ({ short: r.short, impact: r.impact })),
+        .slice(0, 2)
+        .map((r) => ({ id: r.id, short: r.short, impact: r.impact, at: r.at, timeKnown: r.timeKnown })),
     };
   });
 }
