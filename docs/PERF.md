@@ -1169,3 +1169,36 @@ Rig: local `next build`, Dec 5 2026. The baseline is `1d20f1a`, built and measur
 - Selected and today states use a full hairline and tint, never an edge stripe.
 
 Screens: [events-desktop.jpg](screens/events-desktop.jpg), [events-phone.jpg](screens/events-phone.jpg), [events-top-desktop.jpg](screens/events-top-desktop.jpg), [events-top-phone.jpg](screens/events-top-phone.jpg), [events-row-desktop.jpg](screens/events-row-desktop.jpg), [events-row-phone.jpg](screens/events-row-phone.jpg), [event-desktop.jpg](screens/event-desktop.jpg), [event-phone.jpg](screens/event-phone.jpg), [markets-band-desktop.jpg](screens/markets-band-desktop.jpg), [markets-band-phone.jpg](screens/markets-band-phone.jpg), [markets-desktop.jpg](screens/markets-desktop.jpg), [markets-phone.jpg](screens/markets-phone.jpg). Before: [before/fixtures-events-desktop.jpg](screens/before/fixtures-events-desktop.jpg), [before/fixtures-events-phone.jpg](screens/before/fixtures-events-phone.jpg), [before/fixtures-event-desktop.jpg](screens/before/fixtures-event-desktop.jpg), [before/fixtures-event-phone.jpg](screens/before/fixtures-event-phone.jpg), [before/fixtures-markets-desktop.jpg](screens/before/fixtures-markets-desktop.jpg), [before/fixtures-markets-phone.jpg](screens/before/fixtures-markets-phone.jpg).
+
+## Events: the next two weeks as a heat calendar (`/events` top block) — brace-twoweeks-strip
+
+**What changed.**
+- The KPI row became four stat cards tied to the strip. They show the high-impact events by name, the busiest day, the riskiest event (the whole card links to it) and what touches your book.
+- The 14 equal tiles became two week rows of seven days, with weekends narrowed. Each day has:
+  - a heat fill in four steps (`heatLevel()` in `app/_lib/eventinsight.ts`), with a legend;
+  - its top two events, each with its ET time and impact bars;
+  - its high-impact count and how many more events it holds.
+- Picking a day filters the list to that day with `?day=`. That is a server render through a `Link` with `prefetch={false}`, so it ships no new client code. The 14 day links never prefetch.
+- On phones the strip is a seven-column heat calendar, with no sideways scroll.
+
+Rig: local `next build`, Dec 5 2026, the same rig as the section above. The baseline is `57f7a17`, built and measured in the same worktree in the same session. LCP is from `scripts/measure-ui.mjs`: the median of three cold loads on a throttled 390 px phone.
+
+| Route | HTML gz | Server p50 | Client JS | CSS | LCP |
+|---|---|---|---|---|---|
+| `/events` before | 29.3 KB | 21–85 ms | 165.9 KB | 41.3 KB | 784–788 ms |
+| `/events` after | 30.6 KB | 17 ms | 166.0 KB | 42.2 KB | 792 ms |
+| `/events?cat=rates` before | 23.4 KB | 15–35 ms | 165.9 KB | 41.3 KB | 768–772 ms |
+| `/events?cat=rates` after | 24.7 KB | 27 ms | 166.0 KB | 42.2 KB | 804 ms |
+| `/events?day=2026-12-09` (new) | 24.5 KB | 11 ms | 166.0 KB | 42.2 KB | 804 ms |
+
+- **HTML +1.3 KB gz.** Each day now carries its two events' times and impact glyphs. The stat cards add their sub-lines, and the week rows add their labels.
+- **CSS +0.9 KB.** This is the heat ramp, the cards, and the phone calendar.
+- **Client JS +0.1 KB.** The strip and the cards are server components. The only new client code is the `Link` references.
+- **LCP.** It is within this rig's ±60 ms run-to-run noise. The LCP element is still the page subtitle in the static shell.
+- **Server p50.** It swings with machine load: the same baseline build read 21 ms in one run and 85 ms in another.
+- **A picked day is the lightest view of the page.** It renders one day's rows and skips the "Released in the last day" group.
+- **Server CPU** (`app/_lib/eventshub.bench.ts`). `weekStrip()` for 14 days is 0.037 ms p50 before and after. The extra fields (heat step, time and id of the top two) cost nothing measurable, and the top list shrank from three events to two.
+
+**Layout.** Checked at 1440×900 and 390×844, signed out and with a saved book, and with a day picked. No sideways overflow at either width. `e2e/shell.spec.ts` covers the two week rows, the legend, picking a day and clearing it.
+
+Screens: [events-top-desktop.jpg](screens/events-top-desktop.jpg), [events-top-phone.jpg](screens/events-top-phone.jpg), [events-strip-desktop.jpg](screens/events-strip-desktop.jpg), [events-strip-phone.jpg](screens/events-strip-phone.jpg), [events-day-desktop.jpg](screens/events-day-desktop.jpg), [events-day-phone.jpg](screens/events-day-phone.jpg), [events-desktop.jpg](screens/events-desktop.jpg), [events-phone.jpg](screens/events-phone.jpg), [events-mine-desktop.jpg](screens/events-mine-desktop.jpg), [events-mine-phone.jpg](screens/events-mine-phone.jpg). Before: [before/events-strip-desktop.jpg](screens/before/events-strip-desktop.jpg), [before/events-strip-phone.jpg](screens/before/events-strip-phone.jpg).
