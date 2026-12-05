@@ -6,7 +6,6 @@ import { SOURCE_LABEL } from "@/lib/crowd";
 import { AskBrace } from "../_components/events/AskBrace";
 import { CrowdOutcomes, Delta, Forecast, History, Meaning, PerpRows, Venue } from "../_components/events/parts";
 import { Countdown } from "../_components/Countdown";
-import { MarketLogo } from "../_components/markets/MarketLogo";
 import { savedBookAddress } from "../_lib/book";
 import { dayKey, LEV_CHOICES, levLabel, levOf, meaning, pickOdds, riskiest, type Lev } from "../_lib/eventinsight";
 import { filterOf, getHub, HUB_FILTERS, inFilter, type HubFilter, type HubRow } from "../_lib/eventshub";
@@ -466,17 +465,15 @@ function Row({ h, now, lev }: { h: HubRow; now: number; lev: Lev }) {
             </span>
             <span className={s.moves}>
               {h.perps.length ? (
-                <>
-                  <span className={s.logos} aria-hidden="true">
-                    {h.perps.slice(0, 2).map((p) => (
-                      <MarketLogo key={p.symbol} symbol={p.symbol} uri={p.logoUri} color={p.color} size={18} />
-                    ))}
-                  </span>
-                  <span className={s.movesText}>
-                    <b>{lead!.symbol}</b> <span className="num">±{fmtPct(lead!.move, 1)}</span>
-                    {h.marketsMoved > 1 ? <span className="faint"> +{h.marketsMoved - 1}</span> : null}
-                  </span>
-                </>
+                <span className={s.movesText}>
+                  {h.perps.slice(0, 2).map((p, i) => (
+                    <span key={p.symbol}>
+                      {i ? " · " : null}
+                      <b>{p.symbol}</b> <span className="num">±{fmtPct(p.move, 1)}</span>
+                    </span>
+                  ))}
+                  {h.marketsMoved > 2 ? <span className="faint"> +{h.marketsMoved - 2}</span> : null}
+                </span>
               ) : (
                 <span className="tiny faint">No Phoenix market</span>
               )}

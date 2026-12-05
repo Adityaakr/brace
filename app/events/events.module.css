@@ -538,17 +538,6 @@
   min-width: 0;
   font-size: 12.5px;
 }
-.logos {
-  display: inline-flex;
-  flex: none;
-}
-.logos > * + * {
-  margin-left: -6px;
-}
-.logos > * {
-  box-shadow: 0 0 0 2px var(--bg-raise);
-  border-radius: 50%;
-}
 .movesText {
   overflow: hidden;
   text-overflow: ellipsis;
