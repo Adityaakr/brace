@@ -1233,3 +1233,34 @@ Cold is the odds engine itself (about 25 ms per uncached market), and it is the 
 - **HTML.** The six panels are 25 KB raw and 1.6 KB gzipped in the page's HTML, and about as much again in the RSC payload. The page has six panels because the carousel renders every slide on the server. The rest of the +3.9 KB is live-data drift between runs: the crowd cards and ticker change from minute to minute.
 - **CSS +1 KB** (`moves.module.css`). The old card rules were removed from `home.module.css`.
 - **LCP** is within the rig's spread. The hero's largest paint is the event title, above this block.
+
+## Source marks instead of coloured dots (every page) — brace-source-logos
+
+Every label that names a source, venue or data provider now shows its official mark: the Predictions venue chips, crowd lines and "Open on …" links, event rows and source buttons, the event page's crowd and outcome tags, the trade header and event deck, the Kalshi board, the app's crowd ticker and status bar, and the landing's crowd strip and figure citations. It is one server component, `SourceBadge` (app/_components/SourceBadge.tsx), plus one resolver, `brandFor` (app/_lib/brands.ts). The resolver maps a registry key, a crowd source id or the name as the data spells it ("Federal Reserve G.17", "Phoenix market (SPCX)", "DefiLlama unlocks") to a brand. Five marks are new: Jupiter, US Treasury, EIA, Swiss National Bank and Bank of Canada. Decorative dots before labels are gone: the venue dots, the band-chip dots, the landing step and hero pill dots, and the Neutralize status dots other than "live". Live indicators stay.
+
+Same rig as above: local `next build && next start` on Dec 5 2026, baseline `57f7a17` built in the same session. `node scripts/measure-ui.mjs` is the phone profile. Mark counts and CLS come from a Playwright pass at 1440 and 390 that scrolls each page to the bottom.
+
+| Route | HTML gz before → after | Client JS | Mark files (req, bytes) | Marks on page | LCP before → after |
+|---|---|---|---|---|---|
+| `/predictions` | 31.4 → 32.4–32.6 KB | 164.3 → 165.7 KB | 0 → 5, 5.1 KB | 0 → 81 | 824 → 792–832 ms |
+| `/events` | 29.3 → 29.9 KB | 165.9 → 167.3 KB | 0 → 5, 5.4 KB | 0 → 19 | 800 → 804–848 ms |
+| `/trade/SOL` | 34.1 → 34.2–34.3 KB | 262.5 → 264.3 KB | 0 → 6, 6.3 KB | 0 → 10 | 864 → 868–908 ms |
+| `/` | 79.4 → 80.2–81.3 KB | 173.6 → 174.9 KB | 8 → 9, 9.5 → 10.9 KB | 30 → 63 | 1060 → 1048–1064 ms |
+
+**Reading it.**
+- **A page fetches each mark file once.** /predictions shows 81 marks from 5 files, 5.1 KB in all. They are immutable static files that cache across pages. Every `<img>` carries width and height, and CSS sizes it to the text (`height: 1.15em`, `width: auto`), so its box is reserved before the file loads. The marks add no layout shift: CLS is unchanged on /predictions, /events, /e and /app at both widths, and horizontal overflow is 0 everywhere. (/events keeps its earlier 0.22 at 1440, from before this change.) CLS on /trade/SOL at 1440 ranged from 0.01 to 0.09 across four runs. The baseline was measured once, at 0.007. Logging the shift sources on this build shows only the live-ticking header stats and order-book rows moving sideways, never a mark.
+- **HTML.** A badge is about 100 bytes of markup. The first cut used a CSS module and `decoding`/`data-*` attributes and cost 140 bytes. The shipped badge uses two short global classes (`sb`, `sm`) and is very repetitive, so it gzips well: +1.0 KB gz on /predictions for 81 marks, and +0.6 KB on /events. HTML gz otherwise moves with live data by several KB between runs.
+- **Client JS +1.3–1.8 KB gz.** The brand table and resolver ride in the shared header chunk, because two client components use them: the account menu ("Phoenix equity") and the trade event deck. Splitting the table per use would duplicate the data. The table is 27 entries.
+- **Server time** swung from 43 to 242 ms on the same build across runs, because the machine was loaded by parallel lanes. The bench below shows the render cost directly.
+- **Bench** (`pnpm bench`, app/_lib/brands.bench.ts), 60 source names as an events page spells them:
+
+| case | p50 ms |
+|---|---|
+| resolve 60 names, uncached prefix scan (baseline) | 0.0087 |
+| resolve 60 names, `brandFor` memo (shipped) | 0.0030–0.0045 |
+| renderToString 60 plain names (before) | 0.20 |
+| renderToString 60 `SourceBadge`s (after) | 0.80–0.84 |
+
+That is under 1 ms of server render for a page's worth of marks.
+
+Screens (desktop and phone): [venue chips](screens/sources-predictions-venues-desktop.jpg) ([phone](screens/sources-predictions-venues-phone.jpg)), [prediction card](screens/sources-predictions-card-desktop.jpg), [sources footer](screens/sources-predictions-foot-desktop.jpg), [event row crowd line](screens/sources-events-crowd-line-desktop.jpg) ([phone](screens/sources-events-crowd-line-phone.jpg)), [event source buttons](screens/sources-events-rows-desktop.jpg), [event page crowd](screens/sources-event-crowd-desktop.jpg), [event source](screens/sources-event-source-desktop.jpg), [trade header](screens/sources-trade-header-desktop.jpg), [trade deck](screens/sources-trade-deck-desktop.jpg) ([phone](screens/sources-trade-deck-phone.jpg)), [Kalshi board](screens/sources-kalshi-board-desktop.jpg), [app crowd](screens/sources-app-crowd-desktop.jpg), [status bar](screens/sources-status-bar-desktop.jpg), [landing crowd strip](screens/sources-home-crowd-desktop.jpg), [landing proof](screens/sources-landing-proof-desktop.jpg).
