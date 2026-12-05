@@ -176,7 +176,7 @@ Every app route uses the same system: the sticky pill nav, the centred `.page-he
 | Page | What changed beyond the restyle |
 |---|---|
 | Today | The next-print hero card with countdown and odds, a prediction-market card, the week's slate and Phoenix movers in the template's card language |
-| Events | A dated fixture list in tag-pill rows, with filters for macro, earnings and priced-on-Kalshi |
+| Events | The fixture list: KPI row and a 14-day heat strip in one grain card (today on a full cyan hairline, never an edge stripe), the next high-impact event as a featured card (countdown, one-line read, crowd with its 24 h move, past releases, open interest riding in, the markets it moves), then category pills, a High impact toggle and a 5x/10x/20x/Max segmented control over a day-grouped list. Each row is a `<details>`: time and impact bars, title with the crowd or forecast under it, the two markets it moves most, the worst liq odds at the chosen leverage in band colours, and a countdown. It opens into the analysis, rendered on first open. The cards above `/markets` (Events moving these markets) carry the same parts: one-line read, crowd with sparkline, past releases, open interest, and three perps at 20x |
 | Markets | Every Phoenix perp in one table with stat tiles and per-market next release and odds |
 | My risk / wallet | A next-up hero, the slate, per-position cards with the liq bar and odds, and scenarios |
 | Neutralize ticket | A decision in one dialog: the risk (odds now, distance to liquidation against the 3σ move), the four plays as cards with honest status and one Recommended, before → after, a cut/print/restore timeline, Advanced closed, and one pinned action bar. Centred modal on desktop, bottom sheet on phones |

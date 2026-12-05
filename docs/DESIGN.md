@@ -174,7 +174,7 @@ This follows the research report's §8 (information architecture) and §7.2's ra
 |---|---|---|---|
 | Home | `/` | What moves next, what the crowd thinks, and which markets it puts at risk | Calendar, crowd odds, Phoenix stats, Brace's odds model |
 | Trade | `/trade/[market]` | Trade one market with the next release on the chart and liq odds on the ticket | Phoenix REST and WebSocket, odds model |
-| Events | `/events`, `/e/[id]` | The whole calendar by day and category, and one event's impact on every market | `lib/calendar`, crowd odds, venue scan |
+| Events | `/events`, `/e/[id]` | What lands in the next two weeks, what the crowd and forecasters expect, how far it moved markets before, and what it does to a position at your leverage | `lib/calendar`, crowd odds and Polymarket price history, past reactions (`lib/reactions`, Binance spot), venue scan, Brace's odds model |
 | Markets | `/markets`, `/markets/[symbol]` | All 115 perps: price, OI, funding, safe leverage, next release; a chart with releases marked | Phoenix stats + candles, Brace's odds model |
 | Prediction markets | `/markets/predictions` | Rates path, inflation, jobs, crypto, game day | Kalshi (see licence note) |
 | Portfolio | `/portfolio`, `/w/[address]` | Equity, PnL, positions with next-event odds, event risk, balances, history; deposit, withdraw, transfer | Phoenix trader state and trader history endpoints |

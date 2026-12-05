@@ -1106,3 +1106,66 @@ Screens: [landing-proof-desktop.jpg](screens/landing-proof-desktop.jpg), [landin
 - Five warm `GET /` on the local production build took 55–104 ms. The same machine was busy with a parallel build, so these are not comparable with the 30–47 ms above.
 
 Screens: [landing-problem-desktop.jpg](screens/landing-problem-desktop.jpg), [landing-problem-phone.jpg](screens/landing-problem-phone.jpg), [landing-footer-desktop.jpg](screens/landing-footer-desktop.jpg), [landing-footer-phone.jpg](screens/landing-footer-phone.jpg), and the updated [landing-proof-desktop.jpg](screens/landing-proof-desktop.jpg) and [landing-proof-phone.jpg](screens/landing-proof-phone.jpg).
+
+## Events: the fixture list, analysed rows, data-heavy event cards (`/events`, `/e/[id]`, `/markets`) — brace-events-redesign
+
+**What changed.**
+- `/events` opens on the next two weeks: KPIs, a 14-day impact heat strip, and the next high-impact event opened up (countdown, one-line read, crowd with its 24 h move, past releases, open interest riding in, the markets it moves).
+- Every row shows time and impact, the crowd or the forecast against the prior, the two markets it moves most, and the worst liq odds at a chosen leverage (`?lev=5|10|20|max`). A row opens into its analysis.
+- The list shows the next two weeks. The rest of the 60 days is one link away (`?span=60`).
+- The cards above `/markets` and the event page carry the same parts. The event page adds **How it moved after past releases**.
+- The one-line read is `meaning()` in `app/_lib/eventinsight.ts`: deterministic, no model call.
+- Every event surface has an Ask Brace AI slot (`app/_lib/ai.ts`). It stays off until the assistant ships.
+
+Rig: local `next build`, Dec 5 2026. The baseline is `1d20f1a`, built and measured in the same worktree in the same session. Route numbers come from `scripts/measure-ui.mjs`: a 390 px phone at about 1.6 Mbps, 150 ms latency and a 4x CPU throttle. LCP is the median of five cold loads.
+
+**Route budget.**
+
+| Route | HTML gz | Server p50 | Client JS | CSS | LCP |
+|---|---|---|---|---|---|
+| `/events` before | 25.9 KB | 19 ms | 164.3 KB | 40.0 KB | 736 ms |
+| `/events` after | 29.0 KB | 20 ms | 165.9 KB | 41.3 KB | 780–800 ms |
+| `/events?cat=rates` before | 16.0 KB | 9 ms | 164.3 KB | 40.0 KB | 656 ms |
+| `/events?cat=rates` after | 23.4 KB | 18 ms | 165.9 KB | 41.3 KB | 748–772 ms |
+| `/e/fed-2026-12-09` before | 26.9 KB | 14 ms | 168.4 KB | 42.2 KB | 772 ms |
+| `/e/fed-2026-12-09` after | 32.3 KB | 16 ms | 168.4 KB | 43.6 KB | 852 ms |
+| `/markets` before | 41.5 KB | 15 ms | 165.4 KB | 41.0 KB | 856 ms |
+| `/markets` after | 45.9 KB | 21 ms | 165.4 KB | 42.4 KB | 880 ms |
+
+**Row analysis on demand.**
+- The first cut rendered every row's analysis into the page: 105.5 KB gz of HTML and a 0.90 s cold render.
+- Rows now ship their summary line only. The analysis is rendered on the server the first time a row opens (`app/events/actions.tsx`, read-only, the id checked against the calendar).
+- One open transfers 1.4–2.4 KB gz and takes 84–130 ms on localhost, including the click and the render.
+- Rows opened before hydration load on mount. If the server does not answer, a row still links to its event page.
+- The client cost is `LazyRow` and the action stub: +1.6 KB of JS.
+
+**Where the LCP went.**
+- On `/events` the LCP element is the subtitle in the static shell, so first paint is bounded by the blocking CSS.
+- The 3.1 KB gz of extra HTML and 1.3 KB of extra CSS share the throttled link with that CSS. Laying out the strip and the featured card costs about 30 ms of CPU at 4x.
+- Days below the fold use `content-visibility: auto`. In an A/B that hid each section in turn, the list then cost nothing at first paint.
+- Row summaries name their two markets in text, without logos. The logos' hashed CDN URLs were 2.2 KB gz across HTML and the RSC payload, plus about 45 image requests on load.
+- On `/e/[id]` the LCP element is now the one-line read. It streams in the same chunk as the note it replaced, behind 5.4 KB gz more HTML (past releases, the read, the crowd's day move).
+
+**Server CPU** (`app/_lib/eventshub.bench.ts`: 66 calendar rows, the 18-market fixture, p50):
+
+| | p50 | Engine calls |
+|---|---|---|
+| Before: hub join, cold (lead market at 20x, near rows) | 20.2 ms | 8 |
+| Before: warm | 0.06 ms | — |
+| After: `buildHub`, cold (4 markets per row, the full 5x–max ladder) | 101 ms | 37 |
+| After: warm | 0.17 ms | — |
+| One engine call (`eventRiskFor`, SOL) | 2.75 ms | 1 |
+| `meaning()`, one row | 0.0006 ms | — |
+| `weekStrip()`, 14 days | 0.034 ms | — |
+
+- **Engine memo.** `riskThrough` is keyed by market, margin tiers and event kind, not by row and date. Two jobs reports a week apart now share one engine result. That took the cold join from 310 ms (119 engine calls) to 101 ms (37).
+- **Warming.** `warmPerps` fills the memo in 8 ms slices with `setImmediate` between them, so a cold instance never blocks the event loop for the whole join.
+- **Memo size.** It holds one entry per market, tier set and event kind: 37 after a cold join on the 18-market fixture, against a 4,000 cap.
+- **Network.** The page makes one crowd read per catalog key, and the leader's Polymarket history only for events in the next two weeks. Both are cached across visitors (60 s and 5 min).
+
+**Layout.**
+- Checked at 1440×900 and 390×844, with a row open. No sideways overflow. `e2e/shell.spec.ts` asserts this with a row open.
+- On phones the strip scrolls sideways and the row summary stacks as time and countdown, title, then moves and liq.
+- Selected and today states use a full hairline and tint, never an edge stripe.
+
+Screens: [events-desktop.jpg](screens/events-desktop.jpg), [events-phone.jpg](screens/events-phone.jpg), [events-top-desktop.jpg](screens/events-top-desktop.jpg), [events-top-phone.jpg](screens/events-top-phone.jpg), [events-row-desktop.jpg](screens/events-row-desktop.jpg), [events-row-phone.jpg](screens/events-row-phone.jpg), [event-desktop.jpg](screens/event-desktop.jpg), [event-phone.jpg](screens/event-phone.jpg), [markets-band-desktop.jpg](screens/markets-band-desktop.jpg), [markets-band-phone.jpg](screens/markets-band-phone.jpg), [markets-desktop.jpg](screens/markets-desktop.jpg), [markets-phone.jpg](screens/markets-phone.jpg). Before: [before/fixtures-events-desktop.jpg](screens/before/fixtures-events-desktop.jpg), [before/fixtures-events-phone.jpg](screens/before/fixtures-events-phone.jpg), [before/fixtures-event-desktop.jpg](screens/before/fixtures-event-desktop.jpg), [before/fixtures-event-phone.jpg](screens/before/fixtures-event-phone.jpg), [before/fixtures-markets-desktop.jpg](screens/before/fixtures-markets-desktop.jpg), [before/fixtures-markets-phone.jpg](screens/before/fixtures-markets-phone.jpg).
