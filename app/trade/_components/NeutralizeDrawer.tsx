@@ -12,8 +12,8 @@ type Loaded = { seed: TicketSeed; events: { id: string; short: string; releaseAt
 /**
  * Neutralize without leaving the chart: Timeout, Shield, Hedge and Floor
  * priced for this position through the chosen release, armed or signed from
- * the same drawer. Clock, outcome and odds triggers and every scheduled step
- * are the ticket's own.
+ * the same dialog (centred on desktop, a bottom sheet on phones). Clock,
+ * outcome and odds triggers and every scheduled step are the ticket's own.
  */
 export function NeutralizeDrawer({ position, eventId, onClose }: { position: Position; eventId?: string; onClose: () => void }) {
   const { viewer: authority } = useTerminal();
@@ -51,7 +51,7 @@ export function NeutralizeDrawer({ position, eventId, onClose }: { position: Pos
   return (
     <dialog ref={ref} className={d.drawer} onCancel={onClose} aria-label={`Neutralize ${position.symbol} ${position.side}`}>
       <header className={d.head}>
-        <span className={d.eyebrow}>Neutralize</span>
+        <span className={d.eyebrow}>Neutralize · {position.symbol} {position.side}</span>
         <button type="button" className={d.x} onClick={onClose} aria-label="Close">
           ×
         </button>
@@ -66,7 +66,7 @@ export function NeutralizeDrawer({ position, eventId, onClose }: { position: Pos
             Pricing Timeout, Shield, Hedge and Floor for {position.symbol}…
           </div>
         ) : (
-          <NeutralizeTicket key={data.seed.event.id} seed={data.seed} serverNow={data.now} events={data.events} onEvent={setEv} />
+          <NeutralizeTicket key={data.seed.event.id} seed={data.seed} serverNow={data.now} events={data.events} onEvent={setEv} variant="sheet" />
         )}
       </div>
     </dialog>

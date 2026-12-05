@@ -82,7 +82,6 @@ export function Frame({ eyebrow, children, footer, line = HEADLINE }: { eyebrow:
         color: C.text,
         padding: "52px 64px 48px",
         fontFamily: SANS,
-        borderTop: `6px solid ${C.accent}`,
       }}
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>

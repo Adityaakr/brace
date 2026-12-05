@@ -1,31 +1,53 @@
+/* The Neutralize dialog: a centred modal on desktop (the ticket lays out in
+ * two columns inside it), a bottom sheet on phones. The ticket owns the
+ * scrolling body and the pinned action bar. */
 .drawer {
-  margin: 0 0 0 auto;
-  width: min(620px, 100vw);
-  max-width: 100vw;
-  height: 100dvh;
-  max-height: 100dvh;
+  margin: auto;
+  width: min(1080px, calc(100vw - 48px));
+  max-width: none;
+  height: min(900px, calc(100dvh - 48px));
+  max-height: none;
   padding: 0;
-  border: 0;
-  border-left: 1px solid var(--line-strong);
-  background: #0e0e0f;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
   color: var(--text);
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  box-shadow: 0 40px 120px -40px rgb(0 0 0 / 0.9);
 }
 .drawer:not([open]) {
   display: none;
 }
 .drawer::backdrop {
-  background: rgb(0 0 0 / 0.55);
-  backdrop-filter: blur(3px);
+  background: rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(4px);
 }
 .drawer[open] {
-  animation: slide 0.22s var(--ease);
+  animation: pop 0.2s var(--ease);
 }
-@keyframes slide {
+@keyframes pop {
   from {
-    transform: translateX(40px);
+    transform: translateY(12px) scale(0.985);
+    opacity: 0;
+  }
+}
+@media (max-width: 719px) {
+  .drawer {
+    margin: auto 0 0;
+    width: 100vw;
+    height: min(94dvh, 100dvh - 24px);
+    border-bottom: 0;
+    border-radius: 20px 20px 0 0;
+  }
+  .drawer[open] {
+    animation: rise 0.24s var(--ease);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(40px);
     opacity: 0;
   }
 }
@@ -35,42 +57,63 @@
   }
 }
 .head {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
-  border-bottom: 1px solid rgb(255 255 255 / 0.07);
+  gap: 12px;
+  padding: 12px 12px 12px 18px;
+  border-bottom: 1px solid var(--line);
   flex: none;
 }
+@media (max-width: 719px) {
+  .head {
+    padding-top: 18px;
+  }
+  .head::before {
+    /* the sheet's grab handle */
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    margin-left: -18px;
+    border-radius: 4px;
+    background: var(--surface-3);
+  }
+}
 .eyebrow {
-  font: 650 12px/1 var(--font-head);
-  letter-spacing: 0.06em;
+  font: 600 13px/1 var(--font-head);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  background: var(--grad-brand);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--text-2);
 }
 .x {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   font-size: 22px;
+  line-height: 1;
   color: var(--text-3);
 }
 .x:hover {
   background: rgb(255 255 255 / 0.06);
   color: var(--text);
 }
+.x:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
 .body {
   flex: 1;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 16px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 .loading,
 .err {
-  padding: 40px 10px;
+  padding: 40px 16px;
   text-align: center;
   color: var(--text-3);
   font-size: 13px;

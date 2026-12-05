@@ -13,10 +13,12 @@ test("a live position opens a Neutralize ticket and switches plays", async ({ pa
   await expect(page).toHaveURL(/\/n\/[A-Z0-9]+-\d+\?e=/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
-  // Timeout is the default play: cost, odds after, worst case, and the cut/restore legs.
-  await expect(page.getByRole("tab", { name: /Timeout/ })).toHaveAttribute("aria-selected", "true");
+  // The recommended play opens first, with its before → after table and the action bar.
+  await expect(page.getByRole("tab", { selected: true })).toHaveCount(1);
+  await expect(page.getByRole("tab", { name: /Recommended/ })).toHaveCount(1);
   const panel = page.getByRole("tabpanel");
-  await expect(panel.getByText("Liq odds after")).toBeVisible();
+  await expect(panel.getByRole("table", { name: /Before and after/ })).toBeVisible();
+  await expect(page.getByTestId("nz-action-bar")).toBeVisible();
   // The cut size and its steps depend on the live position's leverage, so they are
   // covered by lib/trade's unit tests; here the ticket must open, price and switch plays.
 
