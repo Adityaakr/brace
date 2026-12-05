@@ -14,7 +14,7 @@ import {
   setTransactionMessageLifetimeUsingBlockhash,
 } from "@solana/kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { orderWorld, quoteWorld, signedTxId, submitWorld, waitWorldConfirmed, worldCoverQuote, WorldBuyError } from "./browser";
+import { orderWorld, quoteWorld, sendOutcome, signedTxId, submitWorld, waitWorldConfirmed, worldCoverQuote, WorldBuyError } from "./browser";
 import type { WorldCoverQuote } from "./types";
 
 const QUOTE: WorldCoverQuote = {
@@ -105,6 +105,20 @@ describe("World browser contract", () => {
       throw new TypeError("network");
     });
     await expect(submitWorld("AAAA", "W", "TOKEN")).rejects.toMatchObject({ code: "send-unknown", expected: null });
+  });
+
+  it("after signing, re-enables buying only on a refusal Brace made before relaying", async () => {
+    // Brace refused before Lander saw anything: nothing was sent.
+    for (const code of ["bad-request", "bad-signed", "blocked"]) expect(sendOutcome(new WorldBuyError("no", code), "ID")).toEqual({ next: "failed" });
+    // Lander answered with an error: confirm Brace's id for the transaction.
+    expect(sendOutcome(new WorldBuyError("lander", "venue", null, "EXPECTED"), "ID")).toEqual({ next: "confirm", id: "EXPECTED" });
+    // A 5xx with no body, or a dropped connection: confirm the id read from the signed bytes.
+    respond({ status: 504, body: "gateway timeout" });
+    const e504 = await submitWorld("AAAA", "W", "T").catch((e) => e);
+    expect(sendOutcome(e504, "ID")).toEqual({ next: "confirm", id: "ID" });
+    expect(sendOutcome(new TypeError("network"), "ID")).toEqual({ next: "confirm", id: "ID" });
+    // No id anywhere (World signs first): hold the buy.
+    expect(sendOutcome(e504, null)).toEqual({ next: "hold" });
   });
 
   it("reads a signed transaction's id from its wire bytes, as @solana/kit does", async () => {

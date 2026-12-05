@@ -113,9 +113,11 @@ export function WorldCoverDetails({ p }: { p: WorldCoverPanel }) {
       {buy.phase.step === "unsure" ? (
         <p className={s.bad} role="alert">
           {buy.phase.message}{" "}
-          <a className="link" href={buy.phase.explorer} target="_blank" rel="noreferrer">
-            Solscan ↗
-          </a>
+          {buy.phase.explorer ? (
+            <a className="link" href={buy.phase.explorer} target="_blank" rel="noreferrer">
+              Solscan ↗
+            </a>
+          ) : null}
         </p>
       ) : null}
       {STEP[buy.phase.step] ? (
@@ -204,9 +206,24 @@ export function WorldCoverAction({ p, demo, authority, label }: { p: WorldCoverP
   if (buy.phase.step === "done") return <span className={s.good}>Bought on World.</span>;
   if (buy.phase.step === "unsure")
     return (
-      <button className="btn" type="button" onClick={buy.recheck}>
-        Check again
-      </button>
+      <span className="row wrap">
+        {buy.phase.signature ? (
+          <button className="btn" type="button" onClick={buy.recheck}>
+            Check again
+          </button>
+        ) : null}
+        {buy.phase.held ? (
+          buy.phase.signature ? null : (
+            <button className="btn" type="button" disabled>
+              Waiting for the send to expire…
+            </button>
+          )
+        ) : (
+          <button className="btn" type="button" onClick={buy.reset}>
+            Buy again
+          </button>
+        )}
+      </span>
     );
   if (!q) {
     const r = cover.result;

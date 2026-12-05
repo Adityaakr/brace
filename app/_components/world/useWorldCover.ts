@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fromBase64, toBase64 } from "@/lib/trade/client";
 import { humanizeWalletError } from "@/lib/trade/errors";
 import { signTransaction } from "@/lib/wallet/store";
-import { announceWorldFill, orderWorld, quoteWorld, signedTxId, submitWorld, waitWorldConfirmed, WorldBuyError } from "@/lib/world/browser";
+import { announceWorldFill, orderWorld, quoteWorld, sendOutcome, signedTxId, submitWorld, waitWorldConfirmed, WorldBuyError, worldExplorer } from "@/lib/world/browser";
 import { quoteAge, REQUOTE_MS } from "@/lib/world/hedge";
 import type { WorldCoverRequest, WorldCoverResult } from "@/lib/world/types";
 
@@ -107,48 +107,94 @@ export function useWorldCover(args: WorldCoverArgs | null): WorldCoverState {
   };
 }
 
+/** Sent, but neither confirmed nor expired: buying again could buy twice. */
+export interface UnsurePhase {
+  step: "unsure";
+  /** Null when the answer was lost before Brace learned the transaction id. */
+  signature: string | null;
+  lastValidBlockHeight: number | null;
+  message: string;
+  explorer: string | null;
+  /** Buy stays off while held. Released by a definitive check, or after BLIND_HOLD_MS when no check can be definitive. */
+  held: boolean;
+  /** When the hold lifts on its own (null: only a check can lift it). */
+  retryAt: number | null;
+}
+
 export type BuyPhase =
   | { step: "idle" }
   | { step: "ordering" | "signing" | "sending" | "confirming"; signature?: string }
   | { step: "done"; signature: string; explorer: string }
   | { step: "failed"; message: string; explorer?: string }
-  /** Sent, but neither confirmed nor expired yet: buying again could buy twice. */
-  | { step: "unsure"; signature: string; lastValidBlockHeight: number | null; message: string; explorer: string };
+  | UnsurePhase;
 
 /** Long enough for World's blockhash (~150 blocks) to expire, so "pending" rarely outlives it. */
 const CONFIRM_BUDGET_MS = 150_000;
+/** With no transaction id or no block height, nothing can prove a send expired; after this, buying again is allowed. */
+const BLIND_HOLD_MS = 150_000;
+
+/**
+ * The World send on this page whose outcome is not known yet. Module state,
+ * not component state: the tickets that buy on World mount and unmount (the
+ * Fix my odds panel, the Neutralize drawer), and remounting must not bring
+ * the buy button back while a send may still land.
+ */
+let pendingSend: { signature: string | null; lastValidBlockHeight: number | null; sentAt: number } | null = null;
+
+function unsureFrom(p: NonNullable<typeof pendingSend>, now: number): UnsurePhase {
+  const checkable = p.signature !== null && p.lastValidBlockHeight !== null;
+  const retryAt = checkable ? null : p.sentAt + BLIND_HOLD_MS;
+  return {
+    step: "unsure",
+    signature: p.signature,
+    lastValidBlockHeight: p.lastValidBlockHeight,
+    explorer: p.signature ? worldExplorer(p.signature) : null,
+    held: retryAt === null || now < retryAt,
+    retryAt,
+    message: p.signature
+      ? "Not confirmed yet, and not expired: check Solscan before buying again."
+      : "The send's answer was lost before Brace learned the transaction id: check World positions in your portfolio before buying again.",
+  };
+}
 
 /**
  * Buy the shown quote: re-quote with the wallet on the server (refused if the
  * market changed or World's price moved past the slippage), sign in the
  * wallet, send via Brace to World's Lander, then confirm on Brace's RPC and
- * refresh positions. A send whose answer is lost or refused after signing is
- * still confirmed by its id; until it confirms or expires, Buy stays off
- * ("unsure") so a slow fill is never bought twice.
+ * refresh positions. Once signed bytes may have left the browser, only a
+ * definitive answer brings the buy button back: confirmed, failed, expired
+ * by block height, or a refusal Brace made before relaying. Anything else
+ * (a lost answer, a 5xx, a Lander error) is confirmed by the transaction's
+ * id, and while that is unknown the ticket holds ("unsure"), page-wide.
  */
 export function useWorldBuy(args: WorldCoverArgs | null, market: string | undefined, onFilled?: () => void) {
-  const [phase, setPhase] = useState<BuyPhase>({ step: "idle" });
+  const [phase, setPhase] = useState<BuyPhase>(() => (pendingSend ? unsureFrom(pendingSend, Date.now()) : { step: "idle" }));
   const running = useRef(false);
-  const busy = phase.step === "ordering" || phase.step === "signing" || phase.step === "sending" || phase.step === "confirming" || phase.step === "unsure";
+  const busy =
+    phase.step === "ordering" || phase.step === "signing" || phase.step === "sending" || phase.step === "confirming" || (phase.step === "unsure" && phase.held);
+
+  // A hold with no definitive check lifts on its own once the send can no longer land.
+  const retryAt = phase.step === "unsure" ? phase.retryAt : null;
+  useEffect(() => {
+    if (retryAt === null) return;
+    const t = setTimeout(() => setPhase((p) => (p.step === "unsure" ? { ...p, held: false } : p)), Math.max(0, retryAt - Date.now()));
+    return () => clearTimeout(t);
+  }, [retryAt]);
 
   const settle = useCallback(
-    async (signature: string, lastValidBlockHeight: number | null, note?: string) => {
+    async (signature: string, lastValidBlockHeight: number | null) => {
       setPhase({ step: "confirming", signature });
-      const c = await waitWorldConfirmed(signature, lastValidBlockHeight, { timeoutMs: CONFIRM_BUDGET_MS });
-      if (c.state === "confirmed") {
+      const c = await waitWorldConfirmed(signature, lastValidBlockHeight, { timeoutMs: CONFIRM_BUDGET_MS }).catch(() => null);
+      if (c?.state === "confirmed") {
+        pendingSend = null;
         setPhase({ step: "done", signature, explorer: c.explorer });
         announceWorldFill(signature);
         onFilled?.();
-      } else if (c.state === "pending") {
-        setPhase({
-          step: "unsure",
-          signature,
-          lastValidBlockHeight,
-          explorer: c.explorer,
-          message: "Not confirmed yet, and not expired: check Solscan before buying again.",
-        });
+      } else if (!c || c.state === "pending") {
+        setPhase(unsureFrom(pendingSend ?? { signature, lastValidBlockHeight, sentAt: Date.now() }, Date.now()));
       } else {
-        setPhase({ step: "failed", message: note ?? c.error ?? "The transaction did not land. Nothing was bought.", explorer: c.explorer });
+        pendingSend = null;
+        setPhase({ step: "failed", message: c.error ?? "The transaction did not land. Nothing was bought.", explorer: c.explorer });
       }
     },
     [onFilled],
@@ -156,9 +202,8 @@ export function useWorldBuy(args: WorldCoverArgs | null, market: string | undefi
 
   const buy = useCallback(
     async (wallet: string, accepted: { payUsd: number; getUsd: number; marketTicker: string }) => {
-      if (!args || running.current) return;
+      if (!args || running.current || pendingSend) return;
       running.current = true;
-      let sent: { id: string | null; lvbh: number | null } | null = null;
       try {
         setPhase({ step: "ordering" });
         const order = await orderWorld({ ...args, market }, wallet, accepted);
@@ -170,15 +215,23 @@ export function useWorldBuy(args: WorldCoverArgs | null, market: string | undefi
           throw new WorldBuyError(humanizeWalletError(e).message, "sign");
         }
         setPhase({ step: "sending" });
-        sent = { id: signedTxId(signed), lvbh: order.lastValidBlockHeight };
+        // From here the signed bytes may reach Lander whatever the answer says.
+        pendingSend = { signature: signedTxId(signed), lastValidBlockHeight: order.lastValidBlockHeight, sentAt: Date.now() };
         const signature = await submitWorld(toBase64(signed), wallet, order.token);
+        pendingSend = { ...pendingSend, signature };
         await settle(signature, order.lastValidBlockHeight);
       } catch (e) {
-        const id = (e instanceof WorldBuyError ? e.expected : null) ?? (e instanceof WorldBuyError && e.code === "send-unknown" ? sent?.id : null);
         const message = e instanceof Error ? e.message : String(e);
-        // Signed and possibly sent: confirm it before the button comes back.
-        if (id) await settle(id, sent?.lvbh ?? null, message).catch(() => setPhase({ step: "failed", message }));
-        else setPhase({ step: "failed", message });
+        const out = pendingSend ? sendOutcome(e, pendingSend.signature) : ({ next: "failed" } as const);
+        if (out.next === "failed" || !pendingSend) {
+          pendingSend = null;
+          setPhase({ step: "failed", message });
+        } else if (out.next === "confirm") {
+          pendingSend = { ...pendingSend, signature: out.id };
+          await settle(out.id, pendingSend.lastValidBlockHeight);
+        } else {
+          setPhase(unsureFrom(pendingSend, Date.now()));
+        }
       } finally {
         running.current = false;
       }
@@ -188,13 +241,18 @@ export function useWorldBuy(args: WorldCoverArgs | null, market: string | undefi
 
   /** Look again at a send that was neither confirmed nor expired. */
   const recheck = useCallback(() => {
-    if (phase.step !== "unsure" || running.current) return;
+    if (phase.step !== "unsure" || !phase.signature || running.current) return;
     running.current = true;
     void settle(phase.signature, phase.lastValidBlockHeight).finally(() => {
       running.current = false;
     });
   }, [phase, settle]);
 
-  const reset = useCallback(() => setPhase({ step: "idle" }), []);
+  /** Start over: only once no hold is left (the send can no longer land, or was refused). */
+  const reset = useCallback(() => {
+    if (phase.step === "unsure" && phase.held) return;
+    pendingSend = null;
+    setPhase({ step: "idle" });
+  }, [phase]);
   return { phase, busy, buy, recheck, reset };
 }

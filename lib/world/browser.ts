@@ -81,6 +81,22 @@ export async function submitWorld(signedBase64: string, wallet: string, token: s
   return json.signature;
 }
 
+/** /api/world/submit's refusals made before anything reaches World's Lander: nothing was sent. */
+const NOT_SENT = new Set(["bad-request", "bad-signed", "blocked"]);
+
+/**
+ * What a failed send means once the wallet has signed: "failed" only when
+ * Brace refused before relaying; otherwise the bytes may have reached Lander,
+ * so confirm the transaction by its id (Brace's `expected`, else the one read
+ * from the signed bytes), or hold the buy when no id is known.
+ */
+export function sendOutcome(e: unknown, knownId: string | null): { next: "failed" } | { next: "confirm"; id: string } | { next: "hold" } {
+  const err = e instanceof WorldBuyError ? e : null;
+  if (err && NOT_SENT.has(err.code)) return { next: "failed" };
+  const id = err?.expected ?? knownId;
+  return id ? { next: "confirm", id } : { next: "hold" };
+}
+
 const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 function base58(bytes: Uint8Array): string {
   let n = 0n;
@@ -108,6 +124,9 @@ export function signedTxId(wire: Uint8Array): string | null {
   return sig.every((b) => b === 0) ? null : base58(sig);
 }
 
+/** The Solscan page of a World transaction (mainnet). */
+export const worldExplorer = (signature: string) => `https://solscan.io/tx/${signature}`;
+
 export interface Confirmed {
   state: ConfirmState;
   error: string | null;
@@ -119,7 +138,7 @@ export async function waitWorldConfirmed(signature: string, lastValidBlockHeight
   const deadline = Date.now() + (opts.timeoutMs ?? 75_000);
   const q = new URLSearchParams({ sig: signature });
   if (lastValidBlockHeight !== null) q.set("lvbh", String(lastValidBlockHeight));
-  const explorer = `https://solscan.io/tx/${signature}`;
+  const explorer = worldExplorer(signature);
   while (Date.now() < deadline) {
     if (opts.signal?.aborted) break;
     try {

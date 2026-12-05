@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { updownAsset, worldEventFor } from "@/lib/world/events";
 import { useWorldCoverPanel, WorldCoverAction, WorldCoverDetails } from "./WorldCover";
 import type { WorldCoverArgs } from "./useWorldCover";
@@ -11,7 +11,18 @@ import type { WorldCoverArgs } from "./useWorldCover";
  * SOL, BTC, ETH, XRP or HYPE offers that hour's Down round (Up for a short)
  * as a Floor. Sized to pay back the margin at risk, capped at World's depth.
  * Mounted only while the Fix panel is open, so the 5 s re-quote runs only then.
+ *
+ * `side` is the side of the position the order leaves (net, in cross), not the
+ * order's own side. The payout is held at two significant figures and moves
+ * only when the margin moves more than 5%: a market order's notional follows
+ * every mark tick, and each new payout would re-quote and switch Buy off.
  */
+const roundPayout = (usd: number) => {
+  if (!(usd >= 1)) return 1;
+  const step = 10 ** Math.max(0, Math.floor(Math.log10(usd)) - 1);
+  return Math.max(1, Math.round(usd / step) * step);
+};
+
 export function WorldFix({
   eventId,
   symbol,
@@ -26,7 +37,10 @@ export function WorldFix({
   className?: string;
 }) {
   const kind = worldEventFor(eventId) ? "hedge" : updownAsset(symbol) ? "floor" : null;
-  const payoutUsd = Math.max(1, Math.round(marginUsd));
+  const wanted = roundPayout(marginUsd);
+  const [payoutUsd, setPayoutUsd] = useState(wanted);
+  // Adjusting state from props during render (React's documented pattern), with a 5% band.
+  if (Math.abs(wanted - payoutUsd) > payoutUsd * 0.05) setPayoutUsd(wanted);
   const args: WorldCoverArgs | null = useMemo(() => (kind ? { kind, eventId, side, symbol, payoutUsd, slippageBps: 100 } : null), [kind, eventId, side, symbol, payoutUsd]);
   const p = useWorldCoverPanel(args);
   if (!kind) return <p className={className}>Hedge on World: World has no market on this release or for {symbol}.</p>;

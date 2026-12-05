@@ -172,7 +172,13 @@ export function RiskCard(p: RiskCardProps) {
           ) : (
             <p className={o.riskSub}>No leverage keeps the odds under {target * 100}% through this hold. Wait for the window to pass, or skip this one.</p>
           )}
-          <WorldFix eventId={next.event.id} symbol={position.symbol} side={side} marginUsd={position.notional / Math.max(1, p.leverage)} className={o.fine} />
+          <WorldFix
+            eventId={next.event.id}
+            symbol={position.symbol}
+            side={position.side}
+            marginUsd={Math.min(position.collateral, position.notional / Math.max(1, p.leverage))}
+            className={o.fine}
+          />
         </div>
       ) : null}
 

@@ -41,12 +41,12 @@ The browser talks only to Brace's `/api/world/*`. Those routes call World with `
 
 ## Buying
 
-1. `orderWorld`: the server re-quotes with the wallet and checks the region, the market and both sides of the price (cost and payout) against what the trader accepted. World builds the transaction: USDC in, outcome tokens out (CASH settlement). The server returns it with a token: `<expiry>.<sha256 of the message>.<HMAC>` under `BRACE_ATTEST_SECRET`, good for two minutes.
+1. `orderWorld`: the server re-quotes with the wallet and checks the region, the market and both sides of the price (cost and payout) against what the trader accepted. World builds the transaction: USDC in, outcome tokens out (CASH settlement). The server returns it with a token: `<expiry>.<sha256 of the message>.<HMAC>` under `BRACE_ATTEST_SECRET`, good for two minutes. Set that secret on every deployment that sells World cover, previews included: without it each server instance makes its own, and a `/submit` that lands on another instance than its `/order` is refused.
 2. The wallet signs.
 3. `submitWorld`: the server checks the token is Brace's, unexpired and for this wallet; that the message is byte-for-byte the one it issued; that the wallet's ed25519 signature verifies; and that only World's slot is empty. Then it calls Lander `sendTransaction`. Nothing else can be pushed through Lander under Brace's key.
 4. `waitWorldConfirmed` polls `/api/world/confirm` until the transaction is confirmed, expired or failed. The ticket links Solscan and the portfolio's World list refreshes.
 
-**Lost answers:** when the send fails after signing, or its answer is lost, the browser confirms the transaction by its id (from `expected`, or read from the signed bytes). Until it is confirmed or its blockhash expires, the ticket shows "Not confirmed yet" with Solscan and **Check again**, and the buy button stays off, so a slow fill is never bought twice.
+**Lost answers:** once the wallet has signed, the buy button comes back only on a definitive answer: confirmed, failed on chain, expired by block height, or a refusal Brace made before relaying (bad request, bad signature, region). Anything else (a Lander error, a 5xx, a dropped connection) is confirmed by the transaction's id, from `expected` or read from the signed bytes (`sendOutcome` in `lib/world/browser.ts`). While it is unresolved the ticket shows "Not confirmed yet" with Solscan and **Check again**. When no id is known (World signs first), or World gave no block height, the buy is held for 2.5 minutes, longer than a blockhash lives, and the ticket points to World positions. The hold is page-wide: closing and reopening Fix my odds or the Neutralize drawer does not lift it. Confirmation searches transaction history, so a check minutes later still finds a landed buy.
 
 **Region:**
 - An IP in a World-restricted country gets a refusal with no link.
@@ -54,7 +54,7 @@ The browser talks only to Brace's `/api/world/*`. Those routes call World with `
 
 ## Fix my odds, option (c)
 
-The order ticket's risk card (`app/trade/_components/RiskCard.tsx`) offers World cover under "Fix my odds": `WorldFix` (`app/_components/world/WorldFix.tsx`), loaded only when the panel opens. On the Fed release it quotes the bracket that hurts the order's side (Hedge); on a release for SOL, BTC, ETH, XRP or HYPE it quotes that hour's Down round (Up for a short) as a Floor; otherwise it says World has no market. It is sized to pay back the order's margin (notional ÷ leverage), capped at the quote's max.
+The order ticket's risk card (`app/trade/_components/RiskCard.tsx`) offers World cover under "Fix my odds": `WorldFix` (`app/_components/world/WorldFix.tsx`), loaded only when the panel opens. It covers the position the order leaves (net of an existing cross position), not the order's own side. On the Fed release it quotes the bracket that hurts that position (Hedge); on a release for SOL, BTC, ETH, XRP or HYPE it quotes that hour's Down round (Up for a short) as a Floor; otherwise it says World has no market. It is sized to pay back that position's margin (the lesser of its collateral and notional ÷ leverage), capped at the quote's max. The payout is held at two significant figures and moves only when the margin moves more than 5%, so mark ticks do not re-quote.
 
 The browser contract is `lib/world/browser.ts`: `quoteWorld`, `orderWorld`, `submitWorld`, `waitWorldConfirmed` and `worldCoverQuote`, the last of which maps a World quote onto the ticket math's `CoverQuote`.
 - A React surface can use `useWorldCoverPanel(args)` with `<WorldCoverDetails>` and `<WorldCoverAction>`.

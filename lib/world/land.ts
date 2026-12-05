@@ -97,7 +97,8 @@ export interface ConfirmResult {
 export async function confirmOnce(rpc: RpcClient, signature: string, lastValidBlockHeight: number | null, metrics?: RpcMetrics): Promise<ConfirmResult> {
   const r = await rpc.call<{ value: ({ slot: number; err: unknown; confirmationStatus: string | null } | null)[] }>(
     "getSignatureStatuses",
-    [[signature], { searchTransactionHistory: false }],
+    // With history: a buy checked again minutes later ("Check again") must still find a landed transaction.
+    [[signature], { searchTransactionHistory: true }],
     metrics,
     { retries: 1, timeoutMs: 5_000 },
   );
