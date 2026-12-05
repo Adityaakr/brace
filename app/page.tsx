@@ -127,9 +127,6 @@ function Hero() {
         <Suspense fallback={<HeroTag />}>
           <NextEventTag />
         </Suspense>
-        <span className={`eyebrow rise ${s.heroEyebrow}`} data-center="">
-          Phoenix perps on Solana
-        </span>
         <h1 id="hero-h" className={`${s.h1} rise-text`}>
           <span className="sr-only">Brace Markets: </span>
           {HEADLINE}
