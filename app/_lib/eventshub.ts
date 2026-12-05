@@ -43,6 +43,8 @@ import {
 
 const DAY = 86_400_000;
 const NEAR = 14 * DAY;
+/** Rows that get crowd odds: the next two weeks, not yet released (a released row's series has moved on to the next release). */
+const crowdNear = (r: CalendarRow, now: number) => r.at - now < NEAR && (r.endAt ?? r.at) + 3600_000 >= now;
 
 export const HUB_FILTERS = [
   { k: "all", label: "All", cats: null },
@@ -77,7 +79,6 @@ export interface HubRow {
 
 export interface Hub {
   rows: HubRow[];
-  counts: Record<HubFilter, number>;
   /** High-impact rows in the next 7 days. */
   highThisWeek: number;
   /** Rows in the next 14 days that move the trader's book. */
@@ -107,7 +108,7 @@ export interface HubInputs {
 
 /** Pure: the hub from its inputs (bench and tests run this on fixtures). */
 export function buildHub(now: number, x: HubInputs): Hub {
-  const near = (r: CalendarRow) => r.at - now < NEAR;
+  const near = (r: CalendarRow) => crowdNear(r, now);
   const scan = new Map((x.venue?.events ?? []).map((e) => [e.event.id, e]));
   const crowdMemo = new Map<string, CrowdRead | null>();
   const out: HubRow[] = x.rows.map((row) => {
@@ -143,18 +144,11 @@ export function buildHub(now: number, x: HubInputs): Hub {
     };
   });
 
-  const counts = Object.fromEntries(
-    HUB_FILTERS.map((f) => [f.k, f.cats ? x.rows.filter((r) => (f.cats as readonly string[]).includes(r.category)).length : x.rows.length]),
-  ) as Record<HubFilter, number>;
   return {
     rows: out,
-    counts,
     highThisWeek: x.rows.filter((r) => r.impact === "high" && r.at > now && r.at - now < 7 * DAY).length,
     touchingBook: out.filter((r) => r.mine).length,
-    week: weekStrip(
-      x.rows.filter((r) => r.at >= now - 12 * 3600_000),
-      now,
-    ),
+    week: weekStrip(x.rows, now),
   };
 }
 
@@ -184,7 +178,7 @@ async function crowdsFor(keys: string[]): Promise<HubInputs["crowds"]> {
 
 export async function getHub(now: number, book: string | null): Promise<Hub> {
   const [[rows, view, info, venue], account] = await Promise.all([hubInputs(now), book ? getAccount(book).catch(() => null) : Promise.resolve(null)]);
-  const crowds = await crowdsFor([...new Set(rows.filter((r) => r.at - now < NEAR && r.crowdKey).map((r) => r.crowdKey!))]);
+  const crowds = await crowdsFor([...new Set(rows.filter((r) => r.crowdKey && crowdNear(r, now)).map((r) => r.crowdKey!))]);
   const markets = view?.rows ?? [];
   await warmPerps(rows, markets, info);
   return buildHub(now, { rows, markets, info, crowds, venue, account });
@@ -199,6 +193,6 @@ export async function getHubRow(id: string, now: number): Promise<HubRow | null>
   const [rows, view, info, venue] = await hubInputs(now);
   const row = rows.find((r) => r.id === id);
   if (!row) return null;
-  const crowds = row.crowdKey && row.at - now < NEAR ? await crowdsFor([row.crowdKey]) : new Map();
+  const crowds = row.crowdKey && crowdNear(row, now) ? await crowdsFor([row.crowdKey]) : new Map();
   return buildHub(now, { rows: [row], markets: view?.rows ?? [], info, crowds, venue, account: null }).rows[0] ?? null;
 }

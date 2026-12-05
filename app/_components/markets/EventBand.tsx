@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { fmtDayEt, fmtEt, fmtUsdCompact } from "../../_lib/format";
+import { noCrowdNote } from "../../_lib/eventinsight";
 import { getEventBand, type BandEvent } from "../../_lib/home";
 import { Countdown } from "../Countdown";
 import { AskBrace } from "../events/AskBrace";
@@ -56,7 +57,7 @@ function Card({ e, now }: { e: BandEvent; now: number }) {
         {e.row.title}
       </Link>
       <Meaning text={e.meaning} />
-      {e.crowd ? <CrowdMini c={e.crowd} /> : <p className={s.dim}>No prediction market prices it yet.</p>}
+      {e.crowd ? <CrowdMini c={e.crowd} /> : <p className={s.dim}>{noCrowdNote(e.row, now)}</p>}
       {e.cons?.consensus ? <Forecast cons={e.cons} /> : null}
       <History h={e.hist} assets={1} />
       <div className={s.reach}>

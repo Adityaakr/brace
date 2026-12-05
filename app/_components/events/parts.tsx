@@ -54,7 +54,7 @@ export function Delta({ d, unit = "pts" }: { d: number | null; unit?: string }) 
 
 /** The crowd's leader, its probability, the day's move and the week's line. */
 export function CrowdMini({ c, spark = true }: { c: CrowdRead; spark?: boolean }) {
-  const lead = c.top[0]!;
+  const lead = c.lead;
   // A bare "Yes" or "3.7%" needs its question to read.
   const label = c.shape === "binary" ? `${c.question}: ${lead.label}` : c.shape === "buckets" ? `Most likely ${lead.label}` : lead.label;
   return (
@@ -105,9 +105,9 @@ export function CrowdOutcomes({ c, trend = false }: { c: CrowdRead; trend?: bool
       {trend ? (
         <span className={s.crowdFoot}>
           <span className="tiny faint">
-            Leader, 24 h <Delta d={c.change24h} />
+            {c.shape === "binary" ? c.lead.label : "Leader"}, 24 h <Delta d={c.change24h} />
           </span>
-          {c.spark ? <Spark values={c.spark} label={`${c.top[0]!.label}: the last 7 days`} /> : null}
+          {c.spark ? <Spark values={c.spark} label={`${c.lead.label}: the last 7 days`} /> : null}
         </span>
       ) : null}
       {c.volumeUsd ? <p className="tiny faint">{fmtUsdCompact(c.volumeUsd)} traded · read-only odds</p> : null}

@@ -9,7 +9,7 @@ import Link from "next/link";
 import type { CalendarRow } from "@/lib/calendar";
 import { AskBrace } from "../_components/events/AskBrace";
 import { CrowdOutcomes, Forecast, History, Meaning, PerpRows, Venue } from "../_components/events/parts";
-import { meaning, type Lev } from "../_lib/eventinsight";
+import { meaning, noCrowdNote, type Lev } from "../_lib/eventinsight";
 import type { HubRow } from "../_lib/eventshub";
 import { fmtUsdCompact } from "../_lib/format";
 import { eventHref } from "../_lib/links";
@@ -49,7 +49,7 @@ export function RowDetail({ h, lev, now }: { h: HubRow; lev: Lev; now: number })
           ) : (
             <>
               <span className={s.kick}>Crowd</span>
-              <p className={s.none}>{r.at - now >= 14 * DAY && r.crowdKey ? "Crowd odds load two weeks out." : "No prediction market prices this one."}</p>
+              <p className={s.none}>{noCrowdNote(r, now, 14 * DAY)}</p>
             </>
           )}
           {h.cons ? <Forecast cons={h.cons} /> : r.note && h.crowd ? <p className={s.none}>{r.note}</p> : null}

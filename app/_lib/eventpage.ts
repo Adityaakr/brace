@@ -21,9 +21,21 @@ import { getAccount, getMarkets, type MarketInfo } from "@/lib/phoenix";
 import type { BoardAggregate } from "@/lib/receipts/model";
 import { toPositionOdds, toViewPosition } from "./adapt";
 import { getMarketsView, type MarketRow } from "./catalog";
-import { crowdFor, crowdSeries, type CrowdSeries } from "./crowd";
+import { crowdFor, crowdHistory, crowdSeries, type CrowdSeries } from "./crowd";
 import { getEvent, getEventBoard, getEventDef, hasReceipt } from "./data";
-import { consensusRead, crowdRead, historyRead, meaning, venueRead, type ConsensusRead, type CrowdRead, type HistoryRead, type PerpLine, type VenueRead } from "./eventinsight";
+import {
+  consensusRead,
+  crowdRead,
+  historyRead,
+  leadOutcome,
+  meaning,
+  venueRead,
+  type ConsensusRead,
+  type CrowdRead,
+  type HistoryRead,
+  type PerpLine,
+  type VenueRead,
+} from "./eventinsight";
 import { defForRow, movedMarkets, oddsAt, riskThrough, typicalMove } from "./eventrisk";
 import { toSlateEvent } from "./events";
 import type { EventExposure, Position, SlateEvent } from "./model";
@@ -98,32 +110,34 @@ export async function resolveRow(slug: string, now: number): Promise<{ row: Cale
 }
 
 function impactLines(row: CalendarRow, markets: MarketRow[], info: Map<string, MarketInfo>): ImpactLine[] {
-  return movedMarkets(row, markets)
-    .map((m): ImpactLine | null => {
-      const move = typicalMove(row, m.symbol, m.assetClass);
-      const mi = info.get(m.symbol);
-      if (!mi || move <= 0) return null;
-      const risk = riskThrough(row, mi);
-      const o20 = oddsAt(risk, Math.min(20, m.maxLeverage));
-      return {
-        symbol: m.symbol,
-        name: m.name,
-        ...(m.logoUri ? { logoUri: m.logoUri } : {}),
-        ...(m.color ? { color: m.color } : {}),
-        assetClass: m.assetClass,
-        mark: m.mark,
-        change24h: m.change24h,
-        oiUsd: m.oiUsd,
-        maxLeverage: m.maxLeverage,
-        move,
-        odds: risk.odds.map((x) => ({ leverage: x.leverage, p: Math.max(x.long, x.short) })),
-        odds20: Math.max(o20.long, o20.short),
-        safe: Math.min(risk.safeLeverage.long, risk.safeLeverage.short),
-      };
-    })
-    .filter((x): x is ImpactLine => x !== null)
-    // Dollars a typical move shakes first: open interest × the 1σ move.
-    .sort((a, b) => b.oiUsd * b.move - a.oiUsd * a.move);
+  return (
+    movedMarkets(row, markets)
+      .map((m): ImpactLine | null => {
+        const move = typicalMove(row, m.symbol, m.assetClass);
+        const mi = info.get(m.symbol);
+        if (!mi || move <= 0) return null;
+        const risk = riskThrough(row, mi);
+        const o20 = oddsAt(risk, Math.min(20, m.maxLeverage));
+        return {
+          symbol: m.symbol,
+          name: m.name,
+          ...(m.logoUri ? { logoUri: m.logoUri } : {}),
+          ...(m.color ? { color: m.color } : {}),
+          assetClass: m.assetClass,
+          mark: m.mark,
+          change24h: m.change24h,
+          oiUsd: m.oiUsd,
+          maxLeverage: m.maxLeverage,
+          move,
+          odds: risk.odds.map((x) => ({ leverage: x.leverage, p: Math.max(x.long, x.short) })),
+          odds20: Math.max(o20.long, o20.short),
+          safe: Math.min(risk.safeLeverage.long, risk.safeLeverage.short),
+        };
+      })
+      .filter((x): x is ImpactLine => x !== null)
+      // Dollars a typical move shakes first: open interest × the 1σ move.
+      .sort((a, b) => b.oiUsd * b.move - a.oiUsd * a.move)
+  );
 }
 
 /** Title and time for metadata and OG images: cached, so metadata needs no request-time read. */
@@ -153,8 +167,13 @@ export async function getEventPage(slug: string, now: number): Promise<EventPage
   const day = new Date(row.at).toISOString().slice(0, 10);
   const series = crowd ? await crowdSeries(crowd, 4) : [];
   const impact = impactLines(row, markets, info);
-  // crowdSeries sorts live outcomes by probability, so the first series is the leader's history.
-  const cr = crowd ? crowdRead(crowd, series[0]?.points ?? []) : null;
+  // The read follows the market's lead outcome (the question's side of a binary market, else the favourite):
+  // its history is in the chart's series when it is a top outcome, else one more cached read.
+  const lead = crowd ? leadOutcome(crowd) : null;
+  const leadPoints = !lead ? [] : (series.find((x) => x.label === lead.label)?.points ?? (crowd!.source === "polymarket" && lead.ref ? await crowdHistory(lead.ref) : []));
+  const cr = crowd ? crowdRead(crowd, leadPoints) : null;
+  // Once released, the series' market has moved on to the next one: the read leaves the crowd out.
+  const released = (row.endAt ?? row.at) + 3600_000 < now;
   const cons = consensusRead(row);
   const hist = historyRead(row);
   return {
@@ -172,7 +191,7 @@ export async function getEventPage(slug: string, now: number): Promise<EventPage
     cons,
     hist,
     venue: venueRead(board),
-    meaning: meaning({ crowd: cr, cons, hist, perps: impact.slice(0, 4).map(toPerp), lev: 20 }),
+    meaning: meaning({ crowd: released ? null : cr, cons, hist, perps: impact.slice(0, 4).map(toPerp), lev: 20 }),
   };
 }
 
@@ -185,13 +204,19 @@ export async function bookThrough(row: CalendarRow, address: string): Promise<{ 
   const account = await getAccount(address).catch(() => null);
   if (!account) return null;
   const def = defForRow(row);
-  const quoted = account.positions
-    .filter((p) => rowMoves(row, p.symbol))
-    .map((p) => ({ p, q: computeLiqOdds(p, def, { assetClass: classifySymbol(p.symbol) }) }));
+  const quoted = account.positions.filter((p) => rowMoves(row, p.symbol)).map((p) => ({ p, q: computeLiqOdds(p, def, { assetClass: classifySymbol(p.symbol) }) }));
   const odds = quoted.map(({ p, q }) => toPositionOdds(q, p)).sort((a, b) => b.withEvent - a.withEvent);
   return {
     positions: quoted.map(({ p, q }) => toViewPosition(p, q)),
-    exposure: { event: toSlateEvent(def, quoted.map(({ p }) => p.symbol)), odds, maxOdds: odds[0]?.withEvent ?? 0, status: odds.length ? "exposed" : "clear" },
+    exposure: {
+      event: toSlateEvent(
+        def,
+        quoted.map(({ p }) => p.symbol),
+      ),
+      odds,
+      maxOdds: odds[0]?.withEvent ?? 0,
+      status: odds.length ? "exposed" : "clear",
+    },
     equity: account.totalEquity,
   };
 }

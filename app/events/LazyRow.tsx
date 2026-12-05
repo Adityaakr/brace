@@ -21,6 +21,7 @@ export function LazyRow({ id, lev, className, href, title, summary }: { id: stri
   const load = () => {
     if (asked.current) return;
     asked.current = true;
+    setFailed(false);
     start(async () => {
       try {
         const d = await rowDetail(id, lev);

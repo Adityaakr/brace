@@ -12,7 +12,7 @@
  * says so ("not enough history"), never a stand-in number.
  */
 import type { CalendarRow, Impact } from "@/lib/calendar";
-import type { CrowdMarket, CrowdShape, CrowdSource } from "@/lib/crowd";
+import type { CrowdMarket, CrowdOutcome, CrowdShape, CrowdSource } from "@/lib/crowd";
 import type { PricePoint } from "@/lib/crowd/polymarket";
 import type { MarketInfo } from "@/lib/phoenix";
 import { reaction, REACTION_ASSETS, type ReactionKind } from "@/lib/reactions";
@@ -203,11 +203,13 @@ export interface CrowdRead {
   headline: string;
   volumeUsd: number | null;
   stale: boolean;
-  /** Up to three live outcomes, most likely first. */
+  /** The outcome the headline, the 24 h change and the spark follow (see `leadOutcome`). */
+  lead: CrowdOutcomeRead;
+  /** Up to three live outcomes: most likely first, or in the market's own order for a binary question. */
   top: CrowdOutcomeRead[];
-  /** The leader's change over the last 24 h, in probability (0.021 = 2.1 pts); null without a day of history. */
+  /** The lead's change over the last 24 h, in probability (0.021 = 2.1 pts); null without a day of history. */
   change24h: number | null;
-  /** The leader's price over the last week, oldest first, at most 48 points; null when the source keeps no history. */
+  /** The lead's price over the last week, oldest first, at most 48 points; null when the source keeps no history. */
   spark: number[] | null;
 }
 
@@ -236,10 +238,24 @@ export function thin(points: PricePoint[], n = 48): number[] {
   return out;
 }
 
-/** The crowd's market as the screens read it; `history` is the leader's price history ([] when the source has none). */
+/**
+ * The outcome a market is read by. For a binary question it is the question's
+ * own side, the first live outcome in the market's order: "Yes", or the
+ * earliest open deadline of a cumulative "by …" market (the side its headline
+ * quotes). Otherwise it is the favourite.
+ */
+export function leadOutcome(m: CrowdMarket): CrowdOutcome | null {
+  const live = m.outcomes.filter((o) => !o.settled);
+  if (m.shape === "binary") return live[0] ?? null;
+  return live.reduce<CrowdOutcome | null>((a, o) => (!a || o.prob > a.prob ? o : a), null);
+}
+
+/** The crowd's market as the screens read it; `history` is the lead's price history ([] when the source has none). */
 export function crowdRead(m: CrowdMarket, history: PricePoint[]): CrowdRead | null {
-  const live = m.outcomes.filter((o) => !o.settled).sort((a, b) => b.prob - a.prob);
-  if (!live.length || !m.headline) return null;
+  const lead = leadOutcome(m);
+  if (!lead || !m.headline) return null;
+  const live = m.outcomes.filter((o) => !o.settled);
+  if (m.shape !== "binary") live.sort((a, b) => b.prob - a.prob);
   return {
     source: m.source,
     url: m.url,
@@ -248,16 +264,25 @@ export function crowdRead(m: CrowdMarket, history: PricePoint[]): CrowdRead | nu
     headline: m.headline,
     volumeUsd: m.volumeUsd,
     stale: !!m.stale,
+    lead: { label: lead.label, prob: lead.prob },
     top: live.slice(0, 3).map((o) => ({ label: o.label, prob: o.prob })),
     change24h: dayChange(history),
     spark: history.length > 1 ? thin(history) : null,
   };
 }
 
-/** The outcome whose history the spark and the 24 h change follow: the crowd's favourite. */
+/** The token whose history the spark and the 24 h change follow (Polymarket only keeps history). */
 export function leaderRef(m: CrowdMarket): string | null {
-  const top = m.outcomes.filter((o) => !o.settled).sort((a, b) => b.prob - a.prob)[0];
-  return m.source === "polymarket" && top?.ref ? top.ref : null;
+  const lead = leadOutcome(m);
+  return m.source === "polymarket" && lead?.ref ? lead.ref : null;
+}
+
+/** Why a row shows no crowd odds, in words (never "none" when a market exists but did not load). */
+export function noCrowdNote(row: Pick<CalendarRow, "crowdKey" | "at" | "endAt">, now: number, loadsWithin = Infinity): string {
+  if (!row.crowdKey) return "No prediction market prices this one.";
+  if ((row.endAt ?? row.at) + 3600_000 < now) return "Its prediction market has closed.";
+  if (row.at - now >= loadsWithin) return "Crowd odds load two weeks out.";
+  return "Crowd odds are unavailable right now.";
 }
 
 /* ---------- History: how the same event moved the majors before ---------- */
@@ -376,13 +401,16 @@ export interface MeaningInput {
  */
 export function meaning({ crowd, cons, hist, perps, lev }: MeaningInput): string {
   const parts: string[] = [];
-  const lead = crowd?.top[0];
+  const lead = crowd?.lead;
   if (crowd && lead) {
     const chg = crowd.change24h !== null && Math.abs(crowd.change24h) >= 0.03 ? `, ${crowd.change24h > 0 ? "up" : "down"} ${pts(crowd.change24h)} in a day` : "";
     const second = crowd.top[1];
     if (crowd.shape === "matchup") parts.push(`The crowd makes ${lead.label} the favourite at ${fmtProb(lead.prob)}${chg}.`);
-    else if (crowd.shape === "binary") parts.push(`The crowd puts "${crowd.question}" at ${fmtProb(lead.label.toLowerCase() === "no" ? 1 - lead.prob : lead.prob)}${chg}.`);
-    else if (crowd.shape === "buckets")
+    else if (crowd.shape === "binary") {
+      // "Yes" reads as the question itself; a deadline ("By December 12") qualifies it; anything else is named.
+      const side = /^yes$/i.test(lead.label) ? "" : /^by\s/i.test(lead.label) ? ` by ${lead.label.slice(3)}` : ` (${lead.label})`;
+      parts.push(`The crowd puts "${crowd.question}"${side} at ${fmtProb(lead.prob)}${chg}.`);
+    } else if (crowd.shape === "buckets")
       parts.push(`The crowd's most likely print is ${lead.label} (${fmtProb(lead.prob)})${second ? `, then ${second.label} (${fmtProb(second.prob)})` : ""}${chg}.`);
     else if (lead.prob >= 0.9) parts.push(`The crowd is all but sure: ${lead.label} at ${fmtProb(lead.prob)}, so only a surprise moves price.`);
     else if (lead.prob >= 0.6 || !second) parts.push(`The crowd leans to ${lead.label} at ${fmtProb(lead.prob)}${chg}.`);
@@ -413,7 +441,7 @@ export function meaning({ crowd, cons, hist, perps, lev }: MeaningInput): string
     parts.push(`${worst.line.symbol}${at} carries ${fmtProb(worst.odds.worst)} liq odds through it${safe}.`);
   } else if (worst) {
     const big = [...perps].sort((a, b) => b.move - a.move)[0]!;
-    parts.push(`At ${levLabel(lev)}, no market it moves tops 1% liq odds; the biggest typical swing is ${big.symbol} ±${pct1(big.move)}.`);
+    parts.push(`At ${levLabel(lev)}, none of the markets it moves most tops 1% liq odds; the biggest typical swing is ${big.symbol} ±${pct1(big.move)}.`);
   } else if (perps.length) {
     const big = [...perps].sort((a, b) => b.move - a.move)[0]!;
     parts.push(`Its biggest typical swing on Phoenix is ${big.symbol} ±${pct1(big.move)}.`);

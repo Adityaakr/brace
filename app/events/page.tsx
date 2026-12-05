@@ -7,7 +7,7 @@ import { AskBrace } from "../_components/events/AskBrace";
 import { CrowdOutcomes, Delta, Forecast, History, Meaning, PerpRows, Venue } from "../_components/events/parts";
 import { Countdown } from "../_components/Countdown";
 import { savedBookAddress } from "../_lib/book";
-import { dayKey, LEV_CHOICES, levLabel, levOf, meaning, pickOdds, riskiest, type Lev } from "../_lib/eventinsight";
+import { dayKey, LEV_CHOICES, levLabel, levOf, meaning, noCrowdNote, pickOdds, riskiest, type Lev } from "../_lib/eventinsight";
 import { filterOf, getHub, HUB_FILTERS, inFilter, type HubFilter, type HubRow } from "../_lib/eventshub";
 import { band, fmtDayEt, fmtEt, fmtIst, fmtLev, fmtPct, fmtProb, fmtUsdCompact, plural } from "../_lib/format";
 import { eventHref } from "../_lib/links";
@@ -58,6 +58,10 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
   // The list follows the strip: the next two weeks, the rest of the 60 days one tap away.
   const all = sp.span === "60";
   const hub = await getHub(now, book);
+  // What the list can show: released in the last day, then everything ahead in the next two weeks (or 60 days).
+  const inWindow = (h: HubRow) => phaseOf(h.row, now) === "done" || all || h.row.at - now < 14 * DAY;
+  const windowed = hub.rows.filter((h) => inWindow(h) && (!high || h.row.impact === "high"));
+  const counts = Object.fromEntries(HUB_FILTERS.map((f) => [f.k, windowed.filter((h) => inFilter(h.row, f.k)).length])) as Record<HubFilter, number>;
   const shown = hub.rows.filter((h) => inFilter(h.row, k) && (!high || h.row.impact === "high"));
 
   const href = (o: { cat?: HubFilter; imp?: boolean; lev?: Lev; span?: boolean; hash?: string } = {}) => {
@@ -108,8 +112,8 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
               <dd className="num">{hub.highThisWeek}</dd>
             </div>
             <div>
-              <dt>On the calendar</dt>
-              <dd className="num">{hub.rows.filter((h) => h.row.at > now).length}</dd>
+              <dt>Events, 14 days</dt>
+              <dd className="num">{hub.rows.filter((h) => phaseOf(h.row, now) !== "done" && h.row.at - now < 14 * DAY).length}</dd>
             </div>
             <div>
               <dt>Riskiest at {levLabel(lev)}, 7 days</dt>
@@ -183,9 +187,9 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
         <div className={s.toolbar}>
           <nav className="pills" aria-label="Event categories">
             {HUB_FILTERS.map((x) =>
-              hub.counts[x.k] || x.k === "all" ? (
+              counts[x.k] || x.k === "all" || x.k === k ? (
                 <Link key={x.k} href={href({ cat: x.k })} aria-current={k === x.k ? "page" : undefined} scroll={false}>
-                  {x.label} <span className="n">{hub.counts[x.k]}</span>
+                  {x.label} <span className="n">{counts[x.k]}</span>
                 </Link>
               ) : null,
             )}
@@ -370,7 +374,7 @@ function Featured({ h, lev, now }: { h: HubRow; lev: Lev; now: number }) {
           ) : (
             <>
               <span className={s.kick}>Crowd</span>
-              <p className={s.none}>No prediction market prices this one yet.</p>
+              <p className={s.none}>{noCrowdNote(h.row, now)}</p>
             </>
           )}
           {h.cons ? <Forecast cons={h.cons} /> : null}
@@ -472,7 +476,7 @@ function Row({ h, now, lev }: { h: HubRow; now: number; lev: Lev }) {
                       <b>{p.symbol}</b> <span className="num">±{fmtPct(p.move, 1)}</span>
                     </span>
                   ))}
-                  {h.marketsMoved > 2 ? <span className="faint"> +{h.marketsMoved - 2}</span> : null}
+                  {h.marketsMoved > Math.min(2, h.perps.length) ? <span className="faint"> +{h.marketsMoved - Math.min(2, h.perps.length)}</span> : null}
                 </span>
               ) : (
                 <span className="tiny faint">No Phoenix market</span>

@@ -11,8 +11,10 @@ import {
   dayChange,
   historyRead,
   leaderRef,
+  leadOutcome,
   levOf,
   meaning,
+  noCrowdNote,
   parseFigure,
   perpLines,
   pickOdds,
@@ -71,6 +73,8 @@ const crowd = (over: Partial<CrowdRead> = {}): CrowdRead => ({
   change24h: null,
   spark: null,
   ...over,
+  // The lead is the favourite unless a test names it (binary markets).
+  lead: over.lead ?? over.top?.[0] ?? { label: "25 bps increase", prob: 0.97 },
 });
 
 describe("leverage", () => {
@@ -177,6 +181,51 @@ describe("the crowd", () => {
     expect(r.change24h).toBeNull();
     expect(crowdRead({ ...m, headline: "" }, [])).toBeNull();
   });
+
+  it("reads a binary market by the question's side: Yes, or the earliest open deadline", () => {
+    const yesNo: CrowdMarket = {
+      id: "polymarket:avgo",
+      source: "polymarket",
+      topic: "earnings",
+      key: "avgo-eps",
+      title: "Broadcom beats EPS estimate",
+      shape: "binary",
+      outcomes: [
+        { label: "Yes", prob: 0.4, bid: null, ask: null, ref: "yes" },
+        { label: "No", prob: 0.6, bid: null, ask: null, ref: "no" },
+      ],
+      headline: "Yes 40%",
+      volumeUsd: null,
+      closesAt: null,
+      url: "https://polymarket.com/x",
+      asOf: NOW,
+    };
+    expect(leadOutcome(yesNo)!.label).toBe("Yes");
+    expect(leaderRef(yesNo)).toBe("yes");
+    const r = crowdRead(yesNo, [])!;
+    expect(r.lead).toEqual({ label: "Yes", prob: 0.4 });
+    expect(r.top.map((o) => o.label)).toEqual(["Yes", "No"]);
+    const deadlines: CrowdMarket = {
+      ...yesNo,
+      key: "shutdown",
+      title: "US government shutdown",
+      outcomes: [
+        { label: "By December 5", prob: 1, bid: null, ask: null, ref: "d5", settled: true },
+        { label: "By December 12", prob: 0.2, bid: null, ask: null, ref: "d12" },
+        { label: "By January 30", prob: 0.45, bid: null, ask: null, ref: "j30" },
+      ],
+      headline: "By December 12: 20%",
+    };
+    expect(leaderRef(deadlines)).toBe("d12");
+    expect(crowdRead(deadlines, [])!.top.map((o) => o.label)).toEqual(["By December 12", "By January 30"]);
+  });
+
+  it("says why a row has no crowd odds instead of claiming none exist", () => {
+    expect(noCrowdNote({ at: NOW + DAY }, NOW)).toBe("No prediction market prices this one.");
+    expect(noCrowdNote({ crowdKey: "fed", at: NOW + DAY }, NOW)).toBe("Crowd odds are unavailable right now.");
+    expect(noCrowdNote({ crowdKey: "fed", at: NOW + 20 * DAY }, NOW, 14 * DAY)).toBe("Crowd odds load two weeks out.");
+    expect(noCrowdNote({ crowdKey: "fed", at: NOW - 3 * H }, NOW)).toBe("Its prediction market has closed.");
+  });
 });
 
 describe("history", () => {
@@ -274,7 +323,7 @@ describe("what it means", () => {
       lev: 20,
     });
     expect(s).toContain("The crowd is split: Hold 50%, Cut 45%, down 5.0 pts in a day.");
-    expect(s).toContain("no market it moves tops 1% liq odds; the biggest typical swing is BTC ±1.1%.");
+    expect(s).toContain("none of the markets it moves most tops 1% liq odds; the biggest typical swing is BTC ±1.1%.");
   });
 
   it("reads buckets as the most likely print and binary questions with their text", () => {
@@ -296,9 +345,29 @@ describe("what it means", () => {
       crowd: crowd({
         shape: "binary",
         question: "Broadcom beats EPS estimate",
+        lead: { label: "Yes", prob: 0.4 },
         top: [
-          { label: "No", prob: 0.6 },
           { label: "Yes", prob: 0.4 },
+          { label: "No", prob: 0.6 },
+        ],
+        change24h: -0.05,
+      }),
+      cons: null,
+      hist: null,
+      perps: [],
+      lev: 20,
+    });
+    // The Yes side and its own day's move, even with No the favourite.
+    expect(y.startsWith('The crowd puts "Broadcom beats EPS estimate" at 40%, down 5.0 pts in a day.')).toBe(true);
+    // A cumulative deadline market quotes its earliest open deadline, the one its headline names.
+    const d = meaning({
+      crowd: crowd({
+        shape: "binary",
+        question: "US government shutdown",
+        lead: { label: "By December 12", prob: 0.2 },
+        top: [
+          { label: "By December 12", prob: 0.2 },
+          { label: "By January 30", prob: 0.45 },
         ],
       }),
       cons: null,
@@ -306,7 +375,7 @@ describe("what it means", () => {
       perps: [],
       lev: 20,
     });
-    expect(y.startsWith('The crowd puts "Broadcom beats EPS estimate" at 40%.')).toBe(true);
+    expect(d.startsWith('The crowd puts "US government shutdown" by December 12 at 20%.')).toBe(true);
   });
 
   it("falls back to forecasters, then to past reactions, and never invents a market", () => {

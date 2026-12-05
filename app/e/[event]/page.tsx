@@ -207,7 +207,7 @@ function Crowd({ page }: { page: EventPage }) {
           <span className={s.crowdMeta}>
             {page.crowdRead ? (
               <span className="tiny faint">
-                Leader, 24 h <Delta d={page.crowdRead.change24h} />
+                {page.crowdRead.shape === "binary" ? page.crowdRead.lead.label : "Leader"}, 24 h <Delta d={page.crowdRead.change24h} />
               </span>
             ) : null}
             <a href={c.url} target="_blank" rel="noreferrer" className="small link">
