@@ -1410,3 +1410,62 @@ Local `next build && next start` on this laptop, measured the same session, A th
 - **Moving to the shared motion primitives** (`2782e9d`, after main gained `app/motion.css`) cost client JS 169.1 → 170.1 KB (`<Ticker>` on the strip and depth figures) and CSS 45.8 → 46.9 KB including prefetch. The page's own keyframes went away. Measured on that build at a load average of 20–25: HTML 53.8 KB, LCP 1024–1044 ms, and on a cold start the lead at 3.8 s and the list at 5.6 s. Those are not comparable with the A/B above (load 6–14) and are recorded only as what this machine showed.
 
 Screens: [predictions-desktop.jpg](screens/predictions-desktop.jpg), [predictions-phone.jpg](screens/predictions-phone.jpg).
+
+## Trade event deck: heat table, crowd 24 h move, OI at risk (`/trade/[market]` deck) — brace-trade-deck
+
+The deck above the Phoenix market was redesigned (see [DESIGN-FRAMER.md](DESIGN-FRAMER.md), "Trade event deck"). It now holds:
+- a Long/Short × leverage heat table that always includes the ticket's own leverage;
+- a "What this means" summary;
+- the crowd lead's 24 h move and week sparkline (Polymarket history);
+- the Phoenix open interest in this market riding into the event, and the part above 25% liq odds (the stored venue scan);
+- price-target chips with odds fills;
+- an aligned 14-day list with a summary foot.
+
+Picking an event swaps the cards in place.
+
+**How it was measured.** A/B in one session on one machine (load average 8–20 from other sessions):
+- **A:** `main` at `ebf3bf6`.
+- **B:** this branch.
+- Both were run as `pnpm build && pnpm start`.
+- `scripts/measure-deck.mjs` is new. It times a click on a "Next 14 days" row to the next frame, as the median and p90 of 15 picks, at 1600 × 1000 with reduced motion. It also counts the deck's DOM nodes.
+- `scripts/measure-terminal.mjs` gives the steady-state script cost over 30 s of a live Phoenix stream.
+- `scripts/measure-ui.mjs` gives the bytes.
+
+| | Pick an event, 1x CPU | Pick an event, 4x CPU | Deck DOM nodes | Script ms/s, 1x / 4x | Long tasks |
+|---|---|---|---|---|---|
+| A | 8.3 ms (p90 19.2) | 15.4 ms (p90 21.4) | 173 | 6.5 / 26.8 | 0 |
+| B | 6.8 ms (p90 14.3) | 21.7 ms (p90 27.4) | 229 | 7.7 / 24.7 | 0 |
+
+Earlier B runs in the same session read 6.4–10.3 ms at 1x and 20.5–25.9 ms at 4x.
+
+| | `/trade/SOL` HTML gz | `/trade/ETH` HTML gz | Route client JS | Deck JS chunk gz | Deck CSS gz |
+|---|---|---|---|---|---|
+| A | 34.6 KB | 34.8 KB | 269.9 KB | 24.3 KB | 2.6 KB |
+| B | 35.6 KB | 35.9 KB | 270.7 KB | 26.2 KB | 4.0 KB |
+
+**Reading it.**
+- **A pick still costs under one frame on a laptop, and about a frame and a half at 4x CPU.**
+  - Cards re-key on the pick, so React rebuilds two cards (about 230 nodes) instead of patching them.
+  - The pick is priced by the same engine as before. The heat table recomputes only when the picked event or the ticket's leverage changes (`useMemo`), never on a tick.
+  - The ease-in is the shared `.swap` (transform and opacity, on the compositor). It runs only after a pick, never on first paint.
+- **Steady-state script did not grow.**
+  - The deck adds no tick-driven work. Odds are priced at the page's seed mark (scale-free for an isolated position).
+  - The price-target note follows the mark at three significant digits, as before.
+  - Every new motion is a CSS transition on a value change (heat cells, pills, fills) or a shared primitive. The deck module has no keyframes left: its old shimmer moved to the motion layer's free `[aria-busy]` one.
+- **Bytes.** HTML +1.0–1.1 KB gz: the sparklines (at most 30 points, prices rounded to three decimals), the heat table's sixth column when the ticket's leverage is off the standard steps, and the summary. JS +1.9 KB gz and CSS +1.4 KB gz.
+- **Server: the deck's reads are cached and bounded.** Probed per call inside `loadDeck` and `getTerminalData`:
+  - Warm, the deck's inputs land in 1–11 ms.
+  - Cold, the crowd board read (1.4–2.6 s) dominates. It was cold before this change too.
+  - The new history reads are `use cache`d per outcome token for 5 minutes across visitors, one per crowd-leading question (two for SOL). They measured 0.17–0.35 s cold. They wait at most 1.2 s (`HISTORY_BUDGET_MS`); past that the deck renders without the 24 h move.
+  - The deck streams in its own Suspense boundary when it misses the terminal's 40 ms grace, so the chart, book and ticket never wait on it.
+- **The venue scan is read only.** The first cut called `getVenueScan`. That schedules a roughly 2-minute, 170-wallet Phoenix scan after the response whenever the stored scan is stale, so a trade view could spend Phoenix's rate limit on the instance serving the terminal. The deck now calls `storedVenueScan()` (`app/_lib/data.ts`): one store read, 30 s memo, never a scan. The home and event pages keep the scan fresh, as before.
+- **LCP and server p50 measured Phoenix, not the deck, in this session.** `getTerminalData`'s candles, book and trades reads took 0.2–2.6 s per request, untouched by this change. So `measure-ui`'s server p50 swung from 23 ms to 4.9 s, and phone LCP from 2.7 s to 4.8 s, on both builds. A clean A from an earlier, quieter run read LCP 912 / 964 ms. The deck's own paint did not move: first paint has no entrance animation, and the cards render in the same flush as before when the inputs are warm.
+
+Screens:
+- Desktop: [deck-desktop.jpg](screens/deck-desktop.jpg), against [before/deck-desktop.jpg](screens/before/deck-desktop.jpg).
+- A picked event: [deck-desktop-picked.jpg](screens/deck-desktop-picked.jpg).
+- Laptop: [deck-laptop.jpg](screens/deck-laptop.jpg).
+- A market with no price-target ladder, where the crowd card shows the lead's week: [deck-nvda-desktop.jpg](screens/deck-nvda-desktop.jpg).
+- Phone: [deck-phone.jpg](screens/deck-phone.jpg), [deck-phone-crowd.jpg](screens/deck-phone-crowd.jpg), [deck-phone-list.jpg](screens/deck-phone-list.jpg).
+
+Every screen has a before shot under `screens/before/`.
