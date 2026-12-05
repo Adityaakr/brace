@@ -6,7 +6,29 @@
  */
 import { cacheLife, cacheTag } from "next/cache";
 import { crowd, type CrowdMarket } from "@/lib/crowd";
+import { toLadder, type Ladder } from "@/lib/crowd/implied";
 import { PolymarketSource, type PricePoint } from "@/lib/crowd/polymarket";
+
+/** Assets with crowd touch ladders (Polymarket weekly and monthly, Hyperliquid's BTC). */
+export const LADDER_ASSETS = new Set(["SOL", "BTC", "ETH"]);
+
+/**
+ * The crowd's "touches $K by date" ladders on an asset, reduced to what the
+ * liq-odds fit needs (a few hundred bytes each), soonest expiry first. [] for
+ * assets nobody lists, or when every source fails.
+ */
+export async function crowdLadders(asset: string): Promise<Ladder[]> {
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 60, expire: 900 });
+  cacheTag("crowd", `crowd:ladders:${asset}`);
+  if (!LADDER_ASSETS.has(asset.toUpperCase())) return [];
+  try {
+    const ms = await crowd().touchLadders(asset);
+    return ms.map(toLadder).filter((l): l is Ladder => l !== null);
+  } catch {
+    return [];
+  }
+}
 
 /** The crowd's market for a catalog key ("fed", "cpi", "payrolls"), best source first; null when none answers. */
 export async function crowdFor(key: string): Promise<CrowdMarket | null> {

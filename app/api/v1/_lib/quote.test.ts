@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { JOBS_TEST_EVENT } from "@/lib/odds/fixtures";
 import { isolatedDistance } from "@/lib/odds";
-import { leverageForDistance, quoteWhatIf } from "./quote";
+import { leverageForDistance, quoteWhatIf, type QuoteContext } from "./quote";
+import { quietTouch } from "@/lib/odds/touch";
+import type { Ladder } from "@/lib/crowd/implied";
 import { rateLimiter } from "./http";
 
 const SOL = { tiers: [{ maxLeverage: 25, maxSizeBase: 321646.84, initialMarginRate: 0.04 }], maintenanceFactor: 0.5, assetClass: "crypto" as const };
@@ -32,6 +34,56 @@ describe("what-if quotes", () => {
       const d = isolatedDistance(side, 1 / 12, 0.02);
       expect(leverageForDistance(d, side, 0.02)).toBeCloseTo(12, 9);
     }
+  });
+});
+
+describe("v2 answer: hold-through, window, quiet, crowd", () => {
+  const FED = { ...JOBS_TEST_EVENT, id: "fed-2026-12-09", kind: "fomc" as const, releaseAt: Date.UTC(2026, 11, 9, 19) };
+  const NOW = FED.releaseAt - 4.3 * 86_400_000;
+  const vol = { annualVol: 0.7, volSource: "realized" as const, vol: { method: "ewma" as const, halfLifeDays: 3, lookbackDays: 30, samples: 12_000, bars: "1m+15m", asOf: NOW } };
+  const ladder = (v: number): Ladder => {
+    const minutes = (4 * 86_400_000) / 60_000;
+    const strikes = [80, 85, 90, 95, 105, 110, 115].map((k) => {
+      const direction = k < 100 ? ("down" as const) : ("up" as const);
+      const d = direction === "down" ? 1 - k / 100 : k / 100 - 1;
+      return { strike: k, direction, prob: quietTouch(d, direction === "down" ? "long" : "short", v, minutes) };
+    });
+    return { source: "polymarket", title: "SOL this week", url: "https://polymarket.com", volumeUsd: 2e5, closesAt: NOW + 4 * 86_400_000, asOf: NOW, strikes };
+  };
+  const ctx = (over: Partial<QuoteContext> = {}): QuoteContext => ({ now: NOW, releases: [FED], vol, ladders: [ladder(0.7)], spot: 100, ...over });
+
+  it("leads with the whole hold: a 10x SOL long held 4.3 days through the Fed is far from Low", () => {
+    const q = quoteWhatIf({ symbol: "SOL", side: "long", leverage: 10, price: 100 }, SOL, FED, ctx());
+    expect(q.holdThrough).toBeGreaterThan(0.15);
+    expect(q.holdThrough).toBeGreaterThan(q.window!);
+    expect(q.window).toBe(q.withEvent);
+    expect(q.risk!.basis).toBe("holdThrough");
+    expect(q.risk!.label).not.toBe("Low");
+    expect(q.hold!.releases).toEqual(["fed-2026-12-09"]);
+    expect(q.hold!.paths).toBe(20_000);
+    expect(q.inputs).toMatchObject({ volSource: "realized", annualVol: 0.7, modelVersion: "2.0.0" });
+    expect(q.modelVersion).toBe("2.0.0");
+  });
+
+  it("puts the crowd beside the model, and flags a 2x gap", () => {
+    const agree = quoteWhatIf({ symbol: "SOL", side: "long", leverage: 10, price: 100 }, SOL, FED, ctx());
+    expect(agree.crowd?.venue).toBe("polymarket");
+    expect(agree.disagreement).toBe(false);
+    const fearful = quoteWhatIf({ symbol: "SOL", side: "long", leverage: 10, price: 100 }, SOL, FED, ctx({ ladders: [ladder(2.5)] }));
+    expect(fearful.crowd!.probability).toBeGreaterThan(2 * fearful.holdThrough!);
+    expect(fearful.disagreement).toBe(true);
+    const none = quoteWhatIf({ symbol: "SOL", side: "long", leverage: 10, price: 100 }, SOL, FED, ctx({ ladders: [] }));
+    expect(none.crowd).toBeNull();
+    expect(none.crowdNote).toMatch(/No crowd/);
+    expect(none.disagreement).toBeNull();
+  });
+
+  it("sizes by risk: the leverage for 1/5/10% through the hold, highest last", () => {
+    const q = quoteWhatIf({ symbol: "SOL", side: "long", leverage: 10, price: 100 }, SOL, FED, ctx());
+    const levs = q.holdSafeLeverage!.map((x) => x.maxLeverage);
+    expect(levs[0]).toBeLessThan(levs[1]!);
+    expect(levs[1]).toBeLessThanOrEqual(levs[2]!);
+    expect(levs[2]).toBeLessThanOrEqual(25);
   });
 });
 

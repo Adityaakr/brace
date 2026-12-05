@@ -117,3 +117,21 @@ export function leverageForDistance(d: number, side: Side, m: number): number {
   const cOverN = side === "long" ? d * (1 - m) + m : d * (1 + m) + m;
   return 1 / cOverN;
 }
+
+/**
+ * Smallest liquidation distance whose odds are at or under `target`, for any
+ * odds function that falls monotonically with distance (hold-through odds:
+ * common random numbers make the seeded Monte Carlo exactly monotone).
+ * Bisection to `tol` in distance: ~17 evaluations from [0, 0.95].
+ */
+export function distanceForTarget(target: number, odds: (distance: number) => number, tol = 1e-5, hi = 0.95): number {
+  if (target >= 1) return 0;
+  if (odds(hi) > target) return hi;
+  let lo = 0;
+  while (hi - lo > tol) {
+    const mid = 0.5 * (lo + hi);
+    if (odds(mid) > target) lo = mid;
+    else hi = mid;
+  }
+  return hi;
+}
