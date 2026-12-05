@@ -7,13 +7,14 @@ import { rateLimiter } from "./http";
 const SOL = { tiers: [{ maxLeverage: 25, maxSizeBase: 321646.84, initialMarginRate: 0.04 }], maintenanceFactor: 0.5, assetClass: "crypto" as const };
 
 describe("what-if quotes", () => {
-  it("SOL 20x long through the jobs report: the brief's numbers", () => {
+  it("SOL 20x long through the jobs report: the brief's geometry, v2 odds", () => {
     const q = quoteWhatIf({ symbol: "SOL", side: "long", leverage: 20, price: 100 }, SOL, JOBS_TEST_EVENT);
     expect(q.maintenanceRate).toBeCloseTo(0.02, 12);
     expect(q.distance).toBeCloseTo(0.030612, 5);
     expect(q.liquidationPrice).toBeCloseTo(96.9388, 3);
-    expect(Math.abs(q.withEvent - 0.094)).toBeLessThan(0.01);
-    expect(q.quiet).toBeLessThan(0.001);
+    expect(q.withEvent).toBeCloseTo(0.0194, 3);
+    expect(q.quiet).toBeCloseTo(0.0088, 3);
+    expect(q.inputs).toMatchObject({ tailDf: 4, jumpSource: "floor", modelVersion: "2.0.0" });
     expect(q.shockScenario.withEvent).toBeGreaterThan(q.withEvent);
   });
 

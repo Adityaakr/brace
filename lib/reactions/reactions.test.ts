@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { classifySymbol, jumpSdFor, MEASURED_EVENT_BETA, MEASURED_SOL_BETA } from "@/config/models";
+import { classifySymbol, FITTED_JUMP, JUMP_FLOOR, jumpFor, jumpSdFor, MEASURED_EVENT_BETA, MEASURED_SOL_BETA, MIN_FIT_RELEASES, priorJumpSd } from "@/config/models";
+import jumpsFile from "@/docs/calibration/jumps-2026-12-03.json";
 import { eventBetaTable, lastPrints, measuredBeta, reaction, REACTIONS_META, reactionSentence } from "./index";
 
 describe("measured reactions (Binance 1m, Jan 2025 – Nov 2026)", () => {
@@ -46,13 +47,37 @@ describe("measured reactions (Binance 1m, Jan 2025 – Nov 2026)", () => {
 });
 
 describe("model config reads the measured table", () => {
-  it("ETH uses its measured per-event beta; SOL and BTC stay pinned to the brief", () => {
+  it("ETH's prior uses its measured per-event beta; SOL and BTC priors stay pinned to the brief", () => {
     expect(MEASURED_EVENT_BETA.cpi!.ETH).toBeCloseTo(1.8, 1);
-    expect(jumpSdFor("ETH", classifySymbol("ETH"), "cpi")).toBeCloseTo(0.012 * MEASURED_EVENT_BETA.cpi!.ETH, 10);
-    expect(jumpSdFor("SOL", "crypto", "jobs")).toBeCloseTo(0.018, 10);
-    expect(jumpSdFor("BTC", "crypto", "cpi")).toBeCloseTo(0.012, 10);
+    expect(priorJumpSd("ETH", classifySymbol("ETH"), "cpi")).toBeCloseTo(0.012 * MEASURED_EVENT_BETA.cpi!.ETH, 10);
+    expect(priorJumpSd("SOL", "crypto", "jobs")).toBeCloseTo(0.018, 10);
+    expect(priorJumpSd("BTC", "crypto", "cpi")).toBeCloseTo(0.012, 10);
     expect(MEASURED_SOL_BETA).toBeGreaterThan(1.8);
     // Kinds outside the study keep vol scaling.
     expect(jumpSdFor("ETH", "crypto", "gdp")).toBeGreaterThan(0);
+  });
+
+  it("v2 jumps: each fit from the backtest, floored at half the prior, BTC's fit scaled for other crypto", () => {
+    expect(jumpFor("SOL", "crypto", "cpi")).toEqual({ sd: 0.01389, source: "fitted" });
+    expect(jumpFor("SOL", "crypto", "jobs")).toEqual({ sd: expect.closeTo(0.009, 12), source: "floor" });
+    expect(jumpFor("BTC", "crypto", "jobs")).toEqual({ sd: 0.0076, source: "fitted" });
+    expect(jumpFor("ETH", "crypto", "cpi")).toEqual({ sd: 0.01675, source: "fitted" });
+    const avax = jumpFor("AVAX", "crypto", "cpi");
+    expect(avax.source).toBe("scaled");
+    expect(avax.sd).toBeGreaterThanOrEqual(JUMP_FLOOR * priorJumpSd("AVAX", "crypto", "cpi"));
+    expect(jumpFor("SOL", "crypto", "pce").source).toBe("prior");
+    expect(jumpFor("NVDA", "equities", "earnings", "NVDA")).toEqual({ sd: 0.06, source: "prior" });
+    for (const s of ["SOL", "BTC", "ETH", "AVAX", "GOLD"]) for (const k of ["jobs", "cpi", "fomc"] as const) {
+      const c = classifySymbol(s);
+      expect(jumpSdFor(s, c, k)).toBeGreaterThanOrEqual(JUMP_FLOOR * priorJumpSd(s, c, k) - 1e-15);
+    }
+  });
+
+  it("the inline fitted table matches docs/calibration (fits with 7+ releases)", () => {
+    const want: Record<string, Record<string, number>> = {};
+    for (const [sym, kinds] of Object.entries(jumpsFile.bySymbol as Record<string, Record<string, { events: number; jumpSd: number }>>)) {
+      for (const [k, v] of Object.entries(kinds)) if (v.events >= MIN_FIT_RELEASES && v.jumpSd > 0) (want[sym] ??= {})[k] = v.jumpSd;
+    }
+    expect(FITTED_JUMP).toEqual(want);
   });
 });

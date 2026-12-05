@@ -10,6 +10,18 @@ import type { AssetClass, EventKind } from "@/lib/types";
 import type { JumpComponent } from "@/lib/odds/touch";
 import { eventBetaTable, measuredBeta } from "@/lib/reactions";
 
+/**
+ * The odds model's version, printed on every API answer, ticket and receipt.
+ *  - 1.0.0 (Dec 1–4): Gaussian diffusion at config vol, the brief's release
+ *    jumps, 90-minute window only.
+ *  - 2.0.0 (Dec 5): live EWMA vol from Phoenix 1-minute marks, Student-t(4)
+ *    diffusion at the same variance, release jumps fitted per market and
+ *    event kind from the 2026 backtest with a floor, hold-through odds
+ *    (now → end of the window) by seeded Monte Carlo, and the crowd's touch
+ *    odds beside the model's.
+ */
+export const MODEL_VERSION = "2.0.0";
+
 /** Brief defaults; the acceptance test is pinned to these. */
 export const SOL_VOL = 0.7;
 export const BTC_VOL = 0.45;
@@ -212,15 +224,76 @@ export function volFor(symbol: string, assetClass: AssetClass): number {
   return ASSET_VOL[symbol] ?? CLASS_VOL[assetClass];
 }
 
-/** Jump SD for an asset through an event kind. */
-export function jumpSdFor(symbol: string, assetClass: AssetClass, kind: EventKind, eventSymbol?: string): number {
+/** The brief-era jump SD (v1 model): class default × the asset's beta. The floor below scales from it. */
+export function priorJumpSd(symbol: string, assetClass: AssetClass, kind: EventKind, eventSymbol?: string): number {
   if (kind === "earnings") return eventSymbol === symbol ? EVENT_JUMP.earnings.equities : 0;
   const base = EVENT_JUMP[kind][assetClass];
-  const scale =
+  return base * jumpScale(symbol, assetClass, kind);
+}
+
+function jumpScale(symbol: string, assetClass: AssetClass, kind: EventKind): number {
+  return (
     JUMP_BETA[symbol] ??
     (assetClass === "crypto" ? MEASURED_EVENT_BETA[kind]?.[symbol] : undefined) ??
-    Math.min(MAX_JUMP_SCALE, volFor(symbol, assetClass) / CLASS_REF_VOL[assetClass]);
-  return base * scale;
+    Math.min(MAX_JUMP_SCALE, volFor(symbol, assetClass) / CLASS_REF_VOL[assetClass])
+  );
+}
+
+/**
+ * Release jumps fitted from Phoenix's own 1-minute marks around 2026's jobs,
+ * CPI and Fed releases (scripts/calibrate-jumps.mjs, 29 releases): the SD of
+ * the release move net of the quiet window's diffusion,
+ * sqrt(E[r²_event] − E[r²_quiet]). Only fits with at least MIN_FIT_RELEASES
+ * releases are used.
+ */
+export const MIN_FIT_RELEASES = 7;
+type FitKind = "jobs" | "cpi" | "fomc";
+const FIT_KINDS: Partial<Record<EventKind, FitKind>> = { jobs: "jobs", cpi: "cpi", fomc: "fomc", "fomc-presser": "fomc" };
+/** From docs/calibration/jumps-2026-12-03.json (kept inline so the browser bundle skips the file; a test pins the two together). */
+export const FITTED_JUMP: Record<string, Partial<Record<FitKind, number>>> = {
+  BTC: { jobs: 0.0076, cpi: 0.00836, fomc: 0.00429 },
+  ETH: { jobs: 0.01184, cpi: 0.01675, fomc: 0.00644 },
+  SOL: { jobs: 0.00644, cpi: 0.01389, fomc: 0.00492 },
+  GOLD: { jobs: 0.00852, cpi: 0.00815 },
+};
+
+/**
+ * Floor on a fitted jump, as a fraction of the brief-era size. Eleven releases
+ * per kind cannot pin the tail (most prints are small; the few large ones are
+ * what liquidate), so no fit may fall below half the prior.
+ */
+export const JUMP_FLOOR = 0.5;
+
+export type JumpSource = "fitted" | "floor" | "scaled" | "prior";
+
+/**
+ * Jump SD for an asset through an event kind, with its provenance:
+ *  - fitted: the asset's own fit for this kind (above the floor)
+ *  - scaled: BTC's fit scaled by the asset's beta (crypto without its own fit)
+ *  - floor: a fit that fell under JUMP_FLOOR × prior, raised to it
+ *  - prior: no fit for this kind (PCE, GDP, earnings, other classes)
+ */
+export function jumpFor(symbol: string, assetClass: AssetClass, kind: EventKind, eventSymbol?: string): { sd: number; source: JumpSource } {
+  const prior = priorJumpSd(symbol, assetClass, kind, eventSymbol);
+  const fk = FIT_KINDS[kind];
+  if (kind === "earnings" || !fk || prior <= 0) return { sd: prior, source: "prior" };
+  // The press conference shares the Fed's window; it scales by the prior ratio.
+  const presser = kind === "fomc-presser" ? EVENT_JUMP["fomc-presser"][assetClass] / EVENT_JUMP.fomc[assetClass] : 1;
+  let fit: number | undefined = FITTED_JUMP[symbol]?.[fk];
+  let source: JumpSource = "fitted";
+  if (fit === undefined && assetClass === "crypto" && FITTED_JUMP.BTC?.[fk] !== undefined) {
+    fit = FITTED_JUMP.BTC[fk]! * jumpScale(symbol, assetClass, kind);
+    source = "scaled";
+  }
+  if (fit === undefined) return { sd: prior, source: "prior" };
+  fit *= presser;
+  const floor = JUMP_FLOOR * prior;
+  return fit >= floor ? { sd: fit, source } : { sd: floor, source: "floor" };
+}
+
+/** Jump SD for an asset through an event kind (v2: fitted with a floor; see jumpFor). */
+export function jumpSdFor(symbol: string, assetClass: AssetClass, kind: EventKind, eventSymbol?: string): number {
+  return jumpFor(symbol, assetClass, kind, eventSymbol).sd;
 }
 
 /** The release jump as a mixture; `shock` switches on the fat-tail scenario. */

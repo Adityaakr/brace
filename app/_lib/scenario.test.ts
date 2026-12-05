@@ -61,10 +61,12 @@ describe("demo book through the real engine", () => {
   it("SOL 20x long sits 3.06% from liquidation", () => {
     expect(wallet.positions.find((p) => p.market === "SOL")!.liqDistance).toBeCloseTo(0.0306, 4);
   });
-  it("jobs-window liq odds land near the spec's 9.4% vs 0.06%, within about a point", () => {
-    expect(Math.abs(sol.withEvent - 0.094)).toBeLessThan(0.012);
-    expect(sol.quiet).toBeGreaterThan(0.0002);
-    expect(sol.quiet).toBeLessThan(0.0015);
+  it("jobs-window liq odds follow the v2 model: ~1.9% with the print vs ~0.9% quiet (fat tails, fitted jump)", () => {
+    expect(sol.withEvent).toBeGreaterThan(0.015);
+    expect(sol.withEvent).toBeLessThan(0.025);
+    expect(sol.quiet).toBeGreaterThan(0.006);
+    expect(sol.quiet).toBeLessThan(0.012);
+    expect(sol.withEvent).toBeGreaterThan(sol.quiet);
   });
   it("the slate row carries the worst position's odds", () => {
     for (const x of exposures) expect(x.maxOdds).toBe(Math.max(...x.odds.map((o) => o.withEvent)));

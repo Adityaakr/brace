@@ -22,7 +22,8 @@ function ctx(over: Partial<TicketContext> = {}, pos: Partial<TicketContext["posi
     },
     market: { takerFee: 0.00035 },
     event: { id: "jobs-2026-12-04", releaseAt: RELEASE, short: "Jobs" },
-    model: { annualVol: 0.7, jumpSd: 0.018, windowMinutes: 90, releaseOffsetMinutes: 30 },
+    // The brief's v1 path (Gaussian diffusion), which these worked examples are written against.
+    model: { annualVol: 0.7, jumpSd: 0.018, windowMinutes: 90, releaseOffsetMinutes: 30, tailDf: 0 },
     builderFeeBps: 0,
     solUsd: 150,
     ...over,

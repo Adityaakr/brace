@@ -104,6 +104,7 @@ export function toTicketSeed(args: {
       jumpSd: m.jumpSd,
       windowMinutes: m.window.minutes,
       releaseOffsetMinutes: m.window.releaseAt,
+      tailDf: m.tailDf,
     },
     book: trimBook(args.book),
     builderFeeBps: args.builderFeeBps,

@@ -229,14 +229,15 @@ describe("aiLimiter", () => {
 // ---------- odds ----------
 
 describe("hypotheticalOdds", () => {
-  it("matches the brief's SOL 20x acceptance case through a jobs print", () => {
+  it("prices the brief's SOL 20x case through a jobs print with the v2 model", () => {
     const def: EventDef = { id: "jobs-2026-12-04", kind: "jobs", title: "Jobs", short: "Jobs", releaseAt: NOW, sourceZone: "America/New_York", source: { name: "BLS", url: "https://bls.gov" }, moves: ["crypto"] };
     const o = hypotheticalOdds({ symbol: "SOL", assetClass: "crypto", tiers: [{ maxLeverage: 25, maxSizeBase: 1e9, initialMarginRate: 0.04 }], maintenanceFactor: 0.5 }, "long", 20, def);
     expect(o.maintenanceRate).toBeCloseTo(0.02, 6);
     expect(o.distance).toBeCloseTo(0.0306, 3);
-    expect(o.withEvent).toBeGreaterThan(0.08);
-    expect(o.withEvent).toBeLessThan(0.11);
-    expect(o.quiet).toBeLessThan(0.002);
+    expect(o.withEvent).toBeGreaterThan(0.015);
+    expect(o.withEvent).toBeLessThan(0.025);
+    expect(o.quiet).toBeGreaterThan(0.006);
+    expect(o.quiet).toBeLessThan(o.withEvent);
   });
   it("caps leverage at the market max", () => {
     const o = hypotheticalOdds({ symbol: "SOL", tiers: [{ maxLeverage: 10, maxSizeBase: 1e9, initialMarginRate: 0.1 }], maintenanceFactor: 0.5 }, "short", 50, null);

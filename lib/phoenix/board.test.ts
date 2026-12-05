@@ -52,16 +52,16 @@ describe("market board", () => {
     expect(rows.find((r) => r.symbol === "ETH")?.stats).toBeNull();
   });
 
-  it("SOL through the jobs report reproduces the brief's 20x number and a 1% safe leverage", () => {
+  it("SOL through the jobs report: v2 odds at 20x and a 1% safe leverage", () => {
     expect(sol.maxLeverage).toBe(25);
     expect(sol.maintenanceRate).toBeCloseTo(0.02, 9);
     expect(sol.nextEvent?.id).toBe("jobs-2026-12-04");
     const at20 = sol.eventRisk!.odds.find((o) => o.leverage === 20)!;
-    expect(at20.long).toBeCloseTo(0.0969, 3);
+    expect(at20.long).toBeCloseTo(0.0194, 3);
     expect(sol.eventRisk!.odds.map((o) => o.leverage)).toEqual([5, 10, 20, 25]);
     const longs = sol.eventRisk!.odds.map((o) => o.long);
     expect([...longs].sort((a, b) => a - b)).toEqual(longs);
-    expect(sol.eventRisk!.safeLeverage.long).toBeCloseTo(14.54, 1);
+    expect(sol.eventRisk!.safeLeverage.long).toBeCloseTo(18.33, 1);
   });
 
   it("works without stats (Phoenix stats call down)", () => {

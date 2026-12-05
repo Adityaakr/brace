@@ -247,6 +247,29 @@ export interface ModelInputs {
   paths?: number;
   /** Where the vol figure came from. */
   volSource: "config" | "realized" | "implied";
+  /** How a live vol was measured (EWMA of Phoenix 1-minute marks), when volSource is "realized". */
+  vol?: VolEstimateInfo;
+  /** Student-t degrees of freedom of the diffusion (0 = Gaussian). */
+  tailDf?: number;
+  /** Where the release jump came from (config/models jumpFor). */
+  jumpSource?: "fitted" | "floor" | "scaled" | "prior";
+  /** Odds model version (config/models MODEL_VERSION). */
+  modelVersion?: string;
+}
+
+/** Provenance of a live volatility estimate. */
+export interface VolEstimateInfo {
+  method: "ewma";
+  /** EWMA half-life, days. */
+  halfLifeDays: number;
+  /** Lookback, days. */
+  lookbackDays: number;
+  /** Returns used. */
+  samples: number;
+  /** Bar size(s) the returns came from, e.g. "1m" or "1m+15m". */
+  bars: string;
+  /** Last mark used (epoch ms). */
+  asOf: number;
 }
 
 /** Modeled liquidation odds for one position through one event window. */

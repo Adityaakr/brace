@@ -20,6 +20,19 @@
  * correction converges to, at ~10^4 times less CPU.
  */
 import { normCdf } from "./normal";
+import { mixVariance } from "./tails";
+
+/**
+ * Student-t degrees of freedom for the window's diffusion (lib/odds/tails):
+ * fat tails at the same variance. The 2026 backtest's quiet windows touched a
+ * 20x SOL level 3 times in 280 tries where a Gaussian path expects 0.2; at 4
+ * degrees of freedom it expects about 2 (docs/MODEL.md, "Fat tails").
+ * `tailDf: 0` on a PathModel (or quietTouch's last argument) selects the
+ * Gaussian path, which the oracle tests and the brief's acceptance case use.
+ */
+export const TAIL_DF = 4;
+/** Variance-mixture nodes per mixed touch (accuracy vs cost: lib/odds/odds.bench.ts). */
+export const TAIL_NODES = 14;
 
 export const MINUTES_PER_YEAR = 365 * 24 * 60;
 
@@ -35,6 +48,17 @@ export interface PathModel {
   annualVol: number;
   /** Release jump as a Gaussian mixture; empty or all-zero sd = no jump. */
   jump: JumpComponent[];
+  /**
+   * Student-t degrees of freedom for the diffusion (same variance); default
+   * TAIL_DF. 0 or anything ≤ 2 = Gaussian diffusion.
+   */
+  tailDf?: number;
+}
+
+/** The tail setting a model asks for: a Student-t df above 2, or 0 for Gaussian. */
+export function tailOf(df: number | undefined): number {
+  const d = df ?? TAIL_DF;
+  return d > 2 ? d : 0;
 }
 
 export interface Window {
@@ -78,9 +102,17 @@ export function logBarrier(distance: number, side: "long" | "short"): number {
 }
 
 /** Probability of touching the liquidation level in a window with no release. */
-export function quietTouch(distance: number, side: "long" | "short", annualVol: number, minutes: number): number {
+export function quietTouch(distance: number, side: "long" | "short", annualVol: number, minutes: number, tailDf?: number): number {
   const B = logBarrier(distance, side);
   if (B === -Infinity) return 0;
+  const df = tailOf(tailDf);
+  if (df) {
+    const p = mixVariance(df, (v) => {
+      const { sigma, mu } = driftAndVol(annualVol * Math.sqrt(v), side);
+      return touchDown(B, mu, sigma, minutes);
+    }, 32);
+    return p > 1 ? 1 : p;
+  }
   const { sigma, mu } = driftAndVol(annualVol, side);
   return touchDown(B, mu, sigma, minutes);
 }
@@ -90,11 +122,16 @@ export interface EventTouchOptions {
   intervals?: number;
   /** Simpson intervals for the post-jump integral (default 32, even). */
   jumpIntervals?: number;
+  /** Variance-mixture nodes when the diffusion is Student-t (default TAIL_NODES). */
+  tailNodes?: number;
 }
 
 /**
  * Probability of touching the liquidation level in a window that contains a
- * release jump. Exact up to quadrature error (~1e-6 absolute at defaults).
+ * release jump. Gaussian diffusion: exact up to quadrature error (~1e-6
+ * absolute at defaults). Student-t diffusion (the default): the same integral
+ * under each of TAIL_NODES variance multipliers, on a coarse 32×12 grid
+ * (each node's quadrature error averages out across the mixture).
  */
 export function eventTouch(
   distance: number,
@@ -103,6 +140,17 @@ export function eventTouch(
   window: Window,
   opts: EventTouchOptions = {},
 ): number {
+  const df = tailOf(model.tailDf);
+  if (df) {
+    const inner: EventTouchOptions = { intervals: opts.intervals ?? 32, jumpIntervals: opts.jumpIntervals ?? 12 };
+    const gauss: PathModel = { annualVol: model.annualVol, jump: model.jump, tailDf: 0 };
+    const p = mixVariance(
+      df,
+      (v) => eventTouch(distance, side, { ...gauss, annualVol: model.annualVol * Math.sqrt(v) }, window, inner),
+      opts.tailNodes ?? TAIL_NODES,
+    );
+    return p < 0 ? 0 : p > 1 ? 1 : p;
+  }
   const B = logBarrier(distance, side);
   if (B === 0) return 1;
   if (B === -Infinity) return 0;

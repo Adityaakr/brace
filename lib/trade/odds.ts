@@ -16,6 +16,8 @@ export interface WindowModel {
   releaseOffsetMinutes: number;
   /** Fat-tail shock mixture for the release jump. */
   shock?: boolean;
+  /** Student-t degrees of freedom of the diffusion (default TAIL_DF; 0 = Gaussian). */
+  tailDf?: number;
 }
 
 export type TouchOddsFn = (side: Side, distance: number, model: WindowModel) => OddsPair;
@@ -23,8 +25,8 @@ export type TouchOddsFn = (side: Side, distance: number, model: WindowModel) => 
 export const touchOdds: TouchOddsFn = (side, distance, m) => {
   const window = { minutes: m.windowMinutes, releaseAt: m.releaseOffsetMinutes };
   return {
-    withEvent: eventTouch(distance, side, { annualVol: m.annualVol, jump: jumpMixture(m.jumpSd, m.shock) }, window),
-    quiet: quietTouch(distance, side, m.annualVol, m.windowMinutes),
+    withEvent: eventTouch(distance, side, { annualVol: m.annualVol, jump: jumpMixture(m.jumpSd, m.shock), tailDf: m.tailDf }, window),
+    quiet: quietTouch(distance, side, m.annualVol, m.windowMinutes, m.tailDf),
   };
 };
 

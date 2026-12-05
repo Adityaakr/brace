@@ -5,20 +5,26 @@
  */
 import {
   classifySymbol,
+  jumpFor,
   jumpMixture,
-  jumpSdFor,
+  MODEL_VERSION,
   RELEASE_OFFSET_MINUTES,
   volFor,
   WINDOW_MINUTES,
 } from "@/config/models";
-import type { AssetClass, EventDef, LiqOdds, ModelInputs, Position } from "@/lib/types";
+import type { AssetClass, EventDef, LiqOdds, ModelInputs, Position, VolEstimateInfo } from "@/lib/types";
 import { equityAfterMove, liqDistance, liquidationPrice, maintenanceAfterMove, marginStateOf } from "./distance";
-import { eventTouch, quietTouch, type PathModel, type Window } from "./touch";
+import { holdThroughTouch, type HoldLeg, type HoldResult } from "./hold";
+import { eventTouch, quietTouch, tailOf, type PathModel, type Window } from "./touch";
 
 export interface OddsOptions {
   /** Override the annual vol (e.g. a live realized figure). */
   annualVol?: number;
   volSource?: ModelInputs["volSource"];
+  /** How the live vol was measured, echoed into the inputs. */
+  vol?: VolEstimateInfo;
+  /** Student-t degrees of freedom (default TAIL_DF); 0 = Gaussian. */
+  tailDf?: number;
   /** Override the jump SD. */
   jumpSd?: number;
   /** Use the fat-tail shock mixture for the release jump. */
@@ -35,21 +41,23 @@ export const MAX_MULTIPLE = 9999;
 export function modelFor(position: Pick<Position, "symbol">, event: EventDef | null, opts: OddsOptions = {}) {
   const assetClass = opts.assetClass ?? classifySymbol(position.symbol);
   const annualVol = opts.annualVol ?? volFor(position.symbol, assetClass);
-  const jumpSd =
-    event === null ? 0 : (opts.jumpSd ?? jumpSdFor(position.symbol, assetClass, event.kind, event.symbol));
+  const fit = event === null ? null : jumpFor(position.symbol, assetClass, event.kind, event.symbol);
+  const jumpSd = event === null ? 0 : (opts.jumpSd ?? fit!.sd);
+  const jumpSource: ModelInputs["jumpSource"] = opts.jumpSd !== undefined || !fit ? undefined : fit.source;
   const window: Window = {
     minutes: opts.windowMinutes ?? WINDOW_MINUTES,
     releaseAt: opts.releaseOffsetMinutes ?? RELEASE_OFFSET_MINUTES,
   };
-  const model: PathModel = { annualVol, jump: jumpMixture(jumpSd, opts.shock) };
-  return { assetClass, annualVol, jumpSd, window, model };
+  const tailDf = tailOf(opts.tailDf);
+  const model: PathModel = { annualVol, jump: jumpMixture(jumpSd, opts.shock), tailDf };
+  return { assetClass, annualVol, jumpSd, jumpSource, tailDf, window, model };
 }
 
 export function computeLiqOdds(position: Position, event: EventDef, opts: OddsOptions = {}): LiqOdds {
-  const { annualVol, jumpSd, window, model } = modelFor(position, event, opts);
+  const { annualVol, jumpSd, jumpSource, tailDf, window, model } = modelFor(position, event, opts);
   const distance = liqDistance(marginStateOf(position));
   const withEvent = eventTouch(distance, position.side, model, window);
-  const quiet = quietTouch(distance, position.side, annualVol, window.minutes);
+  const quiet = quietTouch(distance, position.side, annualVol, window.minutes, tailDf);
   const multiple = quiet > 0 ? Math.min(MAX_MULTIPLE, withEvent / quiet) : withEvent > 0 ? MAX_MULTIPLE : 1;
   return {
     positionId: position.id,
@@ -66,12 +74,99 @@ export function computeLiqOdds(position: Position, event: EventDef, opts: OddsOp
       releaseOffsetMinutes: window.releaseAt,
       method: "closed-form",
       volSource: opts.volSource ?? "config",
+      ...(opts.vol ? { vol: opts.vol } : {}),
+      tailDf,
+      ...(jumpSource ? { jumpSource } : {}),
+      modelVersion: MODEL_VERSION,
     },
     crossMarginLabel:
       position.marginMode === "cross"
         ? `Cross margin: ${position.symbol} moving alone, other positions held at mark`
         : null,
   };
+}
+
+/** A release the hold passes through: when, and what it does to this asset. */
+export interface HoldRelease {
+  id: string;
+  releaseAt: number;
+  kind: EventDef["kind"];
+  symbol?: string;
+}
+
+export interface HoldThrough extends HoldResult {
+  /** Hold start and end (end of the target event's window), epoch ms. */
+  from: number;
+  to: number;
+  /** Releases inside the hold whose jump the paths take, in order. */
+  releases: string[];
+}
+
+/**
+ * The legs of a hold from `now` to the end of `target`'s window, with a jump
+ * at every release in `releases` (the target included) that falls inside it.
+ * `releases` must already be filtered to events that move this asset.
+ */
+export function holdLegs(
+  symbol: string,
+  assetClass: AssetClass,
+  target: HoldRelease,
+  releases: readonly HoldRelease[],
+  now: number,
+  opts: Pick<OddsOptions, "shock" | "windowMinutes" | "releaseOffsetMinutes"> = {},
+): { legs: HoldLeg[]; from: number; to: number; releases: string[] } {
+  const after = ((opts.windowMinutes ?? WINDOW_MINUTES) - (opts.releaseOffsetMinutes ?? RELEASE_OFFSET_MINUTES)) * 60_000;
+  const to = target.releaseAt + after;
+  const legs: HoldLeg[] = [];
+  const used: string[] = [];
+  if (to <= now) return { legs, from: now, to, releases: used };
+  const stops = [...releases.filter((r) => r.releaseAt > now && r.releaseAt <= target.releaseAt && r.id !== target.id), ...(target.releaseAt > now ? [target] : [])].sort(
+    (a, b) => a.releaseAt - b.releaseAt,
+  );
+  let t = now;
+  for (const r of stops) {
+    const sd = jumpFor(symbol, assetClass, r.kind, r.symbol).sd;
+    legs.push({ minutes: (r.releaseAt - t) / 60_000, jump: jumpMixture(sd, opts.shock) });
+    used.push(r.id);
+    t = r.releaseAt;
+  }
+  legs.push({ minutes: (to - t) / 60_000 });
+  return { legs, from: now, to, releases: used };
+}
+
+/**
+ * Hold-through odds for a position: P(touch liquidation) from `now` to the
+ * end of `target`'s window, through every release in `releases` on the way.
+ * Seeded Monte Carlo (lib/odds/hold), ~1 ms for 20k paths over a few legs.
+ */
+export function holdThrough(
+  position: Position,
+  target: HoldRelease,
+  releases: readonly HoldRelease[],
+  now: number,
+  opts: OddsOptions & { paths?: number; seed?: number } = {},
+): HoldThrough {
+  const assetClass = opts.assetClass ?? classifySymbol(position.symbol);
+  const annualVol = opts.annualVol ?? volFor(position.symbol, assetClass);
+  const distance = liqDistance(marginStateOf(position));
+  return holdForDistance(distance, position.side, position.symbol, assetClass, annualVol, target, releases, now, opts);
+}
+
+/** holdThrough for a bare liquidation distance (the API and the leverage solver). */
+export function holdForDistance(
+  distance: number,
+  side: Position["side"],
+  symbol: string,
+  assetClass: AssetClass,
+  annualVol: number,
+  target: HoldRelease,
+  releases: readonly HoldRelease[],
+  now: number,
+  opts: Pick<OddsOptions, "shock" | "windowMinutes" | "releaseOffsetMinutes" | "tailDf"> & { paths?: number; seed?: number } = {},
+): HoldThrough {
+  const h = holdLegs(symbol, assetClass, target, releases, now, opts);
+  const r = holdThroughTouch(distance, side, annualVol, h.legs, { paths: opts.paths, seed: opts.seed, tailDf: opts.tailDf });
+  return { ...r, from: h.from, to: h.to, releases: h.releases };
 }
 
 export interface ScenarioRow {
