@@ -333,6 +333,8 @@ describe("landing", () => {
     await expect(confirmOnce(rpc({ slot: 5, err: null, confirmationStatus: "confirmed" }), "sig", 200)).resolves.toMatchObject({ state: "confirmed", slot: 5 });
     await expect(confirmOnce(rpc({ slot: 5, err: { InstructionError: [2, { Custom: 6001 }] }, confirmationStatus: "processed" }), "sig", 200)).resolves.toMatchObject({ state: "failed" });
     await expect(confirmOnce(rpc(null, 300), "sig", 200)).resolves.toMatchObject({ state: "expired" });
+    // Already in a block (processed): it cannot expire, whatever the height says.
+    await expect(confirmOnce(rpc({ slot: 5, err: null, confirmationStatus: "processed" }, 300), "sig", 200)).resolves.toMatchObject({ state: "pending" });
     await expect(confirmOnce(rpc(null, 100), "sig", 200)).resolves.toMatchObject({ state: "pending" });
   });
 });

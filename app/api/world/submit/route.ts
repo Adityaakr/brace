@@ -12,11 +12,14 @@ import { NO_STORE, parseWallet, worldErrorResponse } from "@/lib/world/route";
  * binds the exact message), after verifying the wallet's signature and
  * re-checking the region gate. World's Lander adds World's signature and
  * forwards it. Returns the transaction id; confirm with /api/world/confirm.
- * When Lander answers with an error the id still comes back as `expected`,
- * so the client confirms it before offering to buy again.
+ * Any error once the relay has started (Lander's 4xx or 5xx, a timeout on
+ * a retry) answers `send-unknown` with the id as `expected` when it is known:
+ * the bytes may have reached Lander, so the client confirms before offering
+ * to buy again. Only refusals made before the relay use other codes.
  */
 export async function POST(req: NextRequest) {
   let expected: string | null = null;
+  let relaying = false;
   try {
     const body = (await readJson(req, 8_192)) as { signed?: unknown; wallet?: unknown; token?: unknown };
     if (typeof body?.signed !== "string" || !/^[A-Za-z0-9+/=]{100,6000}$/.test(body.signed)) throw new BadRequest("signed must be a base64 transaction");
@@ -28,11 +31,15 @@ export async function POST(req: NextRequest) {
     const g = gate({ venue: "world", venueState: !w.configured ? "disabled" : w.down ? "down" : "live", execution: "in-app", ...who });
     if (!g.allowed) return Response.json({ error: g.reasons[0], code: "blocked" }, { status: 403, headers: NO_STORE });
     expected = (await inspectWorldSigned(body.signed, wallet, body.token)).signature;
+    relaying = true;
     const signature = await w.land(body.signed);
     return Response.json({ signature, expected }, { headers: NO_STORE });
   } catch (err) {
-    if (err instanceof WorldError && expected) {
-      return Response.json({ error: err.message, code: err.code, expected }, { status: err.status, headers: NO_STORE });
+    if (relaying) {
+      const message = err instanceof WorldError ? err.message : "World's Lander did not answer.";
+      const status = err instanceof WorldError && err.status >= 400 ? err.status : 502;
+      if (!(err instanceof WorldError)) console.error("[world submit]", err);
+      return Response.json({ error: message, code: "send-unknown", upstream: err instanceof WorldError ? err.code : null, expected }, { status, headers: NO_STORE });
     }
     return worldErrorResponse(err);
   }

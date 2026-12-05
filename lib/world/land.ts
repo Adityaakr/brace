@@ -105,7 +105,8 @@ export async function confirmOnce(rpc: RpcClient, signature: string, lastValidBl
   const st = r.value[0];
   if (st?.err) return { state: "failed", slot: st.slot, error: describeErr(st.err) };
   if (st && (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized")) return { state: "confirmed", slot: st.slot, error: null };
-  if (lastValidBlockHeight !== null) {
+  // Seen in a block (even only "processed"): it can no longer expire, so only a transaction nobody has seen can.
+  if (!st && lastValidBlockHeight !== null) {
     const h = await rpc.call<number>("getBlockHeight", [{ commitment: "confirmed" }], metrics, { retries: 1, timeoutMs: 5_000 });
     if (h > lastValidBlockHeight) return { state: "expired", slot: null, error: "The transaction expired before it landed. Nothing was spent; quote again." };
   }

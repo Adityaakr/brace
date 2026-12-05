@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { fromBase64, toBase64 } from "@/lib/trade/client";
 import { humanizeWalletError } from "@/lib/trade/errors";
 import { signTransaction } from "@/lib/wallet/store";
@@ -110,15 +110,15 @@ export function useWorldCover(args: WorldCoverArgs | null): WorldCoverState {
 /** Sent, but neither confirmed nor expired: buying again could buy twice. */
 export interface UnsurePhase {
   step: "unsure";
+  /** Which send this is (a later send gets a new one). */
+  seq: number;
   /** Null when the answer was lost before Brace learned the transaction id. */
   signature: string | null;
   lastValidBlockHeight: number | null;
   message: string;
   explorer: string | null;
-  /** Buy stays off while held. Released by a definitive check, or after BLIND_HOLD_MS when no check can be definitive. */
+  /** Buy stays off while held: until a definitive check, or BLIND_HOLD_MS when no check can be definitive. */
   held: boolean;
-  /** When the hold lifts on its own (null: only a check can lift it). */
-  retryAt: number | null;
 }
 
 export type BuyPhase =
@@ -134,67 +134,104 @@ const CONFIRM_BUDGET_MS = 150_000;
 const BLIND_HOLD_MS = 150_000;
 
 /**
- * The World send on this page whose outcome is not known yet. Module state,
- * not component state: the tickets that buy on World mount and unmount (the
- * Fix my odds panel, the Neutralize drawer), and remounting must not bring
- * the buy button back while a send may still land.
+ * World buys on this page, shared by every ticket that buys on World (Fix my
+ * odds, the Neutralize drawer): they mount and unmount, and none of them may
+ * start a buy while another is under way (`claimed`) or while a send may
+ * still land (`pending`). Read with useSyncExternalStore, so a ticket mounted
+ * before the send learns of it too.
  */
-let pendingSend: { signature: string | null; lastValidBlockHeight: number | null; sentAt: number } | null = null;
+interface Pending {
+  seq: number;
+  signature: string | null;
+  lastValidBlockHeight: number | null;
+  sentAt: number;
+  held: boolean;
+}
+interface Shared {
+  claimed: boolean;
+  pending: Pending | null;
+}
+const IDLE: Shared = { claimed: false, pending: null };
+let shared: Shared = IDLE;
+/** Read through a call: the shared state changes across awaits, so no narrowing of it may survive one. */
+const now = (): Shared => shared;
+let nextSeq = 0;
+const listeners = new Set<() => void>();
+function setShared(next: Partial<Shared>) {
+  shared = { ...shared, ...next };
+  for (const l of listeners) l();
+}
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
+/** Change the pending send only if it is still send `seq`. */
+function updatePending(seq: number, next: Partial<Pending> | null) {
+  if (shared.pending?.seq !== seq) return;
+  setShared({ pending: next === null ? null : { ...shared.pending, ...next } });
+}
+const checkable = (p: Pending) => p.signature !== null && p.lastValidBlockHeight !== null;
+/** A hold that no check can lift lifts itself once the send can no longer land. */
+function armBlindHold(seq: number) {
+  const p = shared.pending;
+  if (!p || p.seq !== seq || checkable(p)) return;
+  setTimeout(() => {
+    const cur = now().pending;
+    if (cur?.seq === seq && !checkable(cur)) updatePending(seq, { held: false });
+  }, Math.max(0, p.sentAt + BLIND_HOLD_MS - Date.now()));
+}
 
-function unsureFrom(p: NonNullable<typeof pendingSend>, now: number): UnsurePhase {
-  const checkable = p.signature !== null && p.lastValidBlockHeight !== null;
-  const retryAt = checkable ? null : p.sentAt + BLIND_HOLD_MS;
+function unsureOf(p: Pending): UnsurePhase {
   return {
     step: "unsure",
+    seq: p.seq,
     signature: p.signature,
     lastValidBlockHeight: p.lastValidBlockHeight,
     explorer: p.signature ? worldExplorer(p.signature) : null,
-    held: retryAt === null || now < retryAt,
-    retryAt,
+    held: p.held,
     message: p.signature
       ? "Not confirmed yet, and not expired: check Solscan before buying again."
       : "The send's answer was lost before Brace learned the transaction id: check World positions in your portfolio before buying again.",
   };
 }
 
+const ACTIVE = new Set<BuyPhase["step"]>(["ordering", "signing", "sending", "confirming"]);
+
 /**
  * Buy the shown quote: re-quote with the wallet on the server (refused if the
  * market changed or World's price moved past the slippage), sign in the
  * wallet, send via Brace to World's Lander, then confirm on Brace's RPC and
  * refresh positions. Once signed bytes may have left the browser, only a
- * definitive answer brings the buy button back: confirmed, failed, expired
- * by block height, or a refusal Brace made before relaying. Anything else
- * (a lost answer, a 5xx, a Lander error) is confirmed by the transaction's
- * id, and while that is unknown the ticket holds ("unsure"), page-wide.
+ * definitive answer brings the buy button back: confirmed, failed on chain,
+ * expired by block height, or a refusal Brace made before relaying. Anything
+ * else is confirmed by the transaction's id, and while that is unresolved
+ * every World ticket on the page shows it ("unsure") and holds its buy.
  */
 export function useWorldBuy(args: WorldCoverArgs | null, market: string | undefined, onFilled?: () => void) {
-  const [phase, setPhase] = useState<BuyPhase>(() => (pendingSend ? unsureFrom(pendingSend, Date.now()) : { step: "idle" }));
-  const running = useRef(false);
-  const busy =
-    phase.step === "ordering" || phase.step === "signing" || phase.step === "sending" || phase.step === "confirming" || (phase.step === "unsure" && phase.held);
-
-  // A hold with no definitive check lifts on its own once the send can no longer land.
-  const retryAt = phase.step === "unsure" ? phase.retryAt : null;
-  useEffect(() => {
-    if (retryAt === null) return;
-    const t = setTimeout(() => setPhase((p) => (p.step === "unsure" ? { ...p, held: false } : p)), Math.max(0, retryAt - Date.now()));
-    return () => clearTimeout(t);
-  }, [retryAt]);
+  const [local, setLocal] = useState<BuyPhase>({ step: "idle" });
+  const s = useSyncExternalStore(subscribe, () => shared, () => IDLE);
+  // This ticket's own flow while it runs; otherwise any send on the page that may still land.
+  const phase: BuyPhase = ACTIVE.has(local.step) ? local : s.pending ? unsureOf(s.pending) : local;
+  const busy = ACTIVE.has(local.step) || s.claimed || !!s.pending?.held;
 
   const settle = useCallback(
-    async (signature: string, lastValidBlockHeight: number | null) => {
-      setPhase({ step: "confirming", signature });
+    async (seq: number, signature: string, lastValidBlockHeight: number | null) => {
+      setLocal({ step: "confirming", signature });
       const c = await waitWorldConfirmed(signature, lastValidBlockHeight, { timeoutMs: CONFIRM_BUDGET_MS }).catch(() => null);
       if (c?.state === "confirmed") {
-        pendingSend = null;
-        setPhase({ step: "done", signature, explorer: c.explorer });
+        updatePending(seq, null);
+        setLocal({ step: "done", signature, explorer: c.explorer });
         announceWorldFill(signature);
         onFilled?.();
       } else if (!c || c.state === "pending") {
-        setPhase(unsureFrom(pendingSend ?? { signature, lastValidBlockHeight, sentAt: Date.now() }, Date.now()));
+        // Still unresolved: the shared pending send shows as "unsure" on every ticket.
+        setLocal({ step: "idle" });
+        armBlindHold(seq);
       } else {
-        pendingSend = null;
-        setPhase({ step: "failed", message: c.error ?? "The transaction did not land. Nothing was bought.", explorer: c.explorer });
+        updatePending(seq, null);
+        setLocal({ step: "failed", message: c.error ?? "The transaction did not land. Nothing was bought.", explorer: c.explorer });
       }
     },
     [onFilled],
@@ -202,57 +239,63 @@ export function useWorldBuy(args: WorldCoverArgs | null, market: string | undefi
 
   const buy = useCallback(
     async (wallet: string, accepted: { payUsd: number; getUsd: number; marketTicker: string }) => {
-      if (!args || running.current || pendingSend) return;
-      running.current = true;
+      if (!args || now().claimed || now().pending) return;
+      setShared({ claimed: true });
+      let seq: number | null = null;
       try {
-        setPhase({ step: "ordering" });
+        setLocal({ step: "ordering" });
         const order = await orderWorld({ ...args, market }, wallet, accepted);
-        setPhase({ step: "signing" });
+        setLocal({ step: "signing" });
         let signed: Uint8Array;
         try {
           signed = await signTransaction(fromBase64(order.transaction));
         } catch (e) {
           throw new WorldBuyError(humanizeWalletError(e).message, "sign");
         }
-        setPhase({ step: "sending" });
+        setLocal({ step: "sending" });
         // From here the signed bytes may reach Lander whatever the answer says.
-        pendingSend = { signature: signedTxId(signed), lastValidBlockHeight: order.lastValidBlockHeight, sentAt: Date.now() };
+        seq = ++nextSeq;
+        setShared({ pending: { seq, signature: signedTxId(signed), lastValidBlockHeight: order.lastValidBlockHeight, sentAt: Date.now(), held: true } });
         const signature = await submitWorld(toBase64(signed), wallet, order.token);
-        pendingSend = { ...pendingSend, signature };
-        await settle(signature, order.lastValidBlockHeight);
+        updatePending(seq, { signature });
+        await settle(seq, signature, order.lastValidBlockHeight);
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e);
-        const out = pendingSend ? sendOutcome(e, pendingSend.signature) : ({ next: "failed" } as const);
-        if (out.next === "failed" || !pendingSend) {
-          pendingSend = null;
-          setPhase({ step: "failed", message });
+        const cur = now().pending;
+        const p = seq !== null && cur?.seq === seq ? cur : null;
+        const out = p ? sendOutcome(e, p.signature) : ({ next: "failed" } as const);
+        if (!p || seq === null || out.next === "failed") {
+          if (seq !== null) updatePending(seq, null);
+          setLocal({ step: "failed", message });
         } else if (out.next === "confirm") {
-          pendingSend = { ...pendingSend, signature: out.id };
-          await settle(out.id, pendingSend.lastValidBlockHeight);
+          updatePending(seq, { signature: out.id });
+          await settle(seq, out.id, p.lastValidBlockHeight);
         } else {
-          setPhase(unsureFrom(pendingSend, Date.now()));
+          setLocal({ step: "idle" });
+          armBlindHold(seq);
         }
       } finally {
-        running.current = false;
+        setShared({ claimed: false });
       }
     },
     [args, market, settle],
   );
 
-  /** Look again at a send that was neither confirmed nor expired. */
+  /** Look again at a send that was neither confirmed nor expired (from any ticket). */
   const recheck = useCallback(() => {
-    if (phase.step !== "unsure" || !phase.signature || running.current) return;
-    running.current = true;
-    void settle(phase.signature, phase.lastValidBlockHeight).finally(() => {
-      running.current = false;
-    });
-  }, [phase, settle]);
+    const p = now().pending;
+    if (!p?.signature || now().claimed) return;
+    setShared({ claimed: true });
+    void settle(p.seq, p.signature, p.lastValidBlockHeight).finally(() => setShared({ claimed: false }));
+  }, [settle]);
 
-  /** Start over: only once no hold is left (the send can no longer land, or was refused). */
+  /** Start over once the hold has lifted: only for the send this ticket shows, never a newer one. */
   const reset = useCallback(() => {
-    if (phase.step === "unsure" && phase.held) return;
-    pendingSend = null;
-    setPhase({ step: "idle" });
+    if (phase.step === "unsure") {
+      if (phase.held) return;
+      updatePending(phase.seq, null);
+    }
+    setLocal({ step: "idle" });
   }, [phase]);
   return { phase, busy, buy, recheck, reset };
 }

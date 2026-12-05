@@ -13,9 +13,10 @@ import type { WorldCoverArgs } from "./useWorldCover";
  * Mounted only while the Fix panel is open, so the 5 s re-quote runs only then.
  *
  * `side` is the side of the position the order leaves (net, in cross), not the
- * order's own side. The payout is held at two significant figures and moves
- * only when the margin moves more than 5%: a market order's notional follows
- * every mark tick, and each new payout would re-quote and switch Buy off.
+ * order's own side. The payout follows the margin only when the margin
+ * moves more than 5% from the one it was last set from (then rounded to two
+ * significant figures): a market order's notional follows every mark tick,
+ * and each new payout would re-quote and switch Buy off.
  */
 const roundPayout = (usd: number) => {
   if (!(usd >= 1)) return 1;
@@ -37,10 +38,12 @@ export function WorldFix({
   className?: string;
 }) {
   const kind = worldEventFor(eventId) ? "hedge" : updownAsset(symbol) ? "floor" : null;
-  const wanted = roundPayout(marginUsd);
-  const [payoutUsd, setPayoutUsd] = useState(wanted);
-  // Adjusting state from props during render (React's documented pattern), with a 5% band.
-  if (Math.abs(wanted - payoutUsd) > payoutUsd * 0.05) setPayoutUsd(wanted);
+  const margin = Number.isFinite(marginUsd) && marginUsd > 0 ? marginUsd : 0;
+  const [base, setBase] = useState(margin);
+  // Adjusting state from props during render (React's documented pattern). The band is on the raw
+  // margin, so rounding steps (up to 10% just above a power of ten) cannot make the payout flap.
+  if (Math.abs(margin - base) > base * 0.05) setBase(margin);
+  const payoutUsd = roundPayout(base);
   const args: WorldCoverArgs | null = useMemo(() => (kind ? { kind, eventId, side, symbol, payoutUsd, slippageBps: 100 } : null), [kind, eventId, side, symbol, payoutUsd]);
   const p = useWorldCoverPanel(args);
   if (!kind) return <p className={className}>Hedge on World: World has no market on this release or for {symbol}.</p>;
