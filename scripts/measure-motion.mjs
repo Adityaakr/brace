@@ -9,8 +9,9 @@
 //          clicks: <details> summaries, segmented controls, tab buttons
 //   jank   frames over 50 ms (long animation frames) during the scroll, and
 //          the share of rAF frames that missed 2 vsyncs (> 34 ms)
-//   anim   CSS animations and transitions running at the end of the scroll
-//          (a looping animation that never stops shows here)
+//   anim   CSS animations and transitions running at the end of the scroll:
+//          time-based ones (a loop that never stops shows here) and
+//          scroll-linked ones (view() timelines, idle unless the page scrolls)
 // Each figure is the median of RUNS loads (default 3).
 import { chromium } from "@playwright/test";
 
@@ -71,7 +72,13 @@ async function run(browser, url, p) {
     scrollTo(0, 0);
     await sleep(300);
   });
-  const anim = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
+  // Time-based animations still running after the scroll (loops, mostly), and
+  // scroll-linked ones, which only do work while the page scrolls.
+  const [anim, scroll] = await page.evaluate(() => {
+    const run = document.getAnimations().filter((a) => a.playState === "running");
+    const linked = run.filter((a) => a.timeline && a.timeline !== document.timeline).length;
+    return [run.length - linked, linked];
+  });
   await page.evaluate(() => (window.__m.counting = false));
   const targets = page.locator("main details > summary, main .seg > button, main [role=tab]");
   const n = Math.min(await targets.count(), 3);
@@ -84,11 +91,11 @@ async function run(browser, url, p) {
   }
   const m = await page.evaluate(() => window.__m);
   await ctx.close();
-  return { cls: m.cls, inp: m.inp, loaf: m.loaf, slowPct: m.frames ? (100 * m.slow) / m.frames : 0, anim, clicks: n };
+  return { cls: m.cls, inp: m.inp, loaf: m.loaf, slowPct: m.frames ? (100 * m.slow) / m.frames : 0, anim, scroll, clicks: n };
 }
 
 const browser = await chromium.launch();
-console.log("| Route | Profile | CLS | INP (clicks) | Long frames in scroll | Slow rAF frames | Running animations |");
+console.log("| Route | Profile | CLS | INP (clicks) | Long frames in scroll | Slow rAF frames | Running animations (time / scroll-linked) |");
 console.log("|---|---|---|---|---|---|---|");
 for (const route of ROUTES) {
   for (const p of PROFILES) {
@@ -96,7 +103,7 @@ for (const route of ROUTES) {
     for (let i = 0; i < RUNS; i++) rs.push(await run(browser, base + route, p));
     const med = (k) => median(rs.map((r) => r[k]));
     console.log(
-      `| \`${route}\` | ${p.name} | ${med("cls").toFixed(3)} | ${Math.round(med("inp"))} ms (${rs[0].clicks}) | ${med("loaf")} | ${med("slowPct").toFixed(1)}% | ${med("anim")} |`,
+      `| \`${route}\` | ${p.name} | ${med("cls").toFixed(3)} | ${Math.round(med("inp"))} ms (${rs[0].clicks}) | ${med("loaf")} | ${med("slowPct").toFixed(1)}% | ${med("anim")} / ${med("scroll")} |`,
     );
   }
 }

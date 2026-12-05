@@ -32,9 +32,12 @@ const LADDER = [
 const render = (moves: MoveLine[], o: { marketsMoved?: number; oiMoved?: number } = {}) =>
   renderToStaticMarkup(h(MovesPanel, { id: "fed-x", moves, marketsMoved: o.marketsMoved ?? 115, oiMoved: o.oiMoved ?? 45_700_000, href: "/e/fed-x" }));
 
-/** The odds block rendered for one leverage, as text. */
+/** Markup as the reader sees it: tags dropped (figures render as odometer digit spans). */
+const text = (html: string) => html.replace(/<[^>]+>/g, "");
+
+/** The odds block rendered for one leverage, as text: from its data-lev to the next block or the card's end. */
 function oddsText(html: string, lev: number): string[] {
-  return [...html.matchAll(new RegExp(`data-lev="${lev}"[^>]*>(.*?)</span></span>(?=<span|</a>)`, "g"))].map((m) => m[1]!.replace(/<[^>]+>/g, ""));
+  return [...html.matchAll(new RegExp(`data-lev="${lev}"[^>]*>(.*?)(?=<span class="[^"]*" data-lev=|</a>)`, "g"))].map((m) => text(m[1]!));
 }
 
 describe("MovesPanel", () => {
@@ -76,7 +79,7 @@ describe("MovesPanel", () => {
   it("keeps the summary apart from the markets, and never shows $0 open interest", () => {
     const ok = render([line({ symbol: "BTC", ladder: LADDER })]);
     expect(ok).toContain("<aside");
-    expect(ok).toContain("$45.7M");
+    expect(text(ok)).toContain("$45.7M");
     expect(ok).toContain("The market it moves most by open interest");
     const down = render([line({ symbol: "BTC", ladder: LADDER })], { oiMoved: 0 });
     expect(down).toContain("Open interest unavailable");

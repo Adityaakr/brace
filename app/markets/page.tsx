@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { EventBand } from "../_components/markets/EventBand";
+import { EventBand, EventBandSkeleton } from "../_components/markets/EventBand";
 import { MarketsTable, type TRow } from "../_components/markets/MarketsTable";
 import { Ticker } from "../_components/motion/Ticker";
 import { SectionTabs } from "../_components/shell/SectionTabs";
@@ -28,7 +28,7 @@ export default function MarketsPage({ searchParams }: PageProps<"/markets">) {
         </div>
       </header>
       <SectionTabs section="markets" path="/markets" />
-      <Suspense fallback={<div style={{ minHeight: 196, marginBottom: 16 }} aria-busy="true" />}>
+      <Suspense fallback={<EventBandSkeleton />}>
         <Band />
       </Suspense>
       <Suspense fallback={<div className="box" style={{ minHeight: 640 }} aria-busy="true" />}>

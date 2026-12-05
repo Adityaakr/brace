@@ -22,6 +22,7 @@ import { getHome, type HeroEvent, type HomeData } from "../_lib/home";
 import { getPredictions, type PredCard } from "../_lib/predictions";
 import { eventHref, tradeHref } from "../_lib/links";
 import { sparks } from "../_lib/spark";
+import { Ticker as Odometer } from "../_components/motion/Ticker";
 import { HEADLINE } from "../_lib/headline";
 import { requestNow } from "../_lib/time";
 import s from "../_components/home/home.module.css";
@@ -194,7 +195,7 @@ function HeroSlide({ h, now }: { h: HeroEvent; now: number }) {
                   <li key={o.ref || o.label}>
                     <span className={s.swatch} style={{ background: i < 3 && h.series.some((x) => x.label === o.label && x.points.length > 1) ? SERIES_COLORS[i] : "var(--surface-3)" }} />
                     <span className={s.outLabel}>{o.label}</span>
-                    <span className={`num ${s.outProb}`}>{fmtProb(o.prob)}</span>
+                    <Odometer value={fmtProb(o.prob)} on="load" className={`num ${s.outProb}`} />
                   </li>
                 ))}
               </ul>

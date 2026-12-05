@@ -17,6 +17,15 @@ const iso = (t: number) => new Date(t).toISOString();
  * three perps it shakes most with their 20x liq odds. The title opens the
  * event; each perp opens its terminal.
  */
+/**
+ * The band's place while it streams: the band's own height, so the strip and
+ * table under it do not jump when it lands, with the shared skeleton shimmer
+ * (app/motion.css, an empty aria-busy box).
+ */
+export function EventBandSkeleton() {
+  return <div className={`${s.band} ${s.skel}`} aria-busy="true" />;
+}
+
 export async function EventBand({ now, title = "Events moving these markets" }: { now: number; title?: string }) {
   const events = await getEventBand(now);
   if (!events.length) return null;

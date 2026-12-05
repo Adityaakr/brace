@@ -25,6 +25,8 @@ test("a ticker reads as its figure and its digits roll onto it", async ({ page }
   await expect(oi).toHaveText(/^\$[\d.,]+[KMBT]?$/);
   const tk = oi.locator(".tk");
   expect(await tk.locator(".tk-d").count()).toBeGreaterThan(0);
+  // The strip sits under the events band: it rolls once it scrolls in.
+  await oi.scrollIntoViewIfNeeded();
   await expect.poll(() => digitsSettled(tk), { timeout: 5000 }).toBe(true);
 });
 

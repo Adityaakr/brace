@@ -47,8 +47,17 @@ async function openDrawer(page: Page, baseURL: string) {
   await btn.click();
   const dialog = page.getByRole("dialog", { name: /Neutralize SOL long/ });
   await expect(dialog.getByRole("tablist", { name: "Neutralize method" })).toBeVisible({ timeout: 20_000 });
-  // Measure the settled layout, not a frame of the open animation.
-  await dialog.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  // Measure the settled layout, not a frame of the open animation. Only finite,
+  // time-based animations settle: scroll-linked fills never "finish", and a
+  // countdown digit that ticks cancels its own drop-in (app/motion.css).
+  await dialog.evaluate((el) =>
+    Promise.all(
+      el
+        .getAnimations({ subtree: true })
+        .filter((a) => a.timeline === document.timeline && a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   return dialog;
 }
 

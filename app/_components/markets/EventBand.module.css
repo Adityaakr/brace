@@ -116,3 +116,16 @@
 .open:hover {
   color: var(--cyan);
 }
+
+/* Streaming placeholder: the loaded band's height (594 px from 600 px wide,
+ * 665 on phones, where the cards stack taller), so nothing below it moves. */
+.skel {
+  min-height: 594px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
+@media (max-width: 599px) {
+  .skel {
+    min-height: 665px;
+  }
+}

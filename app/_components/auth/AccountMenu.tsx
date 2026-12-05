@@ -180,7 +180,9 @@ export function AccountMenu() {
                 title="Copy address"
               >
                 <span className="num">{short(active.address)}</span>
-                <span className="tiny faint">{copied ? "Copied" : "Copy"}</span>
+                <span key={copied ? "copied" : "idle"} className={copied ? "tiny faint toast-in" : "tiny faint"}>
+                  {copied ? "Copied" : "Copy"}
+                </span>
               </button>
               <dl className={s.bal}>
                 <div>

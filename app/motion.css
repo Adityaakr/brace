@@ -123,8 +123,10 @@
 }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
+    /* backwards, not both: once a card is in, the animation lets go of its
+     * transform, so the card's own hover transform still applies. */
     .stagger > * {
-      animation: m-stagger linear both;
+      animation: m-stagger linear backwards;
       animation-timeline: view();
       animation-range: entry calc(var(--i) * 4%) entry calc(55% + var(--i) * 4%);
     }
@@ -229,10 +231,10 @@ button.chip:active,
 }
 @media (prefers-reduced-motion: no-preference) {
   .fill {
-    animation: m-fill 900ms var(--spring) both;
+    animation: m-fill 900ms var(--spring) backwards;
   }
   .fill-y {
-    animation: m-fill-y 900ms var(--spring) both;
+    animation: m-fill-y 900ms var(--spring) backwards;
   }
   @supports (animation-timeline: view()) {
     .fill,
@@ -440,4 +442,24 @@ div[aria-busy="true"]:empty::after {
 }
 [role="tab"]:active {
   scale: 0.97;
+}
+
+/* Inline confirmations are inline text: give them a box so they can move. */
+.toast-in {
+  display: inline-block;
+}
+
+/* Menus and pickers open with a short drop instead of appearing. Menus that
+ * carry their own entrance (the account menu, search) keep it. */
+@keyframes m-menu {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where([role="menu"], [role="listbox"]) {
+    animation: m-menu 180ms var(--spring) both;
+    transform-origin: top center;
+  }
 }

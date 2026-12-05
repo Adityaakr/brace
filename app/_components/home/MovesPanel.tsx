@@ -11,6 +11,7 @@
  */
 import Link from "next/link";
 import { pickOdds } from "../../_lib/eventinsight";
+import { Ticker } from "../motion/Ticker";
 import { BAND_LABEL, band, fmtLev, fmtPct, fmtPrice, fmtProb, fmtUsdCompact } from "../../_lib/format";
 import type { MoveLine } from "../../_lib/home";
 import { tradeHref } from "../../_lib/links";
@@ -84,7 +85,7 @@ export function MovesPanel({ id, moves, marketsMoved, oiMoved, href }: { id: str
             <div>
               {/* Zero across every market it moves means Phoenix stats did not answer, not an empty venue. */}
               <dt>{oiMoved > 0 ? "Open interest in them" : "Open interest unavailable"}</dt>
-              <dd className="num">{oiMoved > 0 ? fmtUsdCompact(oiMoved) : "—"}</dd>
+              <dd className="num">{oiMoved > 0 ? <Ticker value={fmtUsdCompact(oiMoved)} on="load" /> : "—"}</dd>
             </div>
           </dl>
           <Link href={href} className={`btn btn-sm ${m.cta}`}>
@@ -119,7 +120,8 @@ function Odds({ x, lev }: { x: MoveLine; lev: number }) {
   const capped = o.leverage < lev;
   return (
     <span className={m.odds} data-lev={lev} data-band={b}>
-      <span className={`num ${m.fig}`}>{fmtProb(o.worst)}</span>
+      {/* Rolls on first paint, and again each time the leverage toggle shows it (a display change restarts the CSS roll). */}
+      <Ticker value={fmtProb(o.worst)} on="load" className={`num ${m.fig}`} />
       <span className={m.risk}>
         <i className={m.meter} aria-hidden="true" />
         <span className={m.word}>

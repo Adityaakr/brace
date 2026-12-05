@@ -101,7 +101,9 @@ export function WalletMenu({ compact = false, label = "Connect wallet", primary 
             <p className="tiny faint">{w.name} · connected</p>
             {accountLinks}
             <button role="menuitem" type="button" className={s.item} onClick={() => copy(address)}>
-              {copied ? "Copied" : "Copy address"}
+              <span key={copied ? "copied" : "idle"} className={copied ? "toast-in" : undefined}>
+                {copied ? "Copied" : "Copy address"}
+              </span>
             </button>
             <div className={s.sep} />
             <button role="menuitem" type="button" className={s.item} onClick={() => void signOut()} data-testid="sign-out">
@@ -141,7 +143,9 @@ export function WalletMenu({ compact = false, label = "Connect wallet", primary 
             <div className={s.sep} />
             {accountLinks}
             <button role="menuitem" type="button" className={s.item} onClick={() => copy(book)}>
-              {copied ? "Copied" : "Copy address"}
+              <span key={copied ? "copied" : "idle"} className={copied ? "toast-in" : undefined}>
+                {copied ? "Copied" : "Copy address"}
+              </span>
             </button>
             <button role="menuitem" type="button" className={s.item} onClick={() => void signOut()} data-testid="sign-out">
               Sign out
