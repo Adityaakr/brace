@@ -8,7 +8,8 @@ import { parseMarkets } from "@/lib/phoenix/markets";
 import marketsJson from "@/lib/phoenix/__fixtures__/markets.json";
 import { buildDeck } from "../trade/_lib/deck";
 import type { MarketRow } from "./catalog";
-import { buildPredictions, closeGap, isLadder, outcomesOf, rankVenues } from "./predictions";
+import { buildPredictions, closeGap, isLadder, outcomesOf, rankVenues, resolveGroups, type PredCard } from "./predictions";
+import { trendOf } from "./predtrends";
 
 const H = 3600_000;
 const info = parseMarkets(marketsJson as unknown as RawMarket[]);
@@ -124,6 +125,16 @@ describe("buildPredictions (recorded crowd board)", () => {
     expect(view.totals.questions).toBe(cards.length);
     expect(view.totals.venues).toBe(2);
     expect(view.totals.volumeUsd).toBeGreaterThan(0);
+
+    // The page's extras: the favourite and its history token, the event id for Ask Brace,
+    // and the lead event's perps with their whole liq-odds ladder.
+    expect(fedCard.favorite?.prob).toBe(Math.max(...fedCard.outcomes.map((o) => o.prob)));
+    expect(fedCard.lead.source === "polymarket" ? fedCard.historyRef : null).toBeTruthy();
+    expect(fedCard.outcomes.some((o) => o.ref)).toBe(fedCard.lead.source === "polymarket");
+    expect(fedCard.event?.id).toBe("fomc");
+    expect(view.nextPerps?.lines.length).toBeGreaterThan(0);
+    expect(view.nextPerps?.lines.length).toBeLessThanOrEqual(6);
+    for (const l of view.nextPerps!.lines) expect(l.ladder.length).toBeGreaterThan(0);
   });
 
   it("joins by calendar kind when the row carries no crowd key, but never across releases", async () => {
@@ -192,6 +203,51 @@ describe("buildPredictions (recorded crowd board)", () => {
     const view = buildPredictions({ board: b, rows: [], markets, info, now: late });
     expect(view.sections.flatMap((s) => s.cards).every((c) => c.closesAt === null)).toBe(true);
     expect(view.next).toBeNull();
+  });
+});
+
+describe("resolveGroups (Resolving next)", () => {
+  const card = (id: string, closesAt: number | null, vol = 0): PredCard =>
+    ({ id, closesAt, lead: { volumeUsd: vol }, others: [] }) as unknown as PredCard;
+  // Sat Dec 5 2026, 12:00 ET.
+  const now = Date.parse("2026-12-05T17:00:00Z");
+
+  it("groups questions that resolve in the same minute under one time, soonest first", () => {
+    const sun1pm = Date.parse("2026-12-06T18:00:00Z");
+    const g = resolveGroups([card("a", sun1pm + 20_000), card("b", sun1pm, 5), card("c", now + 3600_000), card("d", sun1pm + 3 * 3600_000)], now);
+    expect(g.map((x) => x.cards.map((c) => c.id))).toEqual([["c"], ["b", "a"], ["d"]]);
+    expect(g.map((x) => x.day)).toEqual(["Today", "Tomorrow", "Tomorrow"]);
+  });
+
+  it("skips the lead, past and undated questions, and caps the count", () => {
+    const list = Array.from({ length: 12 }, (_, i) => card(`q${i}`, now + (i + 1) * 3600_000));
+    const g = resolveGroups([...list, card("lead", now + 60_000), card("past", now - 1), card("open", null)], now, { skip: "lead", limit: 8 });
+    const ids = g.flatMap((x) => x.cards.map((c) => c.id));
+    expect(ids).toHaveLength(8);
+    expect(ids).not.toContain("lead");
+    expect(ids).not.toContain("past");
+    expect(ids).not.toContain("open");
+  });
+
+  it("lists at most a few per time, the most traded, and counts the rest so later times still show", () => {
+    const sun1pm = Date.parse("2026-12-06T18:00:00Z");
+    const games = Array.from({ length: 10 }, (_, i) => card(`g${i}`, sun1pm, i));
+    const g = resolveGroups([...games, card("fed", sun1pm + 3 * 24 * 3600_000, 100)], now, { perGroup: 3, limit: 8 });
+    expect(g[0]!.cards.map((c) => c.id)).toEqual(["g9", "g8", "g7"]);
+    expect(g[0]!.more).toBe(7);
+    expect(g[1]!.cards.map((c) => c.id)).toEqual(["fed"]);
+  });
+});
+
+describe("trendOf", () => {
+  it("a day's change and a thinned week line from the history; nothing from a single point", () => {
+    const t0 = Date.parse("2026-12-01T00:00:00Z");
+    const pts = Array.from({ length: 85 }, (_, i) => ({ t: t0 + i * 2 * H, p: 0.5 + i * 0.002 }));
+    const t = trendOf(pts)!;
+    expect(t.change24h).toBeCloseTo(0.024, 3);
+    expect(t.spark.length).toBeLessThanOrEqual(29);
+    expect(t.spark.at(-1)).toBeCloseTo(pts.at(-1)!.p, 3);
+    expect(trendOf(pts.slice(0, 1))).toBeNull();
   });
 });
 

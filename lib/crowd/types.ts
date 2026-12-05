@@ -84,6 +84,14 @@ export interface CrowdMarket {
   headline: string;
   /** Lifetime traded volume in USD, when the source reports it. */
   volumeUsd: number | null;
+  /** Traded in the last 24 hours, USD, when the source reports it. */
+  volume24hUsd?: number | null;
+  /** Resting liquidity on the book, USD, when the source reports it. */
+  liquidityUsd?: number | null;
+  /** The venue's resolution rules, first paragraph, trimmed (Polymarket). */
+  rules?: string;
+  /** Where the venue says the answer comes from (a URL), when it names one. */
+  resolutionSource?: string;
   /** When the question closes or resolves (epoch ms), null when unknown. */
   closesAt: number | null;
   /** Deep link to the market on the source's site. */

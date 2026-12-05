@@ -3,7 +3,7 @@ import { catalogEntry } from "./catalog";
 import { crowdSources, crowdTtlMs, kalshiPublicDisplay } from "./config";
 import { crowdMock, loadFixture, RECORDED_AT } from "./__fixtures__/mock";
 import { gameMarkets, hlTime, parseFields, parseMeta, parseMids, policyRateMarket, touchMarket } from "./hyperliquid";
-import { currentEvent, parseGammaEvent, parseTouchLabel, toCrowdMarket } from "./polymarket";
+import { currentEvent, parseGammaEvent, parseTouchLabel, rulesSummary, toCrowdMarket } from "./polymarket";
 import { Crowd } from "./service";
 import { medianBucket } from "./shape";
 import type { CrowdMarket } from "./types";
@@ -97,6 +97,40 @@ describe("Polymarket parsing (recorded 2026-12-03)", () => {
     expect(shut.shape).toBe("binary");
     expect(shut.headline).toBe("By December 12: 20%");
     expect(sum(shut)).toBeGreaterThan(0.5);
+  });
+});
+
+describe("Polymarket depth and rules", () => {
+  it("keeps 24 h volume, liquidity, the first paragraph of the rules and an http resolution source", () => {
+    const raw = JSON.parse(loadFixture("pm-fed.json"))[0];
+    const ev = parseGammaEvent({
+      ...raw,
+      volume24hr: 10714566.1,
+      liquidity: "3897884.01",
+      description: "This market resolves to the upper bound.\n\nSecond paragraph that should not ship.",
+      resolutionSource: "",
+      markets: raw.markets.map((m: Record<string, unknown>) => ({ ...m, resolutionSource: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" })),
+    });
+    const m = toCrowdMarket(entry("fed"), ev, RECORDED_AT);
+    expect(m.volume24hUsd).toBeCloseTo(10714566.1);
+    expect(m.liquidityUsd).toBeCloseTo(3897884.01);
+    expect(m.rules).toBe("This market resolves to the upper bound.");
+    expect(m.resolutionSource).toBe("https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm");
+  });
+
+  it("absent fields stay absent (recorded fixtures carry none)", () => {
+    const m = toCrowdMarket(entry("fed"), event("pm-fed.json"), RECORDED_AT);
+    expect(m.volume24hUsd).toBeUndefined();
+    expect(m.rules).toBeUndefined();
+    expect(m.resolutionSource).toBeUndefined();
+  });
+
+  it("rulesSummary cuts long text at a sentence end", () => {
+    const long = `${"The market resolves Yes if the Fed raises rates. ".repeat(10)}`;
+    const r = rulesSummary(long, 120)!;
+    expect(r.length).toBeLessThanOrEqual(120);
+    expect(r.endsWith(".")).toBe(true);
+    expect(rulesSummary("   ")).toBeUndefined();
   });
 });
 

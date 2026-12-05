@@ -34,6 +34,10 @@ export interface GammaMarket {
   endDate: number | null;
   gameStartTime: number | null;
   volume: number | null;
+  volume24h: number | null;
+  liquidity: number | null;
+  description: string;
+  resolutionSource: string;
 }
 
 export interface GammaEvent {
@@ -43,6 +47,10 @@ export interface GammaEvent {
   startDate: number | null;
   endDate: number | null;
   volume: number | null;
+  volume24h: number | null;
+  liquidity: number | null;
+  description: string;
+  resolutionSource: string;
   negRisk: boolean;
   closed: boolean;
   markets: GammaMarket[];
@@ -90,6 +98,10 @@ export function parseGammaMarket(raw: unknown): GammaMarket {
     endDate: time(m.endDate),
     gameStartTime: time(m.gameStartTime),
     volume: num(m.volumeNum ?? m.volume),
+    volume24h: num(m.volume24hr),
+    liquidity: num(m.liquidityNum ?? m.liquidity),
+    description: typeof m.description === "string" ? m.description : "",
+    resolutionSource: typeof m.resolutionSource === "string" ? m.resolutionSource : "",
   };
 }
 
@@ -103,6 +115,10 @@ export function parseGammaEvent(raw: unknown): GammaEvent {
     startDate: time(e.startDate),
     endDate: time(e.endDate),
     volume: num(e.volume),
+    volume24h: num(e.volume24hr),
+    liquidity: num(e.liquidity),
+    description: typeof e.description === "string" ? e.description : "",
+    resolutionSource: typeof e.resolutionSource === "string" ? e.resolutionSource : "",
     negRisk: e.negRisk === true,
     closed: e.closed === true,
     markets: (e.markets as unknown[]).map(parseGammaMarket).filter((m) => m.outcomes.length >= 2),
@@ -143,6 +159,35 @@ function shapeFor(entry: CatalogEntry, ev: GammaEvent): CrowdShape {
   return "categorical";
 }
 
+/**
+ * The rules as a reader needs them: the venue's first paragraph, cut at a
+ * sentence end near `max` characters. Long legal text ships in the HTML of
+ * every visit, so it stays short; the venue link carries the rest.
+ */
+export function rulesSummary(text: string, max = 320): string | undefined {
+  const para = text.split(/\n\s*\n/)[0]?.replace(/\s+/g, " ").trim() ?? "";
+  if (!para) return undefined;
+  if (para.length <= max) return para;
+  const cut = para.slice(0, max);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "));
+  return end > max / 3 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(" "))}…`;
+}
+
+/** A resolution source worth linking: an http(s) URL only. */
+const sourceUrl = (...xs: string[]): string | undefined => xs.map((x) => x.trim()).find((x) => /^https?:\/\/\S+$/.test(x));
+
+/** Volume, liquidity and rules, when Gamma reports them (absent fields stay absent). */
+function depth(v24: number | null, liq: number | null, desc: string, ...sources: string[]) {
+  const rules = rulesSummary(desc);
+  const src = sourceUrl(...sources);
+  return {
+    ...(v24 !== null ? { volume24hUsd: v24 } : {}),
+    ...(liq !== null ? { liquidityUsd: liq } : {}),
+    ...(rules ? { rules } : {}),
+    ...(src ? { resolutionSource: src } : {}),
+  };
+}
+
 /** One Gamma event → one CrowdMarket in Brace's shape. */
 export function toCrowdMarket(entry: CatalogEntry, ev: GammaEvent, asOf: number): CrowdMarket {
   const shape = shapeFor(entry, ev);
@@ -157,6 +202,7 @@ export function toCrowdMarket(entry: CatalogEntry, ev: GammaEvent, asOf: number)
     closesAt: ev.endDate,
     url: url(ev.slug),
     asOf,
+    ...depth(ev.volume24h, ev.liquidity, ev.description || ev.markets[0]?.description || "", ev.resolutionSource, ev.markets[0]?.resolutionSource ?? ""),
     ...(entry.underlying ? { underlying: entry.underlying } : {}),
     ...(entry.calendarKind ? { calendarKind: entry.calendarKind } : {}),
   };
@@ -230,6 +276,7 @@ export function gameToCrowdMarket(entry: CatalogEntry, m: GammaMarket, asOf: num
     closesAt: m.gameStartTime ?? m.endDate,
     url: url(m.slug),
     asOf,
+    ...depth(m.volume24h, m.liquidity, m.description, m.resolutionSource),
   };
 }
 

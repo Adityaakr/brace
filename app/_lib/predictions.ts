@@ -14,14 +14,19 @@ import { cachedCrowdBoard } from "@/lib/crowd/cached";
 import type { CrowdBoard, CrowdMarket, CrowdShape, CrowdSource, CrowdSourceStatus, CrowdTopic } from "@/lib/crowd";
 import { getMarkets, type MarketInfo } from "@/lib/phoenix";
 import { getMarketsView, type MarketRow } from "./catalog";
+import { leadOutcome, leaderRef, perpLines, type PerpLine } from "./eventinsight";
 import { movedMarkets, oddsAt, riskThrough, typicalMove } from "./eventrisk";
 import { eventHref } from "./links";
+import { fmtDayEt } from "./format";
+import { etDayKey } from "./week";
 
 const DAY = 86_400_000;
 
 export interface PredOutcome {
   label: string;
   prob: number;
+  /** The venue's outcome token, for its price history (Polymarket keeps one). */
+  ref?: string;
 }
 
 /** One venue's price for the question. */
@@ -30,6 +35,9 @@ export interface PredVenue {
   headline: string;
   url: string;
   volumeUsd: number | null;
+  /** Traded in the last 24 hours and resting on the book, USD, when the venue reports them. */
+  volume24hUsd: number | null;
+  liquidityUsd: number | null;
   stale: boolean;
 }
 
@@ -58,8 +66,15 @@ export interface PredCard {
   others: PredVenue[];
   outcomes: PredOutcome[];
   closesAt: number | null;
+  /** The side the question is read by: the favourite, or a yes/no question's own side. */
+  favorite: PredOutcome | null;
+  /** That side's outcome token, for its 24 h change and week line (Polymarket only). */
+  historyRef: string | null;
+  /** The lead venue's rules (first paragraph) and named resolution source. */
+  rules: string | null;
+  resolutionSource: string | null;
   /** The calendar event the question resolves on. */
-  event: { href: string; title: string; short: string; at: number; impact: Impact } | null;
+  event: { id: string; href: string; title: string; short: string; at: number; impact: Impact } | null;
   /** Perps it moves, biggest dollar shake first (at most three), and how many in all. */
   markets: PredMarket[];
   marketsMoved: number;
@@ -77,10 +92,12 @@ export interface PredictionsView {
   asOf: number;
   sections: PredSection[];
   sources: CrowdSourceStatus[];
-  /** Questions shown, venues answering, lifetime volume across the shown venues. */
-  totals: { questions: number; venues: number; volumeUsd: number };
+  /** Questions shown, venues answering, lifetime and 24 h volume across the shown venues. */
+  totals: { questions: number; venues: number; volumeUsd: number; volume24hUsd: number };
   /** The soonest question that resolves on a high-impact event, for the page's lead card. */
   next: PredCard | null;
+  /** The lead card's event: the perps it moves with their full liq-odds ladder (5x, 10x, 20x, max). */
+  nextPerps: { lines: PerpLine[]; moved: number; oiUsd: number } | null;
 }
 
 /** Sports boards list every game of the week; a dozen is plenty next to the macro questions. */
@@ -160,7 +177,24 @@ export function nearestRow(rows: readonly CalendarRow[], closesAt: number | null
   return best;
 }
 
-const venue = (m: CrowdMarket): PredVenue => ({ source: m.source, headline: m.headline, url: m.url, volumeUsd: m.volumeUsd, stale: !!m.stale });
+/** Outcome tokens back onto the bars, so the lead card can chart them (Polymarket only keeps history). */
+function withRefs(outs: PredOutcome[], m: CrowdMarket): PredOutcome[] {
+  const byLabel = new Map(m.outcomes.map((o) => [o.label, o.ref]));
+  return outs.map((o) => {
+    const ref = byLabel.get(o.label);
+    return ref ? { ...o, ref } : o;
+  });
+}
+
+const venue = (m: CrowdMarket): PredVenue => ({
+  source: m.source,
+  headline: m.headline,
+  url: m.url,
+  volumeUsd: m.volumeUsd,
+  volume24hUsd: m.volume24hUsd ?? null,
+  liquidityUsd: m.liquidityUsd ?? null,
+  stale: !!m.stale,
+});
 
 /** Same question across venues: by catalog key, and by matchup title for sports (one card per game). */
 function groupKey(m: CrowdMarket): string {
@@ -218,6 +252,7 @@ export function buildPredictions({ board, rows, markets, info, now }: Prediction
   };
 
   const sections: PredSection[] = [];
+  const rowOf = new Map<PredCard, CalendarRow>();
   for (const sec of board.sections) {
     const groups = new Map<string, CrowdMarket[]>();
     for (const m of sec.markets) {
@@ -232,7 +267,8 @@ export function buildPredictions({ board, rows, markets, info, now }: Prediction
       const row = rowFor(lead);
       const u = lead.underlying ? bySymbol.get(lead.underlying) ?? null : null;
       const mv = row ? moved(row) : null;
-      cards.push({
+      const fav = leadOutcome(lead);
+      const card: PredCard = {
         // An element id: sports group keys carry the matchup title.
         id: k.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
         key: lead.key,
@@ -241,13 +277,19 @@ export function buildPredictions({ board, rows, markets, info, now }: Prediction
         shape: lead.shape,
         lead: venue(lead),
         others: sorted.slice(1).map(venue),
-        outcomes: outcomesOf(lead, u?.mark ?? null),
+        outcomes: lead.source === "polymarket" ? withRefs(outcomesOf(lead, u?.mark ?? null), lead) : outcomesOf(lead, u?.mark ?? null),
+        favorite: fav ? { label: fav.label, prob: fav.prob } : null,
+        historyRef: leaderRef(lead),
+        rules: lead.rules ?? null,
+        resolutionSource: lead.resolutionSource ?? null,
         closesAt: lead.closesAt,
-        event: row ? { href: eventHref(row), title: row.title, short: row.short, at: row.at, impact: row.impact } : null,
+        event: row ? { id: row.id, href: eventHref(row), title: row.title, short: row.short, at: row.at, impact: row.impact } : null,
         markets: mv?.list ?? [],
         marketsMoved: mv?.count ?? 0,
         underlying: u ? { symbol: u.symbol, mark: u.mark } : null,
-      });
+      };
+      if (row) rowOf.set(card, row);
+      cards.push(card);
     }
     // Soonest to resolve first; sports keep only the next dozen games.
     cards.sort((a, b) => (a.closesAt ?? Infinity) - (b.closesAt ?? Infinity));
@@ -258,24 +300,75 @@ export function buildPredictions({ board, rows, markets, info, now }: Prediction
   const all = sections.flatMap((s) => s.cards);
   // Totals over the questions shown (sports trimmed to the next dozen).
   let volumeUsd = 0;
+  let volume24hUsd = 0;
   const venues = new Set<CrowdSource>();
   for (const c of all)
     for (const v of [c.lead, ...c.others]) {
       venues.add(v.source);
       volumeUsd += v.volumeUsd ?? 0;
+      volume24hUsd += v.volume24hUsd ?? 0;
     }
   const next =
     all
       .filter((c) => c.event && c.event.impact === "high" && c.event.at > now - 30 * 60_000)
       .sort((a, b) => a.event!.at - b.event!.at || (b.lead.volumeUsd ?? 0) - (a.lead.volumeUsd ?? 0))[0] ?? null;
 
+  const nextRow = next ? rowOf.get(next) : undefined;
   return {
     asOf: board.asOf,
     sections,
     sources: board.sources,
-    totals: { questions: all.length, venues: venues.size, volumeUsd },
+    totals: { questions: all.length, venues: venues.size, volumeUsd, volume24hUsd },
     next,
+    nextPerps: nextRow ? perpLines(nextRow, markets, info, 6) : null,
   };
+}
+
+export interface ResolveGroup {
+  /** The shared resolve time, epoch ms. */
+  at: number;
+  /** "Today", "Tomorrow", or the ET weekday and date. */
+  day: string;
+  cards: PredCard[];
+  /** More questions at the same time, not listed. */
+  more: number;
+}
+
+/**
+ * The questions resolving next, grouped by the minute they resolve: a Sunday
+ * slate of games that all kick off at 1 PM reads as one time with one
+ * countdown, not ten identical ones. Each time lists at most `perGroup`
+ * questions (most traded first) and counts the rest, so the times after it
+ * still show; `limit` caps the questions listed in all.
+ */
+export function resolveGroups(
+  cards: readonly PredCard[],
+  now: number,
+  { skip, limit = 8, perGroup = 3 }: { skip?: string; limit?: number; perGroup?: number } = {},
+): ResolveGroup[] {
+  const soon = cards
+    .filter((c) => c.closesAt !== null && c.closesAt > now && c.id !== skip)
+    .sort((a, b) => a.closesAt! - b.closesAt! || (b.lead.volumeUsd ?? 0) - (a.lead.volumeUsd ?? 0));
+  const today = etDayKey(now);
+  const tomorrow = etDayKey(now + DAY);
+  const groups: { at: number; all: PredCard[] }[] = [];
+  for (const c of soon) {
+    const at = Math.floor(c.closesAt! / 60_000) * 60_000;
+    const g = groups.at(-1);
+    if (g && g.at === at) g.all.push(c);
+    else groups.push({ at, all: [c] });
+  }
+  const out: ResolveGroup[] = [];
+  let left = limit;
+  for (const g of groups) {
+    if (left <= 0) break;
+    const shown = [...g.all].sort((a, b) => (b.lead.volumeUsd ?? 0) - (a.lead.volumeUsd ?? 0)).slice(0, Math.min(perGroup, left));
+    left -= shown.length;
+    const k = etDayKey(g.at);
+    const day = k === today ? "Today" : k === tomorrow ? "Tomorrow" : fmtDayEt(new Date(g.at).toISOString());
+    out.push({ at: g.at, day, cards: shown, more: g.all.length - shown.length });
+  }
+  return out;
 }
 
 export async function getPredictions(now: number): Promise<PredictionsView | null> {
