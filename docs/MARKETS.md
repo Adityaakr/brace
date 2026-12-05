@@ -137,10 +137,11 @@ each; one that runs out pages the operator.
 
 ## Operator failure alerts
 
-`lib/ops/notify.ts` pages the operator when a restore cannot be delivered or a
-minute-job step throws. Any subset of `BRACE_OPS_TELEGRAM_CHAT_ID` (uses the
-bot token), `BRACE_OPS_EMAIL` (uses Resend) and `BRACE_OPS_WEBHOOK_URL` (Slack
-or Discord incoming webhook). Each alert key is sent at most once every 6 hours.
+The minute job pages the operator through the receipts watchdog's sender
+(`lib/receipts/ops.ts`) when a restore link cannot be delivered or an alert or
+restore run throws. Any subset of `BRACE_OPS_TELEGRAM_CHAT_ID` (uses the bot
+token), `BRACE_OPS_EMAIL` (uses Resend) and `BRACE_OPS_WEBHOOK_URL` (Slack or
+Discord incoming webhook). Each alert key is sent at most once every 6 hours.
 With none set, failures go to the function log only.
 
 ## Environment

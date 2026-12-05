@@ -16,7 +16,7 @@ import type { Senders } from "@/lib/alerts/channels";
 import { dispatch, type RiskFn } from "@/lib/alerts/dispatch";
 import type { AlertEvents } from "@/lib/alerts/events";
 import type { DispatchReport } from "@/lib/alerts/types";
-import { notifyOps, type OpsAlert } from "@/lib/ops/notify";
+import { sendOpsAlert, type OpsMessage } from "@/lib/receipts/ops";
 import type { Store } from "@/lib/receipts/store";
 import { sendDueRestores } from "@/lib/restore/service";
 import type { RestoreReport } from "@/lib/restore/types";
@@ -31,7 +31,8 @@ export interface MinuteDeps {
   /** Events a Timeout can sit out: the macro slate, earnings, and the alert events. */
   restoreEvents: EventDef[];
   risk: RiskFn;
-  ops?: (a: OpsAlert) => Promise<unknown>;
+  /** Operator failure alerts; default lib/receipts/ops (Telegram, webhook, email; one per key per 6 h). */
+  ops?: (a: OpsMessage) => Promise<unknown>;
 }
 
 export interface MinuteReport {
@@ -42,7 +43,12 @@ export interface MinuteReport {
 }
 
 export async function runMinute(deps: MinuteDeps): Promise<MinuteReport> {
-  const ops = deps.ops ?? ((a: OpsAlert) => notifyOps(a, { store: deps.store }));
+  const ops =
+    deps.ops ??
+    ((a: OpsMessage) => {
+      console.error(`[ops] ${a.title}: ${a.body}`);
+      return sendOpsAlert(a, { store: deps.store, now: deps.now });
+    });
   const [alerts, restores] = await Promise.all([
     dispatch({ store: deps.store, events: deps.alerts.events, broad: deps.alerts.broad, risk: deps.risk, senders: deps.senders, baseUrl: deps.baseUrl, now: deps.now }).catch(
       async (err: unknown) => {
