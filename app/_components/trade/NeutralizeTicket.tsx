@@ -68,6 +68,7 @@ export function NeutralizeTicket({
   events,
   onEvent,
   variant = "page",
+  initialPlay,
 }: {
   seed: TicketSeed;
   serverNow: number;
@@ -75,6 +76,8 @@ export function NeutralizeTicket({
   /** Switch events in place (the terminal's drawer) instead of navigating with `?e=`. */
   onEvent?: (id: string) => void;
   variant?: "page" | "sheet";
+  /** Open on this play instead of the recommended one (a Blink's "Hedge" link). */
+  initialPlay?: PlayKind;
 }) {
   const ctx = useMemo(() => contextOf(seed), [seed]);
   const p = seed.position;
@@ -117,7 +120,7 @@ export function NeutralizeTicket({
   );
   const shieldT = useMemo(() => shieldTicket(ctx, { amount: shieldAmt, shield: cutTrigger, unshield: restoreTrigger }), [ctx, shieldAmt, cutTrigger, restoreTrigger]);
   const rec = useMemo(() => recommend(timeoutT, shieldT, seed.event.short), [timeoutT, shieldT, seed.event.short]);
-  const [play, setPlay] = useState<PlayKind>(rec.play);
+  const [play, setPlay] = useState<PlayKind>(initialPlay ?? rec.play);
 
   // World covers the Fed (Hedge: the bracket that hurts this side) and the
   // release hour of SOL, BTC, ETH, XRP and HYPE (Floor: the hourly Down round).

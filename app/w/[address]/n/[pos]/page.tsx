@@ -14,6 +14,8 @@ import { shortAddr } from "../../../../_lib/format";
 import { NeutralizeTicket } from "../../../../_components/trade/NeutralizeTicket";
 import s from "../../../../_components/trade/ticket.module.css";
 
+const PLAYS = ["timeout", "shield", "hedge", "floor"] as const;
+
 type Props = PageProps<"/w/[address]/n/[pos]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -103,7 +105,7 @@ async function Ticket({ params, searchParams }: Pick<Props, "params" | "searchPa
           ← {demo ? "Demo book" : shortAddr(account.authority)}
         </Link>
       </nav>
-      <NeutralizeTicket seed={seed} serverNow={now} events={upcoming} />
+      <NeutralizeTicket seed={seed} serverNow={now} events={upcoming} initialPlay={PLAYS.find((x) => x === sp.play)} />
     </div>
   );
 }
