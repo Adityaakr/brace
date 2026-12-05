@@ -1054,3 +1054,37 @@ Rig: local `next build`, Dec 5 2026. The baseline is `303df50`, built in the sam
 Screens: [neutralize-desktop.jpg](screens/neutralize-desktop.jpg), [neutralize-advanced-desktop.jpg](screens/neutralize-advanced-desktop.jpg), [neutralize-laptop.jpg](screens/neutralize-laptop.jpg), [neutralize-phone.jpg](screens/neutralize-phone.jpg), [neutralize-phone-plan.jpg](screens/neutralize-phone-plan.jpg). Before: [before/neutralize-desktop.jpg](screens/before/neutralize-desktop.jpg), [before/neutralize-laptop.jpg](screens/before/neutralize-laptop.jpg), [before/neutralize-phone.jpg](screens/before/neutralize-phone.jpg).
 
 Edge stripes: [edges-portfolio-card.jpg](screens/edges-portfolio-card.jpg), [edges-trade-deck.jpg](screens/edges-trade-deck.jpg), [edges-landing-week.jpg](screens/edges-landing-week.jpg), against [before/edges-portfolio-card.jpg](screens/before/edges-portfolio-card.jpg), [before/edges-trade-deck.jpg](screens/before/edges-trade-deck.jpg), [before/edges-landing-week.jpg](screens/before/edges-landing-week.jpg).
+
+## Landing: Proof references, no hackathon block, roadmap track (`/#proof`, `/#roadmap`) — brace-proof-refs
+
+**What changed.**
+- Proof has four live cards instead of two. The new cards are the 60-day calendar (`getCalendar`) and the crowd odds the landing already reads.
+- Proof ends with six quoted references ([PROOF-REFERENCES.md](PROOF-REFERENCES.md)).
+- The "Built during the hackathon" block is gone.
+- The roadmap is a three-stage track.
+
+**Work per request.**
+- The calendar card adds one `getCalendar(now)` call, inside the existing Proof `Suspense` boundary. It reads the same cached event definitions the rest of the landing uses, so no new upstream API is called.
+- The crowd card reuses `home.crowdTicker`, which is already fetched for the strip.
+- The references and roadmap are static server markup: no client JS and no new requests.
+- Six warm `GET /` on the local production build: 30–47 ms (median 35 ms).
+
+**Bytes.** Before is the live site at `a547a00`; after is the local production build of this branch. Both were measured on December 5, 2026.
+
+| | Before | After |
+|---|---|---|
+| `/` HTML (raw / gz) | 479.1 KB / 75.7 KB | 527.9 KB / 81.7 KB |
+| Landing CSS chunk (raw / gz) | 57.8 KB / 11.0 KB | 61.7 KB / 11.7 KB |
+| Client JS | — | unchanged (all new parts are server components) |
+
+- About +6 KB gz of HTML. This is the text of the six references and two cards, which App Router sends twice (HTML plus the RSC payload).
+- About +0.7 KB gz of CSS. The `.built*` and `.roadCol*` rules went out; the reference cards and the track came in.
+- The live node's pulse is CSS only, and it stops under `prefers-reduced-motion`.
+
+**Layout.**
+- Checked at 1440×900 and 390×844.
+- No sideways overflow.
+- The track runs across on desktop and down the left on phones. It is never drawn on a card edge.
+- The reference cards are 3 up from 1100 px, 2 up from 680 px and one column on phones. Each card reveals on its own as it scrolls in.
+
+Screens: [landing-proof-desktop.jpg](screens/landing-proof-desktop.jpg), [landing-proof-phone.jpg](screens/landing-proof-phone.jpg), [landing-roadmap-desktop.jpg](screens/landing-roadmap-desktop.jpg), [landing-roadmap-phone.jpg](screens/landing-roadmap-phone.jpg). Before: [before/landing-proof-desktop.jpg](screens/before/landing-proof-desktop.jpg), [before/landing-proof-phone.jpg](screens/before/landing-proof-phone.jpg), [before/landing-roadmap-desktop.jpg](screens/before/landing-roadmap-desktop.jpg), [before/landing-roadmap-phone.jpg](screens/before/landing-roadmap-phone.jpg).

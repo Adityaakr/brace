@@ -7,7 +7,8 @@ import { Spark } from "./_components/charts/Spark";
 import { Countdown } from "./_components/Countdown";
 import { BRANDS, type Brand } from "./_components/landing/brands";
 import { BuiltOn } from "./_components/landing/BuiltOn";
-import { Icon } from "./_components/Icon";
+import { REFERENCES } from "./_components/landing/references";
+import { Icon, type IconName } from "./_components/Icon";
 import { HeroChart } from "./_components/landing/HeroChart";
 import { LeverageExplainer } from "./_components/landing/LeverageExplainer";
 import { LocalTime } from "./_components/landing/LocalTime";
@@ -15,7 +16,7 @@ import { MarketLogo } from "./_components/markets/MarketLogo";
 import { MarketingHeader } from "./_components/SiteHeader";
 import { CATEGORY_LABEL } from "@/lib/calendar";
 import { SOURCE_LABEL } from "@/lib/crowd";
-import { getCalibration, getVenueScan } from "./_lib/data";
+import { getCalendar, getCalibration, getVenueScan } from "./_lib/data";
 import { getMarketDetail, kalshiShown, type MarketRow } from "./_lib/catalog";
 import { BAND_LABEL, band, fmtAgo, fmtDateNumEt, fmtDayEt, fmtDowEt, fmtEt, fmtMove, fmtMultiple, fmtPrice, fmtProb, fmtUsdCompact, plural } from "./_lib/format";
 import type { HeroEvent } from "./_lib/home";
@@ -38,8 +39,6 @@ export const metadata: Metadata = {
 };
 
 const REPO = "https://github.com/Adityaakr/brace";
-/** The repository's first commit (`git log --reverse`): Brace did not exist before it. */
-const STARTED = "December 3, 2026";
 
 /*
  * The landing page, in the Nebulink template's language (docs/DESIGN-FRAMER.md),
@@ -54,7 +53,7 @@ const STARTED = "December 3, 2026";
  *   Liq odds, explained   → a toy on a real market: leverage vs odds
  *   The whole venue       → every open Phoenix position priced into the next release (venue scan)
  *   Why Solana, Self-custody, Data sources, Who it's for
- *   Proof                 → live stat, accuracy record, built during the hackathon
+ *   Proof                 → four live receipts, then who has asked for this (quoted, linked)
  *   Roadmap, FAQ, final CTA, notes, footer
  * Every number is live data, live model output, or a sourced figure with its note.
  * Where a live value is unavailable the sentence that needs it is left out.
@@ -1703,16 +1702,7 @@ function Who() {
   );
 }
 
-/* ---------- Proof, and what was built during the hackathon ---------- */
-
-const BUILT = [
-  "A trade terminal for every Phoenix perp",
-  "An event calendar with crowd odds",
-  "Liq odds on every market and position",
-  "Portfolio, deposits and withdrawals",
-  "Receipts and the accuracy record",
-  "A public events API",
-];
+/* ---------- Proof: live receipts, then who has asked for this ---------- */
 
 function Proof() {
   return (
@@ -1721,117 +1711,249 @@ function Proof() {
         id="proof-h"
         tag="Proof"
         title="Receipts, not testimonials"
-        sub="Every number below was read from Phoenix, the calendar or Brace's own record within the last minute."
+        sub="Every number below was read from Phoenix, the calendar, the crowd or Brace's own record within the last minute."
       />
-      <Suspense fallback={<div className={s.proofGrid} style={{ minHeight: 260 }} />}>
+      <Suspense fallback={<div className={s.proofGrid} style={{ minHeight: 520 }} />}>
         <ProofCards />
       </Suspense>
-      <div className={`${s.built} reveal`}>
-        <div className={s.builtText}>
-          <span className={s.srcHead}>Built during the hackathon</span>
-          <p>
-            Brace started on {STARTED} for the Solana Perps and Prediction Markets hackathon. Everything on this page was built inside the hackathon window, and every
-            change is public in the repository.
-          </p>
-          <a href={`${REPO}/commits/main`} className={s.more} target="_blank" rel="noreferrer">
-            See the commit history <Icon name="arrow" size={16} />
-          </a>
-        </div>
-        <ul className={s.builtList}>
-          {BUILT.map((x) => (
-            <li key={x}>{x}</li>
-          ))}
-        </ul>
-      </div>
+      <References />
     </section>
   );
 }
 
+function ProofCard({ href, icon, children, foot }: { href: string; icon: IconName; children: React.ReactNode; foot: React.ReactNode }) {
+  return (
+    <Link href={href} className={`${s.slideCard} ${s.proofCard}`}>
+      <span className={`${s.h6} ${s.quote}`}>{children}</span>
+      <span className={s.author}>
+        <span className={s.avatar}>
+          <Icon name={icon} size={28} />
+        </span>
+        {foot}
+      </span>
+    </Link>
+  );
+}
+
+/** "Polymarket", "Polymarket and Kalshi", "Polymarket, Kalshi and Hyperliquid". */
+const andList = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
 async function ProofCards() {
   const now = await requestNow();
-  const [{ home }, cal] = await Promise.all([getLanding(now), getCalibration().catch(() => null)]);
+  const [{ home }, cal, calendar] = await Promise.all([getLanding(now), getCalibration().catch(() => null), getCalendar(now).catch(() => null)]);
   const oi = home.markets.reduce((a, r) => a + r.oiUsd, 0);
   const vol = home.markets.reduce((a, r) => a + r.volume24hUsd, 0);
   const n = cal?.data.totalPositions ?? 0;
+  const settled = cal?.data.events.filter((e) => e.state === "settled").length ?? 0;
   const under1 = cal?.data.buckets.find((b) => b.lo === 0);
   const liquidated = under1 ? Math.round(under1.n * under1.touchedShare) : null;
+  const ahead = calendar?.filter((e) => Date.parse(e.at) > now) ?? [];
+  const earnings = ahead.filter((e) => e.kind === "earnings").length;
+  const crowd = home.crowdTicker.filter((c) => !c.stale);
+  const sources = [...new Set(crowd.map((c) => SOURCE_LABEL[c.source]))];
   return (
     <div className={`${s.proofGrid} reveal`}>
-      <Link href="/markets" className={`${s.slideCard} ${s.proofCard}`}>
-        <span className={`${s.h6} ${s.quote}`}>
-          {home.markets.length ? (
-            <>
-              <span className="num">{fmtUsdCompact(oi)}</span> of open interest and <span className="num">{fmtUsdCompact(vol)}</span> traded in 24 hours across{" "}
-              <span className="num">{home.markets.length}</span> Phoenix markets, each with its next event priced.
-            </>
-          ) : (
-            "Phoenix's public API did not answer just now. The figures come back as soon as it does."
-          )}
-        </span>
-        <span className={s.author}>
-          <span className={s.avatar}>
-            <Icon name="markets" size={28} />
-          </span>
-          <span className="muted">Phoenix public API, refreshed every 15 seconds.</span>
-        </span>
-      </Link>
-      <Link href="/calibration" className={`${s.slideCard} ${s.proofCard}`}>
-        <span className={`${s.h6} ${s.quote}`}>
-          {n > 0 ? (
-            <>
-              <span className="num">{n.toLocaleString("en-US")}</span> quotes scored so far.
-              {under1 && under1.n > 0 && liquidated !== null ? (
-                <>
-                  {" "}
-                  Of positions Brace put under 1%, <span className="num">{liquidated.toLocaleString("en-US")}</span> {liquidated === 1 ? "was" : "were"} liquidated through
-                  the event.
-                </>
-              ) : null}
-            </>
-          ) : (
-            "The record starts with the first scored event. Every receipt after it stays public."
-          )}
-        </span>
-        <span className={s.author}>
-          <span className={s.avatar}>
-            <Icon name="receipt" size={28} />
-          </span>
+      <ProofCard href="/markets" icon="markets" foot={<span className="muted">Phoenix public API, refreshed every 15 seconds.</span>}>
+        {home.markets.length ? (
+          <>
+            <span className="num">{fmtUsdCompact(oi)}</span> of open interest and <span className="num">{fmtUsdCompact(vol)}</span> traded in 24 hours across{" "}
+            <span className="num">{home.markets.length}</span> Phoenix markets, each with its next event priced.
+          </>
+        ) : (
+          "Phoenix's public API did not answer just now. The figures come back as soon as it does."
+        )}
+      </ProofCard>
+      <ProofCard
+        href="/calibration"
+        icon="receipt"
+        foot={
           <span className={s.more} style={{ margin: 0 }}>
             See the calibration chart <Icon name="arrow" size={16} />
           </span>
-        </span>
-      </Link>
+        }
+      >
+        {n > 0 ? (
+          <>
+            <span className="num">{n.toLocaleString("en-US")}</span> quotes scored so far
+            {settled > 0 ? (
+              <>
+                {" "}
+                across <span className="num">{plural(settled, "settled event")}</span>
+              </>
+            ) : null}
+            .
+            {under1 && under1.n > 0 && liquidated !== null ? (
+              <>
+                {" "}
+                Of positions Brace put under 1%, <span className="num">{liquidated.toLocaleString("en-US")}</span> {liquidated === 1 ? "was" : "were"} liquidated through the
+                event.
+              </>
+            ) : null}
+          </>
+        ) : (
+          "The record starts with the first scored event. Every receipt after it stays public."
+        )}
+      </ProofCard>
+      {ahead.length ? (
+        <ProofCard
+          href="/events"
+          icon="calendar"
+          foot={
+            <span className={s.more} style={{ margin: 0 }}>
+              Open the calendar <Icon name="arrow" size={16} />
+            </span>
+          }
+        >
+          <span className="num">{ahead.length.toLocaleString("en-US")}</span> scheduled events on the calendar for the next 60 days
+          {earnings > 0 ? (
+            <>
+              , <span className="num">{earnings.toLocaleString("en-US")}</span> of them earnings on Phoenix stock perps
+            </>
+          ) : null}
+          , each mapped to the markets it moves.
+        </ProofCard>
+      ) : null}
+      {crowd.length ? (
+        <ProofCard href="/predictions" icon="odds" foot={<span className="muted">Public prediction markets, each linked to its source.</span>}>
+          Crowd odds on <span className="num">{plural(crowd.length, "question")}</span> the calendar asks, read live from {andList(sources)} and never edited.
+        </ProofCard>
+      ) : null}
     </div>
   );
 }
 
-/* ---------- Roadmap ---------- */
+function RefMark({ mark }: { mark: Brand | string }) {
+  if (typeof mark === "string") {
+    return (
+      <span className={s.refMark} data-initials="" aria-hidden="true">
+        {mark}
+      </span>
+    );
+  }
+  return (
+    <span className={s.refMark} aria-hidden="true">
+      {/* eslint-disable-next-line @next/next/no-img-element -- the same sub-3 KB local marks as the hero rows, at a fixed size. */}
+      <img src={mark.src} alt="" width={Math.round((mark.w * 20) / 18)} height={20} className={s.refLogo} decoding="async" />
+    </span>
+  );
+}
 
-const ROADMAP = [
+function References() {
+  return (
+    <div className={s.refs}>
+      <div className={`${s.refsHead} reveal`}>
+        <h3 id="refs-h" className={s.h4}>
+          Who&apos;s asking for this
+        </h3>
+        <p className="muted">
+          Builders, investors and market data on the problem Brace works on, quoted from the source. None of them is about Brace or endorses it.
+        </p>
+      </div>
+      <ul className={s.refGrid} aria-labelledby="refs-h">
+        {REFERENCES.map((r) => (
+          <li key={r.href} className="reveal">
+            <a href={r.href} className={s.refCard} target="_blank" rel="noopener noreferrer">
+              <span className={s.refWho}>
+                <RefMark mark={r.mark} />
+                <span className={s.refName}>
+                  <strong>{r.who}</strong>
+                  <span>{r.role}</span>
+                </span>
+              </span>
+              <blockquote className={s.refQuote}>“{r.quote}”</blockquote>
+              <span className={s.refContext}>{r.context}</span>
+              <span className={s.refSource}>
+                <span>
+                  {r.source} · {r.date}
+                </span>
+                <Icon name="external" size={15} />
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* ---------- Roadmap: a track from what's live to what's later ---------- */
+
+type RoadState = "live" | "next" | "later";
+const ROADMAP: { state: RoadState; when: string; note: string; items: { text: string; href?: string }[] }[] = [
   {
+    state: "live",
     when: "Live now",
-    items: ["Trade terminal for every Phoenix perp", "Event calendar with crowd odds", "Liq odds on every market and position", "Portfolio, deposits and withdrawals", "Receipts and the accuracy record"],
+    note: "In the app today",
+    items: [
+      { text: "Trade terminal for every Phoenix perp", href: "/trade" },
+      { text: "Event calendar with crowd odds", href: "/events" },
+      { text: "Liq odds on every market and position", href: "/markets" },
+      { text: "Portfolio, deposits and withdrawals", href: "/portfolio" },
+      { text: "Receipts and the accuracy record", href: "/receipts" },
+    ],
   },
-  { when: "Next", items: ["Timeout plays on mainnet", "Hedge and Floor tickets with live quotes", "A receipt after every major event"] },
-  { when: "Later", items: ["More venues beyond Phoenix", "Custom alert rules", "Liq odds embedded in wallets"] },
+  { state: "next", when: "Next", note: "Up next", items: [{ text: "Timeout plays on mainnet" }, { text: "Hedge and Floor tickets with live quotes" }, { text: "A receipt after every major event" }] },
+  { state: "later", when: "Later", note: "After that", items: [{ text: "More venues beyond Phoenix" }, { text: "Custom alert rules" }, { text: "Liq odds embedded in wallets" }] },
 ];
+
+function RoadItem({ state, text, href }: { state: RoadState; text: string; href?: string }) {
+  const tick = (
+    <span className={s.roadTick} data-state={state} aria-hidden="true">
+      {state === "live" ? (
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M2.5 6.2 5 8.6l4.5-5" />
+        </svg>
+      ) : null}
+    </span>
+  );
+  return (
+    <li>
+      {href ? (
+        <Link href={href} className={s.roadItem}>
+          {tick}
+          <span>{text}</span>
+          <Icon name="arrow" size={14} className={s.roadGo} />
+        </Link>
+      ) : (
+        <span className={s.roadItem}>
+          {tick}
+          <span>{text}</span>
+        </span>
+      )}
+    </li>
+  );
+}
 
 function Roadmap() {
   return (
     <section id="roadmap" className={`page ${s.section}`} aria-labelledby="road-h">
-      <Head id="road-h" title="What's live, what's next" sub="Built in public. Every change is in the repository." />
-      <div className={s.road}>
-        {ROADMAP.map((r, i) => (
-          <div key={r.when} className={`${s.roadCol} reveal`} data-live={i === 0 ? "" : undefined}>
-            <span className={s.roadWhen}>{r.when}</span>
-            <ul>
-              {r.items.map((x) => (
-                <li key={x}>{x}</li>
-              ))}
-            </ul>
-          </div>
+      <Head id="road-h" tag="Roadmap" title="What's live, what's next" sub="Built in public. Every change is in the repository." />
+      <ol className={s.road}>
+        {ROADMAP.map((r) => (
+          <li key={r.when} className={`${s.roadStage} reveal`} data-state={r.state}>
+            <span className={s.roadNode} data-state={r.state} aria-hidden="true" />
+            <div className={s.roadCard} data-state={r.state}>
+              <div className={s.roadTop}>
+                <span className={s.stepState} data-state={r.state}>
+                  {r.when}
+                </span>
+                <span className={s.roadCount}>{plural(r.items.length, "item")}</span>
+              </div>
+              <p className={s.roadNote}>{r.note}</p>
+              <ul className={s.roadList}>
+                {r.items.map((x) => (
+                  <RoadItem key={x.text} state={r.state} {...x} />
+                ))}
+              </ul>
+            </div>
+          </li>
         ))}
-      </div>
+      </ol>
+      <p className={`${s.roadFoot} reveal`}>
+        <a href={`${REPO}/commits/main`} className={s.more} target="_blank" rel="noopener noreferrer">
+          See every change on GitHub <Icon name="arrow" size={16} />
+        </a>
+      </p>
     </section>
   );
 }

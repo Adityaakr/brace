@@ -2362,67 +2362,355 @@ a.srcRow:hover .srcTile {
   box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.25);
 }
 
-/* ---------- Roadmap ---------- */
+/* ---------- Proof: who has asked for this ---------- */
 
-.road {
+.refs {
+  margin-top: clamp(64px, 8vw, 110px);
+}
+.refsHead {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 640px;
+  margin: 0 auto clamp(28px, 4vw, 44px);
+  text-align: center;
+}
+.refsHead p {
+  margin: 0;
+}
+.refGrid {
   display: grid;
   gap: 14px;
-}
-@media (min-width: 900px) {
-  .road {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.roadCol {
-  padding: 24px;
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  background: #161616;
-}
-.roadCol[data-live] {
-  border-color: rgb(64 241 240 / 0.35);
-  background: radial-gradient(100% 60% at 0% 0%, rgb(64 241 240 / 0.08), transparent 70%), #161616;
-}
-.roadWhen {
-  display: inline-flex;
-  margin-bottom: 14px;
-  padding: 4px 12px;
-  border-radius: 40px;
-  font-size: 13px;
-  font-weight: 600;
-  background: rgb(255 255 255 / 0.05);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.roadCol[data-live] .roadWhen {
-  color: #0b0b0b;
-  background: linear-gradient(90deg, #40f1f0, #ff8b73);
-  box-shadow: none;
-}
-.roadCol ul {
-  display: grid;
-  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.roadCol li {
-  position: relative;
-  padding-left: 20px;
+@media (min-width: 680px) {
+  .refGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  .refGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.refGrid > li {
+  display: flex;
+  min-width: 0;
+}
+.refCard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  padding: 24px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--noise), radial-gradient(90% 70% at 100% 0%, rgb(64 241 240 / 0.05), transparent 70%), #161616;
+  background-size: 160px, auto, auto;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 200ms;
+}
+.refCard:hover,
+.refCard:focus-visible {
+  border-color: rgb(64 241 240 / 0.3);
+}
+.refWho {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.refMark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #0e0e0e;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.refMark[data-initials] {
+  font-family: var(--font-head);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--cyan);
+  background: linear-gradient(160deg, #1f5254, #142c2e);
+  box-shadow: inset 0 0 0 1px rgb(110 255 255 / 0.3);
+}
+.refLogo {
+  display: block;
+  object-fit: contain;
+}
+.refName {
+  display: grid;
+  min-width: 0;
+}
+.refName strong {
   font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.refName span {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.refQuote {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.3px;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+.refContext {
+  font-size: 14px;
+  line-height: 1.5;
   color: var(--text-2);
 }
-.roadCol li::before {
+.refSource {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.refSource svg {
+  flex: none;
+  transition: color 160ms, transform 200ms var(--ease);
+}
+.refCard:hover .refSource svg {
+  color: var(--cyan);
+  transform: translate(2px, -2px);
+}
+
+/* ---------- Roadmap: a track of three stages ----------
+ * A rail runs through one node per stage (across on desktop, down the left
+ * on phones, apart from the cards), so no card carries an edge stripe. Live
+ * is the cyan stage, Next coral, Later grey, as in "How it works". */
+
+.road {
+  position: relative;
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.road::before {
   content: "";
   position: absolute;
-  left: 2px;
-  top: 0.55em;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--text-3);
+  left: 8px;
+  top: 30px;
+  bottom: 30px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #40f1f0, #ff8b73 55%, rgb(255 255 255 / 0.12));
 }
-.roadCol[data-live] li::before {
-  background: #40f1f0;
+.roadStage {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 18px;
+  min-width: 0;
+}
+.roadNode {
+  position: relative;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  margin-top: 24px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.22);
+}
+.roadNode[data-state="live"] {
+  background: radial-gradient(circle, #40f1f0 0 4px, var(--bg) 5px);
+  box-shadow:
+    inset 0 0 0 2px #40f1f0,
+    0 0 0 5px rgb(64 241 240 / 0.12),
+    0 0 18px rgb(64 241 240 / 0.55);
+}
+.roadNode[data-state="next"] {
+  box-shadow: inset 0 0 0 2px #ff8b73;
+}
+.roadNode[data-state="later"] {
+  background:
+    radial-gradient(circle, var(--bg) 0 6px, transparent 6.5px),
+    repeating-conic-gradient(rgb(255 255 255 / 0.35) 0 20deg, transparent 20deg 40deg);
+  box-shadow: none;
+}
+.roadNode[data-state="live"]::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px solid rgb(64 241 240 / 0.5);
+  animation: roadPulse 2.4s var(--ease) infinite;
+}
+@keyframes roadPulse {
+  0% {
+    transform: scale(0.7);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .roadNode[data-state="live"]::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+.roadCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 22px 20px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--noise), #161616;
+  background-size: 160px, auto;
+}
+.roadCard[data-state="live"] {
+  border-color: rgb(64 241 240 / 0.35);
+  background:
+    var(--noise),
+    radial-gradient(90% 70% at 0% 0%, rgb(64 241 240 / 0.1), transparent 70%),
+    radial-gradient(70% 60% at 100% 100%, rgb(255 139 115 / 0.06), transparent 70%),
+    #161616;
+  background-size: 160px, auto, auto, auto;
+}
+.roadTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.roadCount {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.roadNote {
+  margin: 8px 0 6px;
+  font-family: var(--font-head);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+  color: var(--text);
+}
+.roadList {
+  display: grid;
+  gap: 2px;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+.roadItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 8px;
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--text-2);
+  text-decoration: none;
+}
+a.roadItem {
+  color: var(--text);
+  transition: background 160ms;
+}
+a.roadItem:hover,
+a.roadItem:focus-visible {
+  background: rgb(255 255 255 / 0.05);
+}
+.roadTick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.25);
+}
+.roadTick[data-state="live"] {
+  color: #40f1f0;
+  background: rgb(64 241 240 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.4);
+}
+.roadTick[data-state="next"] {
+  box-shadow: inset 0 0 0 1.5px rgb(255 139 115 / 0.75);
+}
+.roadTick[data-state="later"] {
+  box-shadow: none;
+  border: 1.5px dashed rgb(255 255 255 / 0.25);
+}
+.roadGo {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-3);
+  opacity: 0;
+  transition: opacity 160ms, transform 200ms var(--ease);
+}
+a.roadItem:hover .roadGo,
+a.roadItem:focus-visible .roadGo {
+  opacity: 1;
+  transform: translateX(2px);
+  color: var(--cyan);
+}
+.roadFoot {
+  display: flex;
+  justify-content: center;
+  margin: 24px 0 0;
+}
+.roadFoot .more {
+  margin: 0;
+}
+@media (hover: none) {
+  .roadGo {
+    opacity: 1;
+  }
+}
+@media (min-width: 900px) {
+  .road {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .road::before {
+    left: 24px;
+    right: 24px;
+    top: 8px;
+    bottom: auto;
+    width: auto;
+    height: 2px;
+    background: linear-gradient(90deg, #40f1f0, #ff8b73 50%, rgb(255 255 255 / 0.12));
+  }
+  .roadStage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 18px auto;
+    gap: 20px;
+  }
+  .roadNode {
+    margin: 0 0 0 16px;
+  }
+  .roadCard {
+    height: 100%;
+    padding: 24px 24px 18px;
+  }
 }
 
 /* ---------- Footer ---------- */
@@ -3204,7 +3492,7 @@ a.srcRow:hover .srcTile {
   text-align: center;
 }
 
-/* Proof: two live cards, then what was built in the window */
+/* Proof: four live cards, then who has asked for this */
 .proofGrid {
   display: grid;
   gap: 14px;
@@ -3218,64 +3506,6 @@ a.srcRow:hover .srcTile {
   min-height: 0;
   justify-content: space-between;
   padding: clamp(24px, 3vw, 40px);
-}
-.built {
-  display: grid;
-  gap: 20px;
-  margin-top: 14px;
-  padding: clamp(22px, 3vw, 36px);
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  background: #161616;
-}
-@media (min-width: 900px) {
-  .built {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-  }
-}
-.builtText {
-  display: grid;
-  gap: 10px;
-  justify-items: start;
-}
-.builtText p {
-  margin: 0;
-  color: var(--text-2);
-}
-.builtText .srcHead {
-  margin-bottom: 0;
-}
-.builtText .more {
-  margin: 4px 0 0 -16px;
-}
-.builtList {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-@media (min-width: 560px) {
-  .builtList {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-.builtList li {
-  position: relative;
-  padding-left: 22px;
-  font-size: 15px;
-  color: var(--text-2);
-}
-.builtList li::before {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 0.5em;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--cyan);
 }
 
 /* Notes at the foot of the page */

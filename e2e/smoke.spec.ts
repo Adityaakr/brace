@@ -76,6 +76,23 @@ test("one headline everywhere: hero, footer, title, description and social card"
   await expect(page.getByText("Your keys, your wallet", { exact: true })).toHaveCount(0);
 });
 
+test("the landing's proof quotes its references with sources, and the roadmap marks what is live", async ({ page }) => {
+  await page.goto("/");
+  const proof = page.locator("section#proof");
+  await expect(proof).not.toContainText(/Built during the hackathon/i);
+  const refs = proof.getByRole("list", { name: "Who's asking for this" }).getByRole("link");
+  await expect(refs).toHaveCount(6);
+  for (const a of await refs.all()) {
+    await expect(a).toHaveAttribute("href", /^https:\/\//);
+    await expect(a).toHaveAttribute("target", "_blank");
+  }
+  await expect(refs.first()).toContainText("Kyle Samani");
+  const road = page.locator("section#roadmap ol > li");
+  await expect(road).toHaveCount(3);
+  await expect(road.first()).toContainText("Live now");
+  await expect(road.first().getByRole("link")).toHaveCount(5);
+});
+
 test("the landing's events show the live week and its sources show their marks", async ({ page, request }) => {
   await page.goto("/");
   // Section icons come from one sprite file.
