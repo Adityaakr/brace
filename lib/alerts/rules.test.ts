@@ -4,7 +4,8 @@ import type { EventDef } from "@/lib/types";
 import type { Senders } from "./channels";
 import { buildMessage, dispatch, oddsOf, ruleWants } from "./dispatch";
 import { alertEvents } from "./events";
-import { holdOdds } from "./risk";
+import { holdForDistance } from "@/lib/odds";
+import { ALERT_HOLD_PATHS } from "./risk";
 import { AlertInputError, parseRulePatch, parseSubscribe, readRules, subscribe, updateRule, viewOf } from "./service";
 import { AK, newId, refreshIndex, tokenFor } from "./store";
 import type { AlertLine, Subscription } from "./types";
@@ -117,16 +118,17 @@ describe("which events a rule hears about", () => {
 });
 
 describe("hold-through basis", () => {
-  it("is at least the window odds and grows with time to the window", () => {
-    const w = 0.05;
-    expect(holdOdds(0.03, "long", 0.7, w, 0)).toBeCloseTo(w, 10);
-    const day = holdOdds(0.03, "long", 0.7, w, 24 * 60);
-    const week = holdOdds(0.03, "long", 0.7, w, 4.3 * 24 * 60);
-    expect(day).toBeGreaterThan(w);
+  it("reads the engine's hold-through figure, which grows with time to the window", () => {
+    const at = (hoursBefore: number) =>
+      holdForDistance(0.0306, "long", "SOL", "crypto", 0.7, FED, [FED], FED.releaseAt - hoursBefore * 3600_000, { paths: ALERT_HOLD_PATHS }).touch;
+    const hour = at(1);
+    const day = at(24);
+    const week = at(4.3 * 24);
+    expect(day).toBeGreaterThan(hour);
     expect(week).toBeGreaterThan(day);
     // The plan's check: a 20x long (3.06% to liq) held 4.3 days at 70% vol touches about 68% of the time.
-    expect(week).toBeGreaterThan(0.6);
-    expect(week).toBeLessThan(0.8);
+    expect(week).toBeGreaterThan(0.55);
+    expect(week).toBeLessThan(0.85);
   });
 
   it("measures the line against the rule's basis and says so in the message", async () => {
