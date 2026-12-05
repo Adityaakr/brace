@@ -3,7 +3,9 @@
  * row per release window and its quiet control, per market and price source,
  * with the realized path (open, low, high, close), its coverage, the release
  * minute's volatility spike, the vol input the model used, and the market's
- * realized vol over the 7 and 30 days before the window (for any vol source). Model-independent: any
+ * realized vol over the 7 and 30 days before the window, and the live v2
+ * estimator (lib/phoenix/vol.ts, 3-day half-life EWMA) on those hours, for
+ * any vol source. Model-independent: any
  * version of the liq-odds model can be re-quoted and rescored against it with
  * no network (`pnpm backtest --windows`), and jump or tail fits can read the
  * window excursions directly. Pure CSV in and out.
@@ -11,7 +13,7 @@
 import { RELEASES, type Release } from "./releases";
 import type { WindowPath } from "./replay";
 
-export const WINDOW_COLUMNS = ["source", "release", "kind", "symbol", "window", "start", "offset_days", "open", "low", "high", "close", "coverage", "spike", "vol", "vol_source", "rv_7d", "rv_30d", "used", "why"] as const;
+export const WINDOW_COLUMNS = ["source", "release", "kind", "symbol", "window", "start", "offset_days", "open", "low", "high", "close", "coverage", "spike", "vol", "vol_source", "rv_7d", "rv_30d", "ewma_3d", "used", "why"] as const;
 
 export interface WindowRecord<S extends string = string> {
   source: S;
@@ -30,6 +32,8 @@ export interface WindowRecord<S extends string = string> {
   /** Annualized realized vol from the hourly closes of the 7 and 30 days before the window, whatever vol the model used. */
   rv7: number | null;
   rv30: number | null;
+  /** The live estimator (ewmaVol: 3-day half-life, 30-day lookback) on the same hourly closes. */
+  ewma: number | null;
   jumpSd: number;
   /** Scored: data covered the window and the inputs existed. */
   used: boolean;
@@ -59,6 +63,7 @@ export function windowLine(r: WindowRecord): string {
     r.volSource,
     num(r.rv7, 4),
     num(r.rv30, 4),
+    num(r.ewma, 4),
     r.used ? 1 : 0,
     (r.why ?? "").replace(/[,\n]/g, ";"),
   ].join(",");
@@ -92,6 +97,7 @@ export function parseWindows<S extends string = string>(csv: string, releases: r
       volSource: v.vol_source === "config" ? "config" : "realized",
       rv7: opt(v.rv_7d),
       rv30: opt(v.rv_30d),
+      ewma: opt(v.ewma_3d),
       jumpSd: 0,
       used: v.used === "1",
       ...(v.why ? { why: v.why } : {}),

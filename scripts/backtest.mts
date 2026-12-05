@@ -5,18 +5,23 @@
  *   pnpm backtest --offline       # cache only: no network (fails on a cache miss)
  *   pnpm backtest --windows       # no network, no cache: re-quote the committed window paths
  *                                 # (docs/calibration/backtest-windows.csv) with the current model and rescore
+ *   --vol=config|rv7|rv30|ewma    # the vol each quote uses. config (default): SOL and BTC at config vol,
+ *                                 # the rest at realized 30-day; rv7, rv30, ewma: every market at that
+ *                                 # dataset column (ewma = the live v2 estimator on hourly closes)
+ *   --out=<dir>                   # write the scores there instead of docs/calibration (the windows are
+ *                                 # still read from docs/calibration)
  *
  * For every CPI print, jobs report and Fed decision from December 2024 to
  * November 2026 (lib/backtest/releases.ts) it freezes liq-odds quotes for a
  * ladder of isolated positions at the window's open, exactly as the live
  * engine would (lib/backtest/replay.ts), then checks each level against the
- * realized 1-minute path of the 90-minute window. The same clock window on a
+ * realized path of the 90-minute window. The same clock window on a
  * nearby quiet weekday is quoted with the quiet model and scored as a control.
  *
  * Two price sources, scored separately and never pooled:
- *  - phoenix:   Phoenix's own 1-minute mark candles (perp-api.phoenix.trade),
- *               for every market and release where Phoenix has the data. The
- *               mark is what liquidates.
+ *  - phoenix:   Phoenix's own mark candles (perp-api.phoenix.trade), 15-minute
+ *               bars whose extremes are the 1-minute extremes, for every market
+ *               and release since its listing. The mark is what liquidates.
  *  - reference: Binance spot 1-minute klines (data-api.binance.vision) for
  *               BTC, ETH and SOL, covering the full two years. Spot wicks more
  *               than Phoenix's mark (a median of venues), so it touches more.
@@ -27,20 +32,27 @@
  */
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ASSET_CLASS, BTC_VOL, EVENT_JUMP, JUMP_BETA, RELEASE_OFFSET_MINUTES, SOL_VOL, WINDOW_MINUTES, classifySymbol, jumpSdFor } from "@/config/models";
+import { ASSET_CLASS, BTC_VOL, EVENT_JUMP, JUMP_BETA, MODEL_VERSION, RELEASE_OFFSET_MINUTES, SOL_VOL, WINDOW_MINUTES, classifySymbol, jumpFor, jumpSdFor } from "@/config/models";
 import snapshot from "@/lib/phoenix/markets-snapshot.json";
 import { quietOffsetDays, RELEASES, type BacktestKind, type Release } from "@/lib/backtest/releases";
 import { quoteLadder, realizedVol, summarize, windowPath, type Bar, type ScoredQuote, type Summary } from "@/lib/backtest/replay";
 import { parseWindows, windowsCsv, type WindowRecord as WindowRecordOf } from "@/lib/backtest/windows";
+import { ewmaVol } from "@/lib/phoenix/vol";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const args = process.argv.slice(2);
 const OFFLINE = args.includes("--offline");
 const FROM_WINDOWS = args.includes("--windows");
 const CACHE = join(ROOT, ".data", "backtest-cache");
-const OUT = join(ROOT, "docs", "calibration");
+const DATA = join(ROOT, "docs", "calibration");
+const flag = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+const OUT = flag("out") ? resolve(flag("out")!) : DATA;
+const VOL_MODES = ["config", "rv7", "rv30", "ewma"] as const;
+type VolMode = (typeof VOL_MODES)[number];
+const VOL_MODE = (flag("vol") ?? "config") as VolMode;
+if (!VOL_MODES.includes(VOL_MODE)) throw new Error(`--vol must be one of ${VOL_MODES.join(", ")}`);
 const REPS = 2000;
 const MIN = 60_000;
 const DAY = 86_400_000;
@@ -191,18 +203,18 @@ function phoenixHours(symbol: string, since: number): Promise<Bar[]> {
   return p;
 }
 
-/** Hourly closes for the 30 days before `end` (the vol input, no look-ahead). */
-async function hourlyCloses(source: SourceId, symbol: string, end: number, since = 0): Promise<number[]> {
+/** Hourly bars (open time, close) for the 30 days before `end` (the vol input, no look-ahead). */
+async function hourlyBars(source: SourceId, symbol: string, end: number, since = 0): Promise<{ t: number; c: number }[]> {
   const start = end - 30 * DAY;
   // Hour-aligned so the cache key is stable across a release's event and quiet windows.
   const s = Math.floor(start / 3_600_000) * 3_600_000;
   const e = Math.floor(end / 3_600_000) * 3_600_000;
   if (source === "phoenix") {
     const hours = await phoenixHours(symbol, since);
-    return hours.filter((k) => k.t >= Math.max(s, since) && k.t < e).map((k) => k.c);
+    return hours.filter((k) => k.t >= Math.max(s, since) && k.t < e).map((k) => ({ t: k.t, c: k.c }));
   }
   const k = await getJson<Kline[]>(`https://data-api.binance.vision/api/v3/klines?symbol=${BINANCE[symbol]}&interval=1h&startTime=${s}&endTime=${e - 1}&limit=1000`);
-  return (Array.isArray(k) ? k : []).map((x) => +x[4]);
+  return (Array.isArray(k) ? k : []).map((x) => ({ t: +x[0], c: +x[4] }));
 }
 
 /**
@@ -238,7 +250,7 @@ async function loadWindow(source: SourceId, release: Release, symbol: string, qu
   const start = release.at - RELEASE_OFFSET_MINUTES * MIN - (offsetDays ?? 0) * DAY;
   const cls = classifySymbol(symbol, ASSET_CLASS[symbol]);
   const jumpSd = jumpSdFor(symbol, cls, release.kind);
-  const rec: WindowRecord = { source, release, symbol, quiet, start, offsetDays: offsetDays ?? -1, path: null, vol: null, volSource: CONFIG_VOL.has(symbol) ? "config" : "realized", rv7: null, rv30: null, jumpSd, used: false };
+  const rec: WindowRecord = { source, release, symbol, quiet, start, offsetDays: offsetDays ?? -1, path: null, vol: null, volSource: CONFIG_VOL.has(symbol) ? "config" : "realized", rv7: null, rv30: null, ewma: null, jumpSd, used: false };
   if (offsetDays === null) return { ...rec, why: "no quiet weekday nearby" };
   if (source === "phoenix" && start < (LISTED[symbol] ?? Infinity) + MIN_HISTORY_DAYS * DAY) return { ...rec, why: "not listed on Phoenix yet" };
   const bars = await minuteBars(source, symbol, start, WINDOW_MINUTES, release);
@@ -246,9 +258,13 @@ async function loadWindow(source: SourceId, release: Release, symbol: string, qu
   if (!rec.path) return { ...rec, why: "no data" };
   if (rec.path.coverage < MIN_COVERAGE) return { ...rec, why: `coverage ${(rec.path.coverage * 100).toFixed(0)}%` };
   // Realized vol for every market, so a model on another vol source can be rescored from the dataset.
-  const closes = await hourlyCloses(source, symbol, start, source === "phoenix" ? LISTED[symbol] : 0);
+  const hours = await hourlyBars(source, symbol, start, source === "phoenix" ? LISTED[symbol] : 0);
+  const closes = hours.map((h) => h.c);
   rec.rv30 = realizedVol(closes);
   rec.rv7 = realizedVol(closes.slice(-7 * 24 - 1));
+  // The live v2 estimator (3-day half-life EWMA over 30 days), here on hourly closes instead of 1-minute marks.
+  const ewma = ewmaVol([{ t: Float64Array.from(hours, (h) => h.t), c: Float64Array.from(closes), minutes: 60 }], start);
+  rec.ewma = ewma ? +ewma.annualVol.toFixed(4) : null;
   if (CONFIG_VOL.has(symbol)) rec.vol = symbol === "SOL" ? SOL_VOL : BTC_VOL;
   else {
     rec.vol = rec.rv30;
@@ -259,13 +275,21 @@ async function loadWindow(source: SourceId, release: Release, symbol: string, qu
 }
 
 /** Freeze the ladder's quotes at the window's open with the current model, and score each against the path. */
+/** The vol a window's quotes use under --vol; undefined = the engine's config vol. */
+function volInput(rec: WindowRecord): number | undefined {
+  const measured = VOL_MODE === "ewma" ? rec.ewma : VOL_MODE === "rv7" ? rec.rv7 : VOL_MODE === "rv30" ? rec.rv30 : null;
+  if (measured !== null && measured > 0) return measured;
+  return CONFIG_VOL.has(rec.symbol) ? undefined : rec.vol!;
+}
+
 function scoreWindow(rec: WindowRecord): Row[] {
   const { source, release, symbol, quiet } = rec;
   const path = rec.path!;
   const jumpSd = jumpSdFor(symbol, classifySymbol(symbol, ASSET_CLASS[symbol]), release.kind);
   rec.jumpSd = jumpSd;
   const maxLeverage = MAX_LEV[symbol] ?? 10;
-  const ladder = quoteLadder({ symbol, maxLeverage, kind: release.kind, releaseAt: release.at, mark: path.open, ...(CONFIG_VOL.has(symbol) ? {} : { annualVol: rec.vol! }) });
+  const annualVol = volInput(rec);
+  const ladder = quoteLadder({ symbol, maxLeverage, kind: release.kind, releaseAt: release.at, mark: path.open, ...(annualVol === undefined ? {} : { annualVol }) });
   return ladder.map((q) => ({
     source,
     release: release.id,
@@ -277,7 +301,7 @@ function scoreWindow(rec: WindowRecord): Row[] {
     distance: q.distance,
     p: quiet ? q.quiet : q.withEvent,
     hit: q.side === "long" ? path.low <= path.open * (1 - q.distance) : path.high >= path.open * (1 + q.distance),
-    vol: CONFIG_VOL.has(symbol) ? (symbol === "SOL" ? SOL_VOL : BTC_VOL) : rec.vol!,
+    vol: annualVol ?? (symbol === "SOL" ? SOL_VOL : BTC_VOL),
     jumpSd: quiet ? 0 : jumpSd,
   }));
 }
@@ -315,7 +339,7 @@ async function mapLimit<T, R>(xs: T[], n: number, fn: (x: T) => Promise<R>): Pro
 // ---------- Run ----------
 
 const t0 = performance.now();
-const WINDOWS_FILE = join(OUT, "backtest-windows.csv");
+const WINDOWS_FILE = join(DATA, "backtest-windows.csv");
 let LISTED: Record<string, number> = {};
 let recs: WindowRecord[];
 if (FROM_WINDOWS) {
@@ -333,7 +357,7 @@ if (FROM_WINDOWS) {
   let done = 0;
   recs = await mapLimit(jobs, 8, async (j) => {
     const r = await loadWindow(j.source, j.release, j.symbol, j.quiet).catch(
-      (e: unknown): WindowRecord => ({ ...j, start: 0, offsetDays: -1, path: null, vol: null, volSource: "config", rv7: null, rv30: null, jumpSd: 0, used: false, why: `error: ${e instanceof Error ? e.message : String(e)}` }),
+      (e: unknown): WindowRecord => ({ ...j, start: 0, offsetDays: -1, path: null, vol: null, volSource: "config", rv7: null, rv30: null, ewma: null, jumpSd: 0, used: false, why: `error: ${e instanceof Error ? e.message : String(e)}` }),
     );
     if (++done % 100 === 0) console.error(`  ${done}/${jobs.length} windows`);
     return r;
@@ -351,6 +375,12 @@ function block(xs: Row[], reps = REPS) {
 }
 const compact = (s: Summary) => ({ ...s, buckets: s.buckets.filter((b) => b.n > 0) });
 
+const RELEASE_AT = new Map(RELEASES.map((r) => [r.id, r.at]));
+const Y2026 = Date.UTC(2026, 0, 1);
+const PERIODS: [string, number, number][] = [
+  ["before-2026", 0, Y2026],
+  ["2026", Y2026, Infinity],
+];
 const series: Record<string, unknown> = {};
 for (const source of Object.keys(SOURCES) as SourceId[]) {
   const mine = rows.filter((r) => r.source === source);
@@ -385,6 +415,18 @@ for (const source of Object.keys(SOURCES) as SourceId[]) {
         return [sym, { n: s.n, hits: s.hits, clusters: s.clusters, brier: s.brier, expectedHits: s.expectedHits, ratioCi: s.ratioCi }];
       }),
     ),
+    // Before 2026 vs 2026: the v2 jump fits saw 2026's releases only, so the earlier period is out of sample for them.
+    byPeriod: Object.fromEntries(
+      PERIODS.map(([label, from, to]) => {
+        const at = (r: Row) => RELEASE_AT.get(r.release)!;
+        const inP = (r: Row) => at(r) >= from && at(r) < to;
+        const slice = (xs: Row[]) => {
+          const s = summarize(toScored(xs.filter(inP)), { reps: 1000 });
+          return { n: s.n, hits: s.hits, clusters: s.clusters, brier: s.brier, brierCi: s.brierCi, expectedHits: s.expectedHits, ratioCi: s.ratioCi };
+        };
+        return [label, { event: slice(ev), quiet: slice(qu) }];
+      }),
+    ),
     byLeverage: levels.map((lev) => {
       const xs = ev.filter((r) => r.leverage === lev);
       const s = summarize(toScored(xs), { reps: 1000, edges: [0, 1] });
@@ -411,10 +453,10 @@ const usage = process.resourceUsage();
 const summary = {
   asOf: new Date().toISOString(),
   generatedBy: "scripts/backtest.mts (pnpm backtest)",
-  dataset: "docs/calibration/backtest-windows.csv: every window's open, low, high, close, coverage and vol input; pnpm backtest --windows re-quotes it with the current model, offline",
+  dataset: "docs/calibration/backtest-windows.csv: every window's open, low, high, close, coverage, vol input, realized 7- and 30-day vol and live-style EWMA vol; pnpm backtest --windows re-quotes it with the current model, offline",
   method: {
     positions: "Isolated ladder per market: 2x up to the market's max leverage (2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 75, 100), long and short; maintenance = tier-1 initial margin × 50% (Phoenix's current tiers).",
-    quote: "computeLiqOdds (lib/odds), frozen at the window's open, T−30 min. SOL and BTC vol from config (brief defaults); other markets' realized 30-day vol from the 30 days before the window. Release jump from config.",
+    quote: "computeLiqOdds (lib/odds), frozen at the window's open, T−30 min, with the vol in model.vol (default: SOL and BTC from config, other markets' realized 30-day vol from the 30 days before the window). Release jump from config.",
     outcome: "Touched if the window's low (longs) or high (shorts) reaches the quoted level, T−30 to T+60: Binance 1-minute klines; Phoenix 15-minute mark candles, whose highs and lows are the 1-minute extremes (every window starts and ends on a 15-minute edge). Windows under 90% coverage are left out.",
     quiet: "Control: the same clock window on the nearest weekday 5–9 days earlier with no scheduled release, quoted with the quiet model.",
     intervals: "95% intervals from resampling whole releases (cluster bootstrap, 2,000 replicates, fixed seed).",
@@ -422,11 +464,18 @@ const summary = {
   },
   window: { minutes: WINDOW_MINUTES, releaseOffsetMinutes: RELEASE_OFFSET_MINUTES },
   model: {
-    vol: { SOL: SOL_VOL, BTC: BTC_VOL, others: "realized 30-day, point in time" },
-    jumpBtc: { cpi: EVENT_JUMP.cpi.crypto, jobs: EVENT_JUMP.jobs.crypto, fomc: EVENT_JUMP.fomc.crypto },
+    version: MODEL_VERSION,
+    vol:
+      VOL_MODE === "config"
+        ? { mode: VOL_MODE, SOL: SOL_VOL, BTC: BTC_VOL, others: "realized 30-day, point in time" }
+        : { mode: VOL_MODE, all: `every market at its ${VOL_MODE === "ewma" ? "3-day half-life EWMA (the live v2 estimator) on hourly closes" : `realized ${VOL_MODE.slice(2)} vol`}, point in time` },
+    jumpBtcPrior: { cpi: EVENT_JUMP.cpi.crypto, jobs: EVENT_JUMP.jobs.crypto, fomc: EVENT_JUMP.fomc.crypto },
     jumpBeta: JUMP_BETA,
     jumpSdUsed: Object.fromEntries(
       [...new Set(rows.map((r) => r.symbol))].map((s) => [s, Object.fromEntries((["cpi", "jobs", "fomc"] as const).map((k) => [k, +jumpSdFor(s, classifySymbol(s, ASSET_CLASS[s]), k).toFixed(5)]))]),
+    ),
+    jumpSourceUsed: Object.fromEntries(
+      [...new Set(rows.map((r) => r.symbol))].map((s) => [s, Object.fromEntries((["cpi", "jobs", "fomc"] as const).map((k) => [k, jumpFor(s, classifySymbol(s, ASSET_CLASS[s]), k).source]))]),
     ),
   },
   sources: Object.fromEntries((Object.keys(SOURCES) as SourceId[]).map((s) => [s, { label: SOURCES[s].label, url: SOURCES[s].url }])),
@@ -455,7 +504,7 @@ const csv = [
 writeFileSync(join(OUT, "backtest-quotes.csv"), csv + "\n");
 const excluded = recs.filter((r) => !r.used).map((r) => `${r.source} ${r.release.id} ${r.symbol}${r.quiet ? " (quiet)" : ""}: ${r.why}`);
 writeFileSync(join(OUT, "backtest-excluded.txt"), excluded.join("\n") + "\n");
-if (!FROM_WINDOWS) writeFileSync(WINDOWS_FILE, windowsCsv(recs));
+if (!FROM_WINDOWS) writeFileSync(join(OUT, "backtest-windows.csv"), windowsCsv(recs));
 
 const fmtS = (s: Summary) =>
   `n=${s.n} hits=${s.hits} exp=${s.expectedHits.toFixed(1)} brier=${s.brier?.toFixed(4)} [${s.brierCi?.map((x) => x.toFixed(4)).join("–")}] ratio CI ${s.ratioCi?.map((x) => x.toFixed(2)).join("–")} releases=${s.clusters}`;

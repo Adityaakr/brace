@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isolatedDistance } from "@/lib/odds";
+import { computeLiqOdds, isolatedDistance } from "@/lib/odds";
+import type { EventDef } from "@/lib/types";
 import { nyTime, quietOffsetDays, RELEASE_DAYS, RELEASES } from "./releases";
 import { ladderFor, maintenanceRateFor, quoteLadder, realizedVol, rng, summarize, touched, windowPath, type Bar, type ScoredQuote } from "./replay";
 import { parseWindows, windowsCsv, type WindowRecord } from "./windows";
@@ -101,15 +102,22 @@ describe("realizedVol", () => {
 });
 
 describe("quoteLadder", () => {
-  it("quotes through the live engine: SOL 20x isolated through a jobs report is the brief's acceptance case", () => {
-    const q = quoteLadder({ symbol: "SOL", maxLeverage: 25, kind: "jobs", releaseAt: Date.UTC(2026, 0, 9, 13, 30), mark: 140 });
+  it("quotes through the live engine, whatever its version: SOL 20x isolated through a jobs report (the brief's case)", () => {
+    const releaseAt = Date.UTC(2026, 0, 9, 13, 30);
+    const q = quoteLadder({ symbol: "SOL", maxLeverage: 25, kind: "jobs", releaseAt, mark: 140 });
     expect(q.map((x) => x.leverage)).toEqual([...new Set(ladderFor(25))].flatMap((l) => [l, l]));
     const sol20 = q.find((x) => x.leverage === 20 && x.side === "long")!;
     expect(maintenanceRateFor(25)).toBeCloseTo(0.02, 10);
     expect(sol20.distance).toBeCloseTo(isolatedDistance("long", 1 / 20, 0.02), 10);
-    expect(sol20.withEvent).toBeGreaterThan(0.09);
-    expect(sol20.withEvent).toBeLessThan(0.1);
-    expect(sol20.quiet).toBeLessThan(0.001);
+    // The same position quoted by computeLiqOdds directly.
+    const event: EventDef = { id: "jobs", kind: "jobs", title: "jobs", short: "jobs", releaseAt, sourceZone: "America/New_York", source: { name: "test", url: "" }, moves: ["crypto"] };
+    const live = computeLiqOdds(
+      { id: "t:0:1:SOL", symbol: "SOL", side: "long", size: 1000 / 140, entryPrice: 140, markPrice: 140, notional: 1000, marginMode: "isolated", subaccountIndex: 1, collateral: 50, unrealizedPnl: 0, maintenanceRate: 0.02, otherMaintenanceMargin: 0, phoenixLiquidationPrice: null, leverage: 20 },
+      event,
+    );
+    expect(sol20.withEvent).toBe(live.withEvent);
+    expect(sol20.quiet).toBe(live.quiet);
+    expect(sol20.withEvent).toBeGreaterThan(sol20.quiet);
   });
 
   it("uses a point-in-time vol only when given one", () => {
@@ -179,10 +187,11 @@ describe("window dataset", () => {
         volSource: "realized",
         rv7: 0.71,
         rv30: 0.62,
+        ewma: 0.6843,
         jumpSd: 0,
         used: true,
       },
-      { source: "phoenix", release, symbol: "SPY", quiet: true, start: release.at - 7 * DAY - 30 * MIN, offsetDays: 7, path: null, vol: null, volSource: "realized", rv7: null, rv30: null, jumpSd: 0, used: false, why: "coverage 40%, stale" },
+      { source: "phoenix", release, symbol: "SPY", quiet: true, start: release.at - 7 * DAY - 30 * MIN, offsetDays: 7, path: null, vol: null, volSource: "realized", rv7: null, rv30: null, ewma: null, jumpSd: 0, used: false, why: "coverage 40%, stale" },
     ];
     const back = parseWindows(windowsCsv(recs));
     expect(back[0]).toEqual(recs[0]);

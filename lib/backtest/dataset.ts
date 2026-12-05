@@ -48,9 +48,17 @@ export interface BacktestSlice {
   hits: number;
   clusters: number;
   brier: number | null;
+  brierCi?: Ci | null;
   expectedHits: number;
   ratioCi: Ci | null;
 }
+
+/**
+ * Release dates split where the v2 jump fits start: they were fitted on 2026's
+ * releases, so "before-2026" is out of sample for them and "2026" is not.
+ */
+export const BACKTEST_PERIODS = ["before-2026", "2026"] as const;
+export type BacktestPeriod = (typeof BACKTEST_PERIODS)[number];
 
 export interface BacktestLeverage {
   leverage: number;
@@ -74,6 +82,7 @@ export interface BacktestSeries {
   quiet: { all: BacktestSummary; informative: BacktestSummary };
   byKind: Record<BacktestKind, BacktestSlice>;
   bySymbol: Record<string, BacktestSlice>;
+  byPeriod: Record<BacktestPeriod, { event: BacktestSlice; quiet: BacktestSlice }>;
   byLeverage: BacktestLeverage[];
 }
 
@@ -82,6 +91,8 @@ export interface Backtest {
   dataset: string;
   method: Record<string, string>;
   window: { minutes: number; releaseOffsetMinutes: number };
+  /** The odds model the quotes came from (MODEL_VERSION), and the jumps it used per market and kind. */
+  model: { version: string; jumpSdUsed: Record<string, Record<BacktestKind, number>>; jumpSourceUsed: Record<string, Record<BacktestKind, string>> };
   sources: Record<BacktestSource, { label: string; url: string }>;
   releases: { id: string; kind: BacktestKind; at: string }[];
   series: Record<BacktestSource, BacktestSeries>;

@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BACKTEST, BACKTEST_KINDS, BACKTEST_SOURCES, backtestSeries, headline, ratio, spanLabel } from "./dataset";
+import { MODEL_VERSION } from "@/config/models";
+import { BACKTEST, BACKTEST_KINDS, BACKTEST_PERIODS, BACKTEST_SOURCES, backtestSeries, headline, ratio, spanLabel } from "./dataset";
 import { parseWindows } from "./windows";
 
 describe("backtest", () => {
@@ -58,6 +59,14 @@ describe("backtest", () => {
     expect(ratio({ hits: 0, expectedHits: 0 })).toBeNull();
   });
 
+  it("was scored with the model in this tree, and splits every series at 2026", () => {
+    expect(BACKTEST.model.version).toBe(MODEL_VERSION);
+    for (const { s } of backtestSeries()) {
+      const p = BACKTEST_PERIODS.map((k) => s.byPeriod[k]);
+      expect(p.reduce((a, x) => a + x.event.n, 0)).toBe(s.event.all.n);
+      expect(p.reduce((a, x) => a + x.quiet.n, 0)).toBe(s.quiet.all.n);
+    }
+  });
   it("matches the committed window dataset it was scored from", () => {
     const windows = parseWindows(readFileSync(join(process.cwd(), "docs/calibration/backtest-windows.csv"), "utf8"));
     for (const src of BACKTEST_SOURCES) {
