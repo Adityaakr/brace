@@ -194,6 +194,9 @@ export function walletAction(base: string, w: WalletOdds, opts: { owner?: boolea
   if (w.phoenix === "down" && !w.lines.length) {
     return { type: "action", icon, title: "Phoenix didn't answer", description: "Brace couldn't read this wallet's Phoenix account just now. Your positions are unaffected; try again in a few seconds.", label: "Unavailable", disabled: true, error: { message: "Phoenix didn't answer in time." } };
   }
+  const down = w.phoenix === "down" ? "Phoenix didn't answer just now, so only Jupiter positions are shown. " : "";
+  // A card fetched by URL may be someone else's: always let the viewer price their own book.
+  const mine: LinkedAction[] = opts.owner ? [] : [{ type: "post", label: "My liq odds", href: `${base}/api/actions/odds?do=check` }];
   const priced = w.lines.filter((l) => l.hold !== null);
   if (!priced.length) {
     return {
@@ -201,10 +204,10 @@ export function walletAction(base: string, w: WalletOdds, opts: { owner?: boolea
       icon,
       title: w.lines.length ? "No scheduled release moves these positions soon" : "No open perps to price",
       description: w.lines.length
-        ? `${w.lines.map((l) => lineText(l)).join(" ")} ${NOT_ADVICE}`
+        ? `${down}${w.lines.map((l) => lineText(l)).join(" ")} ${NOT_ADVICE}`
         : "Brace prices Phoenix perps through every scheduled release, and reads Jupiter Perps. This wallet holds neither right now.",
       label: "Open Brace",
-      links: { actions: [{ type: "external-link", label: "Open Brace", href: page }] },
+      links: { actions: [{ type: "external-link", label: "Open Brace", href: page }, ...mine] },
     };
   }
   const top = priced[0];
@@ -222,10 +225,8 @@ export function walletAction(base: string, w: WalletOdds, opts: { owner?: boolea
   if (hedge?.key && hedge.event) {
     actions.push({ type: "external-link", label: `Hedge the ${hedge.event.short} on World`, href: `${page}/n/${encodeURIComponent(hedge.key)}?e=${encodeURIComponent(hedge.event.id)}&play=hedge` });
   }
-  actions.push({ type: "external-link", label: "Every release", href: `${page}?tab=risk` });
-  if (!opts.owner) actions.push({ type: "post", label: "My liq odds", href: `${base}/api/actions/odds?do=check` });
+  actions.push({ type: "external-link", label: "Every release", href: `${page}?tab=risk` }, ...mine);
   const cutLine = cut?.cut ? ` Cut ${cut.symbol} to ${cut.cut.leverage}x and its odds fall to ${fmtProb(cut.cut.hold)} (before fees): a reduce-only Phoenix order, for ${shortAddr(w.owner!)} only.` : "";
-  const down = w.phoenix === "down" ? "Phoenix didn't answer just now, so only Jupiter positions are shown. " : "";
   return {
     type: "action",
     icon,

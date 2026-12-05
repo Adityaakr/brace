@@ -24,6 +24,8 @@ import { shortAddr } from "../../../_lib/format";
 import { riskContext, walletOdds } from "../../../_lib/walletOdds";
 
 const getLimit = rateLimiter(60, 60_000);
+/** The fresh account read gets this long; Phoenix's own retries (3 × 8 s) would outlast the 30 s function. */
+export const FRESH_READ_MS = 9_000;
 const postLimit = rateLimiter(20, 60_000);
 
 export function actionJson(body: unknown, status = 200, extra: Record<string, string> = {}): Response {
@@ -42,6 +44,12 @@ export function preflight(): Response {
  */
 export function originOf(request: Request): string {
   return new URL(request.url).origin;
+}
+
+/** The promise's value, or null if it fails or takes longer than `ms`. */
+export function withDeadline<T>(p: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([p.catch(() => null), new Promise<null>((r) => (timer = setTimeout(() => r(null), ms)))]).finally(() => clearTimeout(timer));
 }
 
 /** Every answer, errors included, is a spec error body with CORS on. */
@@ -96,9 +104,9 @@ export function postAction(request: Request): Promise<Response> {
       if (!/^[A-Za-z0-9._]{1,24}-\d{1,3}$/.test(key) || !(lev >= 1 && lev <= 50) || !forWallet) return fail(400, "That cut link is malformed.");
       // A shared card is someone else's book: its cut is for that wallet only, never the viewer's own position.
       if (forWallet !== account) return fail(403, `This cut is for ${shortAddr(forWallet)}'s position, not your wallet. Tap "My liq odds" to price your own book.`);
-      // Size from a fresh read, never the 15 s cache or a stale copy: the card may be minutes old.
-      const acct = await getAccount(account, { noResolve: true }).catch(() => null);
-      if (!acct || acct.stale) return fail(503, "Phoenix didn't answer in time. Your positions are fine; try again in a few seconds.");
+      // Size from a fresh read (noResolve skips the 15 s cache and its stale copies): the card may be minutes old.
+      const acct = await withDeadline(getAccount(account, { noResolve: true }), FRESH_READ_MS);
+      if (!acct) return fail(503, "Phoenix didn't answer in time. Your positions are fine; try again in a few seconds.");
       const p = findPosition(acct, key);
       if (!p) return fail(404, `This wallet has no ${key.split("-")[0]} position on Phoenix to cut.`);
       if (!(p.leverage > lev)) return fail(409, `${p.symbol} is already at ${p.leverage.toFixed(1)}x, at or below ${lev}x.`);
@@ -122,7 +130,9 @@ export function postAction(request: Request): Promise<Response> {
         );
       } catch (e) {
         if (e instanceof TradeError) return fail(e.status >= 400 && e.status < 600 ? e.status : 400, e.message);
-        throw e;
+        // Blockhash, priority fees or the simulation RPC: an upstream failure, not a bug here.
+        console.error("[actions/odds] build", e);
+        return fail(502, "Brace couldn't reach Phoenix or Solana to build the order. Try again in a moment.");
       }
     }
 

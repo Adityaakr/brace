@@ -84,10 +84,12 @@ What the server guarantees:
   not a second cut). It refuses in these cases:
   - 400 when the link is malformed or names no wallet;
   - 403 when the signer is not the card's wallet;
-  - 503 when Phoenix is throttling and only a stale copy exists;
+  - 503 when the fresh read fails or takes longer than 9 s (Phoenix's own
+    retries would otherwise outlast the 30 s function);
   - 404 when the signer has no such position;
   - 409 when the position is already at or under the target;
-  - 422 with Phoenix's own reason when the simulation fails.
+  - 422 with Phoenix's own reason when the simulation fails;
+  - 502 when the blockhash, fee or simulation RPC can't be reached.
 - **The order is reduce-only,** at the deployment's default slippage cap
   (`BRACE_DEFAULT_SLIPPAGE_BPS`, 50 bps).
 - **Every response carries the spec headers:**
@@ -96,7 +98,11 @@ What the server guarantees:
   - `X-Blockchain-Ids: solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp`
 - **Errors are `{message}`,** including unexpected failures (a 500 with CORS
   on, the cause logged server-side only).
-- **Rate limits:** GET 60, POST 20 and the icon 60 per minute per client.
+- **Rate limits:** GET 60, POST 20 and the icon 60 per minute per client IP,
+  per instance. The CDN answers repeat GETs for 15 s before the limiter sees
+  them. A client that proxies every user's requests through its own servers
+  would share one budget; if a registered Blink client does that, raise the
+  POST limit for its proxy rather than per user.
 - **Links come from the request's own origin, never `x-forwarded-host`,**
   so a forged header can't poison the CDN-cached card.
 
@@ -122,6 +128,10 @@ What ran locally (Dec 5, prod build on :3419):
   default, re-simulated with `err: null` at 156,933 CU and its done card said
   2x. The same link signed by another wallet returned the 403. Nothing was
   sent.
+- `app/api/actions/odds/_handlers.test.ts` covers the reduce path with
+  Phoenix and the builder mocked: the side for longs and shorts, the size for
+  the link's leverage, the fresh read, the 403 before any read, and the 400,
+  404, 409, 422, 502 and 503 refusals (including a Phoenix that hangs).
 - **The embed** was framed from a third-party `file://` page in both themes.
 
 What needs the deployed site (Blink clients only fetch public HTTPS URLs):

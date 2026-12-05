@@ -92,7 +92,7 @@ describe("Solana Action cards", () => {
 
   it("an empty wallet, or Phoenix down, never offers a transaction", () => {
     const empty = walletAction(BASE, w([]));
-    expect(empty.links!.actions.every((x) => x.type === "external-link")).toBe(true);
+    expect(empty.links!.actions.some((x) => x.type === "transaction")).toBe(false);
     const down = walletAction(BASE, { address: W, owner: null, asOf: NOW, phoenix: "down", lines: [] });
     expect(down.disabled).toBe(true);
     expect(down.error?.message).toBeTruthy();
@@ -108,6 +108,25 @@ describe("Solana Action cards", () => {
       },
     ]);
     const a = walletAction(BASE, { address: W, owner: null, asOf: NOW, phoenix: "down", lines: jup });
+    expect(a.description.startsWith("Phoenix didn't answer just now")).toBe(true);
+    expect(a.links!.actions.some((x) => x.type === "transaction")).toBe(false);
+  });
+
+  it("an empty or unpriced card still lets a viewer price their own book, and says when Phoenix is down", () => {
+    const empty = walletAction(BASE, { address: W, owner: null, asOf: NOW, phoenix: "none", lines: [] });
+    expect(empty.links!.actions.map((x) => [x.type, x.label])).toEqual([
+      ["external-link", "Open Brace"],
+      ["post", "My liq odds"],
+    ]);
+    expect(walletAction(BASE, { address: W, owner: null, asOf: NOW, phoenix: "none", lines: [] }, { owner: true }).links!.actions.map((x) => x.label)).toEqual(["Open Brace"]);
+    const unpriced = venueLines([
+      {
+        position: { venue: "jupiter-perps", id: "j", symbol: "SOL", venueSymbol: "SOL", side: "long", sizeUsd: 1e4, size: 100, entry: 60, mark: 60, liq: null, leverage: 2, marginMode: "isolated", collateralUsd: 5e3, unrealizedPnl: 0 },
+        event: null,
+        odds: null,
+      },
+    ]);
+    const a = walletAction(BASE, { address: W, owner: null, asOf: NOW, phoenix: "down", lines: unpriced });
     expect(a.description.startsWith("Phoenix didn't answer just now")).toBe(true);
     expect(a.links!.actions.some((x) => x.type === "transaction")).toBe(false);
   });

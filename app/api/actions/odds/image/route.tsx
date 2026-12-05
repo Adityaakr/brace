@@ -16,7 +16,7 @@ const limit = rateLimiter(60, 60_000);
  * without, the pitch. PNG, CDN-cached like the card.
  */
 export async function GET(request: Request) {
-  if (!limit(clientKey(request.headers))) return new Response("Too many requests", { status: 429, headers: { "retry-after": "60", "cache-control": "no-store" } });
+  if (!limit(clientKey(request.headers))) return new Response("Too many requests", { status: 429, headers: { "access-control-allow-origin": ACTION_HEADERS["access-control-allow-origin"], "retry-after": "60", "cache-control": "no-store" } });
   const raw = new URL(request.url).searchParams.get("wallet");
   const address = raw ? parseAddress(raw) : null;
   const w = address ? await walletOdds(address, Date.now()) : null;
