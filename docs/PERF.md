@@ -1571,3 +1571,47 @@ Screens, a fixed time into each animation (`node scripts/motion-frames.mjs`):
 | A card grid revealing as it scrolls in | [landing stagger](screens/motion-landing-stagger-desktop.jpg) | [phone](screens/motion-landing-stagger-phone.jpg) |
 | The markets strip mid-roll | [markets odometer](screens/motion-markets-odometer-desktop.jpg) | [phone](screens/motion-markets-odometer-phone.jpg) |
 | A route change: the new page rising in, its list on the shimmer skeleton | [route change](screens/motion-route-change-desktop.jpg) | [phone](screens/motion-route-change-phone.jpg) |
+
+## Judging week: Timeout restores, alert rules, Jupiter Perps, the embed and the Blink — brace-judge-next
+
+Measured on Dec 5 against a local production build (`pnpm build && pnpm start -p 3419`), on the shared Mac at load average 4–5. Wallets are live mainnet: `J7cQ…NbrH` (13 Phoenix positions) and `CHq7…SnVv` (2 Jupiter Perps positions).
+
+### The minute job (`/api/cron/minute`: alerts, restore links, receipts heartbeat)
+
+Built to cost nothing when nothing is due:
+- Due slots come from static event data.
+- The store is read only when an alert lead or a restore slot is due.
+- The receipts heartbeat is checked only inside a snapshot span.
+
+| | Before (no restore or heartbeat checks) | After |
+|---|---|---|
+| Idle tick, store reads / writes / lists | 0 / 0 / 0 (alerts only) | 0 / 0 / 0 (alerts, restores, heartbeat) |
+| Idle tick, wall time (3 runs) | — | 5.5, 2.3, 1.4 ms |
+| Provider calls when idle | 0 | 0 |
+
+### Jupiter Perps priced by the engine (`lib/venues/odds.ts`)
+
+| | Cost |
+|---|---|
+| `priceBook`, 2 positions (window, quiet, and the 8,000-path hold) | 1.3 ms |
+| Upstream reads | 1 Jupiter read per wallet. The `HttpClient` caches it 15 s, and a 404 is remembered 60 s. |
+
+On the wallet page, the card sits in its own `<Suspense>` under the Phoenix cards. It never holds the shell or the LCP, and renders nothing for a wallet with no Jupiter positions. `/api/v1/positions` adds about 0.65 ms per non-Phoenix position for its new `odds` field.
+
+### Embed and Blink (`/embed/[address]`, `/api/actions/odds`)
+
+The baseline is the wallet page, which was the only way to show a wallet's odds before this.
+
+| Surface | Payload | Warm TTFB | Cold |
+|---|---|---|---|
+| `/w/<wallet>`, the page (baseline) | 118 KB HTML, plus the app's JS | 10 ms | 2.1 s to full HTML |
+| `/embed/<wallet>` | **3.4 KB** HTML; no JS, fonts or images | 8–9 ms | 240 ms |
+| Blink GET card (`?wallet=`) | 1.0 KB JSON | 7–8 ms | (same reads as the embed) |
+| Blink intro card | 0.5 KB JSON | 2 ms | — |
+| Blink icon (PNG, 640²) | 40 KB | 22 ms | — |
+| Blink `reduce`: build and simulate the order | 1.3 KB JSON | 90–175 ms | 2–4 s (blockhash, priority fees, Phoenix snapshot, simulate) |
+
+What sets the server time:
+- The wallet lines: `phoenixLines` costs 1.4 ms per position (the hold, plus the hold after the suggested cut), so 35 ms for a 12-position book.
+- The CDN caches the embed and the card for 15 s, so that work runs at most once per wallet per 15 s.
+
