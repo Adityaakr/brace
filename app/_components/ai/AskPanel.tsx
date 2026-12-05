@@ -9,6 +9,7 @@ import { band } from "../../_lib/format";
 import { brandFor } from "../../_lib/brands";
 import { SourceList } from "../SourceBadge";
 import { Icon } from "../Icon";
+import { ThinkingLive, ThinkingSummary } from "./Thinking";
 import type { OpenRequest } from "./bus";
 import s from "./ai.module.css";
 
@@ -26,6 +27,9 @@ interface Msg {
   status?: "streaming" | "done" | "error" | "stopped";
   error?: string;
   stop?: string;
+  /** When the question was sent (epoch ms), and how long the answer took. */
+  at?: number;
+  ms?: number;
 }
 interface Ctx {
   context: ChatContext;
@@ -347,7 +351,7 @@ export default function AskPanel({ open, request, onClose }: { open: boolean; re
       const user: Msg = { id: uid(), role: "user", text: question };
       const aid = uid();
       const history = historyFor([...msgs.filter((m) => !drop.includes(m.id)), user]);
-      setMsgs((ms) => [...ms.filter((m) => !drop.includes(m.id)), user, { id: aid, role: "assistant", text: "", tools: [], status: "streaming" }]);
+      setMsgs((ms) => [...ms.filter((m) => !drop.includes(m.id)), user, { id: aid, role: "assistant", text: "", tools: [], status: "streaming", at: Date.now() }]);
       setInput("");
       setBusy(true);
       stick.current = true;
@@ -420,6 +424,7 @@ export default function AskPanel({ open, request, onClose }: { open: boolean; re
         if (ac.signal.aborted) patch(aid, (m) => ({ ...m, status: "stopped" }));
         else patch(aid, (m) => ({ ...m, status: "error", error: err instanceof Error && err.message ? err.message : "Brace AI could not answer. Try again." }));
       } finally {
+        patch(aid, (m) => (m.ms === undefined && m.at ? { ...m, ms: Date.now() - m.at } : m));
         abortRef.current = null;
         setBusy(false);
       }
@@ -503,16 +508,12 @@ export default function AskPanel({ open, request, onClose }: { open: boolean; re
               </div>
             ) : (
               <div key={m.id} className={s.answer} aria-live={m.status === "streaming" ? "off" : undefined}>
-                {m.tools?.length ? (
-                  <ul className={s.steps} aria-label="Data Brace AI read">
-                    {m.tools.map((t, i) => (
-                      <li key={i} data-done={m.status !== "streaming" || i < (m.tools?.length ?? 0) - 1 || !!m.text ? "" : undefined}>
-                        {t.label}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {m.text ? <Markdown text={m.text} onNav={onNav} /> : m.status === "streaming" ? <span className={s.typing} aria-label="Thinking" /> : null}
+                {m.status === "streaming" ? (
+                  <ThinkingLive since={m.at ?? 0} steps={(m.tools ?? []).map((t) => t.label)} writing={!!m.text} />
+                ) : (
+                  <ThinkingSummary steps={(m.tools ?? []).map((t) => t.label)} sources={m.status === "done" && m.stop !== "refusal" ? uniqueSources(m.sources ?? []) : []} ms={m.ms} />
+                )}
+                {m.text ? <Markdown text={m.text} onNav={onNav} /> : null}
                 {m.cards?.length ? (
                   <div className={s.cards}>
                     {m.cards.map((c) => (
