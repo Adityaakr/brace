@@ -95,6 +95,9 @@ export interface ConfirmResult {
 
 /** One confirmation check: the signature's status, and expiry by block height. */
 export async function confirmOnce(rpc: RpcClient, signature: string, lastValidBlockHeight: number | null, metrics?: RpcMetrics): Promise<ConfirmResult> {
+  // Height before status: a transaction that lands between the two reads is then seen by the status read,
+  // never reported expired by a height read taken after it landed.
+  const h = lastValidBlockHeight !== null ? await rpc.call<number>("getBlockHeight", [{ commitment: "confirmed" }], metrics, { retries: 1, timeoutMs: 5_000 }) : null;
   const r = await rpc.call<{ value: ({ slot: number; err: unknown; confirmationStatus: string | null } | null)[] }>(
     "getSignatureStatuses",
     // With history: a buy checked again minutes later ("Check again") must still find a landed transaction.
@@ -106,8 +109,7 @@ export async function confirmOnce(rpc: RpcClient, signature: string, lastValidBl
   if (st?.err) return { state: "failed", slot: st.slot, error: describeErr(st.err) };
   if (st && (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized")) return { state: "confirmed", slot: st.slot, error: null };
   // Seen in a block (even only "processed"): it can no longer expire, so only a transaction nobody has seen can.
-  if (!st && lastValidBlockHeight !== null) {
-    const h = await rpc.call<number>("getBlockHeight", [{ commitment: "confirmed" }], metrics, { retries: 1, timeoutMs: 5_000 });
+  if (!st && h !== null && lastValidBlockHeight !== null) {
     if (h > lastValidBlockHeight) return { state: "expired", slot: null, error: "The transaction expired before it landed. Nothing was spent; quote again." };
   }
   return { state: "pending", slot: st?.slot ?? null, error: null };

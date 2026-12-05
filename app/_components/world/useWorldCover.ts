@@ -130,6 +130,8 @@ export type BuyPhase =
 
 /** Long enough for World's blockhash (~150 blocks) to expire, so "pending" rarely outlives it. */
 const CONFIRM_BUDGET_MS = 150_000;
+/** The order token's life (ORDER_TOKEN_TTL_MS): a signature after it would be refused by /submit. */
+const SIGN_BUDGET_MS = 120_000;
 /** With no transaction id or no block height, nothing can prove a send expired; after this, buying again is allowed. */
 const BLIND_HOLD_MS = 150_000;
 
@@ -247,10 +249,20 @@ export function useWorldBuy(args: WorldCoverArgs | null, market: string | undefi
         const order = await orderWorld({ ...args, market }, wallet, accepted);
         setLocal({ step: "signing" });
         let signed: Uint8Array;
+        let gaveUp: ReturnType<typeof setTimeout> | undefined;
         try {
-          signed = await signTransaction(fromBase64(order.transaction));
+          // A wallet that never answers must not hold every World ticket on the page: past the order's
+          // two-minute life /submit would refuse it anyway, so give up then and never send what it signs later.
+          signed = await Promise.race([
+            signTransaction(fromBase64(order.transaction)),
+            new Promise<never>((_, reject) => {
+              gaveUp = setTimeout(() => reject(new WorldBuyError("The wallet did not answer within two minutes, so this order expired. Nothing was sent; quote again.", "sign")), SIGN_BUDGET_MS);
+            }),
+          ]);
         } catch (e) {
-          throw new WorldBuyError(humanizeWalletError(e).message, "sign");
+          throw e instanceof WorldBuyError ? e : new WorldBuyError(humanizeWalletError(e).message, "sign");
+        } finally {
+          clearTimeout(gaveUp);
         }
         setLocal({ step: "sending" });
         // From here the signed bytes may reach Lander whatever the answer says.

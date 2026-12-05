@@ -56,11 +56,11 @@ export async function orderWorld(
   wallet: string,
   accepted: Pick<WorldCoverQuote, "payUsd" | "getUsd" | "marketTicker">,
 ): Promise<WorldOrder> {
-  const { ok, json } = await post<(WorldCoverResult & { error?: string; code?: string }) | { error?: string; code?: string }>("/api/world/order", {
-    ...req,
-    wallet,
-    accepted: { payUsd: accepted.payUsd, getUsd: accepted.getUsd, marketTicker: accepted.marketTicker },
-  });
+  const { ok, json } = await post<(WorldCoverResult & { error?: string; code?: string }) | { error?: string; code?: string }>(
+    "/api/world/order",
+    { ...req, wallet, accepted: { payUsd: accepted.payUsd, getUsd: accepted.getUsd, marketTicker: accepted.marketTicker } },
+    AbortSignal.timeout(20_000),
+  );
   const res = json as WorldCoverResult & { error?: string; code?: string; token?: string };
   if (ok && res.state === "ok" && res.transaction && res.token) return res as WorldOrder;
   const reason = res.error ?? ("reason" in res ? res.reason : null) ?? "World would not build this order.";
@@ -71,7 +71,8 @@ export async function orderWorld(
 export async function submitWorld(signedBase64: string, wallet: string, token: string): Promise<string> {
   let res: { ok: boolean; json: { signature?: string; expected?: string | null; error?: string; code?: string } };
   try {
-    res = await post("/api/world/submit", { signed: signedBase64, wallet, token });
+    // Bounded: a hung request is a lost answer (confirmed by id), not a frozen ticket.
+    res = await post("/api/world/submit", { signed: signedBase64, wallet, token }, AbortSignal.timeout(45_000));
   } catch {
     // The request may have reached Lander before the connection dropped; the caller cannot know.
     throw new WorldBuyError("Lost the connection while sending to World. Checking whether it landed…", "send-unknown");
