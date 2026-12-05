@@ -34,9 +34,10 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
   await page.keyboard.press("End");
   await expect(page.locator("#odds dd").nth(0)).not.toHaveText(before ?? "");
   await expect(page.getByText(/demo book|sample positions/i)).toHaveCount(0);
-  // The copy's corrections hold: no "safe" leverage, no superlative, Timeout marked Next.
+  // The copy's corrections hold: no "safe" leverage, no superlative; Timeout is live and what is not built says Next.
   await expect(page.getByText(/safe \d+x|fastest perps venue|multiplies the two/i)).toHaveCount(0);
-  await expect(page.locator("#how").getByText("Next", { exact: true })).toBeVisible();
+  await expect(page.locator("#how").getByText("Live: Timeout", { exact: true })).toBeAttached();
+  await expect(page.locator("#how").getByText(/^Next: Hedge and Floor bought on World/)).toBeAttached();
 
   // How it works: the next events priced, every market, the week and the app.
   await page.goto("/how-it-works");

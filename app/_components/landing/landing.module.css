@@ -3890,3 +3890,13 @@ a.roadItem:focus-visible .roadGo {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* How it works: what a live step does not do yet. */
+.stepNext {
+  margin-top: 10px;
+  color: var(--text-3);
+}
+.stepNext strong {
+  color: var(--text-2);
+  font-weight: 600;
+}

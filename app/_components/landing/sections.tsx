@@ -1020,10 +1020,12 @@ export function How({ data }: { data: LandingData }) {
         </div>
         <div className={`${s.rowItem} ${s.rowFlip}`}>
           <div className={`${s.rowText} reveal-right`}>
-            <StepHead n={4} title="Take risk off in one tap" state="Next" />
+            <StepHead n={4} title="Take risk off in one tap" state="Live" />
             <p>
-              Timeout cuts leverage for the event window and restores it after. Hedge and Floor buy the outcome that pays if the event goes against you. Each shows its
-              cost and your odds afterwards.
+              Timeout cuts leverage before the release in one signature, shows your odds before and after, and leaves a one-tap restore for when the window closes.
+            </p>
+            <p className={s.stepNext}>
+              <strong>Next:</strong> Hedge and Floor bought on World, and a keeper that cuts and restores for you.
             </p>
             <Link href="/proof#roadmap" className={s.more}>
               See the roadmap <Icon name="arrow" size={16} />
@@ -1031,8 +1033,8 @@ export function How({ data }: { data: LandingData }) {
           </div>
           <div className={`${s.rowArt} reveal-left`}>
             <div className={`${s.glass} ${s.ticket}`}>
-              <span className={s.stepState} data-state="next">
-                Next: not on mainnet yet
+              <span className={s.stepState} data-state="live">
+                Live: Timeout
               </span>
               <label className={s.tField}>
                 <span>Play</span>

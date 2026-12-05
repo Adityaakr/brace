@@ -33,8 +33,9 @@ export function MarketingHeader() {
           <Wordmark size={24} />
         </Link>
         <nav className={s.anchors} aria-label="Brace Markets pages">
+          {/* No prefetch: the header is always in view, and prefetching every page preloads stylesheets and photos this page never uses. */}
           {MARKETING_NAV.map((n) => (
-            <Link key={n.href} href={n.href} className={s.anchor}>
+            <Link key={n.href} href={n.href} className={s.anchor} prefetch={false}>
               {n.label}
             </Link>
           ))}
