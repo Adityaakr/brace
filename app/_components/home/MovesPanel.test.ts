@@ -93,6 +93,25 @@ describe("MovesPanel", () => {
     expect(render([], { marketsMoved: 0 })).toContain("No Phoenix market is priced off it.");
   });
 
+  it("lays the grid out by count, so one, two or three markets never leave a hole", () => {
+    const of = (n: number) => render(["A", "B", "C", "D"].slice(0, n).map((symbol) => line({ symbol, ladder: LADDER })));
+    const wide = (html: string) => [...html.matchAll(/<li( data-wide="")?>/g)].map((m) => Boolean(m[1]));
+    // Four: a 2 × 2 of tight cards. Three: two over one wide. Two: two wide. One: a single wide card.
+    expect(wide(of(4))).toEqual([false, false, false, false]);
+    expect(wide(of(3))).toEqual([false, false, true]);
+    expect(wide(of(2))).toEqual([true, true]);
+    expect(wide(of(1))).toEqual([true]);
+    for (const n of [1, 2, 3, 4]) expect(of(n)).toContain(`data-n="${n}"`);
+    // A wide card says what a tight one has no room for; alone, the market's max leverage too.
+    expect(text(of(4))).not.toContain("Under 1% up to");
+    expect(text(of(2)).match(/Under 1% up to10x/g)).toHaveLength(2);
+    expect(text(of(2))).toContain("Open interest$1M");
+    expect(text(of(2))).not.toContain("Max leverage");
+    expect(text(of(1))).toContain("Max leverage20x");
+    // The odds stay the last thing in each card, whatever its width.
+    expect(oddsText(of(1), 20)[0]).toContain("30%");
+  });
+
   it("gives each slide its own radio group, so carousel slides toggle independently", () => {
     const a = render([line({ symbol: "BTC", ladder: LADDER })]);
     expect(a).toContain('name="lev-fed-x"');

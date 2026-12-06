@@ -8,6 +8,11 @@ import s from "./home.module.css";
  * arrows, dots naming the previous and next event, and a gentle autoplay
  * that stops for good the moment the trader touches it. Without JS the
  * track still scrolls and snaps.
+ *
+ * The slide in view carries `data-active`. On phones, where slides differ in
+ * height, the stylesheet sizes the box to that slide; autoplay then only runs
+ * while every slide is the same height, so the page below never jumps on its
+ * own.
  */
 export function HeroCarousel({ labels, children }: { labels: string[]; children: ReactNode }) {
   const slides = Children.toArray(children);
@@ -33,7 +38,11 @@ export function HeroCarousel({ labels, children }: { labels: string[]; children:
   useEffect(() => {
     if (!auto || slides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = window.setInterval(() => {
-      if (document.visibilityState === "visible") go(i + 1);
+      const el = track.current;
+      if (!el || document.visibilityState !== "visible") return;
+      const hs = Array.from(el.children, (c) => (c.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0);
+      if (Math.max(...hs) - Math.min(...hs) > 8) return;
+      go(i + 1);
     }, 9000);
     return () => window.clearInterval(t);
   }, [auto, i, go, slides.length]);
@@ -45,7 +54,7 @@ export function HeroCarousel({ labels, children }: { labels: string[]; children:
     <div className={s.carousel} onPointerDown={stop} onFocus={stop} onWheel={stop}>
       <div className={s.track} ref={track} aria-roledescription="carousel" aria-label="Next high-impact events">
         {slides.map((c, k) => (
-          <div key={k} className={s.slide} aria-roledescription="slide" aria-label={`${k + 1} of ${slides.length}: ${labels[k]}`}>
+          <div key={k} className={s.slide} data-active={k === i ? "" : undefined} aria-roledescription="slide" aria-label={`${k + 1} of ${slides.length}: ${labels[k]}`}>
             {c}
           </div>
         ))}

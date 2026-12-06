@@ -85,7 +85,7 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
               </span>
               {row.impact === "high" ? "High impact" : row.impact === "medium" ? "Medium impact" : "Low impact"}
             </span>
-            <span className="tag">{CATEGORY_LABEL[row.category]}</span>
+            <span className="tag" data-cat={row.category}>{CATEGORY_LABEL[row.category]}</span>
             {row.verified === "official" ? <span className="tag" data-tone="accent">Official schedule</span> : null}
           </div>
           <h1 className={s.title}>{row.title}</h1>
@@ -250,7 +250,7 @@ function Crowd({ page }: { page: EventPage }) {
           {charted.length ? (
             <div className={s.chart}>
               <p className="kicker">Last 7 days</p>
-              <OddsChart series={page.series} height={200} />
+              <OddsChart series={page.series} />
             </div>
           ) : null}
         </div>

@@ -113,6 +113,16 @@
 .grid > li {
   min-width: 0;
 }
+/* The grid follows the count: a wide card takes the whole row, so three
+ * markets, two or one never leave a hole beside the summary. */
+.grid > li[data-wide] {
+  grid-column: 1 / -1;
+  container-type: inline-size;
+}
+/* A wide card's move band runs out towards its facts, so the row has no gap in its middle. */
+.grid > li[data-wide] .band {
+  max-width: 300px;
+}
 
 /* One market: logo | symbol, price / ± band | liq odds, meter and word. */
 .cell {
@@ -207,6 +217,87 @@
   height: 100%;
   border-radius: 3px;
   background: linear-gradient(90deg, rgb(64 241 240 / 0.15), rgb(64 241 240 / 0.55) 50%, rgb(64 241 240 / 0.15));
+}
+
+/* A wide card's extra facts: under the market on a narrow card, beside it when there is room. */
+.cell:has(.facts) {
+  grid-template-areas:
+    "logo name odds"
+    "logo move odds"
+    "facts facts facts";
+}
+.facts {
+  grid-area: facts;
+  display: flex;
+  min-width: 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.fact {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 14px;
+  border-left: 1px solid var(--line);
+  white-space: nowrap;
+}
+.fact:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.fact > span {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+}
+.fact > b {
+  font-family: var(--font-head);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+@container (min-width: 540px) {
+  .grid:not([data-n="1"]) .cell:has(.facts) {
+    grid-template-columns: 28px minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "logo name facts odds"
+      "logo move facts odds";
+    column-gap: 16px;
+  }
+  .grid:not([data-n="1"]) .facts {
+    align-self: center;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .grid:not([data-n="1"]) .fact {
+    flex: none;
+    min-width: 96px;
+  }
+  .grid:not([data-n="1"]) .fact:last-child {
+    padding-right: 6px;
+  }
+}
+/* One market: the card has the panel to itself, so it reads a size up. */
+.grid[data-n="1"] .cell {
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-content: space-between;
+  row-gap: 9px;
+  padding: 14px 16px;
+}
+.grid[data-n="1"] .name b {
+  font-size: 17px;
+}
+.grid[data-n="1"] .name .num {
+  font-size: 14px;
+}
+.grid[data-n="1"] > li .band {
+  max-width: 360px;
+}
+.grid[data-n="1"] .fig {
+  font-size: 26px;
 }
 
 /* Liq odds at the checked leverage. Every leverage is rendered; the checked one shows. */

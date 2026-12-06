@@ -9,8 +9,10 @@
     grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
     align-items: stretch;
   }
-  /* Both columns end on the same line: the hero box fills the row, its
-     carousel fills the box, and each slide pins its footer to the bottom. */
+  /* Both columns end on the same line, and neither ends in an empty block:
+     the hero box fills the row and its carousel fills the box, every slide's
+     chart takes the height that is left (see .hero), and the rail's rows share
+     whatever the hero adds (see .side). */
   .heroBox {
     display: flex;
     flex-direction: column;
@@ -23,33 +25,48 @@
   .heroBox .track {
     flex: 1;
   }
-  .heroBox .slide {
-    display: flex;
-  }
-  .heroBox .slide > .hero {
-    flex: 1;
-    grid-template-rows: auto 1fr auto;
-  }
 }
 .side {
   display: grid;
   gap: 12px;
   align-content: start;
 }
+/* The rail's two lists sit side by side on a tablet, and stack beside the hero
+   on a desktop. Either way their rows grow to the height they are given, so a
+   taller neighbour never leaves a gap under the last row. */
+@media (min-width: 720px) {
+  .side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: stretch;
+  }
+  .side > section {
+    display: flex;
+    flex-direction: column;
+  }
+  .side .list {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .side .list > li {
+    display: flex;
+    flex: 1;
+  }
+  .side .listRow {
+    flex: 1;
+  }
+}
+@media (min-width: 1100px) {
+  .side {
+    display: flex;
+    flex-direction: column;
+  }
+  .side > section {
+    flex: 1 1 auto;
+  }
+}
 .heroBox {
   overflow: hidden;
-}
-.heroBox::before {
-  /* The template's glow line across the top of the dashboard. */
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 2px;
-  background: var(--grad-line);
-  opacity: 0.8;
-  z-index: 1;
 }
 .heroBox::after {
   content: "";
@@ -80,9 +97,32 @@
   display: none;
 }
 .slide {
+  display: flex;
   flex: 0 0 100%;
   min-width: 0;
   scroll-snap-align: start;
+}
+.slide > .hero {
+  flex: 1;
+  min-width: 0;
+}
+/* Phones stack each slide's parts, so slides differ in height by a card or an
+   outcome row. There the box takes the height of the slide in view (marked by
+   the carousel once it runs), and the others keep their own height behind it,
+   instead of every slide stretching to the tallest. */
+@media (max-width: 809px) and (scripting: enabled) {
+  .track {
+    align-items: flex-start;
+    overflow-y: hidden;
+  }
+  .slide:not([data-active]) {
+    height: 0;
+  }
+  .slide:not([data-active]) > .hero {
+    flex: none;
+    width: 100%;
+    align-self: flex-start;
+  }
 }
 .nav {
   display: flex;
@@ -142,9 +182,12 @@
 
 /* ---------- Hero slide ---------- */
 
+/* Head, then the crowd and its chart, then the markets. The middle row takes
+   the height that is left, and the chart inside it is drawn to that height. */
 .hero {
   position: relative;
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 18px;
   padding: 20px 20px 16px;
 }
@@ -193,18 +236,25 @@
 }
 .heroGrid {
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 16px;
+  min-height: 0;
 }
 @media (min-width: 810px) {
   .heroGrid {
     grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.6fr);
-    align-items: center;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 236px;
+  }
+  .heroGrid[data-solo] {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
   }
 }
 .outcomes {
   display: grid;
   gap: 10px;
-  align-content: start;
+  align-content: center;
 }
 .outcomes ul {
   display: grid;
@@ -247,11 +297,15 @@
   line-height: 1.55;
 }
 .chart {
+  display: grid;
   min-width: 0;
+  min-height: 180px;
 }
 .bars {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 .barRow {
   display: grid;
@@ -272,6 +326,98 @@
   border-radius: 4px;
   background: var(--grad-brand);
 }
+/* Liq odds by leverage for the event's lead market: one bar per rung, in its
+   band colour, drawn to the height the slide has. */
+.ladder {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 132px;
+  margin-top: 8px;
+}
+.rungs {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rungs > li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 0 0 2px;
+  font-size: 12.5px;
+}
+.rungs > li + li {
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+}
+.rungs > li > .num {
+  color: var(--text-2);
+  font-weight: 600;
+}
+.rungPair {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  width: 100%;
+  min-height: 0;
+}
+.rung {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.rung > .num {
+  color: var(--b, var(--text));
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.rungSide {
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1;
+}
+.rungBar {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 88px;
+  min-height: 44px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.04);
+  overflow: hidden;
+}
+.rungBar > i {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--b), color-mix(in srgb, var(--b) 45%, transparent));
+}
+.rung[data-band="calm"] {
+  --b: var(--calm);
+}
+.rung[data-band="watch"] {
+  --b: var(--watch);
+}
+.rung[data-band="danger"] {
+  --b: var(--danger);
+}
+.rung[data-band="critical"] {
+  --b: var(--critical);
+}
+
 /* ---------- Right rail lists ---------- */
 
 .list {
@@ -457,10 +603,36 @@
 
 /* ---------- Markets to watch ---------- */
 
+/* Whole rows only: eight cards fill four columns or two, six fill three, and a
+   phone shows the first four. A row is never left with an empty cell. */
 .watchGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+}
+.watchGrid > :nth-child(n + 5) {
+  display: none;
+}
+@media (min-width: 600px) {
+  .watchGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .watchGrid > :nth-child(n + 5) {
+    display: grid;
+  }
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  .watchGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .watchGrid > :nth-child(n + 7) {
+    display: none;
+  }
+}
+@media (min-width: 1200px) {
+  .watchGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .watch {
   display: grid;

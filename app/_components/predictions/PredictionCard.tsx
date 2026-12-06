@@ -125,6 +125,15 @@ export function PredictionCard({ c, now, lead = false }: { c: PredCard; now: num
         </div>
       ) : null}
 
+      {/* In a row of cards, a short card has height to spare: it goes to how the question resolves, as many lines as fit. */}
+      {c.rules ? (
+        <div className={s.spare}>
+          <p className={s.rules}>
+            <b>How it resolves</b> {c.rules}
+          </p>
+        </div>
+      ) : null}
+
       <footer className={s.cardFoot}>
         <a href={c.lead.url} target="_blank" rel="noreferrer">
           Open on <SourceBadge source={c.lead.source} label={SOURCE_LABEL[c.lead.source]} /> ↗

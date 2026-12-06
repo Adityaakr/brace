@@ -18,7 +18,7 @@ import { liveDataFor } from "../_lib/live";
 import { CATEGORY_LABEL, byDay } from "@/lib/calendar";
 import { SOURCE_LABEL } from "@/lib/crowd";
 import { band, fmtDayEt, fmtEt, fmtLev, fmtMove, fmtPrice, fmtProb, fmtUsd, fmtUsdCompact, plural } from "../_lib/format";
-import { getHome, type HeroEvent, type HomeData } from "../_lib/home";
+import { getHome, type HeroEvent, type HomeData, type MoveLine } from "../_lib/home";
 import { getPredictions, type PredCard } from "../_lib/predictions";
 import { eventHref, tradeHref } from "../_lib/links";
 import { sparks } from "../_lib/spark";
@@ -157,6 +157,9 @@ function HeroSlide({ h, now }: { h: HeroEvent; now: number }) {
   const at = new Date(h.row.at).toISOString();
   const c = h.crowd;
   const outs = c ? [...c.outcomes].filter((o) => !o.settled).sort((a, b) => b.prob - a.prob).slice(0, 4) : [];
+  const hasChart = h.series.some((x) => x.points.length > 1);
+  const lead = h.moves[0];
+  const rungs = lead ? ladderRungs(lead) : [];
   return (
     <article className={s.hero}>
       <header className={s.heroHead}>
@@ -169,7 +172,7 @@ function HeroSlide({ h, now }: { h: HeroEvent; now: number }) {
             </span>
             High impact
           </span>
-          <span className="tag">{CATEGORY_LABEL[h.row.category]}</span>
+          <span className="tag" data-cat={h.row.category}>{CATEGORY_LABEL[h.row.category]}</span>
           <span className="tiny faint">
             {fmtDayEt(at)} · {h.row.timeKnown ? fmtEt(at) : "time TBA"}
           </span>
@@ -185,7 +188,7 @@ function HeroSlide({ h, now }: { h: HeroEvent; now: number }) {
         </div>
       </header>
 
-      <div className={s.heroGrid}>
+      <div className={s.heroGrid} data-solo={!hasChart && !h.moves.length ? "" : undefined}>
         <div className={s.outcomes}>
           {c && outs.length ? (
             <>
@@ -207,6 +210,23 @@ function HeroSlide({ h, now }: { h: HeroEvent; now: number }) {
                 </a>
               </p>
             </>
+          ) : rungs.length ? (
+            <>
+              {/* No crowd price: the same list, from Brace's model: the lead market's liq odds at each leverage. */}
+              <p className="kicker">{lead!.symbol} liq odds through it</p>
+              <ul>
+                {rungs.map(([lev, p]) => (
+                  <li key={lev} data-band-text={band(p)}>
+                    <span className={s.swatch} style={{ background: "currentColor" }} />
+                    <span className={s.outLabel}>At {fmtLev(lev)}</span>
+                    <Odometer value={fmtProb(p)} on="load" className={`num ${s.outProb}`} />
+                  </li>
+                ))}
+              </ul>
+              <p className="tiny faint">
+                {h.row.note ? `${h.row.note} ` : ""}No prediction market prices this one yet: these are Brace&apos;s modeled odds, isolated, worst side.
+              </p>
+            </>
           ) : (
             <>
               <p className="kicker">What it is</p>
@@ -215,13 +235,15 @@ function HeroSlide({ h, now }: { h: HeroEvent; now: number }) {
             </>
           )}
         </div>
-        <div className={s.chart}>
-          {h.series.some((x) => x.points.length > 1) ? (
+        {hasChart ? (
+          <div className={s.chart}>
             <OddsChart series={h.series} />
-          ) : (
+          </div>
+        ) : h.moves.length ? (
+          <div className={s.chart}>
             <MoveBars h={h} />
-          )}
-        </div>
+          </div>
+        ) : null}
       </div>
 
       <MovesPanel id={h.row.id} moves={h.moves} marketsMoved={h.marketsMoved} oiMoved={h.oiMoved} href={h.href} />
@@ -229,9 +251,22 @@ function HeroSlide({ h, now }: { h: HeroEvent; now: number }) {
   );
 }
 
-/** Without crowd history: the typical move per market as bars. */
+/** One rung per leverage, worst side: the ladder repeats the market's max when it is one of the standard steps. */
+function ladderRungs(m: MoveLine): [number, number][] {
+  return [...new Map(m.ladder.map((o) => [o.leverage, Math.max(o.long, o.short)])).entries()];
+}
+
+/**
+ * Without crowd history: the typical move per market as bars, then the lead
+ * market's liq odds through the release at each leverage, long and short.
+ * The ladder is drawn to the height the slide has, as the odds chart is on a
+ * slide with history.
+ */
 function MoveBars({ h }: { h: HeroEvent }) {
   const max = Math.max(0.0001, ...h.moves.map((m) => m.move));
+  const lead = h.moves[0];
+  const rungs = lead ? [...new Map(lead.ladder.map((o) => [o.leverage, o])).values()] : [];
+  const top = Math.max(0.0001, ...rungs.flatMap((o) => [o.long, o.short]));
   return (
     <div className={s.bars}>
       <p className="kicker">Typical release move (1σ)</p>
@@ -244,6 +279,30 @@ function MoveBars({ h }: { h: HeroEvent }) {
           <span className="num">±{(m.move * 100).toFixed(2)}%</span>
         </div>
       ))}
+      {lead && rungs.length ? (
+        <div className={s.ladder}>
+          <p className="kicker">{lead.symbol} long and short, by leverage</p>
+          <ol className={s.rungs}>
+            {rungs.map((o) => (
+              <li key={o.leverage}>
+                <span className={s.rungPair}>
+                  {(["long", "short"] as const).map((side) => (
+                    <span key={side} className={s.rung} data-band={band(o[side])}>
+                      <span className="num">{fmtProb(o[side])}</span>
+                      <span className={s.rungBar} aria-hidden="true">
+                        <i className="fill-y" style={{ height: `${Math.max(5, Math.round((o[side] / top) * 100))}%` }} />
+                      </span>
+                      <span className={s.rungSide}>{side === "long" ? "Long" : "Short"}</span>
+                    </span>
+                  ))}
+                </span>
+                <span className="num">{fmtLev(o.leverage)}</span>
+              </li>
+            ))}
+          </ol>
+          {lead.safe ? <p className="tiny faint">Under 1% liq odds up to {fmtLev(lead.safe)}.</p> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

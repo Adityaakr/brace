@@ -178,7 +178,7 @@
 @container feat (min-width: 660px) {
   .featMain[data-chart] {
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    align-items: start;
+    align-items: stretch;
     gap: 24px;
   }
 }
@@ -242,11 +242,19 @@
   border-radius: 2px;
 }
 
+/* The chart is as tall as the outcomes beside it: its drawing takes the row's height. */
 .chart {
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
   margin: 0;
+}
+.chartDraw,
+.chartDraw > * {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
 }
 .chart figcaption {
   color: var(--text-2);

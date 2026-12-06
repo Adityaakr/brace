@@ -75,10 +75,14 @@
   grid-template-rows: auto 1fr;
   min-width: 0;
 }
+/* The chart takes the box's height (the account card beside it sets it); an empty state sits in its middle. */
 .chart {
   display: grid;
-  align-items: center;
+  min-height: 0;
   padding: 8px 12px 12px;
+}
+.chart > :not([role="img"]) {
+  align-self: center;
 }
 .tabs {
   padding: 0 14px;

@@ -24,13 +24,6 @@
     var(--bg-raise);
   overflow: hidden;
 }
-.head::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 1px;
-  background: var(--grad-line);
-}
 @media (min-width: 900px) {
   .head {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -92,6 +85,13 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   background: rgb(0 0 0 / 0.25);
+}
+/* Beside the head's text the clock box is as tall as the head, its content in the middle: no ragged gap under a short box. */
+@media (min-width: 900px) {
+  .clockBox {
+    align-self: stretch;
+    align-content: center;
+  }
 }
 .clock {
   font-family: var(--font-head);
@@ -193,8 +193,14 @@
   background: var(--cyan);
   opacity: 0.7;
 }
+/* The week's chart is as tall as the list of outcomes beside it. */
 .chart {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+}
+.chart > :last-child {
+  flex: 1;
 }
 .chart > .kicker,
 .chart > :global(.kicker) {

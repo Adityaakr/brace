@@ -5,6 +5,12 @@
  * 5x / 10x / 20x toggle switches every market at once; then a separate
  * summary of every market the event moves and their open interest.
  *
+ * The grid follows the count, so no layout leaves a hole: four markets are a
+ * 2 × 2, three are two cards over one wide card, two are two wide cards, and
+ * one is a single card with the room to say more. A wide card adds what the
+ * tight one has no space for: the highest leverage under 1% liq odds, and the
+ * market's open interest.
+ *
  * Server component. The toggle is three radio inputs and CSS (`:has`), so it
  * ships no JavaScript: every leverage is already in the engine's ladder and
  * rendered, and the stylesheet shows the checked one.
@@ -28,6 +34,8 @@ export function MovesPanel({ id, moves, marketsMoved, oiMoved, href }: { id: str
   // The ± band is scaled to the largest move shown, so the four read against each other.
   const top = Math.max(0.0001, ...shown.map((x) => x.move));
   const name = `lev-${id}`;
+  const n = shown.length;
+  const wide = (i: number) => n <= 2 || (n === 3 && i === 2);
   return (
     <section className={m.panel} aria-labelledby={`${name}-h`}>
       <div className={m.head}>
@@ -49,11 +57,11 @@ export function MovesPanel({ id, moves, marketsMoved, oiMoved, href }: { id: str
 
       <div className={m.body}>
         {shown.length ? (
-          <ul className={m.grid}>
-            {shown.map((x) => (
-              <li key={x.symbol}>
+          <ul className={m.grid} data-n={n}>
+            {shown.map((x, i) => (
+              <li key={x.symbol} data-wide={wide(i) ? "" : undefined}>
                 <Link href={tradeHref(x.symbol)} prefetch={false} className={m.cell} title={`Trade ${x.symbol}`}>
-                  <MarketLogo symbol={x.symbol} uri={x.logoUri} color={x.color} size={28} />
+                  <MarketLogo symbol={x.symbol} uri={x.logoUri} color={x.color} size={n === 1 ? 34 : 28} />
                   <span className={m.name}>
                     <b>{x.symbol}</b>
                     {x.mark !== null ? <span className="num">{fmtPrice(x.mark)}</span> : null}
@@ -65,6 +73,7 @@ export function MovesPanel({ id, moves, marketsMoved, oiMoved, href }: { id: str
                     </span>
                     <span className="sr-only"> typical move</span>
                   </span>
+                  {wide(i) ? <Facts x={x} all={n === 1} /> : null}
                   {MOVE_LEVS.map((l) => (
                     <Odds key={l} x={x} lev={l} />
                   ))}
@@ -98,6 +107,28 @@ export function MovesPanel({ id, moves, marketsMoved, oiMoved, href }: { id: str
         release. Modeled.
       </p>
     </section>
+  );
+}
+
+/** What a wide card has room for: the safe leverage and the open interest; alone, the market's max leverage too. */
+function Facts({ x, all }: { x: MoveLine; all: boolean }) {
+  return (
+    <span className={m.facts}>
+      <span className={m.fact}>
+        <span>Under 1% up to</span>
+        <b className="num">{x.safe ? fmtLev(x.safe) : "—"}</b>
+      </span>
+      <span className={m.fact}>
+        <span>Open interest</span>
+        <b className="num">{x.oiUsd > 0 ? fmtUsdCompact(x.oiUsd) : "—"}</b>
+      </span>
+      {all ? (
+        <span className={m.fact}>
+          <span>Max leverage</span>
+          <b className="num">{fmtLev(x.maxLeverage)}</b>
+        </span>
+      ) : null}
+    </span>
   );
 }
 

@@ -292,7 +292,7 @@ export async function LeadChart({ c }: { c: PredCard }) {
   // Every series, even an empty one, so each keeps its colour (OddsChart colours by position).
   return (
     <div className="swap">
-      <OddsChart series={series} width={560} height={200} />
+      <OddsChart series={series} />
     </div>
   );
 }
