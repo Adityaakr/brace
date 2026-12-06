@@ -3,10 +3,18 @@
   gap: 16px;
   align-items: start;
 }
+/* Side by side the two columns end level: the shorter one's last card takes the difference, and its rows share it. */
 @media (min-width: 1024px) {
   .grid {
     grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
     gap: 20px;
+    align-items: stretch;
+  }
+  .main > :last-child {
+    flex: 1 0 auto;
+  }
+  .how {
+    align-content: start;
   }
 }
 .main {
@@ -70,9 +78,15 @@
   margin: 0;
   padding: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
 }
+.pingList > li {
+  display: flex;
+  flex: 1;
+}
 .ping {
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;

@@ -47,8 +47,18 @@
 @media (min-width: 1100px) {
   .split {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    align-items: start;
+    align-items: stretch;
   }
+}
+/* The crowd card beside the calendar takes the calendar's height; its rows share the difference. */
+.oddsCol {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.oddsCol > :last-child {
+  flex: 1;
 }
 .body {
   display: grid;
@@ -141,6 +151,13 @@
 .tickNext {
   flex: 1 1 auto;
   border-right: 0 !important;
+}
+/* From a tablet up the strip is a grid: five cells across its whole width, not five packed to the left of a blank. */
+@media (min-width: 641px) {
+  .ticker {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.7fr);
+  }
 }
 .tickLink:hover {
   color: var(--cyan);

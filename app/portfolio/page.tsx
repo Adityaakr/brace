@@ -48,6 +48,21 @@ function SignedOut() {
           through every event ahead. You sign every transaction; Brace never holds a key.
         </p>
         <SignInButton label="Sign in" />
+        {/* What the account shows once signed in: it sits at the card's foot, so the card is full beside its taller neighbour. */}
+        <ul className={s.gets} aria-label="What you see once signed in">
+          <li>
+            <b>Equity and PnL</b>
+            <span>Live from your Phoenix account, with the full history.</span>
+          </li>
+          <li>
+            <b>Every position, priced</b>
+            <span>Its liq odds through each event ahead, and one tap to Neutralize.</span>
+          </li>
+          <li>
+            <b>Deposit, withdraw, transfer</b>
+            <span>Simulated on mainnet first, then signed by you.</span>
+          </li>
+        </ul>
       </section>
       <section className={`box ${s.paste}`} aria-labelledby="pw-h">
         <h2 id="pw-h">Or look at any wallet, read-only</h2>

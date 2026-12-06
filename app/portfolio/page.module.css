@@ -19,6 +19,44 @@
     radial-gradient(120% 140% at 0% 0%, rgb(64 241 240 / 0.1), transparent 55%),
     var(--bg-raise);
 }
+.cta {
+  grid-template-rows: auto auto auto 1fr;
+}
+.cta > :global(.btn),
+.cta > button {
+  justify-self: start;
+}
+.gets {
+  display: grid;
+  align-self: end;
+  gap: 12px 20px;
+  margin: 8px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+@media (min-width: 620px) {
+  .gets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.gets li {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+.gets b {
+  font-family: var(--font-head);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.gets span {
+  color: var(--text-3);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
 .cta h2,
 .paste h2 {
   margin: 0;

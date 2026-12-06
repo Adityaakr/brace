@@ -202,7 +202,7 @@ async function MarketOdds({ next }: { next: ChartEvent }) {
   const ev = await getEventOdds(next.kind);
   if (!ev) return null;
   return (
-    <section className="stack" style={{ "--gap": "10px" } as React.CSSProperties} aria-label={`What the market prices for ${next.title}`}>
+    <section className={s.oddsCol} aria-label={`What the market prices for ${next.title}`}>
       <span className="small faint">What the market prices for {next.title}</span>
       <BoardCard ev={ev} />
     </section>
