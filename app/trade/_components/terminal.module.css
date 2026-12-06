@@ -24,9 +24,9 @@
   max-width: 2200px;
   margin: 0 auto;
   grid-template-columns: minmax(0, 1fr) 300px 340px;
-  /* The chart row is at least as tall as the signed-out ticket (560px), so the
-   * ticket's call to action is never hidden inside its own scroll area. */
-  grid-template-rows: auto auto minmax(560px, calc(100vh - 470px)) minmax(300px, auto);
+  /* The chart row is at least as tall as the signed-out ticket (600px: form,
+   * summary and fine print), so nothing scrolls inside the ticket's own panel. */
+  grid-template-rows: auto auto minmax(600px, calc(100vh - 470px)) minmax(300px, auto);
   grid-template-areas:
     "deck deck deck"
     "head head head"
@@ -36,7 +36,7 @@
 }
 @media (min-height: 900px) {
   .terminal {
-    grid-template-rows: auto auto minmax(560px, calc(100vh - 440px)) minmax(320px, auto);
+    grid-template-rows: auto auto minmax(600px, calc(100vh - 440px)) minmax(320px, auto);
   }
 }
 
@@ -58,8 +58,12 @@
   display: flex;
   flex-direction: column;
 }
+/* A column, so the ticket fills the panel and its spare height goes to the
+ * next-event risk block instead of an empty tail under the action. */
 .ticketPanel {
   grid-area: ticket;
+  display: flex;
+  flex-direction: column;
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -251,10 +255,14 @@
 .muted {
   color: var(--text-3);
 }
+/* Centred in whatever height its panel has, so an empty tab reads as a state, not a gap. */
 .empty {
   display: grid;
+  flex: 1 1 auto;
   place-items: center;
+  align-content: center;
   gap: 10px;
+  margin: 0;
   padding: 28px 16px;
   text-align: center;
   color: var(--text-3);

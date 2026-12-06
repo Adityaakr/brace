@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import { compactUsd, px, usd } from "@/lib/terminal/format";
+import { compactUsd, px, relTime, usd } from "@/lib/terminal/format";
 import { ticketIntent, ticketPreview } from "@/lib/terminal/preview";
-import { riskSummary } from "@/lib/terminal/risk";
+import { bandOf, oddsByEvent, riskSummary } from "@/lib/terminal/risk";
 import { useSlice } from "@/lib/terminal/store";
 import { lotStep, previewTicket, roundLots, triggerErrors, type MarginMode, type TicketAccount } from "@/lib/terminal/ticket";
 import type { BuildRequest } from "@/lib/trade/types";
 import type { Side } from "@/lib/types";
+import { fmtLev, fmtProb } from "../../_lib/format";
+import { ladderSteps, sameLev } from "../_lib/heat";
 import { useTerminal } from "./context";
 import { RiskCard } from "./RiskCard";
 import { SignInCta } from "./SignInCta";
@@ -102,6 +104,28 @@ export function OrderTicket() {
   // Live vol (Phoenix EWMA) when the page had it, else config vol, labelled on the card.
   const vol = data.vol;
   const risk = useMemo(() => (position ? riskSummary(position, assetClass, events, now, vol) : null), [position, assetClass, events, now, vol]);
+
+  // Before a size is entered: the next release against this side at each leverage step, so the
+  // ticket's spare height carries the event risk instead of nothing. An isolated position's
+  // liquidation distance does not depend on the price, so a coarse reference keeps this off the tick.
+  // Priced as the event deck's heat table prices it (config vol), so the two never disagree on screen.
+  const idle = kind !== "stop" && !(pv && pv.size > 0);
+  const refMark = mark ? Number(mark.toPrecision(2)) : 0;
+  const nextRisk = useMemo(() => {
+    if (!idle || !(refMark > 0)) return null;
+    const rows = ladderSteps(spec.maxLeverage, lev).map((l) => {
+      const pos = previewTicket(
+        { side, mode: "isolated", leverage: l, orderType: "market", price: null, mark: refMark, size: 10_000 / refMark, reduceOnly: false, postOnly: false },
+        spec,
+        null,
+        symbol,
+      ).position;
+      const first = pos ? oddsByEvent(pos, assetClass, events, now, 1)[0] : undefined;
+      return { lev: l, odds: first?.withEvent ?? null, event: first?.event ?? null };
+    });
+    const event = rows.find((r) => r.event)?.event ?? null;
+    return event ? { rows, event, top: Math.max(0.0001, ...rows.map((r) => r.odds ?? 0)) } : null;
+  }, [idle, refMark, spec, lev, side, symbol, assetClass, events, now]);
 
   // Draw what this order would do on the chart.
   useEffect(() => {
@@ -363,6 +387,40 @@ export function OrderTicket() {
           </section>
         )
       ) : null}
+
+      {nextRisk ? (
+        <div className={o.idleWrap}>
+          <section className={o.idle} aria-label={`Liquidation odds through ${nextRisk.event.title}, by leverage`}>
+            <header className={o.idleHead}>
+              <span className={o.riskEyebrow}>Next event · {nextRisk.event.short}</span>
+              <span className={o.idleWhen}>{relTime(nextRisk.event.releaseAt, now)}</span>
+            </header>
+            <p className={o.idleLine}>
+              Liq odds for a new {side}, isolated, through the release. Pick a bar to set the leverage.
+            </p>
+            <div className={o.idleBars}>
+              {nextRisk.rows.map((r) => (
+                <button
+                  key={r.lev}
+                  type="button"
+                  aria-pressed={sameLev(r.lev, lev)}
+                  data-band={r.odds === null ? undefined : bandOf(r.odds)}
+                  onClick={() => setLev(clamp(Math.round(r.lev), 1, spec.maxLeverage))}
+                  title={`Set leverage to ${fmtLev(r.lev)}`}
+                >
+                  <span className={o.idleFig}>{r.odds === null ? "—" : fmtProb(r.odds)}</span>
+                  <span className={o.idleBar} aria-hidden="true">
+                    <i style={{ height: `${Math.max(4, Math.round(((r.odds ?? 0) / nextRisk.top) * 100))}%` }} />
+                  </span>
+                  <span className={o.idleLev}>{fmtLev(r.lev)}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
+      ) : (
+        <div className={o.grow} />
+      )}
 
       {kind !== "stop" ? (
         <dl className={o.summary}>
