@@ -17,7 +17,7 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
     expect(href).toMatch(/^\/#[a-z]+$/);
     await expect(page.locator(href.slice(1)), href).toHaveCount(1);
   }
-  // The hero's logo rows sit clear above the live dashboard: no overlap, its glow line below them.
+  // The hero's logo rows sit clear above the live dashboard: no overlap.
   const logos = await page.locator("ul[aria-labelledby='odds-from']").evaluate((el) => el.parentElement!.parentElement!.getBoundingClientRect().bottom);
   const dash = await page.locator("[class*='dashWrap']").evaluate((el) => el.getBoundingClientRect().top);
   expect(dash - logos).toBeGreaterThanOrEqual(48);

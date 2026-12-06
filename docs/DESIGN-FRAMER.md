@@ -24,7 +24,7 @@ Where to find the evidence:
 - the type scale and tracking
 - the floating pill nav
 - the tag pills
-- the hero with its light leaks and the dashboard under a glowing top line
+- the hero with its light leaks and the dashboard over two soft pooled glows (no line on its top edge)
 - the bento, the alternating feature rows, the three-up benefit cards and the integration "portal"
 - the three plan cards with a highlighted middle card, the FAQ rows and the arrow-card carousel
 - the split CTA and the four-part footer
@@ -65,6 +65,21 @@ The risk ramp maps the template's palette onto liquidation odds:
 
 Direction uses cyan for up and `#ff6b6b` for down.
 
+Calendar categories carry one hue each (`--cat-*` in `app/globals.css`), set by `data-cat` on a `.tag`: the name in its hue on a 13% wash of it. They sit at one lightness, and none is the risk ramp's coral or red, so a category never reads as a warning.
+
+| Category | Token | Colour |
+|---|---|---|
+| Rates & central banks | `--cat-rates` | `#7fb2ff` |
+| Inflation | `--cat-inflation` | `#eb9f2d` |
+| Jobs & growth | `--cat-jobs-growth` | `#b5d96a` |
+| Treasury supply | `--cat-supply` | `#5fd4c8` |
+| Earnings | `--cat-earnings` | `#b69cff` |
+| Crypto | `--cat-crypto` | `#7fe3a8` |
+| Market hours | `--cat-hours` | white at 60% |
+| Commodities | `--cat-commodities` | `#c9b38f` |
+| Politics | `--cat-politics` | `#ff9fc0` |
+| Sports | `--cat-sports` | `#ffc48a` |
+
 ### Gradients
 
 | Token | Value | Where |
@@ -74,7 +89,6 @@ Direction uses cyan for up and `#ff6b6b` for down.
 | `--grad-nav` | `linear-gradient(180deg, #1a1a1a, #070707)` | nav pill, dropdowns |
 | `--grad-tag` | `linear-gradient(204deg, #222, #0e0e0e)` | tag pills, next-print chip |
 | `--grad-card` | `linear-gradient(204deg, #1e1e1e -12%, #171717)` | cards |
-| `--grad-line` | `linear-gradient(90deg, #0e0e0e 13.5%, #6effff 33.2%, #fff4da 72%, #0e0e0e 86.5%)` | 4 px glow line on top of the dashboard |
 | `--grad-text` | white to `#fff4da` | gradient words in headings (`.serif`, `.dim`) |
 
 **Grain.** The template lays an SVG `feTurbulence` noise over its cards.
@@ -85,7 +99,8 @@ Direction uses cyan for up and `#ff6b6b` for down.
 
 | Token | Value | Where |
 |---|---|---|
-| `--radius` | 20 px | cards, FAQ rows, bento wrapper |
+| `--radius` | 20 px | landing cards, FAQ rows, bento wrapper |
+| `--radius-card` | 14 px | every in-app card: `.box`, `.panel`, `.card` |
 | `--radius-sm` | 12 px | icon tiles |
 | `--radius-xs` | 8 px | chips |
 | `--radius-pill` | 62 px | buttons |
@@ -152,7 +167,7 @@ The copy follows "Brace landing page copy" in page order. Square-bracket values 
 | # | Template section | Template layout (1440) | Brace section | Brace content |
 |---|---|---|---|---|
 | 1 | Hero | tag, h1, sub, two buttons; light leaks 854 × 863 at ±44°, opacity .1, blur 100 | Hero | top bar (next event, countdown, events in 8 days), "Liquidation risk has a calendar.", a live line with SOL's 20x liq odds through the next event against a quiet afternoon. The h1 is Brace's one headline (`app/_lib/headline.ts`), also the page title, the meta and social descriptions' lead, the OG card and the footer line. Under the buttons, the "Built on" and "Odds from" logo rows |
-| 2 | Dashboard | 1188 wide, radius 22, 4 px glow line, `0 -31px 266px -9px` cyan / peach glows | Live dashboard | SOL / BTC / ETH marks and Phoenix open interest, SOL's hourly chart with events marked, next events, most at risk |
+| 2 | Dashboard | 1188 wide, radius 22, `0 -31px 266px -9px` cyan / peach glows (the template's 4 px glow line is not used) | Live dashboard | SOL / BTC / ETH marks and Phoenix open interest, SOL's hourly chart with events marked, next events, most at risk |
 | — | — | — | Live strips | "Live from Phoenix · updated Ns ago" and "What the crowd expects"; a failing crowd source reads "Source unavailable" |
 | 3 | Features bento | 2 × 2, 514 / 638 cards (11 / 14 of 25 columns), gap 16, wrapper radius 20 | Why events matter | four sourced numbers ($200M, $716M, $1.11B, ~$150B), each with its sources linked inline, and a live SOL 20x demo card |
 | — | — | — | Markets, Events | top eight perps with "Under 1% up to Nx". Events: one grain card for the live week (seven New York days, each with its events as impact-coloured pills or "Quiet", today ringed in cyan; dots on phones), then the next six events with a date tile, impact and category, countdown, ET and local time, and the Phoenix perps each moves (classes by name, single markets with their logos). Below it, the seven event types as icon cards with peak impact and "Can move" chips, and a full-calendar card that completes the 4 × 2 grid (2 up from 640, one column on phones with icon, name and impact on one line) |
@@ -190,7 +205,7 @@ Every app route uses the same system: the sticky pill nav, the centred `.page-he
 
 ## No edge stripes
 
-Cards never carry a coloured bar on one edge (left, top or bottom) to signal side, impact, category or selection. Selected and today states use a full hairline in cyan at 30–55% with a faint cyan tint; impact and side live in the existing chips and labels. The template's gradient glow line on top of a dashboard is not an edge stripe and stays.
+Cards never carry a coloured bar on one edge (left, top or bottom) to signal side, impact, category or selection. Selected and today states use a full hairline in cyan at 30–55% with a faint cyan tint; impact and side live in the existing chips and labels. That includes a gradient hairline along a card's top edge: the template's 4 px glow line over the dashboard, and the cyan-to-peach line that the hero, deck, featured event, event head and app header carried, are gone (`--grad-line` is deleted). A card is framed by one even hairline on all four sides.
 
 ## Motion
 

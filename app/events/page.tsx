@@ -245,7 +245,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
               {days.map((d) => {
                 const hi = d.rows.filter((h) => h.row.impact === "high").length;
                 return (
-                  <section key={d.key} id={`d-${d.key}`} aria-label={d.label} className={s.day}>
+                  <section key={d.key} id={`d-${d.key}`} aria-label={d.label} className={s.day} style={{ "--n": d.rows.length } as React.CSSProperties}>
                     <h3 className={s.dayHead}>
                       <span>{d.key === dayKey(now) ? `Today · ${d.label}` : d.label}</span>
                       <span className="tiny faint num">
@@ -325,7 +325,7 @@ function Featured({ h, lev, now }: { h: HubRow; lev: Lev; now: number }) {
               </span>
               High impact
             </span>
-            <span className="tag">{CATEGORY_LABEL[r.category]}</span>
+            <span className="tag" data-cat={r.category}>{CATEGORY_LABEL[r.category]}</span>
             {r.verified === "official" ? (
               <span className="tag" data-tone="accent">
                 Official schedule
@@ -418,7 +418,7 @@ function Row({ h, now, lev }: { h: HubRow; now: number; lev: Lev }) {
             <span className={s.main}>
               <span className={s.titleRow}>
                 <span className={s.title}>{r.title}</span>
-                <span className={`tag ${s.cat}`}>{CATEGORY_LABEL[r.category]}</span>
+                <span className={`tag ${s.cat}`} data-cat={r.category}>{CATEGORY_LABEL[r.category]}</span>
                 {h.mine ? (
                   <span className="tag" data-tone={band(h.mine.odds) === "calm" ? "accent" : "danger"} title="Worst modeled liq odds among your positions through it">
                     Your book {fmtProb(h.mine.odds)}

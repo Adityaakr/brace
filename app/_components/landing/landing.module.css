@@ -241,24 +241,16 @@
     transform: translateY(200px);
   }
 }
-.dashLine {
+/* An anchor on the dashboard's top edge for the light that pools above it:
+ * cyan left, warm right. The card itself carries no line on its edge. */
+.dashGlow {
   position: absolute;
   left: calc(var(--gutter) + 26px);
   right: calc(var(--gutter) + 26px);
-  top: -4px;
-  height: 4px;
-  z-index: 2;
-  background: var(--grad-line);
-  filter: blur(1px);
+  top: 0;
+  height: 0;
+  pointer-events: none;
 }
-.dashLine::after {
-  content: "";
-  position: absolute;
-  inset: 1px 0;
-  background: var(--grad-line);
-  filter: brightness(1.4);
-}
-/* The light pooling above the dashboard's top edge: cyan left, warm right. */
 .dashGlowL,
 .dashGlowR {
   position: absolute;
@@ -434,6 +426,44 @@
   display: block;
   width: 100%;
   height: auto;
+}
+/* Under the chart: what its dotted lines are, and the move each release made. */
+.chartKey {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 10px;
+  padding: 12px 0 10px;
+  border-top: 1px solid rgb(255 255 255 / 0.06);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.chartKey ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chartKey li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: rgb(255 255 255 / 0.04);
+  white-space: nowrap;
+}
+.chartDue {
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.chartDue b {
+  font-weight: 500;
+  color: var(--text-soft);
 }
 .chartTick {
   font-family: var(--font-head);
@@ -2397,9 +2427,25 @@ a.srcRow:hover .srcTile {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* The grid follows the count: a last row short of cards is shared by the cards it has, never left with a hole. */
+@media (min-width: 680px) and (max-width: 1099px) {
+  .refGrid > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
 @media (min-width: 1100px) {
   .refGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .refGrid > li {
+    grid-column: span 2;
+  }
+  .refGrid > li:nth-last-child(2):nth-child(3n + 1),
+  .refGrid > li:last-child:nth-child(3n + 2) {
+    grid-column: span 3;
+  }
+  .refGrid > li:last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
   }
 }
 .refGrid > li {
@@ -3785,8 +3831,11 @@ a.roadItem:focus-visible .roadGo {
   font-weight: 600;
   letter-spacing: -0.02em;
 }
+/* Beside a taller card the bands share the spare height. */
 .vnBands {
   display: grid;
+  flex: 1;
+  align-content: space-between;
   gap: 16px;
   margin: 0;
   padding: 0;

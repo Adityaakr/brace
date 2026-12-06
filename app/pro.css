@@ -1,7 +1,7 @@
 /*
  * The exchange layer of the design system. The Framer language stays (the
  * near-black page, graphite surfaces, Inter Tight figures, the cyan-to-coral
- * brand gradient, the glow line, the risk ramp); this file adds what a
+ * brand gradient, the risk ramp); this file adds what a
  * trading screen needs and a marketing site does not: dense tables, panels
  * with title bars, underline tabs, filter pills, impact glyphs, a ticker and
  * honest empty states. Every page of the app is built from these.
@@ -78,7 +78,7 @@
   position: relative;
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   background: var(--noise-soft), var(--grad-card-2);
   background-size: 160px, auto;
 }
@@ -374,6 +374,41 @@
 .tag[data-tone="watch"] {
   background: var(--watch-bg);
   color: var(--watch);
+}
+/* A calendar category: its own hue on a wash of it. */
+[data-cat="rates"] {
+  --cat: var(--cat-rates);
+}
+[data-cat="inflation"] {
+  --cat: var(--cat-inflation);
+}
+[data-cat="jobs-growth"] {
+  --cat: var(--cat-jobs-growth);
+}
+[data-cat="supply"] {
+  --cat: var(--cat-supply);
+}
+[data-cat="earnings"] {
+  --cat: var(--cat-earnings);
+}
+[data-cat="crypto"] {
+  --cat: var(--cat-crypto);
+}
+[data-cat="hours"] {
+  --cat: var(--cat-hours);
+}
+[data-cat="commodities"] {
+  --cat: var(--cat-commodities);
+}
+[data-cat="politics"] {
+  --cat: var(--cat-politics);
+}
+[data-cat="sports"] {
+  --cat: var(--cat-sports);
+}
+.tag[data-cat] {
+  background: color-mix(in srgb, var(--cat, var(--text-2)) 13%, transparent);
+  color: var(--cat, var(--text-2));
 }
 
 /* ---------- Ticker strip ---------- */

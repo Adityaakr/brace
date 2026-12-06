@@ -34,6 +34,15 @@ export function dailyCandles(bars: HourBar[], days = 36): Candle[] {
   return out.slice(-days);
 }
 
+/** The releases the chart marks: those inside its candles' span. Pure. */
+export function chartMarks(bars: HourBar[], events: ChartEvent[]): ChartEvent[] {
+  const cs = dailyCandles(bars);
+  if (cs.length < 5) return [];
+  const t0 = cs[0]!.t;
+  const t1 = cs.at(-1)!.t + 86_400_000;
+  return events.filter((e) => e.at >= t0 && e.at < t1);
+}
+
 const W = 760;
 const H = 300;
 const LEFT = 70;
@@ -56,7 +65,7 @@ export function HeroChart({ bars, events }: { bars: HourBar[]; events: ChartEven
   const t1 = cs.at(-1)!.t + 86_400_000;
   const tx = (t: number) => LEFT + ((t - t0) / (t1 - t0)) * (W - LEFT);
   const ticks = [0.15, 0.5, 0.85].map((f) => lo + (hi - lo) * f);
-  const marks = events.filter((e) => e.at >= t0 && e.at < t1);
+  const marks = chartMarks(bars, events);
   const labels = cs.filter((_, i) => i % Math.ceil(cs.length / 8) === 0);
   const fmtD = (t: number) => new Date(t).toLocaleDateString("en-US", { day: "numeric", month: "short", timeZone: "UTC" });
 

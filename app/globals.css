@@ -75,7 +75,6 @@
   --grad-tag: linear-gradient(204deg, #222222 0%, #0e0e0e 100%);
   --grad-card: linear-gradient(204deg, #1e1e1e -12%, #171717 100%);
   --grad-card-2: linear-gradient(209deg, #171717 -18%, #121212 103%);
-  --grad-line: linear-gradient(90deg, #0e0e0e 13.5%, #6effff 33.2%, #fff4da 72%, #0e0e0e 86.5%);
   --grad-text: linear-gradient(90deg, #ffffff 0%, #ffffff 55%, #ffe9d6 100%);
   --grad-word: linear-gradient(90deg, #6effff 0%, #fff4da 100%);
   /* Grain: an SVG turbulence tile, drawn once and repeated (1.1 KB, no request). */
@@ -96,7 +95,22 @@
   --up: #40f1f0;
   --down: #ff6b6b;
 
+  /* Event categories: one hue each, at one lightness, so a calendar reads by kind at a glance.
+     Always beside the category's name; never the only signal. None is the risk ramp's coral or red. */
+  --cat-rates: #7fb2ff;
+  --cat-inflation: #eb9f2d;
+  --cat-jobs-growth: #b5d96a;
+  --cat-supply: #5fd4c8;
+  --cat-earnings: #b69cff;
+  --cat-crypto: #7fe3a8;
+  --cat-hours: rgb(255 255 255 / 0.6);
+  --cat-commodities: #c9b38f;
+  --cat-politics: #ff9fc0;
+  --cat-sports: #ffc48a;
+
   --radius: 20px;
+  /* In-app cards (.box, .panel, stat tiles): tighter than the landing's 20px. */
+  --radius-card: 14px;
   --radius-sm: 12px;
   --radius-xs: 8px;
   --radius-pill: 62px;
@@ -449,7 +463,7 @@ select {
   background: var(--noise-soft), var(--grad-card);
   background-size: 160px, auto;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
   min-width: 0;
 }
 
@@ -457,13 +471,14 @@ select {
   padding: clamp(18px, 2.4vw, 28px);
 }
 
-/* A raised panel: product UI, with the template's glass edge. */
+/* A panel with a title bar: the same surface as the app's .box (one hairline,
+   14px corners, the soft grain), so every page frames its content one way. */
 .panel {
   position: relative;
-  background: var(--grad-card-2);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-pop);
+  background: var(--noise-soft), var(--grad-card-2);
+  background-size: 160px, auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   min-width: 0;
   overflow: hidden;
 }

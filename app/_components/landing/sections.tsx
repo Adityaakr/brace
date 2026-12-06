@@ -14,7 +14,7 @@ import { BuiltOn } from "./BuiltOn";
 import { Changelog } from "./Changelog";
 import { REFERENCES, type Reference } from "./references";
 import { Icon, type IconName } from "../Icon";
-import { HeroChart } from "./HeroChart";
+import { chartMarks, HeroChart } from "./HeroChart";
 import { LeverageExplainer } from "./LeverageExplainer";
 import { LocalTime } from "./LocalTime";
 import { MarketLogo } from "../markets/MarketLogo";
@@ -145,7 +145,7 @@ export function Hero() {
         <BuiltOn kalshi={kalshiShown()} />
       </div>
       <div className={`page ${s.dashWrap}`}>
-        <div className={s.dashLine} aria-hidden="true">
+        <div className={s.dashGlow} aria-hidden="true">
           <span className={s.dashGlowL} />
           <span className={s.dashGlowR} />
         </div>
@@ -265,6 +265,9 @@ async function Tiles() {
 async function ChartCard() {
   const now = await requestNow();
   const d = await getMarketDetail("SOL", now);
+  // The chart's dotted lines, named: each release it marks with the move it made, then the next one due.
+  const marks = d?.bars ? chartMarks(d.bars, d.events).filter((e) => e.move !== null).slice(-4) : [];
+  const due = d?.events.find((e) => e.at > now);
   return (
     <>
       <div className={s.chartHead}>
@@ -277,6 +280,25 @@ async function ChartCard() {
         </Link>
       </div>
       {d?.bars ? <HeroChart bars={d.bars} events={d.events} /> : <p className="small faint">Phoenix chart data did not answer just now.</p>}
+      {marks.length || due ? (
+        <div className={s.chartKey}>
+          {marks.length ? (
+            <ul aria-label="Releases marked on the chart, with SOL's largest move in the hour after">
+              {marks.map((e) => (
+                <li key={e.id}>
+                  <span>{e.label}</span>
+                  <span className={`num ${e.move! >= 0 ? "up" : "down"}`}>{fmtMove(e.move!, 1)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {due ? (
+            <span className={s.chartDue}>
+              Next <b>{due.label}</b> <span className="num">{fmtDayEt(iso(due.at))}</span>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
     </>
   );
 }

@@ -432,18 +432,6 @@
   margin-bottom: 12px;
   padding: 16px;
 }
-.feat::before {
-  /* The template's glow line on top of the dashboard: a light, not an edge stripe. */
-  content: "";
-  position: absolute;
-  top: -1px;
-  left: 12%;
-  right: 12%;
-  height: 1px;
-  background: var(--grad-line);
-  opacity: 0.7;
-  pointer-events: none;
-}
 @media (min-width: 810px) {
   .feat {
     padding: 20px 22px;
@@ -672,9 +660,16 @@
 }
 .day {
   scroll-margin-top: 104px;
-  /* Days below the fold skip layout and paint until scrolled near: first paint lays out the top of the list only. */
+  /* Days below the fold skip layout and paint until scrolled near: first paint lays out the top of the list only.
+     The space held for a skipped day is its own: a head and one row per event (--n), so the page is its real
+     length before it is scrolled, not a guess that leaves blank bands under short days. */
   content-visibility: auto;
-  contain-intrinsic-size: auto 360px;
+  contain-intrinsic-size: auto calc(38px + var(--n, 4) * 112px);
+}
+@media (min-width: 810px) {
+  .day {
+    contain-intrinsic-size: auto calc(38px + var(--n, 4) * 74px);
+  }
 }
 .day + .day {
   border-top: 1px solid var(--line);

@@ -8,18 +8,6 @@
   backdrop-filter: saturate(1.4) blur(18px);
   -webkit-backdrop-filter: saturate(1.4) blur(18px);
 }
-.header::after {
-  /* The template's glow line, as a hairline under the whole header. */
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 1px;
-  background: var(--grad-line);
-  opacity: 0.35;
-  pointer-events: none;
-}
 .bar {
   display: flex;
   flex-wrap: wrap;
@@ -62,11 +50,13 @@
     min-width: 160px;
   }
 }
-/* Laptop: seven sections in the bar, so the search field gives way first. */
-@media (min-width: 1024px) and (max-width: 1279px) {
+/* Desktop: seven sections in the bar, so the search field gives way first.
+ * It is a size container: under 140px the field folds to its icon (search.module.css). */
+@media (min-width: 1024px) {
   .search {
-    min-width: 0;
-    max-width: 260px;
+    flex: 1 1 0;
+    min-width: 36px;
+    container-type: inline-size;
   }
 }
 .actions {

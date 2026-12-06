@@ -20,11 +20,12 @@
   display: none;
 }
 @media (min-width: 1024px) {
+  /* The section links are never clipped: the search field gives way instead. */
   .links {
     order: 0;
-    flex: 0 1 auto;
-    min-width: 0;
+    flex: none;
     height: 100%;
+    overflow: visible;
     margin: 0;
     padding: 0;
     border-top: 0;

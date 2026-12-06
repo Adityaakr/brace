@@ -28,6 +28,19 @@
     display: none;
   }
 }
+/* In a slot too narrow for words (a laptop header), the field is its icon. */
+@container (max-width: 139px) {
+  .field {
+    justify-content: center;
+    width: 36px;
+    margin-left: auto;
+    padding: 0;
+  }
+  .field .ph,
+  .field .kbd {
+    display: none;
+  }
+}
 .field:hover {
   border-color: var(--line-strong);
   background: var(--surface-2);
