@@ -8,7 +8,8 @@ import { announceWorldFill, orderWorld, quoteWorld, sendOutcome, signedTxId, sub
 import { quoteAge, REQUOTE_MS } from "@/lib/world/hedge";
 import type { WorldCoverRequest, WorldCoverResult } from "@/lib/world/types";
 
-export type WorldCoverArgs = Omit<WorldCoverRequest, "wallet" | "market">;
+/** `market` pins the World market to buy (an Up/Down round); a bracket picked on the ticket overrides it. */
+export type WorldCoverArgs = Omit<WorldCoverRequest, "wallet" | "market"> & { market?: string };
 
 export interface WorldCoverState {
   result: WorldCoverResult | null;
@@ -40,7 +41,8 @@ interface Held {
  * changed. Refusals (no key, region, no market) are not polled again.
  */
 export function useWorldCover(args: WorldCoverArgs | null): WorldCoverState {
-  const [market, setMarket] = useState<string | undefined>(undefined);
+  const [picked, setMarket] = useState<string | undefined>(undefined);
+  const market = picked ?? args?.market;
   const [held, setHeld] = useState<Held | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

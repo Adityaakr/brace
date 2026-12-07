@@ -1,0 +1,221 @@
+/*
+ * World's Up/Down rounds: the venue card on the trade page and Predictions.
+ * World is where Brace trades, so this card carries the stronger frame; the
+ * data-only odds elsewhere stay quiet.
+ */
+.wrap {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--panel, var(--surface));
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  min-width: 0;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  min-width: 0;
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  min-width: 0;
+}
+.sub {
+  color: var(--text-2);
+  font-weight: 400;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+.status[data-link="live"] .dot {
+  background: var(--calm);
+  box-shadow: 0 0 0 3px rgb(64 241 240 / 0.15);
+}
+.status[data-link="off"] .dot {
+  background: var(--watch);
+}
+.out {
+  margin-left: auto;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.round {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  min-width: 0;
+}
+.rowTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.win {
+  font-size: 13px;
+  font-weight: 600;
+}
+.left {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.track {
+  height: 2px;
+  background: var(--line);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.track > span {
+  display: block;
+  height: 100%;
+  background: var(--text-3);
+  transition: width 1s linear;
+}
+.beat {
+  margin: 0;
+  color: var(--text-2);
+}
+.beat strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.odds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.up,
+.down {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: "name pct" "name px";
+  align-items: center;
+  column-gap: 8px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: right;
+  transition:
+    background-color var(--dur-2),
+    border-color var(--dur-2),
+    scale var(--dur-1) var(--ease-out);
+}
+.up > :first-child,
+.down > :first-child {
+  grid-area: name;
+  text-align: left;
+  font-weight: 600;
+}
+.up > :nth-child(2),
+.down > :nth-child(2) {
+  grid-area: pct;
+  font-weight: 600;
+}
+.px {
+  grid-area: px;
+  font-size: 11px;
+  opacity: 0.75;
+}
+.up {
+  color: var(--up);
+  background: rgb(64 241 240 / 0.08);
+}
+.down {
+  color: var(--down);
+  background: rgb(255 107 107 / 0.08);
+}
+.up:hover:not(:disabled),
+.up[aria-pressed="true"] {
+  border-color: var(--up);
+  background: rgb(64 241 240 / 0.16);
+}
+.down:hover:not(:disabled),
+.down[aria-pressed="true"] {
+  border-color: var(--down);
+  background: rgb(255 107 107 / 0.16);
+}
+.up:active:not(:disabled),
+.down:active:not(:disabled) {
+  scale: 0.97;
+}
+.up:disabled,
+.down:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.ticket {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.ticketHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.ticketHead > :last-child {
+  margin-left: auto;
+}
+.note {
+  margin: 0;
+  color: var(--text-2);
+}
+.foot {
+  margin: 0;
+}
+.wrap[data-compact] .foot {
+  display: none;
+}
+@media (max-width: 899px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .round {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: center;
+    column-gap: 10px;
+  }
+  .rowTop,
+  .track,
+  .beat {
+    grid-column: 1;
+  }
+  .odds {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+}

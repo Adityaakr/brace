@@ -10,7 +10,7 @@ import { expect, test, type Page } from "@playwright/test";
  * Fed release and a live SOL book. Its release times are shifted so the Fed
  * print is always four days out. Nothing here can sign or move funds.
  */
-const WORLD_PENDING = "World quotes unavailable: Brace's World API key is pending.";
+const WORLD_PENDING = "World quotes are off on this deployment: no World API key is set.";
 const STATE = readFileSync(join(process.cwd(), "lib/phoenix/__fixtures__/state-cross-sol.json"), "utf8");
 const OWNER = (JSON.parse(STATE) as { authority: string }).authority;
 const SEED = JSON.parse(readFileSync(join(process.cwd(), "e2e/fixtures/neutralize-seed.json"), "utf8")) as {

@@ -66,7 +66,7 @@ describe("World browser contract", () => {
   });
 
   it("quotes through Brace's route only, and passes World's refusals through as results", async () => {
-    const calls = respond({ body: { state: "unavailable", reason: "World quotes unavailable: Brace's World API key is pending.", fallback: null } });
+    const calls = respond({ body: { state: "unavailable", reason: "World quotes are off on this deployment: no World API key is set.", fallback: null } });
     const r = await quoteWorld({ kind: "hedge", eventId: "fed-2026-12-09", side: "long", payoutUsd: 25 });
     expect(r.state).toBe("unavailable");
     expect(calls[0].url).toBe("/api/world/quote");

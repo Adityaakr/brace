@@ -36,7 +36,7 @@ export function parseSignature(v: unknown): string {
 
 export function parseCoverRequest(raw: unknown, opts: { wallet: boolean }): WorldCoverRequest {
   const o = (raw ?? {}) as Record<string, unknown>;
-  if (o.kind !== "hedge" && o.kind !== "floor") throw new BadRequest("kind must be hedge or floor");
+  if (o.kind !== "hedge" && o.kind !== "floor" && o.kind !== "updown") throw new BadRequest("kind must be hedge, floor or updown");
   if (o.side !== "long" && o.side !== "short") throw new BadRequest("side must be long or short");
   const eventId = typeof o.eventId === "string" ? o.eventId.trim() : "";
   if (!EVENT_ID.test(eventId)) throw new BadRequest("eventId must be a Brace event id");
@@ -47,6 +47,7 @@ export function parseCoverRequest(raw: unknown, opts: { wallet: boolean }): Worl
   const symbol = typeof o.symbol === "string" && /^[A-Za-z0-9-]{1,24}$/.test(o.symbol) ? o.symbol : undefined;
   if (o.kind === "floor" && !symbol) throw new BadRequest("symbol is required for a floor");
   const market = o.market === undefined || o.market === null ? undefined : parseTicker(o.market);
+  if (o.kind === "updown" && !market) throw new BadRequest("market is required for an Up/Down buy");
   return {
     kind: o.kind,
     side: o.side,

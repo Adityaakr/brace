@@ -31,6 +31,18 @@ export interface WorldMarket {
   yesMint: string | null;
   noMint: string | null;
   url: string;
+  /** Up/Down rounds: the Chainlink open price the close must beat (USD); null until it lands. */
+  openPrice?: number | null;
+  /** Up/Down rounds: the Chainlink close (USD); null until the round settles. */
+  closePrice?: number | null;
+  /** "yes" / "no" once World has resolved the market, else "". */
+  result?: string;
+}
+
+/** Where World says a market settles from (event-level `settlementSources`). */
+export interface WorldSettlementSource {
+  name: string;
+  url: string;
 }
 
 export interface WorldEvent {
@@ -44,6 +56,10 @@ export interface WorldEvent {
   volumeUsd: number;
   openInterestUsd: number;
   trades24h: number | null;
+  /** Settlement sources World names for the event (Chainlink stream, league site, …). */
+  settlementSources?: WorldSettlementSource[];
+  /** Up/Down window, e.g. "15 minutes" (event metadata `strike_period`). */
+  strikePeriod?: string | null;
   /** Markets ordered dovish → hawkish for macro events, else as listed. */
   markets: WorldMarket[];
   url: string;
@@ -74,7 +90,8 @@ export interface WorldPosition {
 }
 
 /** Hedge pays on a macro outcome; Floor pays when the release hour closes the wrong way. */
-export type WorldCoverKind = "hedge" | "floor";
+/** Up/Down: buy Up or Down on one World round directly (the World card on the trade page). */
+export type WorldCoverKind = "hedge" | "floor" | "updown";
 
 export interface WorldCoverRequest {
   kind: WorldCoverKind;

@@ -76,6 +76,21 @@
 .accountPanel {
   grid-area: account;
 }
+/* World, the venue: its Up/Down rounds for this asset, a row of its own under
+ * the market strip (only on assets World runs rounds for). */
+.worldPanel {
+  grid-area: world;
+  min-width: 0;
+}
+.terminal[data-world] {
+  grid-template-rows: auto auto auto minmax(600px, calc(100vh - 470px)) minmax(300px, auto);
+  grid-template-areas:
+    "deck deck deck"
+    "head head head"
+    "world world world"
+    "chart book ticket"
+    "bottom bottom account";
+}
 .chartLoading {
   height: 100%;
   min-height: 360px;
@@ -107,6 +122,16 @@
       "book account"
       "bottom bottom";
   }
+  .terminal[data-world] {
+    grid-template-rows: auto auto auto minmax(460px, auto) 360px auto;
+    grid-template-areas:
+      "deck deck"
+      "head head"
+      "world world"
+      "chart ticket"
+      "book account"
+      "bottom bottom";
+  }
 }
 @media (min-width: 900px) and (max-width: 1279px) {
   .ticketPanel {
@@ -125,6 +150,10 @@
     grid-template-rows: none;
     grid-template-areas: "deck" "head" "tabs" "pane" "bottom" "account";
     padding-bottom: calc(var(--gap) + 64px);
+  }
+  .terminal[data-world] {
+    grid-template-rows: none;
+    grid-template-areas: "deck" "head" "tabs" "pane" "world" "bottom" "account";
   }
   .mobileTabs {
     grid-area: tabs;

@@ -29,13 +29,15 @@ import {
   parseEvent,
   parseEventHistory,
   parseEvents,
+  parseMarket,
   parseOrder,
   parseOrderbook,
   parsePositions,
   type OrderQuote,
   type TopOfBook,
 } from "./parse";
-import type { WorldEvent, WorldHistory, WorldPosition } from "./types";
+import type { WorldEvent, WorldHistory, WorldMarket, WorldPosition } from "./types";
+import { boardFrom, ROUND_WINDOWS, roundSeries, type UpDownBoard } from "./updown";
 
 export type WorldErrorCode =
   | "unavailable"
@@ -149,6 +151,30 @@ export class WorldClient {
     });
     // Bucket the cache key to the resolution so concurrent page loads share one read.
     return this.read(`/api/v1/event/${encodeURIComponent(ticker)}/percentage-history?${q}`, parseEventHistory, 60_000, meter);
+  }
+
+  /** One market by ticker (an Up/Down round, a Fed bracket). */
+  market(ticker: string, meter?: Meter): Promise<WorldMarket> {
+    return this.read(`/api/v1/market/${encodeURIComponent(ticker)}`, parseMarket, 3_000, meter, 30_000);
+  }
+
+  /**
+   * The open Up/Down round in each window (5 min, 15 min, 1 hour) for an
+   * asset: three listings read in parallel, each cached 4 s and shared by
+   * every page and route on this instance. A window World is not answering
+   * for is left out rather than failing the board.
+   */
+  async rounds(asset: string, now = Date.now(), meter?: Meter): Promise<UpDownBoard> {
+    this.need();
+    const settled = await Promise.allSettled(
+      ROUND_WINDOWS.map(async (windowMin) => {
+        const q = new URLSearchParams({ seriesTicker: roundSeries(asset, windowMin), status: "active", withNestedMarkets: "true", limit: "4" });
+        return { windowMin, events: await this.read(`/api/v1/events?${q}`, parseEvents, 4_000, meter, 60_000) };
+      }),
+    );
+    const reads = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+    if (!reads.length) throw (settled[0] as PromiseRejectedResult).reason;
+    return boardFrom(asset.toUpperCase(), reads, now);
   }
 
   orderbook(marketTicker: string, meter?: Meter): Promise<TopOfBook> {

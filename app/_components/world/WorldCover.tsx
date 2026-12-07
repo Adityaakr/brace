@@ -68,7 +68,7 @@ export function WorldCoverDetails({ p }: { p: WorldCoverPanel }) {
   return (
     <div className="stack" style={{ "--gap": "10px" } as React.CSSProperties} data-testid="world-cover">
       <p className="tiny faint">
-        <SourceBadge source="world" label="World" /> {kind === "hedge" ? "event market" : "hourly Up/Down round"}, settled on Solana in your own wallet
+        <SourceBadge source="world" label="World" /> {kind === "hedge" ? "event market" : kind === "updown" ? "Up/Down round" : "hourly Up/Down round"}, settled on Solana in your own wallet
       </p>
       {cover.error && !r ? (
         <div className="row wrap" role="alert">
@@ -80,14 +80,10 @@ export function WorldCoverDetails({ p }: { p: WorldCoverPanel }) {
       ) : null}
       {r && r.state !== "ok" ? (
         <div className="stack" style={{ "--gap": "8px" } as React.CSSProperties}>
+          {/* The fallback link (open on World) is the action bar's, so it shows once. */}
           <p className="small muted" role="status">
             {r.reason}
           </p>
-          {r.fallback ? (
-            <a className="btn btn-sm" href={r.fallback.url} target="_blank" rel="noreferrer">
-              {r.fallback.label} ↗
-            </a>
-          ) : null}
         </div>
       ) : null}
       {q ? <Quote p={p} q={q} /> : null}
@@ -160,10 +156,14 @@ function Quote({ p, q }: { p: WorldCoverPanel; q: WorldCoverQuote }) {
           <li className="tiny muted">
             Pays on the Fed&apos;s decision, not on the price move. A hawkish statement with the expected hike can still hurt the position while this pays nothing.
           </li>
+        ) : p.args?.kind === "updown" ? (
+          <li className="tiny muted">Settles on Chainlink&apos;s 60-second average price at the round&apos;s close, not the last tick. World redeems winning tokens automatically: the payout lands in your wallet as CASH, World&apos;s settlement token.</li>
         ) : (
           <li className="tiny muted">Pays on the hour&apos;s direction, not on reaching your liquidation price: a small move pays, a wick that recovers does not.</li>
         )}
-        <li className="tiny muted">Sized to pay your margin at risk. Paid in USDC from your wallet; World routes it through its CASH token.</li>
+        <li className="tiny muted">
+          {p.args?.kind === "updown" ? "Each winning contract pays $1." : "Sized to pay your margin at risk."} Paid in USDC from your wallet; World routes it through its CASH token.
+        </li>
       </ul>
       {q.needsAttest ? (
         <form

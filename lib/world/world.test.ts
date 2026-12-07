@@ -45,7 +45,7 @@ describe("world config", () => {
   it("is unavailable without a key and names why", () => {
     const c = worldConfig({});
     expect(c.configured).toBe(false);
-    expect(c.reason).toMatch(/World quotes unavailable/);
+    expect(c.reason).toMatch(/World quotes are off on this deployment/);
   });
   it("is live with a key, off with BRACE_WORLD=0", () => {
     expect(worldConfig(KEY).configured).toBe(true);
@@ -193,7 +193,7 @@ describe("world cover", () => {
     const { m, c } = client(fedRoutes(), {});
     const r = (await worldCover({ kind: "hedge", eventId: "fed-2026-12-09", side: "long", payoutUsd: 25 }, IN_OK, c, { now: NOW })) as WorldCoverRefusal;
     expect(r.state).toBe("unavailable");
-    expect(r.reason).toMatch(/World quotes unavailable/);
+    expect(r.reason).toMatch(/World quotes are off on this deployment/);
     expect(r.fallback?.url).toBe("https://world.xyz/event/WXFEDTARGET-26DEC");
     expect(r.fallback?.label).toMatch(/50\+ bps increase/);
     expect(m.calls).toHaveLength(0);

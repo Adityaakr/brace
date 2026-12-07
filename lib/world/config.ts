@@ -69,7 +69,7 @@ export function worldConfig(env: Record<string, string | undefined> = process.en
     landerUrl: cleanUrl(env.WORLD_LANDER_URL, WORLD_DEFAULTS.landerUrl),
     feeAccount: env.WORLD_FEE_ACCOUNT?.trim() || null,
     feeScale: Number.isInteger(scale) && scale >= 0 && scale <= 999 ? scale : 10,
-    reason: off ? "World is switched off on this deployment." : apiKey ? null : "World quotes unavailable: Brace's World API key is pending.",
+    reason: off ? "World is switched off on this deployment." : apiKey ? null : "World quotes are off on this deployment: no World API key is set.",
   };
 }
 

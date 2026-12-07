@@ -9,6 +9,8 @@ import { DeckSkeleton } from "../_components/DeckSkeleton";
 import { EventDeck } from "../_components/EventDeck";
 import { Terminal } from "../_components/Terminal";
 import { TerminalSkeleton } from "../_components/TerminalSkeleton";
+import { WorldRoundsServer } from "../../_components/world/WorldRoundsServer";
+import { roundAsset } from "@/lib/world/updown";
 
 export async function generateMetadata({ params }: PageProps<"/trade/[market]">): Promise<Metadata> {
   const { market } = await params;
@@ -51,7 +53,15 @@ async function Body({ params }: Pick<PageProps<"/trade/[market]">, "params">) {
     ) : built ? (
       <EventDeck deck={built} />
     ) : null;
-  return <Terminal data={data} book={book} deck={deck} />;
+  // World, the venue: its live Up/Down rounds for this asset (SOL, BTC, ETH, HYPE, XRP). Streams on its
+  // own, so the chart, book and ticket never wait on World.
+  const asset = roundAsset(sym);
+  const worldCard = asset ? (
+    <Suspense fallback={null}>
+      <WorldRoundsServer asset={asset} />
+    </Suspense>
+  ) : null;
+  return <Terminal data={data} book={book} deck={deck} world={worldCard} />;
 }
 
 /** How long the terminal holds its flush for a deck that is not in yet. */

@@ -18,7 +18,8 @@ import { STATIC_ROWS } from "@/lib/calendar/calendar";
 import { gate, isRestricted } from "@/lib/markets/geo";
 import { Meter } from "@/lib/markets/metrics";
 import type { Who } from "@/lib/markets/service";
-import { worldEventUrl } from "./config";
+import { worldEventUrl, worldMarketUrl } from "./config";
+import { priceFromSubtitle, roundAsset } from "./updown";
 import { WorldError, type WorldClient } from "./client";
 import { pickRound, updownAsset, updownSeries, worldEventFor, WORLD_CRYPTO_URL } from "./events";
 import { bracketOptions, defaultBracket, QUOTE_TTL_MS, sizeCover } from "./hedge";
@@ -160,6 +161,8 @@ async function resolveTarget(req: WorldCoverRequest, client: WorldClient, now: n
     return { market, side: "yes", pays: `the Fed's decision is “${market.label}”`, eventTicker: ev.ticker, url, options };
   }
 
+  if (req.kind === "updown") return updownTarget(req, client, now, meter);
+
   // Floor: the hourly Up/Down round over the release.
   const asset = updownAsset(req.symbol ?? "");
   if (!asset) return { refusal: { ...base, state: "no-market", reason: "No World market for this window.", fallback: null } };
@@ -198,6 +201,51 @@ async function resolveTarget(req: WorldCoverRequest, client: WorldClient, now: n
     url: round.url,
     options: [],
   };
+}
+
+/**
+ * Up/Down: the round the trader picked on the World card. `side` "long"
+ * buys Up (YES: closes at or above the open), "short" buys Down (NO).
+ */
+async function updownTarget(req: WorldCoverRequest, client: WorldClient, now: number, meter: Meter): Promise<Target> {
+  const base = { kind: req.kind, eventId: req.eventId };
+  const ticker = req.market!;
+  const parsed = parseRoundTicker(ticker);
+  if (!parsed) return { refusal: { ...base, state: "no-market", reason: "That is not a World Up/Down round.", fallback: null } };
+  const url = worldMarketUrl(ticker);
+  if (!client.configured) {
+    return { refusal: { ...base, state: "unavailable", reason: client.config.reason ?? "World quotes unavailable.", fallback: { url, label: "Open on World" } } };
+  }
+  const market = await client.market(ticker, meter);
+  if (market.status !== "active" && market.status !== "") {
+    return { refusal: { ...base, state: "no-market", reason: "This round is no longer trading on World.", fallback: { url, label: "Open on World" } } };
+  }
+  if (market.closeTime && market.closeTime - now < ROUND_LAST_CALL_MS) {
+    return { refusal: { ...base, state: "no-market", reason: "This round is about to close: take the next one.", fallback: null } };
+  }
+  const up = req.side === "long";
+  const beat = market.openPrice ?? priceFromSubtitle(market.label);
+  const level = beat !== null ? ` $${beat.toLocaleString("en-US", { maximumFractionDigits: beat < 10 ? 4 : 2 })}` : " its open";
+  return {
+    market,
+    side: up ? "yes" : "no",
+    pays: `${parsed.asset} closes this ${WINDOW_WORDS(parsed.windowMin)} round ${up ? "at or above" : "below"}${level} (Chainlink 60-second average)`,
+    eventTicker: market.eventTicker,
+    url,
+    options: [],
+  };
+}
+
+/** World stops taking a round's orders near its close; Brace stops quoting a little before. */
+export const ROUND_LAST_CALL_MS = 20_000;
+
+const WINDOW_WORDS = (n: number) => (n === 60 ? "1-hour" : `${n}-minute`);
+
+/** "WXSOL15M-26DEC072315-15" → { asset: "SOL", windowMin: 15 }; null for anything else. */
+export function parseRoundTicker(ticker: string): { asset: string; windowMin: number } | null {
+  const m = /^WX([A-Z]+?)(5|15|60)M-\d{2}[A-Z]{3}\d{6}-(5|15|60)$/.exec(ticker);
+  if (!m || m[2] !== m[3] || !roundAsset(m[1])) return null;
+  return { asset: m[1], windowMin: Number(m[2]) };
 }
 
 function refusal(req: WorldCoverRequest, err: unknown, fallback: WorldCoverRefusal["fallback"] = null, options?: WorldCoverRefusal["options"]): WorldCoverRefusal {

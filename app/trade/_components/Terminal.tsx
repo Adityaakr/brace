@@ -31,7 +31,7 @@ type MobileTab = "chart" | "book" | "trade";
  * by the server and slotted in above the market strip, inside this provider so
  * it can follow the ticket's leverage and the live mark.
  */
-export function Terminal({ data, book, deck }: { data: TerminalData; book: string | null; deck?: ReactNode }) {
+export function Terminal({ data, book, deck, world }: { data: TerminalData; book: string | null; deck?: ReactNode; world?: ReactNode }) {
   primeServerNow(data.now);
   const wallet = useWallet();
   const authority = wallet.status === "connected" ? wallet.address : null;
@@ -79,9 +79,10 @@ export function Terminal({ data, book, deck }: { data: TerminalData; book: strin
 
   return (
     <TerminalCtx.Provider value={ctx}>
-      <div className={s.terminal} data-mobile-tab={mobileTab}>
+      <div className={s.terminal} data-mobile-tab={mobileTab} data-world={world ? "" : undefined}>
         {deck}
         <MarketHeader />
+        {world ? <div className={s.worldPanel}>{world}</div> : null}
         <nav className={s.mobileTabs} aria-label="Terminal sections">
           {(["chart", "book", "trade"] as const).map((t) => (
             <button key={t} type="button" aria-pressed={mobileTab === t} onClick={() => setMobileTab(t)}>

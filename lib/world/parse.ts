@@ -41,14 +41,19 @@ const secToMs = (v: unknown) => {
   return n !== null && n > 0 ? n * 1000 : 0;
 };
 
-/** Prefer the fixed-point string (exact), fall back to the integer field. */
-const amount = (fp: unknown, int: unknown) => numOrNull(fp) ?? num(int);
+/**
+ * Volume and open interest: 6-decimal base units (docs.world.xyz, Units and
+ * Precision), so 15_147_104_762 is $15,147. Prefer the fixed-point string
+ * (exact), fall back to the integer field.
+ */
+const amount = (fp: unknown, int: unknown) => (numOrNull(fp) ?? num(int)) / TOKEN_DECIMALS;
 
 export function parseMarket(m: unknown): WorldMarket {
   if (!isObj(m)) throw new Error("market is not an object");
   const ticker = str(m.ticker);
   if (!ticker) throw new Error("market has no ticker");
   const accounts = isObj(m.accounts) ? m.accounts : {};
+  const meta = isObj(m.metadata) ? m.metadata : {};
   const cash = isObj(accounts[CASH_MINT]) ? (accounts[CASH_MINT] as Raw) : null;
   const yesBid = prob(m.yesBid);
   const yesAsk = prob(m.yesAsk);
@@ -73,9 +78,22 @@ export function parseMarket(m: unknown): WorldMarket {
     yesMint: cash && str(cash.yesMint) ? str(cash.yesMint) : null,
     noMint: cash && str(cash.noMint) ? str(cash.noMint) : null,
     url: worldMarketUrl(ticker),
+    openPrice: chainlinkUsd(meta.open_price),
+    closePrice: chainlinkUsd(meta.close_price),
+    result: str(m.result).toLowerCase(),
   };
   out.prob = midOf(out);
   return out;
+}
+
+/** Up/Down prices arrive in billionths of a cent (1e-11 USD); null until published. */
+export function chainlinkUsd(v: unknown): number | null {
+  const n = numOrNull(v);
+  return n !== null && n > 0 ? n / 1e11 : null;
+}
+
+function settlementSources(v: unknown): { name: string; url: string }[] {
+  return Array.isArray(v) ? v.filter(isObj).map((s) => ({ name: str(s.name), url: str(s.url) })).filter((s) => s.name) : [];
 }
 
 /**
@@ -114,6 +132,8 @@ export function parseEvent(raw: unknown, opts: { order?: "hawkish" | "listed" } 
     volumeUsd: amount(e.volumeFp, e.volume) || markets.reduce((a, m) => a + m.volumeUsd, 0),
     openInterestUsd: amount(e.openInterestFp, e.openInterest) || markets.reduce((a, m) => a + m.openInterestUsd, 0),
     trades24h: numOrNull(e.trades24h),
+    settlementSources: settlementSources(e.settlementSources),
+    strikePeriod: isObj(e.metadata) && str(e.metadata.strike_period) ? str(e.metadata.strike_period) : null,
     markets,
     url: worldEventUrl(ticker),
   };

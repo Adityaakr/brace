@@ -31,7 +31,7 @@ export function WorldPositions({ address }: { address: string }) {
         const j = (await r.json().catch(() => ({}))) as { positions?: WorldPosition[]; error?: string; code?: string };
         if (signal?.aborted) return;
         if (r.ok && j.positions) setLoad({ s: "ok", positions: j.positions });
-        else setLoad({ s: "off", reason: j.code === "unavailable" ? "World positions unavailable: Brace's World API key is pending." : (j.error ?? "World is not answering right now.") });
+        else setLoad({ s: "off", reason: j.code === "unavailable" ? "World positions are off on this deployment: no World API key is set." : (j.error ?? "World is not answering right now.") });
       } catch {
         if (!signal?.aborted) setLoad({ s: "off", reason: "World is not answering right now." });
       }
