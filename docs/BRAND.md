@@ -1,10 +1,10 @@
 # Brace Markets brand
 
-The product is **Brace Markets**. Its mark is two square brackets around a diamond: the brackets are the brace, the diamond is the event on the chart. Together they show a position braced for the event, which is what the product does.
+The product is **Brace Markets**. Its mark is a geometric **B** whose two counters open to opposite sides: the top one to the left, the bottom one to the right, like two moves braced against each other. Where the counters meet they cut a four-point star, the event the position is braced for. It is one closed outline with no holes, so it holds up in one ink, at 16 px and as a mask.
 
-![The mark on dark and light, in accent and in one ink, the app icons at real size, and the lockups](brand/mark.png)
+![The mark on dark and light, the app icon from 16 to 128 px, the one-ink badge and the lockups](brand/mark.png)
 
-Everything here comes from one file, [`app/_lib/brand.ts`](../app/_lib/brand.ts). It holds the name, the mark's paths and its colours. The header and footer, the social cards and every static icon read from it, and `pnpm brand` regenerates the icons from it. [`brand.test.ts`](../app/_lib/brand.test.ts) fails if a committed icon no longer matches the geometry.
+Everything here comes from one file, [`app/_lib/brand.ts`](../app/_lib/brand.ts). It holds the name, the mark's outline and its colours. The header and footer, Brace AI's avatar, the social cards and every static icon read from it, and `pnpm brand` regenerates the icons from it. [`brand.test.ts`](../app/_lib/brand.test.ts) fails if a committed icon no longer matches the outline.
 
 ## The name
 
@@ -18,36 +18,31 @@ The headline stays as it is: "Liquidation risk has a calendar." ([`headline.ts`]
 
 ## The mark
 
-**Geometry.** The mark is drawn on a 32-unit grid and spans units 4 to 28, so it is square.
-- Each bracket is a stem with two arms 8 units long.
-- The diamond is centred, half the mark's height, and clear of the stems by at least 2 units.
-- The mark comes in two weights:
-  - **Display weight** (3.5-unit stems): the header, footer, social cards and docs.
-  - **Icon weight** (4-unit stems, every coordinate even): favicons and app icons. At 16 px every edge then lands on a whole pixel, so the tab icon stays sharp.
+**Geometry.** One path on a grid 100 units wide and 86.2 tall (`MARK_PATH`). It was traced from the approved wordmark artwork and redrawn as clean straight lines and arcs: the slanted top-left terminal, the star's four cusps at the middle of the letter, the open lower counter's tail.
 
 **Colour.**
 
-| Part | On dark | On light | One ink |
-|---|---|---|---|
-| Brackets | `#ffffff`, or the text colour in the app (`currentColor`) | `#0e0e0e` | the ink |
-| Diamond | vertical gradient `#40f1f0` → `#9ff6ef` (56%) → `#ff8b73`: the template's cyan to its coral | `#0a9e9d` → `#e85d40`, deepened to keep 3:1 against white | the ink |
-| App-icon tile | `#0e0e0e`, corner radius 7 of 32 | the same tile | — |
+| Ground | Fill |
+|---|---|
+| Dark (the app, social cards, app icons) | Lit from the top right: `#ffffff` → `#ebe6ff` → `#8b6cff` (the brand violet) in the lower-left fold, as in the rendered 3D mark |
+| Light (print, README on light) | One ink, `#0e0e0e`, as in the printed wordmark |
+| One ink (badges, masks) | The ink, nothing else |
+| App-icon tile | `#0e0e0e`, corner radius 7 of 32; the mark 24 units wide, centred |
 
 **Sizes.**
-- Tab icons, app icons and badges always use the tile (`app/icon.svg`), drawn for 16 px and checked there pixel by pixel.
-- In the UI the bare mark sits straight on the page or card colour at 22 px and up: 24 in the header, 22 on the landing's sources card, 30 in the footer.
-- Leave clear space of half the mark's width on every side, except inside a lockup.
+- Tab icons, app icons and badges use the tile (`app/icon.svg`).
+- In the UI the bare mark sits straight on the page or card colour. `size` is its height; it is 1.16 times as wide.
+- Leave clear space of half the mark's height on every side, except inside a lockup.
 
 **Don't:**
-- put it back in a coin or circle
-- round the bracket corners
-- add a gradient to the brackets
-- set the diamond in a third colour
-- stretch it out of square
+- put it in a coin or circle
+- close either counter
+- add a third colour or a gradient on light
+- stretch it out of proportion
 
 ## The lockup
 
-Mark, then "Brace Markets" in Inter Tight 600. "Markets" is set in 500 at 60% white so the short form still leads. Type size is 0.78 × the mark's height, and the gap is 0.4 × the mark's height. In code it is `<Wordmark size={24} />` ([`Brand.tsx`](../app/_components/Brand.tsx)). The header uses 24, the footer 30 and the social cards 44.
+Mark, then "Brace Markets" in Inter Tight 600, one ink, as in the printed wordmark. The mark is 0.86 times the type's size prop tall and the gap is 0.42 of it. In code it is `<Wordmark size={24} />` ([`Brand.tsx`](../app/_components/Brand.tsx)). The header uses 24, the footer 30 and the social cards 44.
 
 ## Files
 
@@ -55,11 +50,11 @@ Mark, then "Brace Markets" in Inter Tight 600. "Markets" is set in 500 at 60% wh
 
 | File | Size | Use |
 |---|---|---|
-| `app/icon.svg` | 450 B | Browser tab, any size (rounded tile, icon weight) |
+| `app/icon.svg` | 0.9 KB | Browser tab, any size (rounded tile) |
 | `app/favicon.ico` | 1.4 KB | 16, 32 and 48 px PNGs in one `.ico`, for agents that ask for `/favicon.ico` |
 | `app/apple-icon.png` | 1.7 KB | iOS home screen, 180 px, full bleed (iOS rounds it) |
 | `public/brand/icon-192.png`, `icon-512.png` | 2.9 / 9.4 KB | Manifest icons, also the push notification icon and the email header |
-| `public/brand/icon-maskable-512.png` | 4.4 KB | Manifest `maskable`: the mark sits inside the 80% safe circle |
+| `public/brand/icon-maskable-512.png` | 14 KB | Manifest `maskable`: the mark sits inside the 80% safe circle |
 | `public/brand/badge-96.png` | 0.5 KB | Android notification badge: white on transparent, Android tints it |
 | `public/brand/mark.svg`, `mark-light.svg`, `mark-mono-white.svg`, `mark-mono-black.svg` | 0.2–0.4 KB | The bare mark, for docs and press |
 | `public/brand/logo-dark.png`, `logo-light.png` | 5–6 KB | The lockup at 2x: README, the Privy sign-in sheet |
@@ -74,26 +69,7 @@ Mark, then "Brace Markets" in Inter Tight 600. "Markets" is set in 500 at 60% wh
 
 ## How it was chosen
 
-The old mark was curly braces with a level line on a pastel coin. The brief was a mark that reads as a brace and as a market bar or event marker, and that works:
-- at 16 px and large
-- in one ink and in the accent
-- on dark and on light
-
-Four concepts were drawn by hand as SVG on the same grid. Each was rasterised at a true 16 and 32 px to see what survives.
-
-![Four concepts at display size, on dark and light, in one ink, and rasterised at 16 and 32 px](brand/concepts.png)
-
-- **A · Braced candle.** A candlestick in square brackets. It reads at 16 px and says "markets", so it went on to refinement.
-- **B · Depth B.** A stencil B made of two order-book depth bars. It is a strong letter, but nothing about it says brace or event, and it looks like many other B marks.
-- **C · Spike brace.** A horizontal brace whose point is the price spike at the event. It reads as a stick figure. Rejected.
-- **D · Event window.** Square brackets around a diamond. It is the cleanest at every size and in one ink, so it also went on to refinement.
-
-![Refinements of A and D](brand/refinements.png)
-
-Refining showed:
-- **A:** once the candle's corners were softened it became a popsicle (as a hammer candle) or a syringe (centred).
-- **D:** the event line through the diamond (D2) reads as a plus at 16 px, and rounded brackets (D3) lose the bracket's edge.
-- **The final mark:** D5's tall brackets with a diamond half their height, given two weights: one for display and a pixel-snapped one for icons.
+The first Brace mark was square brackets around a diamond, chosen from four hand-drawn concepts ([concepts](brand/concepts.png), [refinements](brand/refinements.png)). On Dec 8 2026 the B replaced it: the captain's artwork for Brace Markets, a rendered 3D mark (white and violet) and a flat printed wordmark. The flat wordmark gave the outline; the 3D render gave the colour on dark.
 
 ## In context
 

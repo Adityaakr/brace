@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import manifest from "../manifest";
-import { BRAND_NAME, BRAND_SHORT, MARK, MARK_TONE, markSvg } from "./brand";
+import { BRAND_NAME, BRAND_SHORT, MARK_H, MARK_PATH, MARK_TONE, MARK_W, TILE, markSvg } from "./brand";
 import { SITE_TITLE } from "./headline";
 
 const ROOT = join(__dirname, "..", "..");
@@ -18,27 +18,36 @@ describe("brand", () => {
     expect(SITE_TITLE.startsWith(`${BRAND_NAME}: `)).toBe(true);
   });
 
-  it("keeps the icon weight on whole pixels at 16 px (even units on the 32 grid)", () => {
-    for (const d of [MARK.bracketsIcon, MARK.diamondIcon]) {
-      for (const n of coords(d)) expect(n % 2, `${n} in ${d}`).toBe(0);
-    }
+  it("draws the mark as one closed outline inside its box", () => {
+    expect(MARK_PATH.match(/M/g)).toHaveLength(1);
+    expect(MARK_PATH.endsWith("Z")).toBe(true);
+    const n = coords(MARK_PATH);
+    const xs = n.filter((_, i) => i % 2 === 0);
+    const ys = n.filter((_, i) => i % 2 === 1);
+    expect(Math.min(...xs)).toBe(0);
+    expect(Math.max(...xs)).toBe(MARK_W);
+    expect(Math.min(...ys)).toBe(0);
+    expect(Math.max(...ys)).toBe(MARK_H);
   });
 
-  it("keeps the mark inside its 4..28 box and the diamond clear of the stems", () => {
-    for (const d of Object.values(MARK)) for (const n of coords(d)) expect(n >= 4 && n <= 28, `${n}`).toBe(true);
-    const stemInner = 7.5;
-    const diamondLeft = Math.min(...coords(MARK.diamond).filter((_, i) => i % 2 === 0));
-    expect(diamondLeft - stemInner).toBeGreaterThanOrEqual(2);
+  it("centres the mark in the app-icon tile", () => {
+    const t = markSvg({ tile: "round" });
+    const [, tx, ty, k] = t.match(/translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)/)!.map(Number);
+    expect(tx! * 2 + MARK_W * k!).toBeCloseTo(32, 1);
+    expect(ty! * 2 + MARK_H * k!).toBeCloseTo(32, 1);
+    expect(MARK_W * k!).toBeCloseTo(TILE.markWidth, 1);
   });
 
   it("builds tone, mono and tile variants", () => {
-    expect(markSvg()).toContain(`fill="${MARK_TONE.dark.ink}"`);
-    expect(markSvg({ tone: "light" })).toContain(MARK_TONE.light.stops[0]![1]);
+    expect(markSvg()).toContain(MARK_TONE.dark.stops.at(-1)![1]);
+    expect(markSvg({ tone: "light" })).toContain(`fill="${MARK_TONE.light.ink}"`);
+    expect(markSvg({ tone: "light" })).not.toContain("linearGradient");
     const mono = markSvg({ mono: "#000" });
     expect(mono).not.toContain("linearGradient");
-    expect(mono.match(/fill="#000"/g)).toHaveLength(2);
+    expect(mono.match(/fill="#000"/g)).toHaveLength(1);
     expect(markSvg({ tile: "round" })).toContain('viewBox="0 0 32 32"');
-    expect(markSvg({ tile: "round" })).toContain(MARK.bracketsIcon);
+    expect(markSvg({ tile: "round" })).toContain(MARK_PATH);
+    expect(markSvg({ size: 20 })).toContain('height="20"');
     expect(markSvg({ id: "x" })).toContain('url(#x)');
   });
 

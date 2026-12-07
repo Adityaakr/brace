@@ -1,20 +1,20 @@
 import { useId } from "react";
-import { BRAND_NAME, MARK, MARK_TONE, MARK_VIEWBOX } from "../_lib/brand";
+import { BRAND_NAME, MARK_ASPECT, MARK_PATH, MARK_TONE, MARK_VIEWBOX } from "../_lib/brand";
 
 /**
- * The mark: two square brackets around a diamond, a position braced for the
- * event on the chart (geometry and colours in app/_lib/brand.ts). The
- * brackets take the text colour, so the mark follows its surroundings; the
- * diamond carries the cyan-to-coral accent unless `mono` is set.
+ * The mark: the Brace Markets "B", two counters opening to opposite sides and
+ * the four-point star where they meet (geometry and colours in
+ * app/_lib/brand.ts). `size` is its height; it is a little wider than tall.
+ * Lit white-to-violet by default; `mono` takes the text colour instead.
  */
 export function BraceMark({ size = 24, mono = false, title }: { size?: number; mono?: boolean; title?: string }) {
   // Each copy gets its own gradient id: a shared id would resolve to the first
   // copy in the document, and when that copy is hidden (the landing hides the
-  // app header) every other copy's diamond would go blank.
+  // app header) every other copy would go blank.
   const id = `bm-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <svg
-      width={size}
+      width={Math.round(size * MARK_ASPECT * 10) / 10}
       height={size}
       viewBox={MARK_VIEWBOX}
       fill="currentColor"
@@ -25,36 +25,34 @@ export function BraceMark({ size = 24, mono = false, title }: { size?: number; m
     >
       {mono ? null : (
         <defs>
-          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={id} x1="1" y1="0" x2="0" y2="1">
             {MARK_TONE.dark.stops.map(([o, c]) => (
               <stop key={o} offset={o} stopColor={c} />
             ))}
           </linearGradient>
         </defs>
       )}
-      <path d={MARK.brackets} />
-      <path d={MARK.diamond} fill={mono ? undefined : `url(#${id})`} />
+      <path d={MARK_PATH} fill={mono ? undefined : `url(#${id})`} />
     </svg>
   );
 }
 
 /**
- * Mark and name, "Brace Markets": the name in Inter Tight 600, "Markets" a
- * step quieter so the short form still leads. `size` is the mark's height;
- * the type is sized from it so every lockup keeps the same proportions.
+ * Mark and name, "Brace Markets": the name in Inter Tight 600, one ink, as in
+ * the printed wordmark. `size` sets the type; the mark is sized from it so
+ * every lockup keeps the same proportions.
  */
 export function Wordmark({ size = 24 }: { size?: number }) {
-  const [first, ...rest] = BRAND_NAME.split(" ");
   return (
     <span
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: Math.round(size * 0.4),
+        gap: Math.round(size * 0.42),
         color: "var(--text)",
       }}
     >
-      <BraceMark size={size} />
+      <BraceMark size={Math.round(size * 0.86)} />
       <span
         style={{
           fontFamily: "var(--font-head)",
@@ -65,8 +63,7 @@ export function Wordmark({ size = 24 }: { size?: number }) {
           whiteSpace: "nowrap",
         }}
       >
-        {first}
-        <span style={{ color: "var(--text-2)", fontWeight: 500 }}> {rest.join(" ")}</span>
+        {BRAND_NAME}
       </span>
     </span>
   );

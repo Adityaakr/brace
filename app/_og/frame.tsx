@@ -11,7 +11,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ReactNode } from "react";
 import { band } from "../_lib/format";
-import { BRAND_NAME, markDataUri } from "../_lib/brand";
+import { BRAND_NAME, MARK_ASPECT, markDataUri } from "../_lib/brand";
 import { HEADLINE } from "../_lib/headline";
 
 export const OG_SIZE = { width: 1200, height: 630 };
@@ -65,16 +65,14 @@ export function bandColor(p: number): string {
 
 const MARK_SRC = markDataUri({ tone: "dark" });
 
-/** The lockup, as in the site header: the mark, then "Brace Markets" with "Markets" a step quieter. */
+/** The lockup, as in the site header: the mark, then "Brace Markets" in one ink. */
 export function Wordmark({ size = 44 }: { size?: number }) {
-  const [first, ...rest] = BRAND_NAME.split(" ");
   return (
     <div style={{ display: "flex", alignItems: "center", gap: Math.round(size * 0.4) }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
-      <img src={MARK_SRC} width={size} height={size} alt="" />
+      <img src={MARK_SRC} width={Math.round(size * 0.86 * MARK_ASPECT)} height={Math.round(size * 0.86)} alt="" />
       <div style={{ display: "flex", fontSize: Math.round(size * 0.78), fontWeight: 600, letterSpacing: -0.9, color: C.text }}>
-        {first}
-        <span style={{ display: "flex", color: C.text2, fontWeight: 500, marginLeft: Math.round(size * 0.2) }}>{rest.join(" ")}</span>
+        {BRAND_NAME}
       </div>
     </div>
   );
