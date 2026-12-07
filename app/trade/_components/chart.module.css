@@ -133,9 +133,8 @@
   backdrop-filter: blur(4px);
   pointer-events: auto;
 }
-.ev[data-flip="true"] .evTag {
-  left: auto;
-  right: 4px;
+.evTag[hidden] {
+  display: none;
 }
 .ev[data-future="true"] .evTag {
   border-color: rgb(255 139 115 / 0.45);

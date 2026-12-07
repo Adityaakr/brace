@@ -40,6 +40,7 @@ import { useSlice } from "@/lib/terminal/store";
 import { barsFromRows } from "../_lib/wire";
 import { useTerminal } from "./context";
 import c from "./chart.module.css";
+import { placeTags } from "./tagLayout";
 
 const UP = "#3ee0c5";
 const DOWN = "#ff6b6b";
@@ -47,6 +48,9 @@ const TF_KEY = "brace.chart.tf";
 /** The band drawn around each release: the odds' window, 30 minutes before to 60 after. */
 const BAND_BEFORE = 30 * 60;
 const BAND_AFTER = 60 * 60;
+/** Release tags: the first row's top (clear of the legend) and the step to a second row, in px. */
+const TAG_TOP = 28;
+const TAG_ROW = 22;
 const SRC_KEY = "brace.chart.src";
 
 type Source = "mark" | "last";
@@ -321,9 +325,9 @@ export function Chart() {
         return b === null || !Number.isFinite(b) ? a : a + (lg - i) * (b - a);
       };
       let offRight: (typeof nodes)[number] | null = null;
-      // Tags that would overlap stack in rows (Fed and CPI a day apart on 1h share a few pixels).
-      const rows: [number, number][][] = [];
-      const fits = (span: [number, number]) => rows.findIndex((r) => r.every(([a, b]) => span[1] <= a || span[0] >= b));
+      // Every tag in view, pinned to its release line; placeTags keeps close releases (Fed and CPI a day
+      // apart on 1h) on one row by flipping side or dropping the countdown before it stacks a second row.
+      const shown: { tag: HTMLSpanElement; left: number; xr: number; full: string; short: string }[] = [];
       for (const node of nodes) {
         const { n, tag, e } = node;
         const rel = e.releaseAt / 1000;
@@ -341,19 +345,35 @@ export function Chart() {
         n.style.transform = `translateX(${Math.round(left)}px)`;
         n.style.width = `${Math.round(w)}px`;
         const xr = x(rel);
-        n.style.setProperty("--rel", `${xr === null ? 0 : Math.round(Math.max(0, Math.min(w - 1, xr - left)))}px`);
-        n.dataset.flip = String(left > plot - 150);
+        const relPx = xr === null ? 0 : Math.round(Math.max(0, Math.min(w - 1, xr - left)));
+        n.style.setProperty("--rel", `${relPx}px`);
         n.dataset.future = String(future);
         n.dataset.live = String(!future && now < e.releaseAt + BAND_AFTER * 1000);
-        tag.textContent = future ? `${e.short} · ${relTime(e.releaseAt, now)}` : e.short;
-        const tw = tag.offsetWidth + 6;
-        const flip = left > plot - 150;
-        const span: [number, number] = flip ? [left + w - 4 - tw, left + w - 4] : [left + 4, left + 4 + tw];
-        let row = fits(span);
-        if (row < 0) row = rows.push([]) - 1;
-        rows[row]!.push(span);
-        tag.style.top = `${28 + row * 22}px`;
+        shown.push({ tag, left, xr: left + relPx, full: future ? `${e.short} · ${relTime(e.releaseAt, now)}` : e.short, short: e.short });
       }
+      const widths = shown.map((t) => {
+        t.tag.textContent = t.full;
+        const full = t.tag.offsetWidth;
+        t.tag.textContent = t.short;
+        return { x: t.xr, full, short: t.tag.offsetWidth };
+      });
+      const placed = placeTags(widths, plot);
+      let rowsUsed = 0;
+      shown.forEach((t, i) => {
+        const p = placed[i]!;
+        t.tag.hidden = p.hidden;
+        if (p.hidden) return;
+        rowsUsed = Math.max(rowsUsed, p.row + 1);
+        t.tag.textContent = p.short ? t.short : t.full;
+        t.tag.style.left = `${Math.round(p.left - t.left)}px`;
+        t.tag.style.top = `${TAG_TOP + p.row * TAG_ROW}px`;
+      });
+      const rows: [number, number][][] = Array.from({ length: rowsUsed }, () => []);
+      shown.forEach((t, i) => {
+        const p = placed[i]!;
+        if (!p.hidden) rows[p.row]!.push([p.left, p.left + (p.short ? widths[i]!.short : widths[i]!.full)]);
+      });
+      const fits = (span: [number, number]) => rows.findIndex((r) => r.every(([a, b]) => span[1] <= a || span[0] >= b));
       edgeTarget = offRight?.e ?? null;
       if (edgeTarget) {
         edge.hidden = false;
@@ -363,7 +383,7 @@ export function Chart() {
         edge.title = reach && reach !== tf ? `Show ${edgeTarget.title} on the ${reach} chart` : `Show ${edgeTarget.title} on the chart`;
         const ew = edge.offsetWidth + 6;
         const row = fits([plot - 6 - ew, plot]);
-        edge.style.top = `${28 + (row < 0 ? rows.length : row) * 22}px`;
+        edge.style.top = `${TAG_TOP + (row < 0 ? rows.length : row) * TAG_ROW}px`;
       } else edge.hidden = true;
       const lastX = ts.logicalToCoordinate((bars.length - 1) as Logical);
       home.hidden = lastX === null || !Number.isFinite(lastX) || (lastX >= 0 && lastX <= plot);
