@@ -522,12 +522,9 @@
   cursor: pointer;
   transition: box-shadow 140ms, background 140ms;
 }
-.ai-launch svg {
-  color: var(--cyan);
-}
 .ai-launch:hover {
   background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.45);
+  box-shadow: inset 0 0 0 1px rgb(139 108 255 / 0.55);
 }
 .ai-launch:focus-visible {
   outline: none;
@@ -564,11 +561,11 @@
     height: 48px;
     border: 0;
     border-radius: 50%;
-    background: var(--grad-brand);
+    background: radial-gradient(120% 120% at 70% 20%, #262234 0%, #141414 70%);
     box-shadow:
-      0 0 0 1px rgb(255 255 255 / 0.12),
+      0 0 0 1px rgb(139 108 255 / 0.45),
       0 12px 28px -8px rgb(0 0 0 / 0.85);
-    color: var(--on-brand);
+    color: var(--text);
     cursor: pointer;
   }
   .ai-fab[data-raised] {
@@ -579,6 +576,4 @@
     box-shadow: var(--ring);
   }
 }
-.ai-about svg {
-  color: var(--cyan);
-}
+

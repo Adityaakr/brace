@@ -114,16 +114,62 @@ const PAGES: { match: (path: string) => boolean; q: PageQuestions }[] = [
   },
 ];
 
+/** Calendar id prefixes ("fed-2026-12-09") and the name a question uses for them. */
+const EVENT_NAMES: Record<string, string> = {
+  fed: "the Fed decision",
+  fomc: "the Fed decision",
+  ecb: "the ECB decision",
+  boe: "the BoE decision",
+  boj: "the BoJ decision",
+  boc: "the BoC decision",
+  snb: "the SNB decision",
+  cpi: "CPI",
+  "core-cpi": "core CPI",
+  pce: "PCE",
+  "core-pce": "core PCE",
+  ppi: "PPI",
+  jobs: "the jobs report",
+  payrolls: "the jobs report",
+  gdp: "GDP",
+  retail: "retail sales",
+  claims: "jobless claims",
+};
+
+/**
+ * What a question calls an event, from its id alone: "fed-2026-12-09" is "the
+ * Fed decision", "earnings-avgo-2026-12-09" is "AVGO earnings". Null when the
+ * id is not one the calendar writes, so the caller says "this event".
+ */
+export function eventName(id: string): string | null {
+  const m = /^([a-z0-9-]+?)-(\d{4}-\d{2}-\d{2})$/.exec(id);
+  if (!m) return null;
+  const key = m[1]!;
+  if (key.startsWith("earnings-") && key.length > 9) return `${key.slice(9).toUpperCase()} earnings`;
+  return EVENT_NAMES[key] ?? null;
+}
+
+const cap = (s: string) => s.replace(/^the /, "The ").replace(/^[a-z]/, (c) => c.toUpperCase());
+
+/** The questions about one event, named when the id says what it is. */
+export function eventQuestions(id: string): PageQuestions {
+  const name = eventName(id);
+  const it = name ?? "this release";
+  return {
+    label: name ? cap(name.replace(/^the /, "")) : "This event",
+    prompt: `What does ${it} do to my book?`,
+    more: [
+      `When is ${name ?? "it"}, and what does the crowd price?`,
+      `Which Phoenix markets does ${name ?? "it"} move most?`,
+      `What are 10x and 20x liq odds through ${name ?? "it"}?`,
+    ],
+  };
+}
+
 /** The questions for a pathname (no query string). Event and market pages name their subject. */
 export function pageQuestions(path: string): PageQuestions {
   const clean = path.split(/[?#]/)[0]!.replace(/\/+$/, "") || "/";
-  if (/^\/e\/[a-z0-9][a-z0-9-]{1,80}$/.test(clean)) {
-    return {
-      label: "This event",
-      prompt: "What does this release do to my book?",
-      more: ["When is it, and what does the crowd price?", "Which Phoenix markets does it move most?", "What are 10x and 20x liq odds through it?"],
-    };
-  }
+  const ev = /^\/e\/([a-z0-9][a-z0-9-]{1,80})$/.exec(clean);
+  if (ev) return eventQuestions(ev[1]!);
   const m = SYMBOL.exec(clean);
   if (m && m[1]!.toLowerCase() !== "predictions") {
     const sym = m[1]!.toUpperCase();

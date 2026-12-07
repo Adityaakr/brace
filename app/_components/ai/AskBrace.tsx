@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Icon } from "../Icon";
+import { BraceMark } from "../Brand";
 import { OPEN_EVENT, openBraceAi, preloadPanel, type OpenRequest } from "./bus";
 import { openRequestFor } from "./pages";
 
@@ -46,7 +46,7 @@ export function AskBraceHost() {
           onClick={() => openBraceAi(openRequestFor(window.location.pathname))}
           aria-label="Ask Brace AI"
         >
-          <Icon name="spark" size={20} />
+          <BraceMark size={19} />
         </button>
       )}
       {req ? <AskPanel open={open} request={req} onClose={() => setOpen(false)} /> : null}
@@ -66,7 +66,7 @@ export function AskBraceButton() {
       aria-label="Ask Brace AI"
       title="Ask Brace AI about markets, events and liq odds"
     >
-      <Icon name="spark" size={16} />
+      <BraceMark size={13} />
       <span className="ai-launch-label">Ask AI</span>
     </button>
   );
@@ -83,7 +83,7 @@ export function AskAbout({
 }: Pick<OpenRequest, "context" | "label" | "prompt"> & { children?: React.ReactNode; className?: string; data?: Record<`data-${string}`, string> }) {
   return (
     <button type="button" className={className ?? "btn btn-sm ai-about"} onClick={() => openBraceAi({ context, label, prompt })} onPointerEnter={preloadPanel} onFocus={preloadPanel} {...data}>
-      <Icon name="spark" size={15} />
+      <BraceMark size={12} />
       {children}
     </button>
   );

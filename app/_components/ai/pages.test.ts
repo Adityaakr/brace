@@ -1,12 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { openRequestFor, pageQuestions } from "./pages";
+import { eventName, eventQuestions, openRequestFor, pageQuestions } from "./pages";
 
 describe("per-page Brace AI questions", () => {
   it("asks about the user's book on an event page, with the event as context", () => {
     const r = openRequestFor("/e/fed-2026-12-09");
     expect(r.context).toEqual({ kind: "event", id: "fed-2026-12-09" });
-    expect(r.label).toBe("This event");
-    expect(r.prompt).toBe("What does this release do to my book?");
+    expect(r.label).toBe("Fed decision");
+    expect(r.prompt).toBe("What does the Fed decision do to my book?");
+  });
+
+  it("names events from their calendar id, and says this release when it cannot", () => {
+    expect(eventName("earnings-avgo-2026-12-09")).toBe("AVGO earnings");
+    expect(eventName("cpi-2026-12-10")).toBe("CPI");
+    expect(eventName("jobs-2027-01-08")).toBe("the jobs report");
+    expect(eventName("mystery-2026-12-10")).toBeNull();
+    expect(eventName("fed")).toBeNull();
+    const q = eventQuestions("cpi-2026-12-10");
+    expect(q.label).toBe("CPI");
+    expect(q.more[0]).toBe("When is CPI, and what does the crowd price?");
+    const unknown = openRequestFor("/e/mystery-2026-12-10");
+    expect(unknown.label).toBe("This event");
+    expect(unknown.prompt).toBe("What does this release do to my book?");
   });
 
   it("names the market on trade and market pages", () => {

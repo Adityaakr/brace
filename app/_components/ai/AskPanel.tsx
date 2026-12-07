@@ -7,11 +7,12 @@ import type { Card, ChatContext, ChatTurn, StreamEvent } from "@/lib/ai/types";
 import { LIMITS } from "@/lib/ai/validate";
 import { band } from "../../_lib/format";
 import { brandFor } from "../../_lib/brands";
-import { SourceList } from "../SourceBadge";
+import { SourceBadge, SourceList } from "../SourceBadge";
 import { Icon } from "../Icon";
+import { BraceMark } from "../Brand";
 import { ThinkingLive, ThinkingSummary } from "./Thinking";
 import type { OpenRequest } from "./bus";
-import { pageQuestions } from "./pages";
+import { eventQuestions, pageQuestions } from "./pages";
 import s from "./ai.module.css";
 
 interface ToolStep {
@@ -101,29 +102,28 @@ function save(msgs: Msg[]) {
   }
 }
 
-function suggestions(ctx: Ctx | null): string[] {
+/**
+ * The one-tap questions for the empty panel, about what the panel was opened
+ * on: the event or market by name, the page, or the week. The question already
+ * waiting in the input is left out so no button repeats it.
+ */
+function suggestions(ctx: Ctx | null, draft: string): string[] {
+  let list: string[];
   if (ctx?.context.kind === "page") {
     const q = pageQuestions(ctx.context.path);
-    return [q.prompt, ...q.more];
-  }
-  if (ctx?.context.kind === "event") {
-    return [
-      "When is it, and what does the crowd price?",
-      "Which Phoenix markets does it move most?",
-      "What are 10x and 20x liq odds through it?",
-      "What else lands the same day?",
-    ];
-  }
-  if (ctx?.context.kind === "market") {
+    list = [q.prompt, ...q.more];
+  } else if (ctx?.context.kind === "event") {
+    const q = eventQuestions(ctx.context.id);
+    list = [q.prompt, ...q.more, "What else lands the same day?"];
+  } else if (ctx?.context.kind === "market") {
     const sym = ctx.context.symbol;
-    return [`What's the next event that moves ${sym}?`, `How risky is a 20x ${sym} long through it?`, `What's the highest leverage under 1% liq odds on ${sym}?`, `${sym}: funding, open interest and 24h move`];
+    list = [`What's the next event that moves ${sym}?`, `How risky is a 20x ${sym} long through it?`, `What's the highest leverage under 1% liq odds on ${sym}?`, `${sym}: funding, open interest and 24h move`];
+  } else {
+    const q = pageQuestions("/");
+    list = [q.prompt, ...q.more];
   }
-  return [
-    "What are the biggest events this week?",
-    "Which markets are most at risk into the next print?",
-    "Explain liq odds in plain words",
-    "How exposed are my positions this week?",
-  ];
+  const d = draft.trim();
+  return list.filter((q) => q !== d).slice(0, 4);
 }
 
 // ---------- rendering ----------
@@ -467,11 +467,11 @@ export default function AskPanel({ open, request, onClose }: { open: boolean; re
     <aside className={s.panel} data-open={open ? "" : undefined} role="dialog" aria-modal={narrow ? "true" : "false"} aria-label="Brace AI" aria-hidden={!open} inert={!open}>
       <header className={s.head}>
         <span className={s.mark} aria-hidden="true">
-          <Icon name="spark" size={16} />
+          <BraceMark size={14} />
         </span>
         <span className={s.headText}>
           <strong>Brace AI</strong>
-          <span>Live Brace data · Claude</span>
+          <span>Live Phoenix and calendar data · read-only</span>
         </span>
         <button type="button" className={s.iconBtn} onClick={reset} aria-label="New chat" title="New chat">
           <Icon name="plus" size={18} />
@@ -492,12 +492,22 @@ export default function AskPanel({ open, request, onClose }: { open: boolean; re
       >
         {empty ? (
           <div className={s.welcome}>
-            <p className={s.hello}>
-              Ask anything about markets, events and liq odds.
-              <span> Answers come from Brace&apos;s live calendar, Phoenix markets, Polymarket and the odds model, with sources.</span>
+            <p className={s.hello}>{ctx ? `Ask about ${ctx.label}` : "Ask about markets, events and liq odds"}</p>
+            <p className={s.helloSub}>
+              Every answer is read live, not remembered: Phoenix markets and positions, Brace&apos;s event calendar and liq-odds model, and the crowd&apos;s odds,
+              with each source named.
             </p>
+            <ul className={s.reads} aria-label="What Brace AI reads">
+              <li>
+                <SourceBadge source="phoenix" label="Phoenix perps" />
+              </li>
+              <li>Event calendar</li>
+              <li>Liq-odds model</li>
+              <li>Crowd odds</li>
+            </ul>
+            <p className={s.suggestHead}>{ctx ? `Suggested for ${ctx.label}` : "Suggested"}</p>
             <div className={s.suggest}>
-              {suggestions(ctx).map((q) => (
+              {suggestions(ctx, input).map((q) => (
                 <button key={q} type="button" onClick={() => void send(q)} disabled={busy}>
                   {q}
                   <Icon name="arrow" size={14} />
