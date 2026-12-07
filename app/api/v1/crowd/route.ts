@@ -3,7 +3,7 @@ import { cacheHeaders, clientKey, error, json, preflight, r, rateLimiter } from 
 
 const limit = rateLimiter(120, 60_000);
 const iso = (ms: number | null | undefined) => (ms ? new Date(ms).toISOString() : null);
-const SOURCES: SourcePick[] = ["all", "best", "polymarket", "hyperliquid", "kalshi"];
+const SOURCES: SourcePick[] = ["all", "best", "jupiter", "polymarket", "hyperliquid", "kalshi"];
 
 function wire(m: CrowdMarket) {
   return {
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
 
   if (q.get("catalog") === "1") {
     return json(
-      { sources: svc.sources(), catalog: CATALOG.map((e) => ({ key: e.key, topic: e.topic, title: e.title, calendarKind: e.calendarKind ?? null, sources: (["polymarket", "hyperliquid", "kalshi"] as const).filter((s) => e[s]) satisfies CrowdSource[] })) },
+      { sources: svc.sources(), catalog: CATALOG.map((e) => ({ key: e.key, topic: e.topic, title: e.title, calendarKind: e.calendarKind ?? null, sources: (["jupiter", "polymarket", "hyperliquid", "kalshi"] as const).filter((s) => e[s]) satisfies CrowdSource[] })) },
       { headers: cacheHeaders(3600, 86_400) },
     );
   }

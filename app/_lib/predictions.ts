@@ -277,7 +277,7 @@ export function buildPredictions({ board, rows, markets, info, now }: Prediction
         shape: lead.shape,
         lead: venue(lead),
         others: sorted.slice(1).map(venue),
-        outcomes: lead.source === "polymarket" ? withRefs(outcomesOf(lead, u?.mark ?? null), lead) : outcomesOf(lead, u?.mark ?? null),
+        outcomes: lead.source === "polymarket" || lead.source === "jupiter" ? withRefs(outcomesOf(lead, u?.mark ?? null), lead) : outcomesOf(lead, u?.mark ?? null),
         favorite: fav ? { label: fav.label, prob: fav.prob } : null,
         historyRef: leaderRef(lead),
         rules: lead.rules ?? null,

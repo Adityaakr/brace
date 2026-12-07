@@ -6,10 +6,13 @@
  *   forEvent(event)              → the questions that resolve on a calendar event
  *   touchLadders(asset)          → the crowd's "price touches K" ladders for an asset
  *
- * `source` selects: a single source ("polymarket"), "best" (first source in
+ * `source` selects: a single source ("jupiter"), "best" (first source in
  * CROWD_SOURCES order that answers; the default for forKey/forEvent) or "all"
- * (every enabled source, so the Fed card shows Polymarket next to Hyperliquid;
- * the default for board). Kalshi is never called when KALSHI_PUBLIC_DISPLAY=0.
+ * (every enabled source, so the Fed card shows Jupiter next to Hyperliquid;
+ * the default for board). Jupiter leads: it re-serves Polymarket's books on
+ * Solana, so where it answers the Polymarket copy is dropped. Every source
+ * here is odds data only; Brace's venues are World and Phoenix. Kalshi is
+ * never called when KALSHI_PUBLIC_DISPLAY=0.
  *
  * IO: one long-lived client per source per server instance (Fluid Compute
  * reuses instances), so the 60 s cache and request coalescing are shared by
@@ -24,6 +27,7 @@ import type { SlateEventRef } from "@/lib/markets/venue";
 import { CATALOG, catalogEntry, type CatalogEntry } from "./catalog";
 import { crowdSources, kalshiPublicDisplay, type Env } from "./config";
 import { HyperliquidSource } from "./hyperliquid";
+import { JupiterSource } from "./jupiter";
 import { KalshiCrowdSource, type EventResolver } from "./kalshi";
 import { PolymarketSource } from "./polymarket";
 import { SOURCE_LABEL, TOPIC_LABEL, TOPIC_ORDER, type CrowdBoard, type CrowdMarket, type CrowdSource, type CrowdSourceStatus, type CrowdTopic } from "./types";
@@ -60,6 +64,7 @@ export class Crowd {
     this.order = crowdSources(this.env);
     const io = { fetchImpl: opts.fetchImpl, now: this.now, sleep: opts.sleep };
     this.readers = {
+      jupiter: new JupiterSource(io),
       polymarket: new PolymarketSource(io),
       hyperliquid: new HyperliquidSource(io),
       kalshi: new KalshiCrowdSource(registry().kalshi, opts.resolveEvent ?? defaultResolver(this.now), this.now),
@@ -68,7 +73,7 @@ export class Crowd {
   }
 
   sources(): CrowdSourceStatus[] {
-    const all: CrowdSource[] = ["polymarket", "hyperliquid", "kalshi"];
+    const all: CrowdSource[] = ["jupiter", "polymarket", "hyperliquid", "kalshi"];
     return all.map((s) => {
       const enabled = this.order.includes(s);
       const note = s === "kalshi" && !kalshiPublicDisplay(this.env) ? "Hidden on public pages (KALSHI_PUBLIC_DISPLAY=0)." : enabled ? undefined : "Not in CROWD_SOURCES.";
@@ -86,7 +91,10 @@ export class Crowd {
     const order = this.pickOrder(pick).filter((s) => hasRef(entry, s));
     if (pick === "all") {
       const all = await Promise.all(order.map((s) => this.readers[s]!.read(entry, meter).catch(() => [] as CrowdMarket[])));
-      return all.flat();
+      // Jupiter re-serves Polymarket's book: when it answers, the same book is not listed twice.
+      const jup = order.indexOf("jupiter");
+      const dropPoly = jup >= 0 && all[jup].length > 0;
+      return all.flatMap((r, i) => (dropPoly && order[i] === "polymarket" ? [] : r));
     }
     for (const s of order) {
       const r = await this.readers[s]!.read(entry, meter).catch(() => [] as CrowdMarket[]);
@@ -139,7 +147,7 @@ export class Crowd {
 }
 
 function hasRef(e: CatalogEntry, s: CrowdSource): boolean {
-  return s === "polymarket" ? !!e.polymarket : s === "hyperliquid" ? !!e.hyperliquid : s === "kalshi" ? !!e.kalshi : false;
+  return s === "jupiter" ? !!e.jupiter : s === "polymarket" ? !!e.polymarket : s === "hyperliquid" ? !!e.hyperliquid : s === "kalshi" ? !!e.kalshi : false;
 }
 
 /** Next jobs / CPI / Fed release from the Brace calendar. */

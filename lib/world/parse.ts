@@ -63,8 +63,9 @@ export function parseMarket(m: unknown): WorldMarket {
     ticker,
     eventTicker: str(m.eventTicker),
     title: str(m.title),
-    label: str(m.yesSubTitle) || str(m.subtitle) || str(m.title) || "Yes",
-    noLabel: str(m.noSubTitle) || "No",
+    // World's Fed brackets carry a bare "Yes"/"No" subtitle and the bracket in `title` ("25 bps decrease").
+    label: named(m.yesSubTitle, "yes") || str(m.subtitle) || str(m.title) || "Yes",
+    noLabel: named(m.noSubTitle, "no") || "No",
     status: str(m.status),
     yesBid,
     yesAsk,
@@ -85,6 +86,12 @@ export function parseMarket(m: unknown): WorldMarket {
   out.prob = midOf(out);
   return out;
 }
+
+/** A side's subtitle unless it only says "Yes"/"No". */
+const named = (v: unknown, bare: string) => {
+  const t = str(v).trim();
+  return t.toLowerCase() === bare ? "" : t;
+};
 
 /** Up/Down prices arrive in billionths of a cent (1e-11 USD); null until published. */
 export function chainlinkUsd(v: unknown): number | null {

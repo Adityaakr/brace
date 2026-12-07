@@ -6,7 +6,7 @@
  *                             display without written consent; this is the
  *                             single switch for that decision.
  *   CROWD_SOURCES             display priority, comma separated
- *                             (default "polymarket,hyperliquid,kalshi").
+ *                             (default "jupiter,polymarket,hyperliquid,kalshi").
  *                             A source left out is never called.
  *   CROWD_TTL_SECONDS         server cache freshness for crowd reads (default 60).
  */
@@ -15,7 +15,7 @@ import type { CrowdSource } from "./types";
 export type Env = Record<string, string | undefined>;
 
 const ALL: CrowdSource[] = ["polymarket", "hyperliquid", "kalshi", "jupiter"];
-const DEFAULT_ORDER: CrowdSource[] = ["polymarket", "hyperliquid", "kalshi"];
+const DEFAULT_ORDER: CrowdSource[] = ["jupiter", "polymarket", "hyperliquid", "kalshi"];
 
 const off = (v: string | undefined) => v !== undefined && /^(0|false|no|off)$/i.test(v.trim());
 

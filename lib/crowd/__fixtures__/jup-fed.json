@@ -1,0 +1,275 @@
+{
+ "eventId": "POLY-770450",
+ "isActive": true,
+ "isLive": false,
+ "category": "economics",
+ "subcategory": "",
+ "tags": [
+  "economics",
+  "economy",
+  "politics",
+  "trump",
+  "finance",
+  "fed-rates",
+  "fed",
+  "fomc",
+  "kevin-warsh",
+  "Global-Rates",
+  "jerome-powell",
+  "economic-policy",
+  "macro-indicators",
+  "recurring"
+ ],
+ "metadata": {
+  "slug": "fed-decision-in-december-20260729232808632",
+  "title": "Fed Decision in December?",
+  "isLive": false,
+  "series": "polymarket",
+  "eventId": "POLY-770450",
+  "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/fed-decision-in-september-762-c4RyWuxRPo1L.jpg",
+  "subtitle": "",
+  "closeTime": "2026-12-09T23:59:00Z"
+ },
+ "volumeUsd": "119242377000000",
+ "volume24hr": "7657346000000",
+ "beginAt": null,
+ "closeCondition": "This market will close and expire after a winner is declared.",
+ "rulesPdf": "",
+ "markets": [
+  {
+   "provider": "polymarket",
+   "marketId": "POLY-3215008",
+   "status": "open",
+   "result": null,
+   "marketResultPubkey": null,
+   "title": "25 bps increase",
+   "openTime": 1785372913,
+   "closeTime": 1796860740,
+   "isTeamMarket": false,
+   "rulesPrimary": "The FED interest rates are defined in this market by the upper bound of the target federal funds range. The decisions on the target federal funds range are made by the Federal Open Market Committee (F",
+   "resolveAt": null,
+   "pricing": {
+    "buyYesPriceUsd": 975000,
+    "sellYesPriceUsd": 973000,
+    "sellNoPriceUsd": 25000,
+    "buyNoPriceUsd": 27000,
+    "volume": 24400007
+   },
+   "imageUrl": null,
+   "team": null,
+   "outcomes": [
+    "Yes",
+    "No"
+   ],
+   "clobTokenIds": [
+    "111662129652828266889360374468657435151479595863413519836161861837506140152890",
+    "94483965432909797688470702512207472940215538148754820061518518664128018848687"
+   ],
+   "conditionId": "0x8a4196617dcb703e49d9bb36d3847bf6a75fd364dbd19f8d408ac944bf1a03d8",
+   "comboStatus": "disabled",
+   "marketOptions": [
+    {
+     "label": "Yes",
+     "buyYes": true
+    },
+    {
+     "label": "No",
+     "buyYes": false
+    }
+   ],
+   "sportsMarketType": null,
+   "sportsLine": null,
+   "periodType": null,
+   "periodNumber": null,
+   "gameNumber": null
+  },
+  {
+   "provider": "polymarket",
+   "marketId": "POLY-3215007",
+   "status": "open",
+   "result": null,
+   "marketResultPubkey": null,
+   "title": "No change",
+   "openTime": 1785372228,
+   "closeTime": 1796860740,
+   "isTeamMarket": false,
+   "rulesPrimary": "The FED interest rates are defined in this market by the upper bound of the target federal funds range. The decisions on the target federal funds range are made by the Federal Open Market Committee (F",
+   "resolveAt": null,
+   "pricing": {
+    "buyYesPriceUsd": 15000,
+    "sellYesPriceUsd": 14000,
+    "sellNoPriceUsd": 985000,
+    "buyNoPriceUsd": 986000,
+    "volume": 31261584
+   },
+   "imageUrl": null,
+   "team": null,
+   "outcomes": [
+    "Yes",
+    "No"
+   ],
+   "clobTokenIds": [
+    "42865728742506860386768556888821101266630139112044622335353850919229585308601",
+    "8077351031134730167836761678618167504307708651130165095377248922919635337796"
+   ],
+   "conditionId": "0x723822eb2b143cee54c0bd7c1efba322b21f0051984c266df8879c394f1011c0",
+   "comboStatus": "disabled",
+   "marketOptions": [
+    {
+     "label": "Yes",
+     "buyYes": true
+    },
+    {
+     "label": "No",
+     "buyYes": false
+    }
+   ],
+   "sportsMarketType": null,
+   "sportsLine": null,
+   "periodType": null,
+   "periodNumber": null,
+   "gameNumber": null
+  },
+  {
+   "provider": "polymarket",
+   "marketId": "POLY-3215009",
+   "status": "open",
+   "result": null,
+   "marketResultPubkey": null,
+   "title": "50+ bps increase",
+   "openTime": 1785373312,
+   "closeTime": 1796860740,
+   "isTeamMarket": false,
+   "rulesPrimary": "The FED interest rates are defined in this market by the upper bound of the target federal funds range. The decisions on the target federal funds range are made by the Federal Open Market Committee (F",
+   "resolveAt": null,
+   "pricing": {
+    "buyYesPriceUsd": 11000,
+    "sellYesPriceUsd": 10000,
+    "sellNoPriceUsd": 989000,
+    "buyNoPriceUsd": 990000,
+    "volume": 21215351
+   },
+   "imageUrl": null,
+   "team": null,
+   "outcomes": [
+    "Yes",
+    "No"
+   ],
+   "clobTokenIds": [
+    "35090254409399344650860070211816464534198960801264823587796928404808383727584",
+    "17037715451587457598270390992151934195448806241696976473961259598235638233970"
+   ],
+   "conditionId": "0xa5f8a44504de30fa36fff2406b2b27b3d15476ed50448e4fc3ead4861d8a5e3e",
+   "comboStatus": "disabled",
+   "marketOptions": [
+    {
+     "label": "Yes",
+     "buyYes": true
+    },
+    {
+     "label": "No",
+     "buyYes": false
+    }
+   ],
+   "sportsMarketType": null,
+   "sportsLine": null,
+   "periodType": null,
+   "periodNumber": null,
+   "gameNumber": null
+  },
+  {
+   "provider": "polymarket",
+   "marketId": "POLY-3215006",
+   "status": "open",
+   "result": null,
+   "marketResultPubkey": null,
+   "title": "25 bps decrease",
+   "openTime": 1785373126,
+   "closeTime": 1796860740,
+   "isTeamMarket": false,
+   "rulesPrimary": "The FED interest rates are defined in this market by the upper bound of the target federal funds range. The decisions on the target federal funds range are made by the Federal Open Market Committee (F",
+   "resolveAt": null,
+   "pricing": {
+    "buyYesPriceUsd": 3000,
+    "sellYesPriceUsd": 2000,
+    "sellNoPriceUsd": 997000,
+    "buyNoPriceUsd": 998000,
+    "volume": 24674499
+   },
+   "imageUrl": null,
+   "team": null,
+   "outcomes": [
+    "Yes",
+    "No"
+   ],
+   "clobTokenIds": [
+    "77367448845023382525249480243608609306658725883285195065573683809293972009019",
+    "23677896678650147625251750117853328843601853501710889530409633595389256242910"
+   ],
+   "conditionId": "0xf17ad24eb4ad57926495b114149c765b9b95bc286eadc91cbbfa901ceb10d0b8",
+   "comboStatus": "disabled",
+   "marketOptions": [
+    {
+     "label": "Yes",
+     "buyYes": true
+    },
+    {
+     "label": "No",
+     "buyYes": false
+    }
+   ],
+   "sportsMarketType": null,
+   "sportsLine": null,
+   "periodType": null,
+   "periodNumber": null,
+   "gameNumber": null
+  },
+  {
+   "provider": "polymarket",
+   "marketId": "POLY-3215005",
+   "status": "open",
+   "result": null,
+   "marketResultPubkey": null,
+   "title": "50+ bps decrease",
+   "openTime": 1785372795,
+   "closeTime": 1796860740,
+   "isTeamMarket": false,
+   "rulesPrimary": "The FED interest rates are defined in this market by the upper bound of the target federal funds range. The decisions on the target federal funds range are made by the Federal Open Market Committee (F",
+   "resolveAt": null,
+   "pricing": {
+    "buyYesPriceUsd": 1000,
+    "sellYesPriceUsd": 0,
+    "sellNoPriceUsd": 999000,
+    "buyNoPriceUsd": 1000000,
+    "volume": 17690935
+   },
+   "imageUrl": null,
+   "team": null,
+   "outcomes": [
+    "Yes",
+    "No"
+   ],
+   "clobTokenIds": [
+    "17640596861394454242836532536014033416733783473450136742726948856144855149507",
+    "104236736263775307891497202874191911203963566711959725788584750440530976742193"
+   ],
+   "conditionId": "0xb9aee520bf51ac5f00b5c43e54ef9245bc9fcdef866ce8a33025f9a441cc651d",
+   "comboStatus": "disabled",
+   "marketOptions": [
+    {
+     "label": "Yes",
+     "buyYes": true
+    },
+    {
+     "label": "No",
+     "buyYes": false
+    }
+   ],
+   "sportsMarketType": null,
+   "sportsLine": null,
+   "periodType": null,
+   "periodNumber": null,
+   "gameNumber": null
+  }
+ ]
+}

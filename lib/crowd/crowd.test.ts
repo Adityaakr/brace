@@ -18,8 +18,8 @@ describe("config", () => {
     expect(kalshiPublicDisplay({})).toBe(true);
     expect(kalshiPublicDisplay({ KALSHI_PUBLIC_DISPLAY: "1" })).toBe(true);
     for (const v of ["0", "false", "OFF", "no"]) expect(kalshiPublicDisplay({ KALSHI_PUBLIC_DISPLAY: v })).toBe(false);
-    expect(crowdSources({})).toEqual(["polymarket", "hyperliquid", "kalshi"]);
-    expect(crowdSources({ KALSHI_PUBLIC_DISPLAY: "0" })).toEqual(["polymarket", "hyperliquid"]);
+    expect(crowdSources({})).toEqual(["jupiter", "polymarket", "hyperliquid", "kalshi"]);
+    expect(crowdSources({ KALSHI_PUBLIC_DISPLAY: "0" })).toEqual(["jupiter", "polymarket", "hyperliquid"]);
     // Even an explicit CROWD_SOURCES cannot bring Kalshi back while display is off.
     expect(crowdSources({ KALSHI_PUBLIC_DISPLAY: "0", CROWD_SOURCES: "kalshi,polymarket" })).toEqual(["polymarket"]);
     expect(crowdSources({ CROWD_SOURCES: "hyperliquid, bogus ,polymarket" })).toEqual(["hyperliquid", "polymarket"]);
@@ -238,7 +238,8 @@ describe("Crowd service", () => {
   it("60 s cache: a warm board costs zero upstream calls; past TTL a failing source serves stale, flagged", async () => {
     let t = RECORDED_AT;
     const mock = crowdMock();
-    const { crowd } = make({ KALSHI_PUBLIC_DISPLAY: "0" }, mock, () => t);
+    // Polymarket's own cache path (Jupiter has its own test with its fixtures).
+    const { crowd } = make({ KALSHI_PUBLIC_DISPLAY: "0", CROWD_SOURCES: "polymarket,hyperliquid" }, mock, () => t);
     const cold = await crowd.board();
     expect(cold.cost.upstreamCalls).toBeGreaterThan(5);
     const warm = await crowd.board();

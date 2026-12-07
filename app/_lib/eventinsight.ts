@@ -274,7 +274,8 @@ export function crowdRead(m: CrowdMarket, history: PricePoint[]): CrowdRead | nu
 /** The token whose history the spark and the 24 h change follow (Polymarket only keeps history). */
 export function leaderRef(m: CrowdMarket): string | null {
   const lead = leadOutcome(m);
-  return m.source === "polymarket" && lead?.ref ? lead.ref : null;
+  // Jupiter re-serves Polymarket books: its refs are the same CLOB tokens, so history reads alike.
+  return (m.source === "polymarket" || m.source === "jupiter") && lead?.ref ? lead.ref : null;
 }
 
 /** Why a row shows no crowd odds, in words (never "none" when a market exists but did not load). */

@@ -170,7 +170,7 @@ export async function getEventPage(slug: string, now: number): Promise<EventPage
   // The read follows the market's lead outcome (the question's side of a binary market, else the favourite):
   // its history is in the chart's series when it is a top outcome, else one more cached read.
   const lead = crowd ? leadOutcome(crowd) : null;
-  const leadPoints = !lead ? [] : (series.find((x) => x.label === lead.label)?.points ?? (crowd!.source === "polymarket" && lead.ref ? await crowdHistory(lead.ref) : []));
+  const leadPoints = !lead ? [] : (series.find((x) => x.label === lead.label)?.points ?? ((crowd!.source === "polymarket" || crowd!.source === "jupiter") && lead.ref ? await crowdHistory(lead.ref) : []));
   const cr = crowd ? crowdRead(crowd, leadPoints) : null;
   // Once released, the series' market has moved on to the next one: the read leaves the crowd out.
   const released = (row.endAt ?? row.at) + 3600_000 < now;

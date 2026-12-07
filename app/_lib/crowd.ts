@@ -69,11 +69,12 @@ export interface CrowdSeries {
 
 /**
  * The top outcomes of a crowd market with their history, for the odds chart.
- * Only Polymarket publishes history; other sources render the bars alone.
+ * Polymarket's CLOB publishes history, and Jupiter re-serves those same books
+ * (same token ids), so both chart; other sources render the bars alone.
  */
 export async function crowdSeries(m: CrowdMarket, top = 3): Promise<CrowdSeries[]> {
   const outs = [...m.outcomes].filter((o) => !o.settled).sort((a, b) => b.prob - a.prob).slice(0, top);
-  if (m.source !== "polymarket") return outs.map((o) => ({ label: o.label, prob: o.prob, points: [] }));
+  if (m.source !== "polymarket" && m.source !== "jupiter") return outs.map((o) => ({ label: o.label, prob: o.prob, points: [] }));
   const hist = await Promise.all(outs.map((o) => (o.ref ? crowdHistory(o.ref) : Promise.resolve([]))));
   return outs.map((o, i) => ({ label: o.label, prob: o.prob, points: hist[i]! }));
 }
