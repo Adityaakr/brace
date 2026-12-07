@@ -8,6 +8,8 @@ order books, and opt-in alerts before the print.
 
 ## Sources
 
+World is Brace's prediction-market venue: its live Up/Down rounds, the Fed market, Hedge and Floor all run through `lib/world` and `/api/world/*` (docs/WORLD.md). This file covers the older venue-agnostic engine under `lib/markets`, which still serves the Kalshi ticket and the geo gate. The crowd's odds Brace shows as data (Jupiter, Polymarket, Hyperliquid) are in docs/DATA.md.
+
 | Venue | What we read | Status | Execution |
 |---|---|---|---|
 | Kalshi | Public REST v2, no key. `KXPAYROLLS` (jobs), `KXFEDDECISION` (Fed), `KXCPIYOY` (CPI), hourly SOL/BTC/ETH ladders (`KXSOLD`…), monthly low/high (`KXSOLMINMON`…) | live | external: we hand the user a limit-priced order to place on kalshi.com |
@@ -146,7 +148,7 @@ With none set, failures go to the function log only.
 
 ## Environment
 
-None of these are needed for `pnpm dev`. Without them, Kalshi quotes work, World says its quotes are unavailable, and the alert card stays hidden.
+None of these are needed for `pnpm dev`. Without them, Kalshi quotes work, World's rounds cards are hidden and Hedge and Floor say World is off on this deployment, and the alert card stays hidden.
 
 | Variable | For |
 |---|---|

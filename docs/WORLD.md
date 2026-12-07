@@ -1,36 +1,68 @@
-# World in Brace: odds, Hedge, Floor, positions
+# World in Brace: the prediction-market venue
 
-[World](https://world.xyz) lists event markets whose outcomes are Solana tokens. Brace uses it in four places:
+Brace trades on two venues, both on Solana: [Phoenix](https://phoenix.trade) for perps and [World](https://world.xyz) for prediction markets. World lists markets whose outcomes are Solana tokens. Brace reads them live, prices them and buys them in the trader's own wallet. The other prediction markets Brace shows (Jupiter Prediction Markets first, then Polymarket, Hyperliquid and Kalshi) are odds data only: they are labelled "Odds data" wherever they appear, and nothing is bought on them.
 
 | Where | What | Code |
 |---|---|---|
-| Fed page `/e/fed-2026-12-09` | World's `WXFEDTARGET-26DEC` brackets: bid, ask, mid, open interest | `app/_components/world/WorldOdds.tsx` |
-| Predictions `/predictions` | one strip: the next Fed decision's top three brackets | same file, `WorldOddsStrip` |
+| Trade page `/trade/SOL` (and BTC, ETH, HYPE, XRP) | **World Up/Down rounds**: the open 5-minute, 15-minute and 1-hour round, its price to beat, live Up/Down odds and asks, a countdown, and a ticket that buys Up or Down in the wallet | `app/_components/world/WorldRounds.tsx`, `WorldRoundsServer.tsx` |
+| Landing `/#world` | the same SOL card, live, before sign-in | `app/_components/landing/WorldSection.tsx` |
+| Predictions `/predictions` | the SOL rounds card and the Fed strip, above the odds data | `app/predictions/page.tsx` |
+| Event pages `/e/<id>` | "Trade it on World" first (the Fed's `WXFEDTARGET-26DEC` brackets on the Fed page), then the rounds card for the event's lead asset, then the crowd's odds labelled as data | `WorldOdds.tsx`, `app/e/[event]/page.tsx` |
 | Neutralize ticket, **Hedge** | buy the Fed bracket that hurts the position: hawkish tail for a long, the dovish side for a short | `useWorldCover.ts`, `WorldCover.tsx` |
 | Neutralize ticket, **Floor** | buy the release hour's Down round (Up for a short) on SOL, BTC, ETH, XRP or HYPE (`WX{ASSET}60M`) | same |
 | Portfolio `/portfolio`, `/w/<address>` | the wallet's World positions, refreshed after a fill | `WorldPositions.tsx` |
+| Brace AI | `get_world_markets`: the open rounds for an asset with the price to beat, odds, asks and settlement rule | `lib/ai/tools.ts` |
 
-Polymarket, Kalshi and Hyperliquid stay read-only. World is the one venue Brace buys on, in the trader's own wallet.
+## Up/Down rounds
+
+World runs a round every 5 minutes, 15 minutes and hour for SOL, BTC, ETH, HYPE and XRP: series `WX{ASSET}{5|15|60}M`, events `{series}-{YYMMMDDHHMM}`, one market per event (`{event}-{N}`). Brace reads them in `lib/world/updown.ts` (client-safe shapes) and `WorldClient.rounds()` (`/api/v1/events?seriesTicker=…&status=active&withNestedMarkets=true`, 4 s cache, the three windows in parallel; a window World fails on is left out rather than failing the card).
+
+- **Price to beat:** the market's `metadata.open_price`, the Chainlink open, in units of 1e-11 USD (`chainlinkUsd`). Brace falls back to the number in the subtitle when metadata is missing.
+- **Settlement, stated on every card and ticket:** "Settles on the Chainlink SOL/USD 60-second average (Data Streams). Up wins if the close is at or above the open." Winners auto-redeem in CASH, World's settlement token; each winning contract pays $1.
+- **Buying:** Up buys YES, Down buys NO, through the same quote → order → sign → Lander path as Hedge and Floor (kind `updown` on `/api/world/quote` and `/api/world/order`). The server refuses a round that is not a World round ticker, not active, or under 20 s from its close (`ROUND_LAST_CALL_MS`).
+- **When a round closes** the card re-reads `/api/world/rounds` and moves to the next one.
+
+## Live prices: a server relay
+
+World's price websocket needs the API key, so the browser never opens it. `lib/world/stream.ts` keeps **one** upstream socket per server instance (`wss://api.world.xyz/api/v1/ws`, channel `world_prices`, `x-api-key` header) and fans ticks out to browsers over server-sent events from `GET /api/world/stream?tickers=…`.
+
+- Subscriptions are reference-counted per ticker; the last tick is replayed to a new listener, so a card is live at once.
+- World repeats an unchanged quote every slot (about 400 ms). The hub forwards a tick only when a price moved, so idle rounds cost the browser nothing (see docs/PERF.md).
+- Reconnects back off from 500 ms to 15 s with jitter and re-subscribe; the socket closes 20 s after its last listener leaves.
+- Limits: 16 tickers per browser stream, 400 per hub. The SSE response lives 240 s (`maxDuration` 300); `EventSource` reconnects on its own (`retry: 2000`). A heartbeat comment every 15 s keeps proxies from closing it. The card closes the stream while the tab is hidden.
+
+## Units
+
+World sends volume and open interest in 6-decimal base units (USDC), timestamps in Unix seconds, and Chainlink prices in 1e-11 USD. The Fed market's bracket name is in `title`; its `yesSubTitle` is a bare "Yes", which Brace ignores.
+
+## Region
+
+World's restricted list (the US and its territories plus 34 jurisdictions, `WORLD_RESTRICTED` in `lib/markets/geo.ts`) is enforced on the server:
+- The rounds card renders with its odds but no buy buttons and no world.xyz link for a request from a restricted IP country or attested residence (`worldRegionBlock()`).
+- `/api/world/quote` and `/api/world/order` refuse with 403 before calling World.
+- Otherwise the ticket asks for the country of residence once (`/api/markets/attest`), as the Kalshi ticket does.
 
 ## The key never leaves the server
 
 The browser talks only to Brace's `/api/world/*`. Those routes call World with `x-api-key` from `WORLD_API_KEY` (`lib/world/client.ts`).
-- Without the key, nothing is called. Every surface says "World quotes unavailable: Brace's World API key is pending" and links the market on world.xyz.
+- Without the key, nothing is called. The rounds cards and the landing section are not rendered at all; Hedge, Floor and positions say "World quotes are off on this deployment: no World API key is set." and link the market on world.xyz.
 - `*.workers.dev` hosts are refused.
 - Only https is accepted, except `http://localhost` outside production (the local mock).
 
 | Route | Does |
 |---|---|
 | `GET /api/world/status` | configured or not, in words |
+| `GET /api/world/rounds?asset=SOL` | the open 5-minute, 15-minute and 1-hour rounds (`s-maxage=2`) |
+| `GET /api/world/stream?tickers=A,B` | server-sent events: `ready`, then `tick` per price change, `down` if World's socket refuses; heartbeat every 15 s |
 | `GET /api/world/event/<ticker>` | an event with its markets (10 s cache) |
 | `GET /api/world/history/<ticker>?range=1d\|7d\|30d` | probability history |
 | `GET /api/world/positions?wallet=` | a wallet's positions (no-store) |
-| `POST /api/world/quote` | a Hedge or Floor quote without a wallet (the ticket polls it every 5 s) |
+| `POST /api/world/quote` | a Hedge, Floor or Up/Down quote without a wallet (the ticket polls it every 5 s) |
 | `POST /api/world/order` | re-quote for the wallet and return the unsigned transaction plus a token binding it to the wallet. 409 if the market changed, or World now pays out less or costs more than the trader accepted (past slippage); 403 if the region gate refuses |
 | `POST /api/world/submit` | relay only the order `/order` issued (token), signed by its wallet (ed25519 verified), through World's Lander (`skipPreflight`); on a Lander error, the transaction id still comes back as `expected` |
 | `GET /api/world/confirm?sig=&lvbh=` | confirmation on Brace's RPC, and the Solscan link |
 
-## Sizing and wording
+## Sizing and wording (Hedge, Floor)
 
 - **Size:** the payout covers the margin at risk through the release. That is the position's whole margin when the model's stress move reaches liquidation, else the loss that move would cause (`Ticket.worstCaseWithout`). It is capped at the size on the top of World's book; the ticket then says "capped at the book's size".
 - **The line the trader reads:** "Pay $0.55 to get $25.00 back if the Fed's decision is “50+ bps increase”." It is followed by the price per contract, the max size, and the quote's age.
@@ -58,7 +90,7 @@ The order ticket's risk card (`app/trade/_components/RiskCard.tsx`) offers World
 
 The browser contract is `lib/world/browser.ts`: `quoteWorld`, `orderWorld`, `submitWorld`, `waitWorldConfirmed` and `worldCoverQuote`, the last of which maps a World quote onto the ticket math's `CoverQuote`.
 - A React surface can use `useWorldCoverPanel(args)` with `<WorldCoverDetails>` and `<WorldCoverAction>`.
-- `args` is `{ kind: "hedge" | "floor", eventId, side, symbol, payoutUsd }`.
+- `args` is `{ kind: "hedge" | "floor" | "updown", eventId, side, symbol, payoutUsd, market? }`; `updown` needs `market`, the round's ticker.
 
 ## Local development without a key
 
@@ -78,3 +110,9 @@ The mock's Lander refuses every transaction and `/order` returns a placeholder, 
 | `WORLD_API_URL`, `WORLD_QUOTE_URL`, `WORLD_LANDER_URL` | Overrides; default `https://api.world.xyz`, `https://quote-api.world.xyz`, `https://lander.world.xyz` |
 | `WORLD_FEE_ACCOUNT`, `WORLD_FEE_SCALE` | Optional platform fee on orders |
 | `BRACE_WORLD` | `0` forces World off even with a key; `1` turns the venue-agnostic markets engine's World provider on with fixtures |
+| `WORLD_WS_URL` | Override for the price websocket; default `wss://api.world.xyz/api/v1/ws` |
+
+## Where World differs from its docs
+
+- The docs list the price websocket on the Order API host too. `wss://quote-api.world.xyz/api/v1/ws` refuses the upgrade (no 101); `wss://api.world.xyz/api/v1/ws` works, so Brace uses it.
+- Volume and open interest are base units, not dollar strings, and Fed brackets carry their name in `title`, not `yesSubTitle` (both fixed in `lib/world/parse.ts`, with fixtures recorded from the live API).

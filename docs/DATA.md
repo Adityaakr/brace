@@ -6,7 +6,7 @@ Every module lives in `lib/`. Each has a typed interface, recorded fixtures and 
 
 | Module | What it answers | Entry points | Route |
 |---|---|---|---|
-| `lib/crowd` | Market odds for an event or question: Polymarket and Hyperliquid, plus Kalshi when enabled | `crowd().forEvent()`, `.forKey()`, `.board()`, `.touchLadders()`, `cachedEventCrowd()`, `cachedCrowdBoard()` | `GET /api/v1/crowd` |
+| `lib/crowd` | Market odds for an event or question, read as data (Brace trades on World and Phoenix): Jupiter Prediction Markets first, then Polymarket and Hyperliquid, plus Kalshi when enabled | `crowd().forEvent()`, `.forKey()`, `.board()`, `.touchLadders()`, `cachedEventCrowd()`, `cachedCrowdBoard()` | `GET /api/v1/crowd` |
 | `lib/calendar` | What is scheduled, how much it matters, which markets it moves, and the source | `calendar(q)`, `liveCalendar(q)`, `cachedCalendar()`, `byDay()`, `nextRowFor()` | `GET /api/v1/calendar` |
 | `lib/reactions` | How BTC, ETH and SOL usually move in the hour after a release | `reaction(kind, asset)`, `lastPrints()`, `reactionSentence()`, `measuredBeta()` | (static JSON) |
 | `lib/venues` | A wallet's perp positions on Phoenix, Jupiter Perps, Pacifica, BULK and Bullet | `portfolio(address)`, `venues().read(venue, address)` | `GET /api/v1/positions/{address}` |
@@ -21,8 +21,12 @@ Every module lives in `lib/`. Each has a typed interface, recorded fixtures and 
 - `source`, `asOf` (when Brace read it) and `stale` (a failing source served from cache).
 - `url`, `volumeUsd`, `closesAt`, and `calendarKind`, which links the question to a slate event.
 
-Sources:
+Sources, in order of preference. All of them are odds data: Brace never buys on them, and the pages label them "Odds data". Brace's venues are World (prediction markets, docs/WORLD.md) and Phoenix (perps).
 
+- **Jupiter Prediction Markets** (`lib/crowd/jupiter.ts`, `https://api.jup.ag/prediction/v1`). `GET /events/search?query=` (cached 5 minutes) finds the catalog question; `pickHit` takes the open event whose title matches the entry's `jupiter.title` and closes first, so December's Fed decision gives way to January's once it closes. `GET /events/{id}?includeMarkets=true` gives the books; prices are micro-USD (`buyYesPriceUsd`, `sellYesPriceUsd`), and the YES mid is their mean. Each event is mapped onto the Gamma shape and through Polymarket's converter, so headlines, bucket order and history refs read the same; the market links to `https://jup.ag/prediction/<eventId>`. No key is needed (`JUPITER_API_KEY` raises the rate limit). Jupiter covers the Fed, BoC, SNB, ECB, BoE, BoJ, core CPI, core PCE, payrolls, unemployment, GDP, Broadcom's EPS and the shutdown question.
+  - Jupiter's listings are Polymarket's books on Solana (`POLY-<id>`, the same CLOB token ids). So when Jupiter answers a question, the board drops Polymarket's copy of it; Polymarket's CLOB history still draws the 7-day chart through the shared token ids.
+  - Jupiter has no headline CPI, crypto touch ladders or NFL games; those stay on Polymarket and Hyperliquid.
+  - Jupiter's Kalshi markets are legacy: it refuses new buys on them (`kalshi_buys_disabled`) and does not re-serve live Kalshi odds, so Brace's Kalshi setting is unchanged.
 - **Polymarket Gamma.** `/events?series_id=…&closed=false&order=endDate&ascending=true` returns the next open event of each recurring series (Fed 35, CPI 10007, jobs 10028, and so on; the full list is in `catalog.ts`). NFL games come from `/markets?sports_market_types=moneyline&tag_id=450`, because event payloads are about 1 MB per game. Price history comes from CLOB `/prices-history`.
 - **Hyperliquid HIP-4.** POST `/info` with `outcomeMeta`, cached 5 minutes, and with `allMids`, cached for the TTL. It covers the Fed decision (question 545), BTC price touches and NFL winners.
 - **Kalshi.** This is the existing `lib/markets` provider. It is only used when `KALSHI_PUBLIC_DISPLAY` is not `0`.
@@ -32,8 +36,9 @@ Environment variables:
 | Variable | Default | Effect |
 |---|---|---|
 | `KALSHI_PUBLIC_DISPLAY` | on | Set it to `0`, `false`, `no` or `off` to hide Kalshi everywhere, including the registry used by `liveEventOdds`. |
-| `CROWD_SOURCES` | `polymarket,hyperliquid,kalshi` | Sets the order of preference for `pick: "best"`. |
+| `CROWD_SOURCES` | `jupiter,polymarket,hyperliquid,kalshi` | Sets the order of preference for `pick: "best"`. |
 | `CROWD_TTL_SECONDS` | 60 | Server cache lifetime, clamped to 5–600. |
+| `JUPITER_API_KEY` | none | Optional; sent as `x-api-key` to raise Jupiter's rate limit. |
 
 On an event page, `LiveOdds` shows Kalshi when it has the event. Otherwise it falls back to `cachedEventCrowd(kind, releaseAt, "best")`. Either way the odds are labelled with their source and read time.
 
