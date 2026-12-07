@@ -494,16 +494,19 @@ export default function AskPanel({ open, request, onClose }: { open: boolean; re
           <div className={s.welcome}>
             <p className={s.hello}>{ctx ? `Ask about ${ctx.label}` : "Ask about markets, events and liq odds"}</p>
             <p className={s.helloSub}>
-              Every answer is read live, not remembered: Phoenix markets and positions, Brace&apos;s event calendar and liq-odds model, and the crowd&apos;s odds,
-              with each source named.
+              Every answer is read live, not remembered: Phoenix markets and positions, World&apos;s live rounds, Brace&apos;s event calendar and liq-odds model, and
+              the crowd&apos;s odds as data (Jupiter first), with each source named.
             </p>
             <ul className={s.reads} aria-label="What Brace AI reads">
               <li>
                 <SourceBadge source="phoenix" label="Phoenix perps" />
               </li>
+              <li>
+                <SourceBadge source="world" label="World markets" />
+              </li>
               <li>Event calendar</li>
               <li>Liq-odds model</li>
-              <li>Crowd odds</li>
+              <li>Odds data</li>
             </ul>
             <p className={s.suggestHead}>{ctx ? `Suggested for ${ctx.label}` : "Suggested"}</p>
             <div className={s.suggest}>

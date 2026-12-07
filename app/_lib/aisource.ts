@@ -12,6 +12,7 @@ import { hypotheticalOdds } from "@/lib/ai/odds";
 import { computeLiqOdds, liqDistance, liquidationPrice, marginStateOf } from "@/lib/odds";
 import { getAccount, getMarkets, type MarketInfo } from "@/lib/phoenix";
 import { getMarketsView, type MarketRow } from "./catalog";
+import { world } from "@/lib/world/client";
 import { crowdFor } from "./crowd";
 import { getEventDef, hasReceipt } from "./data";
 import { historyRead } from "./eventinsight";
@@ -61,6 +62,15 @@ export function aiData(now: number, book: string | null): AiData {
     },
 
     crowd: (key) => crowdFor(key),
+    world: async (asset) => {
+      const w = world();
+      if (!w.configured) return null;
+      try {
+        return await w.rounds(asset);
+      } catch {
+        return null;
+      }
+    },
 
     async odds({ symbol, side, leverage, eventId }) {
       const mi = (await info()).get(symbol);

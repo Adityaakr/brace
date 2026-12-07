@@ -129,7 +129,8 @@ export function Hero() {
         <p className={`${s.heroSub} rise-text`}>
           Earnings, token unlocks, options expiries, central banks on the other side of the world, jobs reports: something
           scheduled moves your market almost every day. Brace Markets marks each one on the chart, shows you what the crowd
-          expects, and tells you the odds it liquidates your position before you place&nbsp;the&nbsp;trade.
+          expects, and tells you the odds it liquidates your position before you place&nbsp;the&nbsp;trade. Trade the perp on Phoenix and the
+          event itself on World, both on Solana, signed in your own&nbsp;wallet.
         </p>
         <Suspense fallback={<p className={s.heroLive} aria-hidden="true" />}>
           <HeroLive />
@@ -161,7 +162,7 @@ function HeroTag({ children, count }: { children?: React.ReactNode; count?: numb
       <span className={s.tagChip}>
         <span className="live-dot" aria-hidden="true" /> Live
       </span>
-      <span className={s.tagText}>{children ?? "Phoenix perps · Solana"}</span>
+      <span className={s.tagText}>{children ?? "Phoenix perps · World markets · Solana"}</span>
       {count ? <span className={`num ${s.tagCount}`}>· {count} events in the next 8 days</span> : null}
     </span>
   );
@@ -1055,7 +1056,7 @@ export function How({ data }: { data: LandingData }) {
               Timeout cuts leverage before the release in one signature, shows your odds before and after, and leaves a one-tap restore for when the window closes.
             </p>
             <p className={s.stepNext}>
-              <strong>Next:</strong> Hedge and Floor bought on World, and a keeper that cuts and restores for you.
+              <strong>Also live:</strong> Hedge and Floor bought on World, in your own wallet. <strong>Next:</strong> a keeper that cuts and restores for you.
             </p>
             <a href="#roadmap" className={s.more}>
               See the roadmap <Icon name="arrow" size={16} />
@@ -1760,22 +1761,24 @@ function SourceRow({ line, stack }: { line: SourceLine; stack?: boolean }) {
 }
 
 export function Sources() {
-  // World joins crowd odds once it grants access; until then it is not listed.
+  // Venues first (where trades happen), then the read-only odds data.
   const B = BRANDS;
   const groups: { h: string; id: string; lines: SourceLine[] }[] = [
     {
-      h: "Trading",
+      h: "Where you trade",
       id: "trading",
       lines: [
         { text: "Phoenix perps: markets, order book, trades, accounts", brands: [B.phoenix] },
+        { text: "World prediction markets: Up/Down rounds and event markets, live prices, orders landed through World's Lander", brands: [B.world] },
         { text: "Solana mainnet: balances and transactions", brands: [B.solana] },
       ],
     },
     {
-      h: "Crowd odds",
+      h: "Odds data (read only)",
       id: "crowd",
       lines: [
-        { text: "Polymarket", brands: [B.polymarket] },
+        { text: "Jupiter Prediction Markets (Polymarket's books on Solana)", brands: [B.jupiter] },
+        { text: "Polymarket, for what Jupiter does not list and price history", brands: [B.polymarket] },
         { text: "Hyperliquid outcome markets", brands: [B.hyperliquid] },
         ...(kalshiShown() ? [{ text: "Kalshi", brands: [B.kalshi] }] : []),
       ],
@@ -2247,7 +2250,7 @@ const FAQ = [
   },
   {
     q: "Where do the crowd odds come from?",
-    a: "Public prediction markets, including Polymarket and Hyperliquid's outcome markets. Each one shows its source and a link, and Brace never edits them.",
+    a: "Public prediction markets, read as data: Jupiter Prediction Markets first (Polymarket's books on Solana), then Polymarket and Hyperliquid's outcome markets. Each one shows its source and a link, and Brace never edits them. Brace's own trades happen on World and Phoenix.",
   },
   {
     q: "What does it cost?",

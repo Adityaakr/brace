@@ -72,7 +72,7 @@ export async function WorldOdds({ eventId, cls }: { eventId: string; cls: OddsCl
   return (
     <section className="box" id="world" aria-labelledby="world-h">
       <div className="box-head">
-        <h2 id="world-h">On World, settled on Solana</h2>
+        <h2 id="world-h">Trade it on World</h2>
         <a href={url} target="_blank" rel="noreferrer" className="small link">
           <SourceBadge source="world" label="World" /> {link.ticker} ↗
         </a>
@@ -80,8 +80,8 @@ export async function WorldOdds({ eventId, cls }: { eventId: string; cls: OddsCl
       <div className="box-body">
         {read.ok ? <Brackets ev={read.event} cls={cls} /> : <Off reason={read.reason} url={url} />}
         <p className="tiny faint" style={{ margin: 0 }}>
-          World&apos;s outcomes are Solana tokens: a long through this decision can buy the hawkish bracket as a hedge from its ticket&apos;s Hedge option. It pays on
-          the decision, not on the price move.
+          World is Brace&apos;s venue for event markets: outcomes are Solana tokens you buy in your own wallet, and a long through this decision can buy the hawkish
+          bracket as a hedge from its ticket&apos;s Hedge option. It pays on the decision, not on the price move. Settled by World through Chainlink.
         </p>
       </div>
     </section>

@@ -316,7 +316,7 @@ describe("runTool", () => {
     expect(body.position.marginMode).toBe("isolated");
   });
   it("keeps every tool read-only and the list stable", () => {
-    expect(TOOLS.map((t) => t.name)).toEqual(["list_events", "get_event", "get_market", "list_markets", "get_crowd_odds", "liq_odds", "my_positions"]);
+    expect(TOOLS.map((t) => t.name)).toEqual(["list_events", "get_event", "get_market", "list_markets", "get_crowd_odds", "get_world_markets", "liq_odds", "my_positions"]);
     for (const t of TOOLS) expect(t.name).not.toMatch(/order|trade|send|sign|transfer|withdraw/);
   });
 });

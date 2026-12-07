@@ -197,9 +197,6 @@
 .foot {
   margin: 0;
 }
-.wrap[data-compact] .foot {
-  display: none;
-}
 @media (max-width: 899px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);

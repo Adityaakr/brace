@@ -80,7 +80,7 @@ export const SECTION_TABS = {
     { href: "/board", label: "Liquidation board", match: (p: string) => p === "/board" },
   ],
   predictions: [
-    { href: "/predictions", label: "Every venue", match: (p: string) => p === "/predictions" },
+    { href: "/predictions", label: "World and odds", match: (p: string) => p === "/predictions" },
     { href: "/markets/predictions", label: "Kalshi board", match: (p: string) => p === "/markets/predictions", kalshi: true },
   ],
   proof: [

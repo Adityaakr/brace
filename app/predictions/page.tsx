@@ -10,6 +10,7 @@ import { ReaderPanel } from "../_components/predictions/ReaderPanel";
 import { Ticker } from "../_components/motion/Ticker";
 import { SectionTabs } from "../_components/shell/SectionTabs";
 import { WorldOddsStrip } from "../_components/world/WorldOdds";
+import { WorldRoundsServer } from "../_components/world/WorldRoundsServer";
 import { fmtAgo, fmtUsdCompact } from "../_lib/format";
 import { getPredictions, resolveGroups, type PredCard } from "../_lib/predictions";
 import { questionTrends } from "../_lib/predtrends";
@@ -19,7 +20,7 @@ import x from "../_components/predictions/explorer.module.css";
 export const metadata: Metadata = {
   title: "Prediction markets",
   description:
-    "What Polymarket, Hyperliquid and Kalshi price for the Fed, inflation, jobs, central banks, crypto price targets, earnings and politics, next to the Phoenix perps each event moves and the liq odds through it.",
+    "Trade World's live Up/Down rounds and Fed market, with the crowd's odds from Jupiter, Polymarket, Hyperliquid and Kalshi as data, next to the Phoenix perps each event moves and the liq odds through it.",
 };
 
 export default function PredictionsPage() {
@@ -29,7 +30,8 @@ export default function PredictionsPage() {
         <div>
           <h1>Prediction markets</h1>
           <p>
-            What the crowd prices for every event that moves a perp, live from Polymarket, Hyperliquid and Kalshi. Each question sits next to the Phoenix markets its event
+            Trade on World: its live Up/Down rounds and its Fed market, signed in your own wallet. Below, what the crowd prices for every event that moves a Phoenix perp,
+            read as odds data from Jupiter (Polymarket&apos;s books on Solana), Polymarket, Hyperliquid and Kalshi. Each question sits next to the Phoenix markets its event
             moves and the odds a leveraged position liquidates through it.
           </p>
         </div>
@@ -51,9 +53,9 @@ async function Body() {
   if (!view || !view.sections.length) {
     return (
       <div className="box card-pad">
-        <h2 className="h3">The prediction venues aren&apos;t answering right now</h2>
+        <h2 className="h3">The odds sources aren&apos;t answering right now</h2>
         <p className="small muted" style={{ marginTop: 6 }}>
-          Brace reads Polymarket, Hyperliquid and Kalshi&apos;s public APIs and keeps the last good copy for a minute. Nothing here is estimated: when no venue answers, the
+          Brace reads Jupiter, Polymarket, Hyperliquid and Kalshi&apos;s public APIs for odds and keeps the last good copy for a minute. Nothing here is estimated: when no venue answers, the
           page says so. The <Link href="/events">event calendar</Link> and every <Link href="/trade/SOL">liq odds number</Link> still work.
         </p>
       </div>
@@ -86,7 +88,7 @@ async function Body() {
           <dd className="num">{view.totals.volume24hUsd > 0 ? <Ticker value={fmtUsdCompact(view.totals.volume24hUsd)} on="load" /> : "—"}</dd>
         </div>
         <div>
-          <dt>Venues</dt>
+          <dt>Odds data</dt>
           <dd>
             {view.sources.map((v) => (
               <span key={v.source} className={x.src} data-on={v.enabled ? "" : undefined} title={v.note ?? (v.enabled ? undefined : `${v.label} is off on this deployment`)}>
@@ -103,9 +105,15 @@ async function Body() {
         </div>
       </dl>
 
-      <Suspense fallback={null}>
-        <WorldOddsStrip now={now} />
-      </Suspense>
+      {/* World first: where Brace trades. The odds below are data. */}
+      <div className="stack" style={{ "--gap": "12px", marginBottom: 16 } as React.CSSProperties}>
+        <Suspense fallback={null}>
+          <WorldRoundsServer asset="SOL" />
+        </Suspense>
+        <Suspense fallback={null}>
+          <WorldOddsStrip now={now} />
+        </Suspense>
+      </div>
 
       {view.next ? (
         <section className={x.lead} aria-label="Next to resolve">
@@ -139,9 +147,9 @@ async function Body() {
       </section>
 
       <p className={x.foot}>
-        Sources:{" "}
+        Odds data (read only, not where you trade):{" "}
         <SourceList items={view.sources.filter((v) => v.enabled).map((v) => ({ source: v.source, label: SOURCE_LABEL[v.source] }))} />
-        . Mid of bid and ask, renormalised across exclusive outcomes. 24 h change and the week&apos;s line follow Polymarket&apos;s price history; other venues keep none. Read{" "}
+        . Mid of bid and ask, renormalised across exclusive outcomes. 24 h change and the week&apos;s line follow Polymarket&apos;s price history (Jupiter re-serves the same books); other sources keep none. Trades happen on World and Phoenix. Read{" "}
         {fmtAgo(asOf, now)}.
       </p>
     </>

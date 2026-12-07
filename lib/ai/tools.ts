@@ -12,6 +12,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { CalendarCategory, CalendarRow, Impact } from "@/lib/calendar/types";
 import type { CrowdMarket } from "@/lib/crowd/types";
+import { ROUND_ASSETS, type UpDownBoard } from "@/lib/world/updown";
 import type { Card, EventCard } from "./types";
 import { crowdFacts, eventCard, marketCard, marketFacts, odds20, pct, rowFacts, text, type MarketLike } from "./shape";
 
@@ -90,6 +91,8 @@ export interface AiData {
   odds(q: { symbol: string; side: "long" | "short"; leverage: number; eventId?: string }): Promise<HypoOdds | { error: string }>;
   /** The signed-in trader's book; null when signed out. */
   book(): Promise<BookFacts | null>;
+  /** World's open Up/Down rounds for an asset (World is Brace's prediction-market venue); null when World is off. */
+  world?(asset: string): Promise<UpDownBoard | null>;
 }
 
 const CATEGORIES: CalendarCategory[] = ["rates", "inflation", "jobs-growth", "supply", "earnings", "crypto", "hours", "commodities", "politics", "sports"];
@@ -163,11 +166,23 @@ export const TOOLS: Tool[] = [
   {
     name: "get_crowd_odds",
     description:
-      "What a prediction market (Polymarket or Hyperliquid) prices for one question (for a calendar event, get_event already includes this): every outcome's probability, traded volume and when Brace read it. Keys: fed, boc, snb, ecb, boe, boj, cpi, core-cpi, core-pce, payrolls, unemployment, gdp, sol-week, btc-week, eth-week, sol-month, btc-month, eth-month, avgo-eps, shutdown, nfl. Calendar rows carry their crowdKey.",
+      "What the crowd prices for one question, read as odds data (Jupiter Prediction Markets first, then Polymarket, Hyperliquid); not where Brace trades (for a calendar event, get_event already includes this): every outcome's probability, traded volume and when Brace read it. Keys: fed, boc, snb, ecb, boe, boj, cpi, core-cpi, core-pce, payrolls, unemployment, gdp, sol-week, btc-week, eth-week, sol-month, btc-month, eth-month, avgo-eps, shutdown, nfl. Calendar rows carry their crowdKey.",
     input_schema: {
       type: "object",
       properties: { key: { type: "string", enum: [...CROWD_KEYS] } },
       required: ["key"],
+      additionalProperties: false,
+    },
+    eager_input_streaming: true,
+  },
+  {
+    name: "get_world_markets",
+    description:
+      "World (world.xyz), the prediction-market venue Brace trades on: the open Up/Down round in each window (5 min, 15 min, 1 hour) for an asset, with the price to beat (Chainlink open), World's Up probability, the Up and Down asks, time left, and the settlement rule (Chainlink 60-second average; Up wins at or above the open). Users trade these from the trade page in their own wallet.",
+    input_schema: {
+      type: "object",
+      properties: { asset: { type: "string", enum: [...ROUND_ASSETS] } },
+      required: ["asset"],
       additionalProperties: false,
     },
     eager_input_streaming: true,
@@ -204,6 +219,7 @@ export const TOOL_LABEL: Record<string, string> = {
   get_market: "Reading the market",
   list_markets: "Scanning Phoenix markets",
   get_crowd_odds: "Checking the crowd's odds",
+  get_world_markets: "Reading World's live rounds",
   liq_odds: "Running the liq-odds model",
   my_positions: "Reading your positions",
 };
@@ -423,9 +439,35 @@ export async function runTool(name: string, input: unknown, data: AiData, reg: R
         const key = optEnum(a.key, "key", CROWD_KEYS);
         if (!key) throw new BadInput("key is required");
         const c = await data.crowd(key);
-        if (!c) return out({ key, available: false, note: "No enabled prediction market answers this question right now." }, "Polymarket / Hyperliquid", now);
+        if (!c) return out({ key, available: false, note: "No enabled prediction market answers this question right now." }, "Jupiter / Polymarket / Hyperliquid", now);
         reg.addSource(c.source);
         return out({ key, ...crowdFacts(c, 10) }, c.source, now);
+      }
+      case "get_world_markets": {
+        const asset = optEnum(a.asset, "asset", ROUND_ASSETS);
+        if (!asset) throw new BadInput("asset is required");
+        const b = data.world ? await data.world(asset) : null;
+        if (!b) return out({ asset, available: false, note: "World's rounds are not available on this deployment right now." }, "World", now);
+        reg.addSource("world");
+        return out(
+          {
+            asset,
+            venue: "World (world.xyz): trade from Brace's trade page, signed in your own wallet",
+            settlement: `Chainlink ${asset}/USD 60-second average; Up wins if the close is at or above the open`,
+            rounds: b.rounds.map((r) => ({
+              window: r.windowMin === 60 ? "1 hour" : `${r.windowMin} minutes`,
+              priceToBeat: r.priceToBeat,
+              upPct: r.up === null ? null : pct(r.up),
+              upAskCents: r.yesAsk === null ? null : Math.round(r.yesAsk * 100),
+              downAskCents: r.noAsk === null ? null : Math.round(r.noAsk * 100),
+              closesAt: new Date(r.closeTime).toISOString(),
+              secondsLeft: Math.max(0, Math.round((r.closeTime - now) / 1000)),
+              page: `/trade/${asset}`,
+            })),
+          },
+          "World (api.world.xyz)",
+          now,
+        );
       }
       case "liq_odds": {
         const sym = symbolOf(a.symbol);

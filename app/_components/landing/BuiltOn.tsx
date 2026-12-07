@@ -3,9 +3,10 @@ import s from "./landing.module.css";
 
 /**
  * Two logo groups under the hero buttons, each with its official mark
- * (sources and files in ./brands.ts): "Built on" names the networks and
- * services trades run on; "Odds from" names the read-only prediction-market
- * sources Brace shows prices from.
+ * (sources and files in ./brands.ts): "Trade on" names the two venues
+ * trades run on, Phoenix (perps) and World (prediction markets), then the
+ * chain and sign-in; "Odds data from" names the read-only prediction-market
+ * sources Brace shows prices from, Jupiter first.
  * Files, not inline SVG: the path data would otherwise ship twice (HTML and
  * the RSC payload) ahead of the hero's LCP; as files they cache across
  * visits. Each <img> has a fixed box, so loading never shifts the layout.
@@ -15,8 +16,8 @@ import s from "./landing.module.css";
 
 const H = 18;
 
-const BUILT_ON: Brand[] = [BRANDS.solana, BRANDS.phoenix, BRANDS.world, BRANDS.privy];
-const ODDS_FROM: Brand[] = [BRANDS.polymarket, BRANDS.hyperliquid, BRANDS.kalshi];
+const BUILT_ON: Brand[] = [BRANDS.phoenix, BRANDS.world, BRANDS.solana, BRANDS.privy];
+const ODDS_FROM: Brand[] = [BRANDS.jupiter, BRANDS.polymarket, BRANDS.hyperliquid, BRANDS.kalshi];
 
 function Group({ id, label, brands }: { id: string; label: string; brands: Brand[] }) {
   return (
@@ -43,8 +44,8 @@ export function BuiltOn({ kalshi }: { kalshi: boolean }) {
   const odds = kalshi ? ODDS_FROM : ODDS_FROM.filter((b) => b !== BRANDS.kalshi);
   return (
     <div className={`${s.builtOnRows} rise rise-4`}>
-      <Group id="built-on" label="Built on" brands={BUILT_ON} />
-      <Group id="odds-from" label="Odds from" brands={odds} />
+      <Group id="built-on" label="Trade on" brands={BUILT_ON} />
+      <Group id="odds-from" label="Odds data from" brands={odds} />
     </div>
   );
 }

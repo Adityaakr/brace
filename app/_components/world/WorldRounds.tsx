@@ -152,8 +152,14 @@ export function WorldRounds({ asset, initial, restricted, compact = false }: { a
       ) : null}
 
       <p className={`${s.foot} tiny faint`}>
-        {settlementLine(asset)}. Up wins if the close is at or above the open. World is where this trades: you sign in your own wallet and World&apos;s Lander lands it on
-        Solana. Brace&apos;s other odds (Jupiter, Polymarket, Hyperliquid) are data only.
+        {settlementLine(asset)}. Up wins if the close is at or above the open.
+        {compact ? null : (
+          <>
+            {" "}
+            World is where this trades: you sign in your own wallet and World&apos;s Lander lands it on Solana. Brace&apos;s other odds (Jupiter, Polymarket, Hyperliquid)
+            are data only.
+          </>
+        )}
       </p>
     </section>
   );

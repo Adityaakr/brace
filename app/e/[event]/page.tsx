@@ -12,6 +12,7 @@ import { OddsChart, SERIES_COLORS } from "../../_components/charts/OddsChart";
 import { Countdown } from "../../_components/Countdown";
 import { SourceBadge } from "../../_components/SourceBadge";
 import { WorldOdds } from "../../_components/world/WorldOdds";
+import { WorldRoundsServer } from "../../_components/world/WorldRoundsServer";
 import { MarketLogo } from "../../_components/markets/MarketLogo";
 import { savedBookAddress } from "../../_lib/book";
 import { getUpcoming } from "../../_lib/data";
@@ -22,6 +23,7 @@ import { moveFor } from "../../_lib/events";
 import { alertHref, eventHref, tradeHref } from "../../_lib/links";
 import type { SlateEvent } from "../../_lib/model";
 import { worldEventFor } from "@/lib/world/events";
+import { roundAsset } from "@/lib/world/updown";
 import { requestNow } from "../../_lib/time";
 import s from "./event.module.css";
 
@@ -159,12 +161,16 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
 
       <div className={s.grid}>
         <div className={s.main}>
-          {page.crowd ? <Crowd page={page} /> : null}
+          {/* World is where Brace trades: its market on this event first, then its live rounds on the asset the release moves. */}
           {worldEventFor(row.id) ? (
             <Suspense fallback={<div className="box" style={{ minHeight: 220 }} aria-busy="true" />}>
               <WorldOdds eventId={row.id} cls={{ outs: s.outs, swatch: s.swatch, label: s.outLabel, bar: s.outBar, question: s.question }} />
             </Suspense>
           ) : null}
+          <Suspense fallback={null}>
+            <WorldRoundsServer asset={row.moves.symbols.map(roundAsset).find((a) => a !== null) ?? "SOL"} compact />
+          </Suspense>
+          {page.crowd ? <Crowd page={page} /> : null}
           <Impact page={page} />
           <PastReleases h={page.hist} />
           {page.slate ? <Board page={page} /> : null}
@@ -210,7 +216,9 @@ function Crowd({ page }: { page: EventPage }) {
   return (
     <section className="box" aria-labelledby="crowd-h">
       <div className="box-head">
-        <h2 id="crowd-h">What the crowd prices</h2>
+        <h2 id="crowd-h">
+          What the crowd prices <span className="tag" title="Read for odds only. Brace trades on World and Phoenix.">Odds data</span>
+        </h2>
         {c ? (
           <span className={s.crowdMeta}>
             {page.crowdRead ? (

@@ -3,6 +3,7 @@ import { ATTEST_COOKIE, decodeAttestation } from "@/lib/markets/attest";
 import { countryName, ipCountryFrom, isRestricted, normCountry } from "@/lib/markets/geo";
 import { world } from "@/lib/world/client";
 import type { UpDownBoard } from "@/lib/world/updown";
+import { requestNow } from "../../_lib/time";
 import { WorldRounds } from "./WorldRounds";
 
 /** How long a page waits for World before the card reads the rounds itself in the browser. */
@@ -22,11 +23,11 @@ export async function worldRegionBlock(): Promise<string | null> {
   return hit ? `World isn't available in ${countryName(hit)}, so Brace shows its odds here but offers no World trades.` : null;
 }
 
-async function readBoard(asset: string): Promise<UpDownBoard | null> {
+async function readBoard(asset: string, now: number): Promise<UpDownBoard | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      world().rounds(asset),
+      world().rounds(asset, now),
       new Promise<null>((r) => {
         timer = setTimeout(() => r(null), WAIT_MS);
       }),
@@ -44,6 +45,8 @@ async function readBoard(asset: string): Promise<UpDownBoard | null> {
  */
 export async function WorldRoundsServer({ asset, compact }: { asset: string; compact?: boolean }) {
   if (!world().configured) return null;
-  const [board, restricted] = await Promise.all([readBoard(asset), worldRegionBlock()]);
+  // Request time first: the card renders at request time, never into a prerendered shell.
+  const now = await requestNow();
+  const [board, restricted] = await Promise.all([readBoard(asset, now), worldRegionBlock()]);
   return <WorldRounds asset={asset} initial={board} restricted={restricted} compact={compact} />;
 }

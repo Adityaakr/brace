@@ -135,7 +135,7 @@ export function Featured({
 
       <section className={x.block} aria-labelledby="feat-venues">
         <h3 id="feat-venues" className={x.blockH}>
-          Every venue pricing it
+          Every odds source pricing it
         </h3>
         <ul className={x.venues}>
           {venues.map((v, i) => (

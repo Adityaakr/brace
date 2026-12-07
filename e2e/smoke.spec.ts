@@ -9,8 +9,10 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
   // The whole story on one page, in order; How it works, Proof and About reuse its sections.
   const order = ["problem", "markets", "events", "priced", "how", "tour", "odds", "solana", "security", "sources", "who", "proof", "roadmap", "faq"];
   for (const id of order) await expect(page.locator(`section#${id}`), id).toHaveCount(1);
-  const ids = await page.locator("section[id]").evaluateAll((els) => els.map((e) => e.id));
-  expect(ids.filter((id) => order.includes(id))).toEqual(order);
+  // Streamed sections land in a hidden holder first and React moves them into place: read the order once they have moved.
+  await expect
+    .poll(() => page.locator("section[id]").evaluateAll((els, want) => els.filter((e) => !e.closest("[hidden]")).map((e) => e.id).filter((id) => want.includes(id)), order))
+    .toEqual(order);
   // The header's anchors land on sections of this page.
   for (const a of await page.getByRole("navigation", { name: "Brace Markets sections" }).getByRole("link").all()) {
     const href = (await a.getAttribute("href")) ?? "";
@@ -24,17 +26,18 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
   // Why Solana: five claims, each linked to its proof.
   await expect(page.locator("#solana article")).toHaveCount(5);
   for (const a of await page.locator("#solana article a").all()) await expect(a).toHaveAttribute("href", /^(\/|https:\/\/solscan\.io\/)/);
-  // "Built on" and "Odds from": each service's official mark, named and linked to its own site, every mark loaded.
-  const builtOn = page.getByRole("list", { name: "Built on" });
-  const oddsFrom = page.getByRole("list", { name: "Odds from" });
-  for (const [name, href] of [["Solana", "https://solana.com"], ["Phoenix", "https://phoenix.trade"], ["World", "https://world.xyz"], ["Privy", "https://www.privy.io"]]) {
+  // "Trade on" (the venues, Phoenix and World first) and "Odds data from": each service's official mark, named and linked, every mark loaded.
+  const builtOn = page.getByRole("list", { name: "Trade on" });
+  const oddsFrom = page.getByRole("list", { name: "Odds data from" });
+  for (const [name, href] of [["Phoenix", "https://phoenix.trade"], ["World", "https://world.xyz"], ["Solana", "https://solana.com"], ["Privy", "https://www.privy.io"]]) {
     await expect(builtOn.getByRole("link", { name, exact: true }), name).toHaveAttribute("href", href);
   }
-  for (const [name, href] of [["Polymarket", "https://polymarket.com"], ["Hyperliquid", "https://hyperfoundation.org"]]) {
+  await expect(builtOn.getByRole("link").first()).toHaveAccessibleName("Phoenix");
+  for (const [name, href] of [["Jupiter", "https://jup.ag"], ["Polymarket", "https://polymarket.com"], ["Hyperliquid", "https://hyperfoundation.org"]]) {
     await expect(oddsFrom.getByRole("link", { name, exact: true }), name).toHaveAttribute("href", href);
   }
-  // Data sources are never listed as something Brace is built on.
-  await expect(builtOn.getByRole("link", { name: /Polymarket|Hyperliquid|Kalshi/ })).toHaveCount(0);
+  // Data sources are never listed as somewhere Brace trades.
+  await expect(builtOn.getByRole("link", { name: /Jupiter|Polymarket|Hyperliquid|Kalshi/ })).toHaveCount(0);
   for (const img of await page.locator("ul[aria-labelledby] img").all()) {
     await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
   }
@@ -49,7 +52,9 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
   // The copy's corrections hold: no "safe" leverage, no superlative; Timeout is live and what is not built says Next.
   await expect(page.getByText(/safe \d+x|fastest perps venue|multiplies the two/i)).toHaveCount(0);
   await expect(page.locator("#how").getByText("Live: Timeout", { exact: true })).toBeAttached();
-  await expect(page.locator("#how").getByText(/^Next: Hedge and Floor bought on World/)).toBeAttached();
+  await expect(page.locator("#how").getByText(/^Also live: Hedge and Floor bought on World/)).toBeAttached();
+  // World, the venue: its live rounds sit on the landing, with the Chainlink settlement stated.
+  await expect(page.locator("#world")).toContainText(/Chainlink/);
 
   // More in the app: Fix my odds and alerts, each with its way in.
   const more = page.locator("#tour article");

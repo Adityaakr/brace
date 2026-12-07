@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MarketingHeader } from "./_components/SiteHeader";
 import { Faq, FinalCta, Hero, LandingFooter, LiveSections, Proof, Roadmap, Security, Sources, Venue, Who, WhySolana } from "./_components/landing/sections";
+import { WorldSection } from "./_components/landing/WorldSection";
 import { SITE_DESCRIPTION, SITE_TITLE } from "./_lib/headline";
 import s from "./_components/landing/landing.module.css";
 
@@ -43,6 +44,7 @@ export default function Landing() {
       <Suspense fallback={<div className={s.tickerWrap} style={{ minHeight: 112 }} aria-busy="true" />}>
         <LiveSections />
       </Suspense>
+      <WorldSection />
       <Suspense fallback={null}>
         <Venue />
       </Suspense>
