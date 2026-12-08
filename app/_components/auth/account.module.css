@@ -97,6 +97,13 @@
    chip keeps the identity short (80px, about a short address; 104px from 1200px) and leaves the
    SOL balance to the menu, so the row never overflows or wraps (measured on bracemarkets.com,
    Dec 8 2026). */
+/* Tablets and small laptops: the nav takes the row, so the chip is the wallet mark alone (the
+   identity is in its title and the menu). */
+@media (min-width: 720px) and (max-width: 1099px) {
+  .addr {
+    display: none;
+  }
+}
 @media (min-width: 1200px) {
   .addr {
     max-width: 104px;
