@@ -12,6 +12,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Typecheck, lint and unit tests: about 3 minutes.
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -39,8 +40,42 @@ jobs:
       - run: pnpm test
         env:
           BRACE_TEST_DATABASE_URL: postgres://brace:brace@localhost:5432/brace_test
+
+  # The production build and every Playwright test, split across four runners.
+  # On one runner the suite took 8-11 minutes on a single worker (a 2-vCPU
+  # runner gets one) and pushed the job past its 15-minute limit, which GitHub
+  # reports as "cancelled" (runs 211, 213, 215, 216 on Dec 8 2026). Each shard
+  # runs its quarter of the test files on its own server, so no test is dropped
+  # and no shard shares a server's load with another.
+  e2e:
+    name: e2e (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - name: Playwright smoke
-        run: |
-          pnpm exec playwright install --with-deps chromium
-          pnpm e2e
+      # Chromium itself is cached per lockfile; its system libraries come from apt each run.
+      - name: Cache Playwright's Chromium
+        id: browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install Chromium
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Install Chromium's system libraries
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+      - name: Playwright (shard ${{ matrix.shard }} of 4)
+        run: pnpm e2e --shard=${{ matrix.shard }}/4

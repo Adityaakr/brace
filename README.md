@@ -544,7 +544,7 @@ what only mainnet can prove, are in [TIMEOUT.md](docs/TIMEOUT.md#mainnet-test-pl
 |---|---|---|---|
 | Unit and integration (vitest) | **884 passed**, 11 skipped, 102 files | `pnpm test` | yes |
 | Typecheck and lint (zero warnings) | whole repo | `pnpm typecheck && pnpm lint` | yes |
-| Playwright end to end | **140** (70 tests × desktop and mobile) | `pnpm build && pnpm e2e` | yes |
+| Playwright end to end | **140** (70 tests × desktop and mobile) | `pnpm build && pnpm e2e` | yes, split across 4 parallel jobs ([ci.yml](.github/workflows/ci.yml)) |
 | Timeout program (Rust) | fmt, clippy `-D warnings` (Timeout and the stub venue), 15 unit and property tests, golden encoder tests; the SBPF v3 build runs locally | `SKIP_FORK=1 pnpm timeout:test` | yes, on changes to the programs ([timeout-program.yml](.github/workflows/timeout-program.yml)); 6 runs since Dec 3, green on Dec 8 ([run](https://github.com/Adityaakr/brace/actions/runs/48032825228)) |
 | Timeout fork tests on Phoenix's mainnet binary | 9 tests (arm 24,922 CU · cut 61,647 · restore 58,409) | `pnpm timeout:test` | no: needs network |
 | Mainnet-fork rehearsal | PASS 17/17, twice | `pnpm timeout:fork` | no |
