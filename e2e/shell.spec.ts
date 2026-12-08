@@ -43,6 +43,67 @@ test("search opens with / and jumps to a market's terminal", async ({ page, isMo
   await expect(page).toHaveURL(/\/trade\/SOL$/);
 });
 
+test("search groups its results and walks them with the keyboard", async ({ page, isMobile }) => {
+  test.skip(isMobile, "keyboard navigation; phones get the sheet test below");
+  await page.goto("/events");
+  await page.getByTestId("search").first().click();
+  const dialog = page.getByRole("dialog", { name: "Search" });
+  const box = dialog.getByRole("combobox");
+  await expect(box).toBeFocused();
+  // Empty: suggestions in named sections, pages always among them, key hints in the footer.
+  await expect(dialog.getByRole("group", { name: "Pages" })).toBeVisible();
+  // "Top markets" by open interest, or plain "Markets" while a cold server has no prices yet.
+  await expect(dialog.getByRole("group", { name: /^(Top markets|Markets)$/ })).toBeVisible({ timeout: 20_000 });
+  await expect(dialog.getByText("to move")).toBeVisible();
+  await box.fill("SOL");
+  const markets = dialog.getByRole("group", { name: "Markets" });
+  await expect(markets.getByRole("option").first()).toHaveAccessibleName(/^SOL/);
+  await expect(markets.getByRole("option").first().locator("mark").first()).toHaveText("SOL");
+  // World markets are a group of their own when World is configured on this deployment (CI has no key).
+  const world = (await (await page.request.get("/api/world/status")).json()) as { configured: boolean };
+  await expect(dialog.getByRole("group", { name: "World markets" })).toHaveCount(world.configured ? 1 : 0);
+  // Back to the suggestions. The first result is selected; arrows move the selection, wrapping at both ends.
+  await box.fill("");
+  const opts = dialog.getByRole("option");
+  await expect(opts.nth(5)).toBeVisible();
+  const n = await opts.count();
+  expect(n).toBeGreaterThan(1);
+  await expect(opts.first()).toHaveAttribute("aria-selected", "true");
+  await box.press("ArrowDown");
+  await expect(opts.nth(1)).toHaveAttribute("aria-selected", "true");
+  await expect(box).toHaveAttribute("aria-activedescendant", (await opts.nth(1).getAttribute("id"))!);
+  await box.press("ArrowUp");
+  await box.press("ArrowUp");
+  await expect(opts.nth(n - 1)).toHaveAttribute("aria-selected", "true");
+  await box.press("Home");
+  await expect(opts.first()).toHaveAttribute("aria-selected", "true");
+  // Esc closes and hands focus back to the field.
+  await box.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page.getByTestId("search").first()).toBeFocused();
+  // What was opened comes back as a recent pick.
+  await page.locator("body").press("/");
+  await box.fill("NVDA");
+  await expect(dialog.getByRole("option", { name: /^NVDA/ }).first()).toBeVisible();
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/trade\/NVDA$/);
+  await page.locator("body").press("/");
+  await expect(dialog.getByRole("group", { name: "Recent" }).getByRole("option").first()).toHaveAccessibleName(/^NVDA/);
+});
+
+test("on phones search opens as a full-screen sheet", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phone layout");
+  await page.goto("/app");
+  await page.getByTestId("search").first().click();
+  const dialog = page.getByRole("dialog", { name: "Search" });
+  await expect(dialog.getByRole("combobox")).toBeFocused();
+  const vp = page.viewportSize()!;
+  await expect.poll(async () => (await dialog.boundingBox())?.width).toBe(vp.width);
+  await expect.poll(async () => Math.round((await dialog.boundingBox())?.y ?? -1)).toBe(0);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+});
+
 // Phones keep the category bar to the two pages it filters (markets and the calendar).
 test("the category bar opens markets by class and the calendar by category", async ({ page, isMobile }) => {
   await page.goto(isMobile ? "/markets" : "/app");
@@ -70,10 +131,10 @@ test("landing calls to action land in the app with every section one tap away", 
     }
     // The terminal and its event deck stream in (Phoenix, the calendar and the crowd are cold in CI).
     if (region) await expect(page.getByRole("region", { name: region })).toBeVisible({ timeout: 20_000 });
-    // And back: the brand returns to the app home.
-    await page.getByRole("link", { name: "Brace Markets home" }).first().click();
-    await expect(page).toHaveURL(/\/app$/);
-    await expect(page.getByRole("navigation", { name: "Sections" }).first()).toBeVisible();
+    // And back: the brand returns to the landing page, with its own header.
+    await page.getByRole("banner").getByRole("link", { name: "Brace Markets home" }).first().click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("link", { name: "Open the app" }).first()).toBeVisible();
   }
 });
 
