@@ -20,6 +20,7 @@ export type Block =
 
 /** Hosts Brace cites: its venues, crowd sources and official calendars. */
 const HOSTS = [
+  "bracemarkets.com",
   "brace-beta.vercel.app",
   "phoenix.trade",
   "world.xyz",
@@ -44,8 +45,11 @@ const HOSTS = [
   "solscan.io",
 ];
 
+/** Brace's own hosts: the domain, its www alias and the Vercel URL that still serves the same deploy. */
+const OWN = ["bracemarkets.com", "www.bracemarkets.com", "brace-beta.vercel.app"];
+
 const INTERNAL = /^\/(?!\/)[A-Za-z0-9/_\-.%?=&#]*$/;
-const SITE = "https://brace-beta.vercel.app";
+const SITE = "https://bracemarkets.com";
 
 /**
  * An internal path as the browser will resolve it, or null. Dot segments and encoded dots are
@@ -79,7 +83,7 @@ export function safeHref(raw: string): { href: string; external: boolean } | nul
   if (u.protocol !== "https:" || u.username || u.password) return null;
   const host = u.hostname.toLowerCase();
   if (!HOSTS.some((d) => host === d || host.endsWith(`.${d}`))) return null;
-  if (host === "brace-beta.vercel.app") {
+  if (OWN.includes(host)) {
     const path = internal(`${u.pathname}${u.search}${u.hash}`);
     return path ? { href: path, external: false } : null;
   }

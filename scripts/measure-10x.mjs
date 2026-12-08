@@ -2,7 +2,7 @@
 // server time (TTFB), LCP, CLS and bytes, on a desktop and on a throttled
 // phone. Run against the live deploy or `next build && next start`.
 //
-//   node scripts/measure-10x.mjs https://brace-beta.vercel.app [route ...]
+//   node scripts/measure-10x.mjs https://bracemarkets.com [route ...]
 //   RUNS=3 node scripts/measure-10x.mjs http://localhost:3000
 //
 // TTFB is the median of RUNS cold document fetches (no cache). LCP and CLS are

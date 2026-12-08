@@ -13,13 +13,13 @@ leverage for the window, add margin, or hedge on [World](https://world.xyz)'s
 prediction markets. Every transaction is signed in the trader's own wallet.
 
 [![CI](https://github.com/Adityaakr/brace/actions/workflows/ci.yml/badge.svg)](https://github.com/Adityaakr/brace/actions/workflows/ci.yml)
-[![Live](https://img.shields.io/badge/live-brace--market.vercel.app-22d3ee)](https://brace-beta.vercel.app)
+[![Live](https://img.shields.io/badge/live-brace--market.vercel.app-22d3ee)](https://bracemarkets.com)
 [![Solana](https://img.shields.io/badge/Solana-mainnet%20reads%20%C2%B7%20devnet%20program-9945FF)](docs/ONCHAIN.md)
 [![Phoenix](https://img.shields.io/badge/perps-Phoenix-f97316)](https://phoenix.trade)
 [![World](https://img.shields.io/badge/prediction%20markets-World-a78bfa)](https://world.xyz)
 [![llms.txt](https://img.shields.io/badge/agents-llms.txt-111)](llms.txt)
 
-**[Live app](https://brace-beta.vercel.app)** ·
+**[Live app](https://bracemarkets.com)** ·
 **[Judge it in two minutes](#judge-it-in-two-minutes)** ·
 [On-chain proof](docs/ONCHAIN.md) ·
 [Public API](docs/API.md) ([OpenAPI](docs/openapi.json)) ·
@@ -36,7 +36,7 @@ prediction markets. Every transaction is signed in the trader's own wallet.
 > Privy, the Anthropic SDK and lightweight-charts (full list in
 > [`package.json`](package.json) and
 > [`programs/timeout/Cargo.toml`](programs/timeout/Cargo.toml)).
-> The live app is [brace-beta.vercel.app](https://brace-beta.vercel.app),
+> The live app is [brace-beta.vercel.app](https://bracemarkets.com),
 > deployed from this repository's `main`. It moves to `bracemarkets.com` once
 > that domain resolves.
 
@@ -61,7 +61,7 @@ prediction markets. Every transaction is signed in the trader's own wallet.
 
 | Question | Answer | Check it |
 |---|---|---|
-| What is it? | Liquidation odds for every open perp position through every scheduled release, plus a one-ticket way to cut, shield or hedge that risk | [Live app](https://brace-beta.vercel.app) |
+| What is it? | Liquidation odds for every open perp position through every scheduled release, plus a one-ticket way to cut, shield or hedge that risk | [Live app](https://bracemarkets.com) |
 | Who is it for? | Active Phoenix traders who hold 10x+ through macro prints, then wallets and venues that embed the number | [Who it is for](#who-it-is-for) |
 | Does it work end to end? | Reading and quoting, yes, on live mainnet data: 115 Phoenix markets, World's live rounds and Fed market, every Phoenix trader read from chain. Writing: every order and hedge is built, simulated and quoted live, but none has landed on mainnet yet | [Two-minute path](#judge-it-in-two-minutes) |
 | Why Solana? | Perps (Phoenix) and prediction markets (World) settle on the same chain and in the same wallet, so a hedge can sit next to the position it protects. Brace reads Phoenix's on-chain trader index, and its own program CPIs Phoenix's delegated orders (run on devnet against a stand-in venue, and against Phoenix's real binary on a local validator) | [Integrations](#how-brace-uses-solana-phoenix-world-and-jupiter) |
@@ -114,7 +114,7 @@ right now. Over the Fed's 90-minute window on Dec 9 (the window odds,
 positions carry under 1% liq odds, 2 sit between 1% and 5%, 1 between 5% and
 10%, and none is above 10%; the model expects about $560 of $17.4M of open
 interest to be liquidated in that window
-([`/api/v1/venue/risk`](https://brace-beta.vercel.app/api/v1/venue/risk),
+([`/api/v1/venue/risk`](https://bracemarkets.com/api/v1/venue/risk),
 scan of Dec 8, 09:42 UTC). Phoenix is young: 87 traders hold positions, and
 89 of its 115 markets cap leverage at 10x or less.
 
@@ -180,20 +180,20 @@ configured in production yet (`/api/alerts/config`).
 
 ## Judge it in two minutes
 
-Checked on the live site, brace-beta.vercel.app, on Dec 8 2026 at 09:50 UTC.
+Checked on the live site, brace-beta.vercel.app (now bracemarkets.com), on Dec 8 2026 at 09:50 UTC.
 Numbers move with the market;
 what to look for does not.
 
 | # | Do this | What you should see |
 |---|---|---|
-| 1 | Open **[brace-beta.vercel.app/trade/SOL](https://brace-beta.vercel.app/trade/SOL)** | The next release that moves SOL (the Fed, Dec 9 at 19:00 UTC) with a countdown; a grid of liq odds for a new long and short at 2x, 5x, 10x, 20x and 25x; World's Fed brackets and the crowd's odds from Jupiter; and World's live 5-minute, 15-minute and 1-hour SOL rounds above the chart |
+| 1 | Open **[bracemarkets.com/trade/SOL](https://bracemarkets.com/trade/SOL)** | The next release that moves SOL (the Fed, Dec 9 at 19:00 UTC) with a countdown; a grid of liq odds for a new long and short at 2x, 5x, 10x, 20x and 25x; World's Fed brackets and the crowd's odds from Jupiter; and World's live 5-minute, 15-minute and 1-hour SOL rounds above the chart |
 | 2 | In the order ticket on the right, drag **leverage to 20x** and type a **size of 100** (USD) | The card "Liq odds through Fed" appears: on Dec 8 it read **Severe, 60%** through the hold, "The release adds +2.0%" (7.2% in its 90-minute window against 5.2% quiet), the vol it used ("121% live vol (Phoenix 1-min EWMA) · model 2.1.0") and **Fix my odds** |
-| 3 | Open **[a live Phoenix wallet](https://brace-beta.vercel.app/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH)** (`J7cQ…NbrH`, read-only) | Equity, a 7-day PnL chart, and 14 open positions, each with its odds through the next release that moves it. This account is all cross margin and under 1.4x, so its odds are low: it shows the read-only view, not a risky book |
-| 4 | Open **[Neutralize on its SOL position](https://brace-beta.vercel.app/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH/n/SOL-0?e=fed-2026-12-09)** | Four plays with odds before and after. Hedge shows a live World quote ("Hedge: the Fed's decision is “50+ bps increase” for $9.93" on Dec 8), re-quoted every 5 seconds (it loads in the browser, after the page). At this low risk the ticket says holding is reasonable; step 2 shows what a 20x position looks like. **Connect wallet** is the only way to act |
-| 5 | Open **[the Fed event page](https://brace-beta.vercel.app/e/fed-2026-12-09)** | World's `WXFEDTARGET-26DEC` brackets with live prices, "Hedge your book through it", and the 115 Phoenix markets it moves |
-| 6 | Open **[the liquidation board](https://brace-beta.vercel.app/board)** | Open interest by market, the next release, and modeled odds at 5x, 10x and 20x for longs and shorts |
-| 7 | Open **[Accuracy](https://brace-beta.vercel.app/calibration)** | The backtest: 62 releases, quoted against touched by bucket, with sample sizes and 95% intervals |
-| 8 | Run `curl -s "https://brace-beta.vercel.app/api/v1/odds?symbol=SOL&side=long&leverage=20" \| jq '{holdThrough, window, quiet, risk, inputs}'` | The same number as JSON, with every model input (`volSource: "realized"`, `modelVersion: "2.1.0"`) |
+| 3 | Open **[a live Phoenix wallet](https://bracemarkets.com/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH)** (`J7cQ…NbrH`, read-only) | Equity, a 7-day PnL chart, and 14 open positions, each with its odds through the next release that moves it. This account is all cross margin and under 1.4x, so its odds are low: it shows the read-only view, not a risky book |
+| 4 | Open **[Neutralize on its SOL position](https://bracemarkets.com/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH/n/SOL-0?e=fed-2026-12-09)** | Four plays with odds before and after. Hedge shows a live World quote ("Hedge: the Fed's decision is “50+ bps increase” for $9.93" on Dec 8), re-quoted every 5 seconds (it loads in the browser, after the page). At this low risk the ticket says holding is reasonable; step 2 shows what a 20x position looks like. **Connect wallet** is the only way to act |
+| 5 | Open **[the Fed event page](https://bracemarkets.com/e/fed-2026-12-09)** | World's `WXFEDTARGET-26DEC` brackets with live prices, "Hedge your book through it", and the 115 Phoenix markets it moves |
+| 6 | Open **[the liquidation board](https://bracemarkets.com/board)** | Open interest by market, the next release, and modeled odds at 5x, 10x and 20x for longs and shorts |
+| 7 | Open **[Accuracy](https://bracemarkets.com/calibration)** | The backtest: 62 releases, quoted against touched by bucket, with sample sizes and 95% intervals |
+| 8 | Run `curl -s "https://bracemarkets.com/api/v1/odds?symbol=SOL&side=long&leverage=20" \| jq '{holdThrough, window, quiet, risk, inputs}'` | The same number as JSON, with every model input (`volSource: "realized"`, `modelVersion: "2.1.0"`) |
 
 To sign anything you need a wallet. Buying on World needs a non-restricted
 region (World's list, enforced on the server). No step above needs either.
@@ -406,7 +406,7 @@ anything, high.
 The live record has begun: the Dec 4 jobs report froze 626 Phoenix
 positions ($15.4M of open interest) 50 minutes before the print; the model
 expected 0.4 touches and 1 happened (Brier 0.001,
-[`/r/jobs-2026-12-04`](https://brace-beta.vercel.app/r/jobs-2026-12-04)).
+[`/r/jobs-2026-12-04`](https://bracemarkets.com/r/jobs-2026-12-04)).
 That snapshot sits in Brace's own storage: it predates the memo
 commitments, so nothing on chain fixes it in time. Details,
 v1 → v2.1 and every caveat: [MODEL.md](docs/MODEL.md),
@@ -425,8 +425,8 @@ Each was read back from public RPC on Dec 8 2026.
 | A keeper cuts, then restores, within the program's bounds | devnet | Cut [`XRedzs…AqdC`](https://explorer.solana.com/tx/XRedzsz9gyioBdNwgvtumCmyQP4f9US8tZiwYQo9th7Cpj6iyHkY9aRTM8MtTj9aGwPwJsJaJviA2E55revAqdC?cluster=devnet), restore [`61gCUu…ZdH`](https://explorer.solana.com/tx/61gCUuTYK4RuHRojayJr48ixEvWLpBtR9jWDpwJGtG2Dm3aL3SP1QuUfW7Ug4tnmMfvLnkRt1sJhHkg8PaW4yZdH?cluster=devnet), close [`3qrXKc…mX6b`](https://explorer.solana.com/tx/3qrXKcZJeKZzA2C4pAviuRpWMehVxU763zkEBSpb9N3QRSnd12hsGtH9EHUSC89Pu5ugK8jZ2HScYgSzQ84zmX6b?cluster=devnet) | Permissionless keepers; the trader trusts the program, not the keeper |
 | A pre-signed, guarded reduce order on a durable nonce | devnet | `AdvanceNonce` + `Timeout.Guard` + order: [`5crDJC…HKmp`](https://explorer.solana.com/tx/5crDJCea28GmHQfAYga1w7H6sp5VYaVKLxkUcutJfRatJjDLT27DravBGhJamThfM8UWX28q3sfAVBZsrZCRHKmp?cluster=devnet) | The fallback that delegates nothing works |
 | The same plan on Phoenix's **real mainnet binary** | local validator | `pnpm timeout:fork`: PASS 17/17, twice; 6 fork tests re-run Dec 8 | The CPI into Phoenix's real program works |
-| Every Phoenix trader read from chain | mainnet, read-only | `curl -s https://brace-beta.vercel.app/api/v1/venue/risk \| jq .coverage` → 139 traders, 597 positions, slot `478945095` (Dec 8, 09:42 UTC; scans earlier that day read 137–139 traders and 568–594 positions) | Venue-wide coverage with no wallet list |
-| Frozen quotes committed by memo | mainnet | `curl -s https://brace-beta.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1` (`{"commitment":null}` until one lands). The first scheduled, Dec 8 (trade balance), moves only FX markets and may commit an empty snapshot; the Fed on Dec 9 (committed 18:00–18:40 UTC) is the first with positions | **Pending**: no commitment has landed yet |
+| Every Phoenix trader read from chain | mainnet, read-only | `curl -s https://bracemarkets.com/api/v1/venue/risk \| jq .coverage` → 139 traders, 597 positions, slot `478945095` (Dec 8, 09:42 UTC; scans earlier that day read 137–139 traders and 568–594 positions) | Venue-wide coverage with no wallet list |
+| Frozen quotes committed by memo | mainnet | `curl -s https://bracemarkets.com/api/receipts/fed-2026-12-09/commitment?chain=1` (`{"commitment":null}` until one lands). The first scheduled, Dec 8 (trade balance), moves only FX markets and may commit an empty snapshot; the Fed on Dec 9 (committed 18:00–18:40 UTC) is the first with positions | **Pending**: no commitment has landed yet |
 | User trades relayed | mainnet | `/stats`: `phoenixOrders: 0`, `worldHedges: 0` (7 days to Dec 8) | None yet, and Brace does not claim any |
 
 Phoenix is not deployed on devnet, so the devnet runs trade against a stub
@@ -469,33 +469,33 @@ Brace is built to be read by agents as well as people.
 
 | Surface | Where | What it is |
 |---|---|---|
-| `llms.txt` | [`/llms.txt`](https://brace-beta.vercel.app/llms.txt), [repo](llms.txt) | The map: what Brace is, every doc and endpoint, in [llmstxt.org](https://llmstxt.org) format |
-| `llms-full.txt` | [`/llms-full.txt`](https://brace-beta.vercel.app/llms-full.txt), [repo](llms-full.txt) | The README, model, API, World, on-chain proof and judge review in one file |
-| Judge manifest | [`/.well-known/brace.json`](https://brace-beta.vercel.app/.well-known/brace.json), [repo](docs/judge.json) | Every claim with its evidence links and a command to check it |
-| OpenAPI 3.1 | [`/openapi.json`](https://brace-beta.vercel.app/openapi.json), [repo](docs/openapi.json) | The public read-only API, machine-readable |
-| `AGENTS.md` | [`/AGENTS.md`](https://brace-beta.vercel.app/AGENTS.md), [repo](AGENTS.md) | How to work in this repository: commands, layout, rules |
-| Every doc | [`/README.md`](https://brace-beta.vercel.app/README.md), [`/docs/MODEL.md`](https://brace-beta.vercel.app/docs/MODEL.md) and every other file in [`docs/`](docs) at the same path | The README and each doc as Markdown, built from the deployed commit with every link made absolute, so they read in full while the repository is private |
+| `llms.txt` | [`/llms.txt`](https://bracemarkets.com/llms.txt), [repo](llms.txt) | The map: what Brace is, every doc and endpoint, in [llmstxt.org](https://llmstxt.org) format |
+| `llms-full.txt` | [`/llms-full.txt`](https://bracemarkets.com/llms-full.txt), [repo](llms-full.txt) | The README, model, API, World, on-chain proof and judge review in one file |
+| Judge manifest | [`/.well-known/brace.json`](https://bracemarkets.com/.well-known/brace.json), [repo](docs/judge.json) | Every claim with its evidence links and a command to check it |
+| OpenAPI 3.1 | [`/openapi.json`](https://bracemarkets.com/openapi.json), [repo](docs/openapi.json) | The public read-only API, machine-readable |
+| `AGENTS.md` | [`/AGENTS.md`](https://bracemarkets.com/AGENTS.md), [repo](AGENTS.md) | How to work in this repository: commands, layout, rules |
+| Every doc | [`/README.md`](https://bracemarkets.com/README.md), [`/docs/MODEL.md`](https://bracemarkets.com/docs/MODEL.md) and every other file in [`docs/`](docs) at the same path | The README and each doc as Markdown, built from the deployed commit with every link made absolute, so they read in full while the repository is private |
 | Brace AI | the **Ask AI** button | Claude with eight read-only tools over Brace's live data. Each answer shows the reads it ran, with timings and results, then data cards, linked sources and follow-ups. It cannot trade ([AI.md](docs/AI.md)) |
 
 The public API is read-only, keyless and CORS-open (`Access-Control-Allow-Origin: *`):
 
 ```bash
 # liq odds for a hypothetical 20x SOL long through the next release that moves SOL
-curl -s "https://brace-beta.vercel.app/api/v1/odds?symbol=SOL&side=long&leverage=20" \
+curl -s "https://bracemarkets.com/api/v1/odds?symbol=SOL&side=long&leverage=20" \
   | jq '{event: .event.id, holdThrough, window, quiet, risk: .risk.label, vol: .inputs.volSource}'
 # → {"event":"fed-2026-12-09","holdThrough":0.6035,"window":0.0712849,"quiet":0.0515335253,"risk":"Severe","vol":"realized"}  (Dec 8, 09:48 UTC)
 
 # a wallet's Phoenix positions and odds through every release it is exposed to
-curl -s "https://brace-beta.vercel.app/api/v1/wallet/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH" \
+curl -s "https://bracemarkets.com/api/v1/wallet/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH" \
   | jq '{positions: (.positions | length), events: [.events[].id]}'
 # → {"positions":14,"events":["fed-2026-12-09","cpi-2026-12-10","earnings-mu-2026-12-17"]}
 
 # every Phoenix market with its next release and odds at 5x, 10x, 20x and max
-curl -s "https://brace-beta.vercel.app/api/v1/markets" | jq '.count'
+curl -s "https://bracemarkets.com/api/v1/markets" | jq '.count'
 # → 115
 
 # the upcoming release slate
-curl -s "https://brace-beta.vercel.app/api/v1/events" | jq '[.events[:3][] | {id, kind, releaseAt}]'
+curl -s "https://bracemarkets.com/api/v1/events" | jq '[.events[:3][] | {id, kind, releaseAt}]'
 # → [{"id":"fed-2026-12-09","kind":"fomc","releaseAt":"2026-12-09T19:00:00.000Z"},{"id":"earnings-avgo-2026-12-09",…},{"id":"cpi-2026-12-10",…}]
 ```
 
@@ -564,7 +564,7 @@ Stated plainly, so nobody has to find them.
 - **World is region-gated.** Buying is refused from World's restricted
   regions, enforced on the server.
 - **Usage is ours so far:** 2 wallets and 998 quotes in the seven days to
-  Dec 8, 09:48 UTC ([`/stats`](https://brace-beta.vercel.app/stats)), with
+  Dec 8, 09:48 UTC ([`/stats`](https://bracemarkets.com/stats)), with
   one wallet a day and 608 quotes on Dec 5–6 (quotes include keyless API
   calls). Treat it as testing, not traction.
 - **Phoenix traders hold little leverage today.** Over the Fed's 90-minute
@@ -657,7 +657,7 @@ download it. Brace never holds keys and never needs the Privy app secret.
 2. **Login methods:** enable Email, Google, Twitter (X) and External wallets.
 3. **Wallets › Embedded wallets:** enable **Solana**, created **on login for users without wallets**. Leave Ethereum off.
 4. **Wallets › External wallets:** enable Solana wallets (Phantom, Solflare, Backpack).
-5. **Settings › Allowed origins (domains):** `http://localhost:3000` and your deploy's domain (for this repo, `https://brace-beta.vercel.app`), plus any preview domain you use.
+5. **Settings › Allowed origins (domains):** `http://localhost:3000` and your deploy's domain (for this repo, `https://bracemarkets.com`, `https://www.bracemarkets.com` and `https://brace-beta.vercel.app`), plus any preview domain you use.
 6. Copy the **App ID** into `NEXT_PUBLIC_PRIVY_APP_ID` (`.env.local` locally; Vercel › Project › Environment Variables for deploys) and redeploy.
 
 Without `NEXT_PUBLIC_PRIVY_APP_ID` the header's account button connects a

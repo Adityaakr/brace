@@ -29,7 +29,7 @@ export const URLS = {
 } as const;
 
 /** Bullet rejects default script user agents. */
-const UA = { "user-agent": "brace/1.0 (+https://brace-beta.vercel.app)" };
+const UA = { "user-agent": "brace/1.0 (+https://bracemarkets.com)" };
 const ACCOUNT_TTL_MS = 15_000;
 const STALE_MS = 5 * 60_000;
 /** "No account here" is remembered this long, so empty venues cost no calls on a warm page. */

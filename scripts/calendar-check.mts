@@ -18,7 +18,7 @@ import { writeFileSync } from "node:fs";
 import { STATIC_ROWS } from "@/lib/calendar/calendar";
 import { EARNINGS_OVERRIDES } from "@/lib/events/earnings-overrides";
 
-const UA = "brace/1.0 (+https://brace-beta.vercel.app)";
+const UA = "brace/1.0 (+https://bracemarkets.com)";
 const arg = (k: string) => {
   const i = process.argv.indexOf(k);
   return i > 0 ? process.argv[i + 1] : undefined;

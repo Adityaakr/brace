@@ -7,6 +7,10 @@ describe("safeHref", () => {
     expect(safeHref("https://polymarket.com/event/x")).toEqual({ href: "https://polymarket.com/event/x", external: true });
     expect(safeHref("https://www.federalreserve.gov/a")?.external).toBe(true);
     expect(safeHref("https://brace-beta.vercel.app/markets/SOL")).toEqual({ href: "/markets/SOL", external: false });
+    expect(safeHref("https://bracemarkets.com/markets/SOL")).toEqual({ href: "/markets/SOL", external: false });
+    expect(safeHref("https://www.bracemarkets.com/e/fed-2026-12-09")).toEqual({ href: "/e/fed-2026-12-09", external: false });
+    expect(safeHref("https://bracemarkets.com//evil.example/x")).toBeNull();
+    expect(safeHref("https://bracemarkets.com.evil.io/")).toBeNull();
     expect(safeHref("//evil.com/x")).toBeNull();
     expect(safeHref("javascript:alert(1)")).toBeNull();
     expect(safeHref("http://polymarket.com")).toBeNull();

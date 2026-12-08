@@ -12,13 +12,13 @@
   },
   "servers": [
     {
-      "url": "https://brace-beta.vercel.app",
+      "url": "https://bracemarkets.com",
       "description": "Production, deployed from Adityaakr/brace main"
     }
   ],
   "externalDocs": {
     "description": "llms.txt",
-    "url": "https://brace-beta.vercel.app/llms.txt"
+    "url": "https://bracemarkets.com/llms.txt"
   },
   "tags": [
     {
