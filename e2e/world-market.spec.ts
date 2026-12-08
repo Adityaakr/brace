@@ -188,6 +188,13 @@ async function testWallet(page: Page) {
   }, OWNER);
 }
 
+/** The ticket's Connect wallet opens Brace's connect modal; pick the test wallet there. */
+async function connectTestWallet(page: Page) {
+  const modal = page.getByTestId("connect-modal");
+  await modal.getByRole("button", { name: /E2E Wallet/ }).click();
+  await expect(modal).toBeHidden({ timeout: 5_000 });
+}
+
 test.describe("World market view", () => {
   test("shows the round like World's own page: countdown, price to beat, chart, past rounds, book with depth, activity and rules", async ({ page }) => {
     const state = { attested: false, attests: [] as string[] };
@@ -251,7 +258,7 @@ test.describe("World market view", () => {
 
     // Connect the test wallet: its USDC sets Max and bounds the amount.
     await t.getByRole("button", { name: "Connect wallet" }).click();
-    await page.getByRole("menuitem", { name: /E2E Wallet/ }).click();
+    await connectTestWallet(page);
     await amount.fill("500");
     await expect(hint).toHaveText("That is more than the $120.00 USDC in your wallet.");
     await t.getByRole("button", { name: "Max" }).click();
@@ -279,7 +286,7 @@ test.describe("World market view", () => {
     const t = page.getByTestId("world-market-ticket");
     await expect(t).toBeVisible({ timeout: 20_000 });
     await t.getByRole("button", { name: "Connect wallet" }).click();
-    await page.getByRole("menuitem", { name: /E2E Wallet/ }).click();
+    await connectTestWallet(page);
     await t.getByRole("button", { name: "$50" }).click();
     await expect(t.getByTestId("world-eligibility")).toHaveCount(0);
 
