@@ -238,11 +238,11 @@ Phoenix as its leverage and open interest grow.
 </tr>
 <tr>
 <td><a href="https://bracemarkets.com/docs/screens/readme-event-1440.jpg"><img src="https://bracemarkets.com/docs/screens/readme-event-1440.jpg" alt="Fed decision event page with World's Fed brackets and a Hedge section"></a></td>
-<td><a href="https://bracemarkets.com/docs/screens/readme-predictions-1440.jpg"><img src="https://bracemarkets.com/docs/screens/readme-predictions-1440.jpg" alt="Predictions page: World's live SOL rounds and Fed market first, then odds data from Jupiter, Polymarket and Hyperliquid"></a></td>
+<td><a href="https://bracemarkets.com/docs/screens/readme-predictions-1440.jpg"><img src="https://bracemarkets.com/docs/screens/readme-predictions-1440.jpg" alt="Predictions page: World's live SOL rounds and World's markets by category first, then odds data from Jupiter, Polymarket and Hyperliquid"></a></td>
 </tr>
 <tr>
 <td><b>3. Every release has a page.</b> <code>/e/fed-2026-12-09</code>: consensus, World's Fed brackets with a hedge you can buy, the Phoenix markets it moves and their odds.</td>
-<td><b>4. World first, odds data second.</b> <code>/predictions</code>: World's rounds and Fed market, which you can trade, then Jupiter, Polymarket and Hyperliquid, labelled as data.</td>
+<td><b>4. World first, odds data second.</b> <code>/predictions</code>: World's rounds and its live markets by category, which you can trade, then Jupiter, Polymarket and Hyperliquid as "also priced on", labelled as data. <a href="https://bracemarkets.com/docs/WORLD.md#world-first">World first</a></td>
 </tr>
 <tr>
 <td><a href="https://bracemarkets.com/docs/screens/readme-wallet-1440.jpg"><img src="https://bracemarkets.com/docs/screens/readme-wallet-1440.jpg" alt="Read-only wallet view of a live Phoenix account with 14 positions"></a></td>
@@ -2553,13 +2553,26 @@ Brace trades on two venues, both on Solana: [Phoenix](https://phoenix.trade) for
 |---|---|---|
 | Trade page `/trade/SOL` (and BTC, ETH, HYPE, XRP) | **World Up/Down rounds**: the open 5-minute, 15-minute and 1-hour round, its price to beat, live Up/Down odds and asks, a countdown, and a ticket that buys Up or Down in the wallet | `app/_components/world/WorldRounds.tsx`, `WorldRoundsServer.tsx` |
 | Landing `/#world` | the same SOL card, live, before sign-in | `app/_components/landing/WorldSection.tsx` |
-| Predictions `/predictions` | the SOL rounds card and the Fed strip, above the odds data | `app/predictions/page.tsx` |
+| Predictions `/predictions` | the SOL rounds card, then **World markets**: World's live markets by World's own categories, each tradeable on World, then the lead question with World's prices first; the odds data sits below as "Also priced on other venues" | `app/predictions/page.tsx`, `WorldBoard.tsx`, `lib/world/board.ts` |
 | Event pages `/e/<id>` | "Trade it on World" first (the Fed's `WXFEDTARGET-26DEC` brackets on the Fed page), then the rounds card for the event's lead asset, then the crowd's odds labelled as data | `WorldOdds.tsx`, `app/e/[event]/page.tsx` |
 | Neutralize ticket, **Hedge** | buy the Fed bracket that hurts the position: hawkish tail for a long, the dovish side for a short | `useWorldCover.ts`, `WorldCover.tsx` |
 | Neutralize ticket, **Floor** | buy the release hour's Down round (Up for a short) on SOL, BTC, ETH, XRP or HYPE (`WX{ASSET}60M`) | same |
 | Portfolio `/portfolio`, `/w/<address>` | the wallet's World positions, refreshed after a fill | `WorldPositions.tsx` |
 | Landing `/`, How it works, the app's ticker | **"What the crowd expects" strip**: World's live economics, crypto and finance markets first, each linking to the market on world.xyz, then the odds data for questions World does not list | `lib/world/ticker.ts`, `worldTicker()` in `app/_lib/home.ts` |
-| Brace AI | `get_world_markets`: the open rounds for an asset with the price to beat, odds, asks and settlement rule | `lib/ai/tools.ts` |
+| Landing event cards, How it works, the app's hero slide | where World lists an event's question (the Fed), "On World" with World's prices and "Trade on World" first; the odds data venue's figure as a small "also priced on" line | `worldFor()` in `app/_lib/home.ts` |
+| Brace AI | `get_world_markets`: the open rounds for an asset with the price to beat, odds, asks and settlement rule; the prompt has it lead with World's figure where World prices a question | `lib/ai/tools.ts`, `lib/ai/prompt.ts` |
+
+## World first
+
+Brace trades on World, so wherever World lists a market, World's own price leads, with its mark and a way to trade it. Jupiter, Polymarket and Hyperliquid still feed the odds and hedge sizing, and they still answer the questions World does not list. In the UI they appear as small "also priced on" references or as gap-fill, each labelled with its source and as read-only data. No figure is moved from one source to another.
+
+- **`/predictions`** opens with the SOL rounds card, then the **World markets** board: one tab per World category (Economics, Finance, Crypto, Politics, Culture, Sports, in that order; a category World does not answer for is left out). Each tab holds up to six cards, ordered by World's volume, with the question Brace also prices (the next Fed meeting) first. A card shows the likeliest quoted outcomes with World's mid and its YES ask ("buy 98¢"). A strike ladder such as the CPI peak shows the rungs nearest even odds, low strike to high. A card also shows open interest, volume and when the market resolves. Where Jupiter or Polymarket price the same question, the card adds "Also priced on Jupiter 25 bps increase 98%". Its button is "Trade on World": to the in-app ticket on the event page when Brace has one (the Fed), else the market on world.xyz. Up/Down rounds stay on the rounds card. On a phone, a tab's cards swipe sideways. The tabs are radios styled with CSS `:has`, with no script.
+- **The lead question** ("Next to resolve"): when World lists it, World's outcomes, asks, open interest and volume lead, with a "Trade on World" button. The odds data venue follows as "Also priced on". The 7-day chart keeps its real source in its caption ("Jupiter (odds data)"), because World's figures are a live read, not that history.
+- **The other venues' list** is titled "Also priced on other venues", tagged "Odds data · read only". A row for a question World also lists shows World's mark first.
+- **Landing:** the hero logo row names only where you trade (Phoenix, World, Solana, Privy, Solflare, Phantom); the odds data sources are named in the Sources section and wherever their numbers appear. An event card for a question World lists reads "On World".
+- **Without a World key** (CI, forks) or **when World does not answer within 2.5 s**, the board says so in words and links to world.xyz, with no number. The odds data list still shows.
+- **Code:** `lib/world/board.ts` is pure: the categories, cards, ladder order, dedupe of repeated meetings and the Brace catalog link (`WXFEDTARGET` → `fed`). `app/_lib/worldboard.ts` reads it on the server (`WorldClient.categoryEvents`, 30 s cache shared with the strip). `app/_components/predictions/WorldBoard.tsx` renders it.
+- **Tested:** `lib/world/board.test.ts` runs against World's listings recorded Dec 8, 2026 (`__fixtures__/ticker-events.json`). The checks cover category order, the Fed leading economics with its catalog link, no rounds, nothing unquoted, the cap and the rest count, ladder strike order and closed markets dropped. `e2e/predictions.spec.ts` covers the board with a key (tabs switch the grid; World sits above the other venues) and without one (the board says why and shows no number). `e2e/smoke.spec.ts` checks the hero has no odds-data row.
 
 ## The crowd strip
 

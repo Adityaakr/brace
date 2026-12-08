@@ -153,11 +153,11 @@ Phoenix as its leverage and open interest grow.
 </tr>
 <tr>
 <td><a href="docs/screens/readme-event-1440.jpg"><img src="docs/screens/readme-event-1440.jpg" alt="Fed decision event page with World's Fed brackets and a Hedge section"></a></td>
-<td><a href="docs/screens/readme-predictions-1440.jpg"><img src="docs/screens/readme-predictions-1440.jpg" alt="Predictions page: World's live SOL rounds and Fed market first, then odds data from Jupiter, Polymarket and Hyperliquid"></a></td>
+<td><a href="docs/screens/readme-predictions-1440.jpg"><img src="docs/screens/readme-predictions-1440.jpg" alt="Predictions page: World's live SOL rounds and World's markets by category first, then odds data from Jupiter, Polymarket and Hyperliquid"></a></td>
 </tr>
 <tr>
 <td><b>3. Every release has a page.</b> <code>/e/fed-2026-12-09</code>: consensus, World's Fed brackets with a hedge you can buy, the Phoenix markets it moves and their odds.</td>
-<td><b>4. World first, odds data second.</b> <code>/predictions</code>: World's rounds and Fed market, which you can trade, then Jupiter, Polymarket and Hyperliquid, labelled as data.</td>
+<td><b>4. World first, odds data second.</b> <code>/predictions</code>: World's rounds and its live markets by category, which you can trade, then Jupiter, Polymarket and Hyperliquid as "also priced on", labelled as data. <a href="docs/WORLD.md#world-first">World first</a></td>
 </tr>
 <tr>
 <td><a href="docs/screens/readme-wallet-1440.jpg"><img src="docs/screens/readme-wallet-1440.jpg" alt="Read-only wallet view of a live Phoenix account with 14 positions"></a></td>
