@@ -33,7 +33,7 @@ Screens: [ai-panel-desktop.jpg](screens/ai-panel-desktop.jpg), [ai-panel-phone.j
 
 **The model.** Claude via `@anthropic-ai/sdk`. The model id is `BRACE_AI_MODEL`, default `claude-sonnet-5-5`. Effort is `low`, and adaptive thinking is left on. A manual tool loop in [lib/ai/agent.ts](../lib/ai/agent.ts) runs at most 5 rounds, and independent tool calls run in parallel. Declined questions fall back server-side (`fallbacks: "default"`). After a mid-answer fallback, only the declined model's text goes back to the model: its thinking and tool calls are dropped, and the tool calls never run.
 
-**The tools.** There are seven, all read-only ([lib/ai/tools.ts](../lib/ai/tools.ts)). They read the same cached sources the pages read ([app/_lib/aisource.ts](../app/_lib/aisource.ts)):
+**The tools.** There are eight, all read-only ([lib/ai/tools.ts](../lib/ai/tools.ts)). They read the same cached sources the pages read ([app/_lib/aisource.ts](../app/_lib/aisource.ts)):
 
 | Tool | Reads |
 |---|---|
@@ -41,6 +41,7 @@ Screens: [ai-panel-desktop.jpg](screens/ai-panel-desktop.jpg), [ai-panel-phone.j
 | `get_event` | one event: the crowd's outcomes, consensus/prior, the markets it moves with 1σ move and liq odds, how BTC, ETH and SOL moved in the hour after past releases of the same kind (the reactions study, where measured), same-day events, receipt |
 | `get_market` / `list_markets` | Phoenix markets: mark, 24h, OI, volume, funding, next event, event risk |
 | `get_crowd_odds` | a Polymarket/Hyperliquid question by catalog key |
+| `get_world_markets` | World's open Up/Down rounds for an asset (5 min, 15 min, 1 hour): price to beat, Up probability, asks, time left, settlement rule |
 | `liq_odds` | Brace's model for any market, side and leverage through an event: the same engine and margin tiers as the board |
 | `my_positions` | the signed-in device's saved wallet (the `brace_book` cookie), read-only: positions, liq distance, odds through the next event |
 
@@ -75,7 +76,7 @@ Screens: [ai-panel-desktop.jpg](screens/ai-panel-desktop.jpg), [ai-panel-phone.j
 
 ## Cost
 
-- **Prompt caching.** The system prompt and the seven tools are frozen, about 2.7k tokens. The time, page and signed-in state travel in the user turn, so this prefix is byte-identical on every request. It is cached, and automatic caching extends the cache across tool rounds.
+- **Prompt caching.** The system prompt and the eight tools are frozen, about 2.7k tokens. The time, page and signed-in state travel in the user turn, so this prefix is byte-identical on every request. It is cached, and automatic caching extends the cache across tool rounds.
 - **Measured on the live smoke test.**
   - First question: 3 rounds, 14.1k tokens read from cache, 1.8k written, 8 uncached input, 775 output.
   - Second question: 2 rounds, 8.9k cached, 6 uncached input, 554 output.

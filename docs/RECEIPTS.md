@@ -21,7 +21,7 @@ receipt:                                                                        
 | Resolve each trader account's owner wallet | `getMultipleAccounts` with a 32-byte `dataSlice` at offset 56 | 1 RPC per 100 traders |
 | Read positions, collateral, Phoenix liquidation prices | `GET /v1/trader/state/{owner}` + one `GET /v1/markets/stats/latest` for every mark | 1 per wallet + 1 |
 | Quote | `lib/odds` `computeLiqOdds` per position the event moves | CPU only |
-| Where the market prices the event (information only) | Kalshi public REST: `KXPAYROLLS`, `KXFEDDECISION`, `KXCPIYOY`, `KXSOLD`, `KXBTCD` | 3-5 |
+| Where the market prices the event (information only) | Off by default. Only with `KALSHI_PUBLIC_DISPLAY=1` (Kalshi's written consent): Kalshi public REST `KXPAYROLLS`, `KXFEDDECISION`, `KXCPIYOY`, `KXSOLD`, `KXBTCD` | 0 (3-5 when on) |
 | Store the snapshot (lines, board, inputs, coverage, I/O stats) | Vercel Blob | 1 write |
 | Realized path | Phoenix `GET /v1/candles_v2/{symbol}?timeframe=1m`, mark high/low (Phoenix liquidates on mark) | 1 per quoted symbol |
 | Receipt + tally | `receipt.ts`: touch per level, Brier, log loss, reliability buckets, expected vs realized touches (event and quiet model), USD-weighted | 1-2 writes |
@@ -41,7 +41,7 @@ wallets in the latest stored snapshot and says so in `coverage.source`.
 - "Informative" stats repeat the scores for quotes of at least 1%, so the
   hundreds of near-certain "no" quotes on low-leverage books cannot flatter the
   Brier score.
-- Kalshi data is labelled information only; Brace routes nothing to Kalshi.
+- Kalshi is not called unless `KALSHI_PUBLIC_DISPLAY=1`; when it is, its data is labelled information only. Brace routes nothing to Kalshi.
 
 ## Storage
 

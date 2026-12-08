@@ -57,3 +57,30 @@ The landing once had a numbered "Notes" list at its foot. It is gone. Each figur
 | $160.5B of prediction-market volume in the 30 days to December 2 | [DeFi Rate prediction market volume snapshot](https://defirate.com/prediction-markets/volume/snapshot/latest/), December 3, 2026 | |
 | US data release times on the week calendar | [US Bureau of Labor Statistics release schedule, December 2026](https://www.bls.gov/schedule/2026/12_sched_list.htm) | |
 | Liquidation distances in the leverage explainer | Brace's live model, with [Phoenix's margin math](https://docs.phoenix.trade/phoenix/margin-and-risk/margin-math) (maintenance at half of initial margin) on isolated margin. Every quote is frozen before its event and scored after. | |
+
+## README references
+
+The README's "People who said this should exist" and "The problem" sections
+cite more sources than the landing. Each quote was checked word for word on
+Dec 8, 2026 against a copy of the page fetched that day (PDF text extracted
+for the two papers). None of them is about Brace, and none endorses it.
+
+| Source | How it was read | Caveat |
+|---|---|---|
+| Galaxy Research, Will Owens, [The Race to Trade Everything](https://www.galaxy.com/insights/research/hyperliquid-hip-4-prediction-markets-polymarket-kalshi-analysis), Jun 9 2026 | Fetched page | About Hyperliquid's HIP-4, not Solana: evidence that perps venues are adding event contracts beside perps |
+| Galaxy Research, Will Owens, [The Shape of Prediction Markets to Come](https://www.galaxy.com/insights/research/prediction-markets-leverage-ai-agents-defi), Jan 19 2026 | Fetched page | |
+| Hyperliquid, [HIP-4: Outcome markets](https://hyperliquid.gitbook.io/hyperliquid-docs/hyperliquid-improvement-proposals-hips/hip-4-outcome-markets) | Fetched page and its `.md` version | Undated docs |
+| Drift, [Introducing BET](https://web.archive.org/web/20240829153611/https://www.drift.trade/updates/introducing-bet-the-first-capital-efficient-prediction-market-on-solana), Aug 19 2024 | Wayback snapshot of Aug 29 2024 | The live drift.trade URL now returns 404 |
+| Vitalik Buterin, via [Decrypt](https://decrypt.co/358165/vitalik-buterin-hedging-on-prediction-markets-could-replace-fiat-currency), Feb 16 2026 | The article, which embeds his X post | The post itself was not fetched. It is about hedging in general, mostly consumer price risk, and it also criticises short-term crypto price bets |
+| Solana Foundation, [Build Fully Onchain Perps on Solana](https://solana.com/news/build-onchain-perps), Jun 1 2026 | The [raw MDX source](https://github.com/solana-foundation/solana-com/blob/main/apps/media/content/posts/build-onchain-perps.mdx) | solana.com answers automated clients with HTTP 429 |
+| Phoenix, [Risk Warning](https://docs.phoenix.trade/phoenix/margin-and-risk/risk-warning) | Fetched page and its `.md` version | |
+| Jia, Moallemi, Wang and Zeng, [Who Loses and Why?](https://drops.dagstuhl.de/storage/00lipics/lipics-vol395-aft2026/LIPIcs.AFT.2026.36/LIPIcs.AFT.2026.36.pdf), AFT 2026 | PDF, text extracted | Hyperliquid data, Mar 2025 to Jun 2026. The authors read "front-end traders" as predominantly retail |
+| Carlos Guzman (GSR), via [Decrypt](https://decrypt.co/344452/are-perps-leverage-creating-systemic-risk-crypto-markets), Oct 15 2025 | Fetched page | |
+| Decrypt, [Bitcoin Whipsaws as Crypto Liquidations Near $1 Billion](https://decrypt.co/381044/bitcoin-whipsaws-crypto-liquidations-near-1-billion), Oct 15 2026 | Fetched page | CoinGlass data, relayed |
+| Decrypt, [Bitcoin Dips Under $70K as Stocks Tumble on Hawkish Fed Hold](https://decrypt.co/361683/bitcoin-dips-under-70k-as-stocks-tumble-on-hawkish-fed-hold-whats-next), Mar 19 2026 | Fetched page | The article also blames whale selling and Middle East tensions |
+
+Left out on purpose: a Federal Reserve working paper on Kalshi's macro
+markets (Brace dropped Kalshi), a NY Fed staff report whose headline finding
+is that Bitcoin ignores most macro news (its one CPI exception does not
+outweigh that), and articles from The Block and Kaiko that could not be
+fetched to verify.

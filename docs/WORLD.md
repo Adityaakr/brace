@@ -1,6 +1,6 @@
 # World in Brace: the prediction-market venue
 
-Brace trades on two venues, both on Solana: [Phoenix](https://phoenix.trade) for perps and [World](https://world.xyz) for prediction markets. World lists markets whose outcomes are Solana tokens. Brace reads them live, prices them and buys them in the trader's own wallet. The other prediction markets Brace shows (Jupiter Prediction Markets first, then Polymarket, Hyperliquid and Kalshi) are odds data only: they are labelled "Odds data" wherever they appear, and nothing is bought on them.
+Brace trades on two venues, both on Solana: [Phoenix](https://phoenix.trade) for perps and [World](https://world.xyz) for prediction markets. World lists markets whose outcomes are Solana tokens. Brace reads them live, prices them and buys them in the trader's own wallet. The other prediction markets Brace shows (Jupiter Prediction Markets first, then Polymarket and Hyperliquid) are odds data only: they are labelled "Odds data" wherever they appear, and nothing is bought on them.
 
 | Where | What | Code |
 |---|---|---|
@@ -40,7 +40,7 @@ World sends volume and open interest in 6-decimal base units (USDC), timestamps 
 World's restricted list (the US and its territories plus 34 jurisdictions, `WORLD_RESTRICTED` in `lib/markets/geo.ts`) is enforced on the server:
 - The rounds card renders with its odds but no buy buttons and no world.xyz link for a request from a restricted IP country or attested residence (`worldRegionBlock()`).
 - `/api/world/quote` and `/api/world/order` refuse with 403 before calling World.
-- Otherwise the ticket asks for the country of residence once (`/api/markets/attest`), as the Kalshi ticket does.
+- Otherwise the ticket asks for the country of residence once (`/api/markets/attest`).
 
 ## The key never leaves the server
 
@@ -82,7 +82,7 @@ The browser talks only to Brace's `/api/world/*`. Those routes call World with `
 
 **Region:**
 - An IP in a World-restricted country gets a refusal with no link.
-- Otherwise the ticket asks for the country of residence once (`/api/markets/attest`), as the Kalshi ticket does.
+- Otherwise the ticket asks for the country of residence once (`/api/markets/attest`).
 
 ## Fix my odds, option (c)
 

@@ -29,7 +29,7 @@ On the Vercel project (Production):
 | `BRACE_COMMIT_SECRET_KEY` | a **new** Solana keypair used only for commitments: the `solana-keygen` JSON array or base58 of its 64 bytes. **Fund it with 0.01–0.02 SOL.** It needs no other permission |
 | `BRACE_OPS_TELEGRAM_CHAT_ID` and/or `BRACE_OPS_WEBHOOK_URL` and/or `BRACE_OPS_EMAIL` | where late steps page (Telegram uses the existing `TELEGRAM_BOT_TOKEN`; email uses `RESEND_API_KEY` + `ALERTS_FROM_EMAIL`) |
 | `WORLD_API_KEY` | World, Brace's prediction-market venue: the live Up/Down rounds (trade page, landing, Predictions, event pages), the Fed market, Hedge, Floor and positions. Set on Production and Preview. Without it the rounds cards are hidden and the rest say World is off and link world.xyz |
-| `BRACE_ATTEST_SECRET` | country attestation for World and Kalshi buys |
+| `BRACE_ATTEST_SECRET` | country attestation and order tokens for World buys |
 
 On GitHub (repository settings):
 - variable `BRACE_URL`, the production origin;

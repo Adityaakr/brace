@@ -11,7 +11,8 @@
 > never sends a transaction. Details: [docs/MARKETS.md, Timeout restore
 > links](MARKETS.md#timeout-restore-links).
 >
-> The sign-once program below is the next step: devnet-tested, not on mainnet.
+> The sign-once program below is the next step: deployed and run on devnet
+> ([signatures](ONCHAIN.md)), not on mainnet.
 
 Timeout is the Neutralize play that sits a position out of an event. Before the
 print it cuts the position to a safer leverage with a reduce-only order. After
@@ -308,13 +309,15 @@ is the mainnet code.
 4. runs the same `pnpm timeout:smoke --send` plan with
    `NEXT_PUBLIC_TIMEOUT_NETWORK=devnet`, printing devnet explorer links.
 
-Status: **PASS 17/17 on a clean local validator, twice**: first a fresh
-deploy, then an upgrade of both programs by the same authority. The public
-devnet run is waiting on devnet SOL: the RPC faucet is closed ("Request test
-SOL at https://faucet.solana.com", which needs a GitHub login). The deployer is
-`9MqN98b28Fc37Ftz785S4PQLR5gTLNDArzxLhPBShMY4`, kept outside the repo. It needs
-about 1.2 SOL: 0.56 SOL of program rent, about 0.3 SOL of buffer at peak, and
-0.12 SOL for the trader and keeper.
+Status: **ran on public devnet, twice (Dec 4 2026, 09:06–09:13 UTC)**:
+first a fresh deploy, then an upgrade of both programs by the same authority.
+After each, every on-chain step of the plan landed: arm, keeper cut, keeper
+restore, close, revoke and path B. All 21 transactions succeeded; every
+signature, with what it proves, is in [ONCHAIN.md](ONCHAIN.md). The same plan had passed 17/17 on
+a clean local validator first. The deployer and upgrade authority is
+`9MqN98b28Fc37Ftz785S4PQLR5gTLNDArzxLhPBShMY4`, its key kept outside the repo.
+A run needs about 1.2 SOL: 0.56 SOL of program rent, about 0.3 SOL of buffer
+at peak, and 0.12 SOL for the trader and keeper.
 
 ### What only mainnet can prove
 
