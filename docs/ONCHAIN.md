@@ -107,8 +107,8 @@ one, so there are no public signatures; it is reproducible with one command.
 | Check | Result |
 |---|---|
 | `pnpm timeout:fork` (deploy, arm, keeper cut, keeper restore, close, revoke, path B) | **PASS 17/17**, run twice ([TIMEOUT.md](TIMEOUT.md#fork-the-real-phoenix-binary-on-a-real-validator--pass-1717)) |
-| `programs/timeout/scripts/test.sh`, re-run Dec 8 2026 | fmt and clippy clean; 15 unit and property tests; SBPF v3 build (40,424 bytes); 6 fork tests on Phoenix's mainnet binary, all pass |
-| Compute units on Phoenix's real program (fork tests) | arm 25,025 · cut 60,098 · restore 56,860 · a user-signed reduce order 42,164 |
+| `programs/timeout/scripts/test.sh`, re-run Dec 8 2026 after the [security review](SECURITY.md) fixes | fmt and clippy clean; 15 unit and property tests; golden encoder test; SBPF v3 build (42,720 bytes); 8 fork tests on Phoenix's mainnet binary, all pass |
+| Compute units on Phoenix's real program (fork tests) | arm 24,922 · cut 61,647 · restore 58,409 · a user-signed reduce order 42,164 |
 
 ## 5. Every Phoenix trader read from chain (mainnet, read-only)
 

@@ -52,6 +52,7 @@ prediction markets. Every transaction is signed in the trader's own wallet.
 - [The model: liq odds](#the-model-liq-odds)
 - [On-chain proof](#on-chain-proof)
 - [Testing proof](#testing-proof)
+- [Security](#security)
 - [For agents](#for-agents)
 - [Why it matters](#why-it-matters) · [Business model](#business-model) · [Roadmap](#roadmap) · [Limitations](#limitations)
 - [People who said this should exist](#people-who-said-this-should-exist)
@@ -424,7 +425,7 @@ Each was read back from public RPC on Dec 8 2026.
 | A trader arms a play with **one** signature | devnet | `Timeout.Arm` + `CreatePermission` + `SetPermission`: [`2HjGsT…B9P`](https://explorer.solana.com/tx/2HjGsTzyiUDW95M6HsE1nozuKSNtvSjyU6bYr9zhQFeuN42kS1RKFT1mRSxgKexTiXRAfdmP4sZKDznXYQPfpB9P?cluster=devnet) | Sign once, offline after |
 | A keeper cuts, then restores, within the program's bounds | devnet | Cut [`XRedzs…AqdC`](https://explorer.solana.com/tx/XRedzsz9gyioBdNwgvtumCmyQP4f9US8tZiwYQo9th7Cpj6iyHkY9aRTM8MtTj9aGwPwJsJaJviA2E55revAqdC?cluster=devnet), restore [`61gCUu…ZdH`](https://explorer.solana.com/tx/61gCUuTYK4RuHRojayJr48ixEvWLpBtR9jWDpwJGtG2Dm3aL3SP1QuUfW7Ug4tnmMfvLnkRt1sJhHkg8PaW4yZdH?cluster=devnet), close [`3qrXKc…mX6b`](https://explorer.solana.com/tx/3qrXKcZJeKZzA2C4pAviuRpWMehVxU763zkEBSpb9N3QRSnd12hsGtH9EHUSC89Pu5ugK8jZ2HScYgSzQ84zmX6b?cluster=devnet) | Permissionless keepers; the trader trusts the program, not the keeper |
 | A pre-signed, guarded reduce order on a durable nonce | devnet | `AdvanceNonce` + `Timeout.Guard` + order: [`5crDJC…HKmp`](https://explorer.solana.com/tx/5crDJCea28GmHQfAYga1w7H6sp5VYaVKLxkUcutJfRatJjDLT27DravBGhJamThfM8UWX28q3sfAVBZsrZCRHKmp?cluster=devnet) | The fallback that delegates nothing works |
-| The same plan on Phoenix's **real mainnet binary** | local validator | `pnpm timeout:fork`: PASS 17/17, twice; 6 fork tests re-run Dec 8 | The CPI into Phoenix's real program works |
+| The same plan on Phoenix's **real mainnet binary** | local validator | `pnpm timeout:fork`: PASS 17/17, twice; 8 fork tests re-run Dec 8 | The CPI into Phoenix's real program works |
 | Every Phoenix trader read from chain | mainnet, read-only | `curl -s https://bracemarkets.com/api/v1/venue/risk \| jq .coverage` → 139 traders, 597 positions, slot `478945095` (Dec 8, 09:42 UTC; scans earlier that day read 137–139 traders and 568–594 positions) | Venue-wide coverage with no wallet list |
 | Frozen quotes committed by memo | mainnet | `curl -s https://bracemarkets.com/api/receipts/fed-2026-12-09/commitment?chain=1` (`{"commitment":null}` until one lands). The first scheduled, Dec 8 (trade balance), moves only FX markets and may commit an empty snapshot; the Fed on Dec 9 (committed 18:00–18:40 UTC) is the first with positions | **Pending**: no commitment has landed yet |
 | User trades relayed | mainnet | `/stats`: `phoenixOrders: 0`, `worldHedges: 0` (7 days to Dec 8) | None yet, and Brace does not claim any |
@@ -443,7 +444,7 @@ what only mainnet can prove, are in [TIMEOUT.md](docs/TIMEOUT.md#mainnet-test-pl
 | Typecheck and lint (zero warnings) | whole repo | `pnpm typecheck && pnpm lint` | yes |
 | Playwright end to end | **140** (70 tests × desktop and mobile) | `pnpm build && pnpm e2e` | yes |
 | Timeout program (Rust) | fmt, clippy `-D warnings` (Timeout and the stub venue), 15 unit and property tests, golden encoder tests; the SBPF v3 build runs locally | `SKIP_FORK=1 pnpm timeout:test` | yes, on changes to the programs ([timeout-program.yml](.github/workflows/timeout-program.yml)); 6 runs since Dec 3, green on Dec 8 ([run](https://github.com/Adityaakr/brace/actions/runs/48032825228)) |
-| Timeout fork tests on Phoenix's mainnet binary | 6 tests (arm 25,025 CU · cut 60,098 · restore 56,860) | `pnpm timeout:test` | no: needs network |
+| Timeout fork tests on Phoenix's mainnet binary | 8 tests (arm 24,922 CU · cut 61,647 · restore 58,409) | `pnpm timeout:test` | no: needs network |
 | Mainnet-fork rehearsal | PASS 17/17, twice | `pnpm timeout:fork` | no |
 | Benchmarks | odds engine, parsers, receipts loop, World relay, alert fan-out | `pnpm bench` | no |
 
@@ -462,6 +463,26 @@ Counts are from runs on Dec 8 2026. CI runs on every push to `main`:
 
 The odds engine prices one position through one release in **0.14 ms**
 (closed form, error under 1e-5 against a 16× finer grid).
+
+## Security
+
+The Timeout program and the code around it had an **internal** security
+review on Dec 8 2026: [docs/SECURITY.md](docs/SECURITY.md). It is **not** an
+external audit; no third party has audited Brace.
+
+- **Reviewed:** every Timeout instruction, the devnet stub venue, the client
+  and keeper that build Timeout's instructions, and the server paths that sign
+  or hold a secret.
+- **Fixed, each with a test that failed before the fix:**
+  - A keeper holding the attester key no longer co-signs odds or outcome
+    legs unless a policy approves them (Medium).
+  - Sending lamports to a play's address can no longer block arming (Low).
+  - A crank refuses any delegate that is not the play's own PDA (Low).
+- **Accepted, with reasons in the doc:** wide default price bounds with
+  permissionless keepers, and a single-key upgrade authority on devnet, to be
+  a multisig before mainnet.
+- **Not yet deployed:** the devnet program predates these fixes, and the
+  program is not on mainnet.
 
 ## For agents
 
@@ -715,6 +736,7 @@ browser wallet directly (Wallet Standard), so local development can still sign.
 | [API.md](docs/API.md), [openapi.json](docs/openapi.json) | The public API |
 | [PHOENIX.md](docs/PHOENIX.md), [WORLD.md](docs/WORLD.md), [DATA.md](docs/DATA.md) | Phoenix, World, and the odds data, calendar and venues |
 | [TRADE.md](docs/TRADE.md), [TIMEOUT.md](docs/TIMEOUT.md), [BLINKS.md](docs/BLINKS.md) | Neutralize, the Timeout program, the embed and Blink |
+| [SECURITY.md](docs/SECURITY.md) | The internal security review: scope, findings and fixes, test evidence, program ids and upgrade authority |
 | [RECEIPTS.md](docs/RECEIPTS.md), [JUDGING-WEEK.md](docs/JUDGING-WEEK.md) | The receipts loop, commitments, and the judging-week runbook |
 | [AI.md](docs/AI.md) | Brace AI: the panel, its stream, tools, grounding, safety |
 | [MARKETS.md](docs/MARKETS.md) | Alerts, Timeout restore links, the dormant venue-agnostic engine |

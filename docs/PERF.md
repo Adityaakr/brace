@@ -374,13 +374,14 @@ transaction.
 
 | Transaction | CU | Notes |
 |---|---|---|
-| arm (Timeout arm + Phoenix CreatePermission + SetPermission) | 25,067 | Signed once by the trader. 25,175 on a real validator (fork rehearsal). |
-| cut (keeper, delegated reduce-only, 15 SOL) | 60,098 | |
-| restore (keeper, delegated, 15 SOL) | 56,860 | |
+| arm (Timeout arm + Phoenix CreatePermission + SetPermission) | 24,922 | Signed once by the trader. 25,175 on a real validator (fork rehearsal, before the Dec 8 security fixes). |
+| cut (keeper, delegated reduce-only, 15 SOL) | 61,647 | 60,098 before the delegate PDA check ([SECURITY.md](SECURITY.md), B7-03). |
+| restore (keeper, delegated, 15 SOL) | 58,409 | 56,860 before the same check. |
 | baseline: the same cut signed by the trader directly | 42,164 | No Brace. |
 
-Where the cut's 60.1k CU goes, from `sol_log_compute_units` probes that were
-removed after measuring:
+Where the cut's 60.1k CU went before the delegate check, from
+`sol_log_compute_units` probes that were removed after measuring (the check
+adds 1,549 to Brace's own share):
 
 | Part | CU |
 |---|---|
@@ -408,7 +409,10 @@ removed after measuring:
 to deploy next to Phoenix's v3 features. After: `cargo build-sbf --arch v3`,
 40,424 bytes (4% smaller) with identical CU. At `--max-len 65000` it locks
 0.4536 SOL of rent, measured on the fork. The devnet build against the stub
-venue is 38,648 bytes; the stub itself is 24,752.
+venue is 38,648 bytes; the stub itself is 24,752. The Dec 8 security fixes
+([SECURITY.md](SECURITY.md)) grew the mainnet build to 42,720 bytes and the
+devnet build to 40,952, both under the `--max-len` they deploy with (65,000
+on mainnet, 48,000 in `scripts/timeout-devnet.sh`).
 
 **Client.** `BENCH=1 pnpm vitest run lib/timeout/timeout.bench.ts`:
 

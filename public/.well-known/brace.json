@@ -177,7 +177,7 @@
       "id": "timeout-phoenix-binary",
       "claim": "The same Timeout plan passes against Phoenix's real mainnet program binary on a local validator (CPI into PlaceMarketOrderDelegated).",
       "status": "local-test",
-      "observed": "6 fork tests passed on Dec 8 2026 (arm 25,025 CU, cut 60,098, restore 56,860); the 17-step fork rehearsal passed twice",
+      "observed": "8 fork tests passed on Dec 8 2026 after the security-review fixes (arm 24,922 CU, cut 61,647, restore 58,409); the 17-step fork rehearsal passed twice",
       "evidence": [
         {
           "label": "Fork tests",
@@ -189,6 +189,27 @@
         }
       ],
       "check": "pnpm timeout:test"
+    },
+    {
+      "id": "security-review",
+      "claim": "The Timeout program, its keeper and the server paths that sign or hold a secret had an internal security review on Dec 8 2026. Three issues were fixed (one Medium, two Low), each proven by a test that failed before the fix; the rest are accepted with reasons. It is not an external audit.",
+      "status": "local-test",
+      "observed": "Before the fixes, the two new fork tests and three new keeper tests failed; after, pnpm timeout:test passed (15 unit and property tests, golden, 8 fork tests on Phoenix's mainnet binary) and the lib/timeout vitest suite passed (31 tests). The devnet deployment predates the fixes.",
+      "evidence": [
+        {
+          "label": "Security review",
+          "path": "docs/SECURITY.md"
+        },
+        {
+          "label": "Fork tests",
+          "path": "programs/timeout/tests/fork.rs"
+        },
+        {
+          "label": "Keeper tests",
+          "path": "lib/timeout/keeper.test.ts"
+        }
+      ],
+      "check": "pnpm timeout:test && pnpm vitest run lib/timeout"
     },
     {
       "id": "backtest",
@@ -406,6 +427,7 @@
   "limitations": [
     "No user trade relayed on mainnet yet.",
     "The Timeout program is on devnet only; it has CPI'd Phoenix's real binary only on a local validator.",
+    "The Timeout program has had an internal security review, not an external audit, and its devnet deployment predates the review's fixes.",
     "No quote commitment memo has landed yet.",
     "Phoenix traders hold little leverage today: over the Dec 9 Fed's 90-minute window, 594 of 597 open positions carried under 1% window liq odds (venue scan, Dec 8, 09:42 UTC, priced at stored 30-day vol, not live vol).",
     "The demo wallet is low risk (all cross, under 1.4x); the trade ticket at 20x shows a risky position.",

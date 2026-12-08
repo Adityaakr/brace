@@ -75,6 +75,9 @@ guard instruction, with replay rejected.
 
 ## Security model
 
+The internal security review (not an external audit), its findings and the
+tests behind each fix are in [SECURITY.md](SECURITY.md).
+
 What the trader grants is the smallest grant Phoenix allows:
 
 - **Per play, not per wallet.** Each play gets its own delegate PDA,
@@ -99,11 +102,21 @@ What the program enforces on every crank (`src/policy.rs`, property-tested):
   refuses.
 - **What actually filled is measured** from the Phoenix trader account before
   and after the CPI, not trusted from the order.
+- **Accounts are the play's own.** A crank must name the play's trader
+  account, orderbook and its own delegate PDA, or Timeout refuses it before
+  calling Phoenix. Sending lamports to a play's address before it exists
+  cannot block arming it, and a live play is never re-initialized.
 - **Attested triggers.**
   - Odds trigger: the cut needs the attester's signature, and may fire up to
     24 hours ahead.
   - Outcome trigger: the restore needs the attester's signature.
   - Clock trigger: needs no attester.
+  - The attester's signature is the trigger, so the keeper co-signs an
+    attested leg only when an attestation policy (`approveAttested`) says the
+    condition holds. Without one it signs nothing and reports the leg as
+    awaiting the attester. No odds or outcome checker ships yet;
+    `TIMEOUT_ATTEST_POLICY=sign-when-due` signs every due leg, for rehearsals
+    only.
 - **Keepers.** Anyone can crank. A keeper chooses only *when* within the
   window, and earns the per-leg tip the owner pre-funded in the play account.
 - **Exit.** The owner can `cancel` at any time. The client pairs it with a
@@ -217,6 +230,10 @@ LiteSVM:
 - **The restore stays bounded** even after the trader trades by hand, and a
   keeper cannot loosen the owner's price bound.
 - **Odds and outcome triggers** need the attester, and the owner can `cancel`.
+- **A pre-funded play address** (lamports sent before arming) is armed
+  anyway, topped up to rent plus tips; re-arming a live play is refused.
+- **A substituted delegate** (any account but the play's PDA, even a signer)
+  is refused by Timeout itself with `AccountMismatch`, before the CPI.
 - **Path B:** a durable-nonce, pre-signed reduce order passes only inside the
   guard's window and position, and a replay is rejected.
 - **Baseline:** a user-signed reduce order, for CU comparison.
