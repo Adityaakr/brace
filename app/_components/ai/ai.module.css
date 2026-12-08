@@ -136,10 +136,16 @@
     background-color 140ms,
     color 140ms;
 }
-.iconBtn:hover,
 .iconBtn[aria-expanded="true"] {
   background: var(--surface-2);
   color: var(--text);
+}
+/* Hover styles apply only where a pointer hovers: on touch screens the last tap's hover would stick. */
+@media (hover: hover) {
+  .iconBtn:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
 }
 .iconBtn:focus-visible {
   outline: none;
@@ -186,10 +192,14 @@
   text-align: left;
   cursor: pointer;
 }
-.menuItem:hover,
 .menuItem:focus-visible {
   outline: none;
   background: var(--surface-3);
+}
+@media (hover: hover) {
+  .menuItem:hover {
+    background: var(--surface-3);
+  }
 }
 .menuTitle {
   overflow: hidden;
@@ -301,13 +311,15 @@
     color 140ms,
     transform var(--dur-2) var(--ease-out);
 }
-.suggest button:hover:not(:disabled) {
-  color: var(--text);
-  box-shadow: inset 0 0 0 1px rgb(139 108 255 / 0.5);
-}
-.suggest button:hover:not(:disabled) svg {
-  color: #b9a8ff;
-  transform: translateX(2px);
+@media (hover: hover) {
+  .suggest button:hover:not(:disabled) {
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px rgb(139 108 255 / 0.5);
+  }
+  .suggest button:hover:not(:disabled) svg {
+    color: #b9a8ff;
+    transform: translateX(2px);
+  }
 }
 .suggest button:focus-visible {
   outline: none;
@@ -641,11 +653,13 @@
     translate var(--dur-2) var(--ease-out),
     scale var(--dur-1) var(--ease-out);
 }
-.linkCard:hover {
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-.linkCard:hover .cardTitle {
-  color: var(--cyan);
+@media (hover: hover) {
+  .linkCard:hover {
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+  .linkCard:hover .cardTitle {
+    color: var(--cyan);
+  }
 }
 .linkCard:active {
   scale: 0.985;
@@ -840,8 +854,10 @@
   flex: none;
   transition: transform var(--dur-2) var(--ease-out);
 }
-.dataFoot:hover svg {
-  transform: translateX(2px);
+@media (hover: hover) {
+  .dataFoot:hover svg {
+    transform: translateX(2px);
+  }
 }
 .dataFoot:focus-visible {
   outline: none;
@@ -890,9 +906,11 @@ a.cite {
     box-shadow 140ms,
     color 140ms;
 }
-a.cite:hover {
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-  color: var(--text);
+@media (hover: hover) {
+  a.cite:hover {
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    color: var(--text);
+  }
 }
 a.cite:focus-visible {
   outline: none;
@@ -937,9 +955,11 @@ a.cite:focus-visible {
     background-color 140ms,
     scale var(--dur-1) var(--ease-out);
 }
-.action:hover:not(:disabled) {
-  background: var(--surface-2);
-  color: var(--text);
+@media (hover: hover) {
+  .action:hover:not(:disabled) {
+    background: var(--surface-2);
+    color: var(--text);
+  }
 }
 .action:focus-visible {
   outline: none;
@@ -1049,9 +1069,11 @@ a.cite:focus-visible {
   color: var(--text-2);
   cursor: pointer;
 }
-.ctx button:hover {
-  background: rgb(255 255 255 / 0.08);
-  color: var(--text);
+@media (hover: hover) {
+  .ctx button:hover {
+    background: rgb(255 255 255 / 0.08);
+    color: var(--text);
+  }
 }
 .ctx button:focus-visible {
   outline: none;

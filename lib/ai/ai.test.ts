@@ -657,6 +657,27 @@ describe("followUps", () => {
     expect(followUps({ cards: [], tools: [], asked: [], signedIn: false })).toEqual(["Which markets are most at risk into the next print?", "What are the riskiest events for leveraged positions this week?"]);
     expect(followUps({ cards: [], tools: ["my_positions"], asked: [], signedIn: true })[0]).toBe("Which of my positions is closest to liquidation?");
   });
+
+  // Excerpts of answers the live model gave on Dec 8, 2026.
+  const lead = { ...ev, lead: { symbol: "ETH", move: 0.0102, odds20: 0.0361 } };
+  const movesCard = { kind: "moves" as const, event: { id: ev.id, title: ev.title, href: ev.href }, rows: [{ symbol: "ETH", href: "/markets/ETH", move: 0.0102, odds10: 0.0004, odds20: 0.0361, safe: 16.7 }] };
+  it("does not offer what the answer or its cards already cover", () => {
+    const full = [
+      "**Past Fed decisions, hour after (Binance spot, 15 releases):**",
+      "| Asset | Median move |\n|---|---|\n| BTC | 0.9% |",
+      "- ETH: 10x is 0.042%, 20x is 3.61%. Safe leverage is about 16.7x.",
+      "Broadcom earnings also land the same evening at 5:05 PM ET.",
+    ].join("\n\n");
+    expect(followUps({ cards: [lead], tools: ["get_event"], asked: [], signedIn: false, answer: full })).toEqual(["Which markets are most at risk into the next print?", "What are the riskiest events for leveraged positions this week?"]);
+    // The moves table already gives 10x and 20x odds; "Over 15 past Fed decisions" covers history.
+    const crowd = "**What the crowd prices** (Jupiter odds data): a 25 bp hike. Over 15 past Fed decisions (Binance spot, hour after release), BTC's median largest move was 0.9%.";
+    expect(followUps({ cards: [movesCard, lead], tools: ["get_event"], asked: [], signedIn: false, answer: crowd })).toEqual(["Fed decision: what else lands that day?", "Which markets are most at risk into the next print?", "What are the riskiest events for leveraged positions this week?"]);
+    // Without that coverage: the odds question, then the event's lead market on its own, once.
+    const eth = { kind: "market" as const, symbol: "ETH", href: "/markets/ETH", name: "Ethereum", mark: 1444, change24h: -0.03, odds10: 0.0004, odds20: 0.0361 };
+    const qs = followUps({ cards: [lead, eth], tools: ["get_event"], asked: ["Fed decision: what else lands that day?"], signedIn: false, answer: "" });
+    expect(qs).toEqual(["Fed decision: what are 10x and 20x liq odds on the markets it moves?", "Fed decision: how did markets move after past releases?", "How risky is a 20x ETH long through the Fed decision?"]);
+    expect(followUps({ cards: [lead, eth], tools: ["get_event"], asked: [], signedIn: false, answer: "| Market | 10x | 20x |" })).toEqual(["Fed decision: what else lands that day?", "Fed decision: how did markets move after past releases?", "ETH: funding, open interest and 24h move"]);
+  });
 });
 
 describe("errorFor", () => {

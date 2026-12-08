@@ -190,7 +190,7 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, emit: (e: Stream
         emit({ t: "sources", sources, refs });
       }
       const asked = req.messages.filter((m) => m.role === "user").map((m) => m.content);
-      const next = followUps({ cards, tools: stats.tools, asked, signedIn });
+      const next = followUps({ cards, tools: stats.tools, asked, signedIn, answer });
       if (next.length) emit({ t: "next", questions: next });
     }
     if (stop !== "aborted") emit({ t: "done", stop: stop === "end" ? "end" : stop });
