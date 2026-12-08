@@ -1,0 +1,70 @@
+name: On-chain (devnet + Phoenix simulation)
+
+# Opt-in: it spends devnet SOL and reads public RPCs, so it runs only when
+# asked. `pnpm onchain:devnet` sends every Timeout action through the app's
+# routes on public devnet; `pnpm onchain:phoenix-sim` builds and simulates
+# every Phoenix action on mainnet and sends nothing. docs/ONCHAIN-PROOF.md
+# explains both and records a run.
+#
+# Devnet's RPC faucet is closed, so the trader is funded from the
+# DEVNET_FUND_KEYPAIR secret (a devnet-only keypair, JSON byte array). Without
+# it the devnet job reports the address and amount it needs and is skipped.
+on:
+  workflow_dispatch:
+
+jobs:
+  phoenix-sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm onchain:phoenix-sim
+        env:
+          OUT_DIR: ${{ runner.temp }}/onchain
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phoenix-sim-proof
+          path: ${{ runner.temp }}/onchain/phoenix-sim-*.json
+
+  devnet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Devnet end to end
+        env:
+          OUT_DIR: ${{ runner.temp }}/onchain
+          DEVNET_FUND_KEYPAIR: ${{ secrets.DEVNET_FUND_KEYPAIR }}
+        run: |
+          if [ -n "$DEVNET_FUND_KEYPAIR" ]; then
+            umask 077
+            printf '%s' "$DEVNET_FUND_KEYPAIR" > "$RUNNER_TEMP/fund.json"
+            export FUND_KEYPAIR="$RUNNER_TEMP/fund.json"
+          fi
+          set +e
+          pnpm onchain:devnet
+          code=$?
+          rm -f "$RUNNER_TEMP/fund.json"
+          if [ "$code" -eq 3 ]; then
+            echo "::warning::Needs devnet SOL: set the DEVNET_FUND_KEYPAIR secret (the faucet is closed). Skipped."
+            exit 0
+          fi
+          exit "$code"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: devnet-proof
+          path: ${{ runner.temp }}/onchain/proof-*.json
