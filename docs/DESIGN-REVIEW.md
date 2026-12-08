@@ -54,7 +54,7 @@ Before/after: `review-before-trade-390.jpg`, `review-after-trade-390.jpg`.
 - `/app`'s "All 32 questions" link broke over two lines beside its heading. Section links stay on one line.
 
 ### 10. The event hero wasted its clock box
-- The clock box stretches to the hero's height and centred its content, leaving bands above and below. The countdown now leads at the top at 40 px, and the alert, source and AI actions sit on its floor.
+- The clock box stretches to the hero's height and centred its content, leaving bands above and below. The countdown now leads at the top, and the alert, source and AI actions sit on its floor. It stays at 32 px: at 40 px it became the page's largest paint and, because it re-renders at hydration, moved LCP from 96 to 356 ms (see `docs/PERF.md`).
 
 ### 11. Loading boxes that did not match what loaded
 - The trade deck's skeleton was 330 / 480 / 470 px, against a deck measured at 464–500 / 637–690 / 522–597 px. On a slow deck stream the market header jumped about 90 px on phones. The skeleton now takes the measured height at each breakpoint.

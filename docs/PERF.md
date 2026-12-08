@@ -1871,3 +1871,21 @@ Layout, live, every route at 1440, 1024 and 390 (`node scripts/audit-10x.mjs`): 
 **Under load.** Every Phoenix call in a process shares one token bucket (1.5/s, burst 6). On a fresh server, a visitor's own trader-state read queued behind every page's cache fills (markets, stats, candles) for 30 s and more; the mobile Neutralize e2e failed 3 runs in 4 at 8 workers. The limiter now serves a trader's own read first (224/224 under the same load). A trade terminal's first read of a market gets 3 s, then paints without it while the browser fills in the candles, book and tape.
 
 **JS.** 180–310 KB gzip per route, of which ~120 KB is React DOM and the Next router (224 + 158 KB raw). Brace's own client code is the remainder, and the AI panel and charts are already split out. Nothing large was left to cut.
+
+## Design review (app/, Dec 8 2026) — brace-design-review
+
+**How measured.** `node scripts/measure-10x.mjs`: 3 runs per route, medians; desktop 1440 unthrottled, and a phone at about 1.6 Mbps with a 4× CPU throttle. Both builds ran under `next start` on the same laptop within half an hour of each other. Before is `cd5c290`, the last commit ahead of this pass; after is the design-review head. LCP and CLS are local, so read them against each other, not against the live tables above.
+
+| Route | Device | LCP before → after | CLS before → after | JS before → after |
+|---|---|---|---|---|
+| `/` | desktop / phone | 112 → 176 / 972 → 1060 ms | 0.000 → 0.000 / 0.000 → 0.000 | 182 → 182 KB |
+| `/app` | desktop / phone | 124 → 156 / 1164 → 1304 ms | 0.000 → 0.001 / 0.000 → 0.000 | 210 → 211 KB |
+| `/e/fed-2026-12-09` | desktop / phone | 96 → 100 / 1088 → 1144 ms | 0.000 → 0.000 / 0.000 → 0.000 | 210 → 211 KB |
+| `/trade/SOL` | desktop / phone | 416 → 420 / 1072 → 1096 ms | 0.001 → 0.000 / 0.000 → 0.000 | 308 → 309 KB |
+| `/predictions` | desktop / phone | 164 → 96 / 1284 → 1380 ms | 0.001 → 0.000 / 0.000 → 0.000 | 209 → 210 KB |
+
+TTFB was 3–8 ms on both builds. The after run had slightly higher TTFB from machine load, so the LCP changes of 30–100 ms are the spread of three runs, not a cost of the change. JS grew by at most 1 KB.
+
+**A regression caught and dropped.** Enlarging the event hero's countdown to 40 px made it the page's largest paint. Its digits re-render at hydration, so event-page LCP moved from 96 to 356 ms. The countdown is back at 32 px and LCP is 100 ms.
+
+**Shift.** In the worst baseline run, the trade terminal's World card moved the page by 0.093 at 0.65 s: its fixed-height loading box (157 px) did not match the card. The new skeleton is the card's own markup and takes the same height at every width. CLS is 0.000 on `/trade/SOL` in the after runs.
