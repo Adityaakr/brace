@@ -623,3 +623,99 @@
   gap: 8px;
   font-size: 12px;
 }
+
+/* The risk card's picture: a ring for the odds, a runway from the mark to the
+   liquidation against the hold's typical move, and the two reads as tiles. */
+.riskHero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.gauge {
+  flex: none;
+}
+.gauge circle:last-child {
+  transition: stroke-dasharray var(--dur-3, 400ms) var(--ease-out, ease-out);
+}
+.runway {
+  display: grid;
+  gap: 5px;
+  margin-top: 2px;
+}
+.runwayTrack {
+  position: relative;
+  height: 8px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.06);
+}
+.runwayBand {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgb(139 108 255 / 0.45), rgb(139 108 255 / 0.15));
+}
+.runwayLiq {
+  position: absolute;
+  top: -4px;
+  width: 3px;
+  height: 16px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--danger);
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.35);
+}
+.runwayLegend {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.runwayLegend b {
+  color: var(--text);
+  font-weight: 600;
+}
+.riskTiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 2px 0 0;
+}
+.riskTiles > div {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.035);
+  box-shadow: inset 0 0 0 1px var(--hair, rgb(255 255 255 / 0.06));
+}
+.riskTiles dt {
+  color: var(--text-3);
+  font-size: 11px;
+}
+.riskTiles dd {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.riskTiles dd span {
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 450;
+}
+.riskTiles dd a {
+  color: inherit;
+  font-size: 11px;
+  font-weight: 450;
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.25);
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}

@@ -93,14 +93,19 @@ export function RiskCard(p: RiskCardProps) {
         </span>
       </div>
 
-      <div className={o.riskMain}>
-        <b>{fmtProb(hold.touch)}</b>
-        <span>
-          Through the hold: now to {ET.format(hold.to)} ET{hold.releases.length > 1 ? `, ${hold.releases.length} releases` : ""}
-        </span>
+      <div className={o.riskHero}>
+        <Gauge p={hold.touch} band={band} />
+        <div className={o.riskMain}>
+          <b>{fmtProb(hold.touch)}</b>
+          <span>
+            Through the hold: now to {ET.format(hold.to)} ET{hold.releases.length > 1 ? `, ${hold.releases.length} releases` : ""}
+          </span>
+        </div>
       </div>
 
-      <dl className={o.riskRows}>
+      <Runway distance={next.distance} sigma={vol.annualVol * Math.sqrt(Math.max(0, hold.to - now) / YEAR_MS)} side={side} />
+
+      <dl className={o.riskTiles}>
         <div>
           <dt>The release adds</dt>
           <dd>
@@ -187,6 +192,64 @@ export function RiskCard(p: RiskCardProps) {
         {volLabel} · model {MODEL_VERSION} · <a href="/calibration">how it scores</a>
       </p>
     </section>
+  );
+}
+
+const YEAR_MS = 365.25 * 24 * 3600_000;
+const BAND_COLOR: Record<string, string> = { calm: "var(--cyan)", watch: "var(--watch)", danger: "var(--danger)", critical: "var(--danger)" };
+
+/** The odds as a ring: how much of the circle the hold's liquidation odds fill. */
+function Gauge({ p, band }: { p: number; band: string }) {
+  const r = 22;
+  const c = 2 * Math.PI * r;
+  const f = Math.min(1, Math.max(0, p));
+  return (
+    <svg className={o.gauge} viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
+      <circle cx="28" cy="28" r={r} fill="none" stroke="rgb(255 255 255 / 0.08)" strokeWidth="6" />
+      <circle
+        cx="28"
+        cy="28"
+        r={r}
+        fill="none"
+        stroke={BAND_COLOR[band] ?? "var(--cyan)"}
+        strokeWidth="6"
+        strokeLinecap="round"
+        strokeDasharray={`${Math.max(f * c, f > 0 ? 2 : 0)} ${c}`}
+        transform="rotate(-90 28 28)"
+      />
+    </svg>
+  );
+}
+
+/**
+ * The runway: how far the price can move against the position before it is
+ * liquidated, against the typical move over the same hold (1σ from the vol
+ * the odds use; the release's own jump comes on top). A liquidation inside
+ * the shaded band is one ordinary move away.
+ */
+function Runway({ distance, sigma, side }: { distance: number; sigma: number; side: Side }) {
+  if (!(distance > 0) || !(sigma > 0)) return null;
+  // The scale reaches past whichever is further, so both marks always show.
+  const span = Math.max(distance, sigma * 2) * 1.15;
+  const liqAt = Math.min(1, distance / span);
+  const band = Math.min(1, sigma / span);
+  const ratioTxt = distance / sigma;
+  const pct = (x: number) => `${(x * 100).toFixed(x < 0.01 ? 2 : 1)}%`;
+  return (
+    <div className={o.runway} aria-label={`Liquidation ${pct(distance)} away; a typical move through the hold is ${pct(sigma)}`} role="img">
+      <div className={o.runwayTrack}>
+        <span className={o.runwayBand} style={{ width: `${band * 100}%` }} />
+        <span className={o.runwayLiq} style={{ left: `${liqAt * 100}%` }} />
+      </div>
+      <div className={o.runwayLegend}>
+        <span>
+          Liq <b>{pct(distance)}</b> {side === "long" ? "below" : "above"} the mark
+        </span>
+        <span>
+          {ratioTxt < 1 ? "inside" : `${ratioTxt.toFixed(1)}×`} a typical move through the hold ({pct(sigma)}, 1σ)
+        </span>
+      </div>
+    </div>
   );
 }
 
