@@ -323,7 +323,7 @@ export function Search() {
       {mounted ? (
         <dialog
           ref={dlg}
-          className={s.palette}
+          className={`dialog-in ${s.palette}`}
           aria-label="Search"
           onClose={() => {
             setQ("");

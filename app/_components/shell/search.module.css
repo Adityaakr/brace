@@ -65,9 +65,9 @@
 }
 /* ---------- The palette ---------- */
 
-/* A modal <dialog>: the top layer holds focus, Esc closes, and the shared
- * dialog exit in app/motion.css plays on close. The entrance is a transition
- * from @starting-style (transform and opacity only), so no keyframes here. */
+/* A modal <dialog>: the top layer holds focus, Esc closes. Its motion is the
+ * shared one in app/motion.css: .dialog-in rises and fades it in, and every
+ * dialog's exit plays on close. No keyframes here. */
 .palette {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -98,21 +98,6 @@
   background: rgb(6 5 10 / 0.62);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .palette[open] {
-    transition:
-      opacity 180ms var(--ease-out),
-      transform 260ms var(--spring),
-      overlay 260ms allow-discrete,
-      display 260ms allow-discrete;
-  }
-  @starting-style {
-    .palette[open] {
-      opacity: 0;
-      transform: translateY(-8px) scale(0.98);
-    }
-  }
 }
 
 .inputRow {
@@ -521,14 +506,6 @@
   .spark,
   .sparkEmpty {
     display: none;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    @starting-style {
-      .palette[open] {
-        opacity: 0;
-        transform: translateY(24px);
-      }
-    }
   }
 }
 @media (max-width: 719px) {
