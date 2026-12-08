@@ -846,6 +846,7 @@
   color: var(--up);
 }
 .cta,
+.ctaWallet > button,
 .ctaWallet > div > button:first-child {
   width: 100%;
   justify-content: center;
