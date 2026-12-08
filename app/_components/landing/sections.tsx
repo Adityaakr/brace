@@ -10,6 +10,7 @@ import { BraceMark, Wordmark } from "../Brand";
 import { Spark } from "../charts/Spark";
 import { Countdown } from "../Countdown";
 import { BRANDS, type Brand } from "../../_lib/brands";
+import { REPO } from "../../_lib/changelog";
 import { BuiltOn } from "./BuiltOn";
 import { Changelog } from "./Changelog";
 import { REFERENCES, type Reference } from "./references";
@@ -41,8 +42,6 @@ import { EVENT_TYPES, movesSummary, weekDays } from "../../_lib/week";
 import s from "./landing.module.css";
 
 
-
-const REPO = "https://github.com/Adityaakr/brace";
 
 /* ---------- Section head: tag, title, subtitle, centred ---------- */
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { aiEnabled } from "@/lib/ai/config";
 import { BRAND_NAME } from "../_lib/brand";
+import { REPO } from "../_lib/changelog";
 import { getUpcoming } from "../_lib/data";
 import { requestNow } from "../_lib/time";
 import { AskBraceButton } from "./ai/AskBrace";
@@ -102,12 +103,12 @@ async function NextEvent() {
 }
 
 const LINKS = [
-  { href: "https://github.com/Adityaakr/brace/tree/main/docs", label: "Docs" },
+  { href: `${REPO}/tree/main/docs`, label: "Docs" },
   { href: "/api/v1/events", label: "API" },
   { href: "/calibration", label: "Accuracy" },
   { href: "/terms", label: "Terms" },
   { href: "/terms#privacy", label: "Privacy" },
-  { href: "https://github.com/Adityaakr/brace", label: "Source" },
+  { href: REPO, label: "Source" },
 ];
 
 /** The exchange status bar: connection state on the left, the legal links on the right. */

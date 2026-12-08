@@ -49,9 +49,9 @@ describe("changelog", () => {
     expect(fmtDay("after-judging")).toBe("After judging");
   });
 
-  it.skipIf(!hasHistory())("links only commits that exist in this repository", () => {
+  it.skipIf(!hasHistory())("links only commits in the current branch history", () => {
     for (const hash of [...LIVE, ...NEXT, ...LATER].flatMap((x) => (x.commit ? [x.commit] : []))) {
-      expect(() => execFileSync("git", ["cat-file", "-e", `${hash}^{commit}`]), hash).not.toThrow();
+      expect(() => execFileSync("git", ["merge-base", "--is-ancestor", hash, "HEAD"]), hash).not.toThrow();
     }
   });
 });

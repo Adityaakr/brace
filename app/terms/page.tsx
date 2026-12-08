@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { REPO } from "../_lib/changelog";
 import s from "./terms.module.css";
 
 export const metadata: Metadata = {
@@ -110,7 +111,7 @@ export default function TermsPage() {
             <h2>Changes and contact</h2>
             <p>
               Brace is open source. Changes to these terms are visible in the{" "}
-              <a href="https://github.com/Adityaakr/brace" className="link" target="_blank" rel="noreferrer">
+              <a href={REPO} className="link" target="_blank" rel="noreferrer">
                 repository history
               </a>
               , and questions or issues go there too.
