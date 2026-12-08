@@ -1,6 +1,6 @@
 import type { HourBar } from "@/lib/phoenix";
 import type { ChartEvent } from "../../_lib/catalog";
-import { fmtPrice } from "../../_lib/format";
+import { niceTicks } from "../../_lib/format";
 import s from "./landing.module.css";
 
 interface Candle {
@@ -64,7 +64,7 @@ export function HeroChart({ bars, events }: { bars: HourBar[]; events: ChartEven
   const t0 = cs[0]!.t;
   const t1 = cs.at(-1)!.t + 86_400_000;
   const tx = (t: number) => LEFT + ((t - t0) / (t1 - t0)) * (W - LEFT);
-  const ticks = [0.15, 0.5, 0.85].map((f) => lo + (hi - lo) * f);
+  const ticks = niceTicks(lo, hi, 3);
   const marks = chartMarks(bars, events);
   const labels = cs.filter((_, i) => i % Math.ceil(cs.length / 8) === 0);
   const fmtD = (t: number) => new Date(t).toLocaleDateString("en-US", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -72,10 +72,10 @@ export function HeroChart({ bars, events }: { bars: HourBar[]; events: ChartEven
   return (
     <figure className={s.chart}>
       <svg viewBox={`0 0 ${W} ${H + 26}`} role="img" aria-label={`Daily candles over ${cs.length} days, ${marks.length} releases marked`}>
-        {ticks.map((v) => (
-          <g key={v}>
-            <text x={0} y={y(v) + 4} className={s.chartTick}>
-              {fmtPrice(v)}
+        {ticks.map((t) => (
+          <g key={t.value}>
+            <text x={0} y={y(t.value) + 4} className={s.chartTick}>
+              {t.label}
             </text>
           </g>
         ))}

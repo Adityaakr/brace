@@ -1,5 +1,5 @@
 import type { ChartEvent } from "../../_lib/catalog";
-import { fmtDayEt, fmtMove, fmtPrice } from "../../_lib/format";
+import { fmtDayEt, fmtMove, niceTicks } from "../../_lib/format";
 import type { HourBar } from "@/lib/phoenix";
 import s from "./EventChart.module.css";
 
@@ -54,9 +54,7 @@ export function EventChart({
   const line = bars.map((b, i) => `${i ? "L" : "M"}${x(b[0] + 1800_000).toFixed(1)},${y(b[1]).toFixed(1)}`).join("");
   const area = `${line}L${x(last[0] + 1800_000).toFixed(1)},${H}L${x(t0 + 1800_000).toFixed(1)},${H}Z`;
   // Price ticks, minus any that would print on top of a liq label.
-  const ticks = [0.15, 0.38, 0.62, 0.85]
-    .map((f) => lo + (hi - lo) * f)
-    .filter((p) => Math.abs(y(p) - y(liqLong)) > 22 && Math.abs(y(p) - y(liqShort)) > 22);
+  const ticks = niceTicks(lo + (hi - lo) * 0.06, hi - (hi - lo) * 0.06, 4).filter((t) => Math.abs(y(t.value) - y(liqLong)) > 22 && Math.abs(y(t.value) - y(liqShort)) > 22);
   const shown = events.filter((e) => e.at >= t0 && e.at <= t1);
   const next = shown.find((e) => e.at > now);
   // Pack labels into the first of three rows where they clear the previous label.
@@ -80,8 +78,8 @@ export function EventChart({
             </linearGradient>
           </defs>
           <rect x={x(now)} y="0" width={Math.max(0, W - x(now))} height={H} className={s.future} />
-          {ticks.map((p) => (
-            <line key={p} x1="0" x2={W} y1={y(p)} y2={y(p)} className={s.grid} />
+          {ticks.map((t) => (
+            <line key={t.value} x1="0" x2={W} y1={y(t.value)} y2={y(t.value)} className={s.grid} />
           ))}
           <line x1="0" x2={W} y1={y(liqLong)} y2={y(liqLong)} className={s.liq} />
           <line x1="0" x2={W} y1={y(liqShort)} y2={y(liqShort)} className={s.liq} />
@@ -93,9 +91,9 @@ export function EventChart({
           <line x1={x(now)} x2={x(now)} y1="0" y2={H} className={s.now} />
         </svg>
 
-        {ticks.map((p) => (
-          <span key={p} className={s.tick} style={{ top: ypct(p) }}>
-            {fmtPrice(p)}
+        {ticks.map((t) => (
+          <span key={t.value} className={s.tick} style={{ top: ypct(t.value) }}>
+            {t.label}
           </span>
         ))}
         <span className={s.liqLabel} style={{ top: ypct(liqLong) }}>

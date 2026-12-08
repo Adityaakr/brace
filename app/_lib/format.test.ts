@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { band, extractAddress, fmtBrier, fmtCountdown, fmtMove, fmtMultiple, fmtProb, fmtUsd } from "./format";
+import { band, extractAddress, fmtBrier, fmtCountdown, fmtMove, fmtMultiple, fmtProb, fmtUsd, niceTicks } from "./format";
 
 const ADDR = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";
 
@@ -88,5 +88,22 @@ describe("fmtUsdCompact and plural", () => {
     expect(fmtUsdCompact(8_551_492)).toBe("$8.6M");
     expect(plural(1, "position")).toBe("1 position");
     expect(plural(521, "position")).toBe("521 positions");
+  });
+});
+
+describe("niceTicks", () => {
+  it("labels round prices inside the range", () => {
+    expect(niceTicks(52.1, 98.3).map((t) => t.label)).toEqual(["60", "70", "80", "90"]);
+    expect(niceTicks(1.0712, 1.0954).map((t) => t.label)).toEqual(["1.075", "1.080", "1.085", "1.090", "1.095"]);
+    expect(niceTicks(45_120, 52_870).map((t) => t.label)).toEqual(["46,000", "48,000", "50,000", "52,000"]);
+  });
+  it("every tick sits inside the range, and a flat or broken range gives none", () => {
+    for (const [lo, hi] of [[0.00213, 0.00291], [123.4, 129.9], [0.5, 9.5]] as const) {
+      const t = niceTicks(lo, hi);
+      expect(t.length).toBeGreaterThanOrEqual(2);
+      for (const x of t) expect(x.value >= lo && x.value <= hi).toBe(true);
+    }
+    expect(niceTicks(5, 5)).toEqual([]);
+    expect(niceTicks(Number.NaN, 1)).toEqual([]);
   });
 });

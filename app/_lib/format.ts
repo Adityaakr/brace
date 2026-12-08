@@ -39,6 +39,29 @@ export function fmtPrice(v: number): string {
   return v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
+/**
+ * Round axis ticks inside [lo, hi]: steps of 1, 2, 2.5 or 5 × 10^k, about
+ * `count` of them, so a chart labels 60, 70, 80, 90 rather than 59.052,
+ * 75.155, 91.259. Each tick comes with its label, to the step's precision.
+ */
+export function niceTicks(lo: number, hi: number, count = 4): { value: number; label: string }[] {
+  if (!(hi > lo) || !Number.isFinite(lo) || !Number.isFinite(hi)) return [];
+  const raw = (hi - lo) / Math.max(1, count);
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  // The round step whose tick count lands closest to `count` (ties: the larger step).
+  const steps = [0.5, 1, 2, 2.5, 5, 10, 20].map((m) => m * mag);
+  const n = (s: number) => Math.floor(hi / s + 1e-9) - Math.ceil(lo / s - 1e-9) + 1;
+  const step = steps.filter((s) => n(s) >= 2).reduce((best, s) => (Math.abs(n(s) - count) <= Math.abs(n(best) - count) ? s : best), steps[steps.length - 1]);
+  // As many decimals as the step itself has (2.5 → 1, 0.005 → 3, 20 → 0).
+  const decimals = (String(Number(step.toPrecision(6))).split(".")[1] ?? "").length;
+  const out: { value: number; label: string }[] = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) {
+    const value = Number(v.toFixed(decimals + 2));
+    out.push({ value, label: value.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) });
+  }
+  return out;
+}
+
 export function fmtNum(v: number): string {
   return num.format(v);
 }
