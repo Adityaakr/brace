@@ -145,9 +145,55 @@ export function EfficiencyPanel({
           </>
         ) : null}
       </dl>
+      {replay && !replay.limit && replay.events.length ? <ByRelease replay={replay} name={name} /> : null}
       <p className={h.basis}>
         <b>Basis risk, counted.</b> {basisLine(method, replay, past)}
       </p>
+    </div>
+  );
+}
+
+const day = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+/**
+ * The replay release by release, newest first: held, with the method, and the
+ * difference. Like Event risk's list, it only fills the height the other
+ * column leaves, so it never makes the page longer.
+ */
+function ByRelease({ replay, name }: { replay: Replay; name: string }) {
+  const rows = [...replay.events].reverse();
+  const sign = (v: number) => Math.sign(Math.round(v * 100));
+  return (
+    <div className={h.fill}>
+      <div className={h.past}>
+        <table className={h.table}>
+          <caption className="sr-only">The replay by past release: P&amp;L held as is, with {name}, and the difference</caption>
+          <thead>
+            <tr>
+              <th scope="col">Past release</th>
+              <th scope="col">Held</th>
+              <th scope="col">With</th>
+              <th scope="col">Difference</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((e) => (
+              <tr key={e.id}>
+                <th scope="row">{day(e.at)}</th>
+                <td className="num" data-sign={sign(e.hold)}>
+                  {pnl(e.hold)}
+                </td>
+                <td className="num" data-sign={sign(e.with)}>
+                  {pnl(e.with)}
+                </td>
+                <td className="num" data-sign={sign(e.with - e.hold)}>
+                  {pnl(e.with - e.hold)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

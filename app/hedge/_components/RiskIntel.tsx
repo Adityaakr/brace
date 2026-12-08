@@ -90,7 +90,7 @@ export function RiskIntel({ ctx, actions, intel, onPick }: { ctx: IntelContext; 
       </dl>
 
       <div className={h.intelGrid}>
-        <div className={h.panel}>
+        <div className={`${h.panel} ${h.aPanel}`}>
           <div className={h.panelHead}>
             <h3 className={h.h3}>Ranked actions</h3>
             <span className="tiny faint">by 3σ loss avoided per $1, priced on this position now</span>
@@ -138,7 +138,7 @@ function Cross({ intel, ctx }: { intel: Promise<IntelResult>; ctx: IntelContext 
   const r = use(intel);
   if (!r.ok)
     return (
-      <div className={h.panel} role="status">
+      <div className={`${h.panel} ${h.mPanel}`} role="status">
         <h3 className={h.h3}>Cross-market read</h3>
         <p className="small muted">{r.error} The correlations, betas and hedge sizes appear when Phoenix answers; nothing here is estimated without it.</p>
       </div>
@@ -150,17 +150,17 @@ function Cross({ intel, ctx }: { intel: Promise<IntelResult>; ctx: IntelContext 
   const window = `${x.source}, last ${days} days (to ${new Date(x.to + 3_600_000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", timeZone: "America/New_York" })} ET)`;
   return (
     <div className={h.cross} data-testid="cross-market">
-      <div className={h.panel}>
+      <div className={`${h.panel} ${h.mPanel}`}>
         <div className={h.panelHead}>
           <h3 className={h.h3}>Correlation, hourly returns</h3>
           <CorrelationScale />
         </div>
-        <CorrelationMatrix symbols={x.symbols} values={x.matrix} base={x.base} caption={`Correlation of hourly log returns, ${window}`} />
+        <CorrelationMatrix fill symbols={x.symbols} values={x.matrix} base={x.base} caption={`Correlation of hourly log returns, ${window}`} />
         <p className="tiny faint">
           {window}. {x.missing.length ? `Phoenix did not answer for ${x.missing.join(", ")}.` : ""}
         </p>
       </div>
-      <div className={h.panel}>
+      <div className={`${h.panel} ${h.bPanel}`}>
         <div className={h.panelHead}>
           <h3 className={h.h3}>Beta and hedge size against your {ctx.symbol}</h3>
           <span className="tiny faint">for {fmtUsd(ctx.notional)} notional</span>

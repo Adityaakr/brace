@@ -426,9 +426,14 @@
   gap: 14px;
 }
 @container hz (min-width: 900px) {
+  /* Both columns end level: the last card of each stretches to the taller one. */
   .main {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    align-items: start;
+    align-items: stretch;
+  }
+  .colChart > :last-child,
+  .colPlan > :last-child {
+    flex-grow: 1;
   }
 }
 .colChart,
@@ -1037,6 +1042,8 @@
   font-size: 12.5px;
   line-height: 1.5;
   color: var(--text-2);
+  /* At the foot of a stretched efficiency card. */
+  margin-top: auto;
 }
 .basis b {
   color: var(--text);
@@ -1182,9 +1189,27 @@
   gap: 14px;
   align-items: start;
 }
+/* Wide: the actions beside the matrix, level with it; the beta table across below. */
 @container hzi (min-width: 980px) {
   .intelGrid {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-areas:
+      "actions matrix"
+      "beta beta";
+    align-items: stretch;
+  }
+  .intelGrid .cross {
+    display: contents;
+  }
+  .aPanel {
+    grid-area: actions;
+  }
+  .mPanel,
+  .crossSkel {
+    grid-area: matrix;
+  }
+  .bPanel {
+    grid-area: beta;
   }
 }
 .actions {
@@ -1263,4 +1288,36 @@
   min-height: 640px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
+}
+
+/* Event risk's past releases: a box with no height of its own that fills what
+   the column beside it leaves; hidden when that is too little to read. */
+.fill {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  container-type: size;
+  display: none;
+}
+@container hz (min-width: 900px) {
+  .fill {
+    display: block;
+  }
+}
+.past {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+}
+.past thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 1;
+}
+@container (max-height: 96px) {
+  .past {
+    display: none;
+  }
 }

@@ -150,6 +150,55 @@ export function EventRiskPanel({
         Measured, not modeled: the worst price {against} from 30 minutes before each release to 60 after, from the backtest&apos;s committed windows
         {history ? ` (data through ${day(Date.parse(history.dataThrough) - 1)})` : ""}. Liq odds and σ are Brace&apos;s model.
       </p>
+      {history && history.event.length ? <PastList history={history} side={side} distance={distance} /> : null}
+    </div>
+  );
+}
+
+/**
+ * Every past window, newest first. It only fills the height the column beside
+ * it leaves (its box adds none of its own), so on a wide screen the two
+ * columns end level; where there is no room it is not shown, and on a phone
+ * the replay below lists the same releases.
+ */
+function PastList({ history, side, distance }: { history: ReleaseHistory; side: "long" | "short"; distance: number }) {
+  const rows = [...history.event].reverse();
+  const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmtPct(Math.abs(v), 2)}`;
+  return (
+    <div className={h.fill}>
+      <div className={h.past}>
+        <table className={h.table}>
+          <caption className="sr-only">
+            Each past {KIND_PLURAL[history.kind].replace(/s$/, "")} for {history.symbol}: the worst move against a {side}, the close, and whether it reached today&apos;s liquidation distance
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Past release</th>
+              <th scope="col">Worst against you</th>
+              <th scope="col">Close</th>
+              <th scope="col">Your liq</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((w) => {
+              const worst = side === "long" ? -w.low : w.high;
+              const hit = worst >= distance;
+              return (
+                <tr key={w.id}>
+                  <th scope="row">{day(w.at)}</th>
+                  <td className="num" data-sign={hit ? -1 : undefined}>
+                    {fmtPct(worst, 2)}
+                  </td>
+                  <td className="num">{signed(w.close)}</td>
+                  <td className="num" data-sign={hit ? -1 : undefined}>
+                    {hit ? "Reached" : "—"}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

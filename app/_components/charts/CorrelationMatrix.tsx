@@ -7,9 +7,10 @@ import c from "./stat-charts.module.css";
  * is never the only cue. The base market's row and column are outlined.
  * Server-renderable, no client JS.
  */
-export function CorrelationMatrix({ symbols, values, base, caption }: { symbols: string[]; values: (number | null)[][]; base?: string; caption: string }) {
+/** `fill`: in a flex column of fixed height, the matrix grows to it (its rows get taller) instead of leaving space below. */
+export function CorrelationMatrix({ symbols, values, base, caption, fill }: { symbols: string[]; values: (number | null)[][]; base?: string; caption: string; fill?: boolean }) {
   return (
-    <div className={c.matrixWrap}>
+    <div className={c.matrixWrap} data-fill={fill ? "" : undefined}>
       <table className={c.matrix}>
         <caption className="sr-only">{caption}</caption>
         <thead>

@@ -194,6 +194,14 @@
   overflow-x: auto;
   min-width: 0;
 }
+.matrixWrap[data-fill] {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+.matrixWrap[data-fill] .matrix {
+  flex: 1 1 auto;
+}
 .matrix {
   width: 100%;
   border-collapse: separate;
