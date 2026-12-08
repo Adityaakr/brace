@@ -29,7 +29,7 @@ test("a live position opens a Neutralize ticket and switches plays", async ({ pa
   await expect(
     page
       .getByRole("tabpanel")
-      .getByText(/Quoting World|World quotes unavailable|on World|Quoting live depth|No live quote|Quote only|Demo book|venue|contract/i)
+      .getByText(/Quoting World|World quotes are off|World quotes unavailable|on World|Quoting live depth|No live quote|Quote only|Demo book|venue|contract/i)
       .filter({ visible: true })
       .first(),
   ).toBeVisible();
