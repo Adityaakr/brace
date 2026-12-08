@@ -5,6 +5,7 @@ import { worldEventFor } from "@/lib/world/events";
 import type { WorldEvent } from "@/lib/world/types";
 import { fmtProb, fmtUsdCompact } from "../../_lib/format";
 import { SourceBadge } from "../SourceBadge";
+import { WorldHedge } from "./WorldHedge";
 
 /**
  * World's own market on a Brace event (the Fed: WXFEDTARGET-26DEC), read on
@@ -79,6 +80,7 @@ export async function WorldOdds({ eventId, cls }: { eventId: string; cls: OddsCl
       </div>
       <div className="box-body">
         {read.ok ? <Brackets ev={read.event} cls={cls} /> : <Off reason={read.reason} url={url} />}
+        {read.ok && world().configured ? <WorldHedge eventId={eventId} /> : null}
         <p className="tiny faint" style={{ margin: 0 }}>
           World is Brace&apos;s venue for event markets: outcomes are Solana tokens you buy in your own wallet, and a long through this decision can buy the hawkish
           bracket as a hedge from its ticket&apos;s Hedge option. It pays on the decision, not on the price move. Settled by World through Chainlink.

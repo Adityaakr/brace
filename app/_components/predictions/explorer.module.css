@@ -25,14 +25,18 @@
   background: var(--line);
   overflow: hidden;
 }
-.strip > div:nth-child(4) {
+/* Phones: two columns, the venue and odds-source cells full width. Wide: one
+   row of six, the venues and sources wider than the figures. */
+.strip > div:nth-child(4),
+.strip > div:nth-child(5) {
   grid-column: 1 / -1;
 }
 @media (min-width: 900px) {
   .strip {
-    grid-template-columns: 0.8fr 1fr 1fr 1.6fr 1fr;
+    grid-template-columns: 0.75fr 0.9fr 0.9fr 1.25fr 1.6fr 0.8fr;
   }
-  .strip > div:nth-child(4) {
+  .strip > div:nth-child(4),
+  .strip > div:nth-child(5) {
     grid-column: auto;
   }
 }
