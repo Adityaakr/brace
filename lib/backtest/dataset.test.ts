@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MODEL_VERSION } from "@/config/models";
-import { BACKTEST, BACKTEST_KINDS, BACKTEST_PERIODS, BACKTEST_SOURCES, backtestSeries, headline, ratio, spanLabel } from "./dataset";
+import { BACKTEST, BACKTEST_KINDS, BACKTEST_PERIODS, BACKTEST_SOURCES, SECOND_TIER, backtestSeries, headline, ratio, spanLabel } from "./dataset";
+import { RELEASES } from "./releases";
 import { parseWindows } from "./windows";
 
 describe("backtest", () => {
@@ -11,9 +12,14 @@ describe("backtest", () => {
   it("carries both price sources, the longer history first", () => {
     expect(series.map((x) => x.source)).toEqual(["reference", "phoenix"]);
     const ref = BACKTEST.series.reference;
-    expect(ref.releases).toBeGreaterThanOrEqual(55);
-    expect(ref.event.all.n).toBeGreaterThan(3000);
-    expect(ref.span && Date.parse(ref.span.to) - Date.parse(ref.span.from)).toBeGreaterThan(365 * 86_400_000);
+    // Every CPI, jobs and Fed release since January 2023, on dozens of markets.
+    expect(ref.releases).toBe(RELEASES.filter((r) => (BACKTEST_KINDS as readonly string[]).includes(r.kind)).length);
+    expect(ref.symbols.length).toBeGreaterThanOrEqual(35);
+    expect(ref.event.all.n).toBeGreaterThan(30_000);
+    expect(ref.span && Date.parse(ref.span.to) - Date.parse(ref.span.from)).toBeGreaterThan(3.5 * 365 * 86_400_000);
+    // The second tier (PCE, GDP, PPI) is scored apart, on the same sources.
+    expect(BACKTEST.secondTier?.reference.releases).toBe(RELEASES.filter((r) => (SECOND_TIER as readonly string[]).includes(r.kind)).length);
+    expect(BACKTEST.releasesScored).toBe(RELEASES.length);
   });
 
   it("adds up: buckets, kinds and leverages each partition the same quotes", () => {
@@ -21,9 +27,9 @@ describe("backtest", () => {
       const e = s.event.all;
       expect(e.buckets.reduce((a, b) => a + b.n, 0)).toBe(e.n);
       expect(e.buckets.reduce((a, b) => a + b.hits, 0)).toBe(e.hits);
-      expect(BACKTEST_KINDS.reduce((a, k) => a + s.byKind[k].n, 0)).toBe(e.n);
+      expect(BACKTEST_KINDS.reduce((a, k) => a + s.byKind[k]!.n, 0)).toBe(e.n);
       expect(s.byLeverage.reduce((a, r) => a + r.n, 0)).toBe(e.n);
-      expect(BACKTEST_KINDS.reduce((a, k) => a + s.byKindReleases[k], 0)).toBe(s.releases);
+      expect(BACKTEST_KINDS.reduce((a, k) => a + (s.byKindReleases[k] ?? 0), 0)).toBe(s.releases);
       // Informative quotes are a subset; quiet windows are a separate control, never part of the event score.
       expect(s.event.informative.n).toBeLessThanOrEqual(e.n);
       expect(s.windows.quiet).toBeGreaterThan(0);
@@ -48,7 +54,7 @@ describe("backtest", () => {
     const h = headline(BACKTEST.series.reference);
     expect(h.quotes).toBe(BACKTEST.series.reference.event.all.n);
     expect(h.releases).toBe(BACKTEST.series.reference.releases);
-    expect(h.markets).toBe(3);
+    expect(h.markets).toBe(BACKTEST.series.reference.symbols.length);
     expect(h.informative.ratio).toBeCloseTo(h.informative.hits / h.informative.expected, 10);
   });
 
@@ -70,7 +76,8 @@ describe("backtest", () => {
   it("matches the committed window dataset it was scored from", () => {
     const windows = parseWindows(readFileSync(join(process.cwd(), "docs/calibration/backtest-windows.csv"), "utf8"));
     for (const src of BACKTEST_SOURCES) {
-      const used = windows.filter((w) => w.source === src && w.used);
+      // The headline series holds the CPI, jobs and Fed windows; the second tier the rest.
+      const used = windows.filter((w) => w.source === src && w.used && (BACKTEST_KINDS as readonly string[]).includes(w.release.kind));
       expect(used.filter((w) => !w.quiet).length).toBe(BACKTEST.series[src].windows.event);
       expect(used.filter((w) => w.quiet).length).toBe(BACKTEST.series[src].windows.quiet);
       expect(new Set(used.filter((w) => !w.quiet).map((w) => w.release.id)).size).toBe(BACKTEST.series[src].releases);

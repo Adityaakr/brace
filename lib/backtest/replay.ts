@@ -23,8 +23,7 @@
  */
 import { computeLiqOdds } from "@/lib/odds";
 import { BUCKET_EDGES, scoreForecasts, type CalibrationStats } from "@/lib/receipts/calibration";
-import type { EventDef, Position, Side } from "@/lib/types";
-import type { BacktestKind } from "./releases";
+import type { EventDef, EventKind, Position, Side } from "@/lib/types";
 
 /** Isolated leverages quoted per market, capped at the market's max. */
 export const LADDER = [2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 75, 100] as const;
@@ -148,7 +147,8 @@ export interface LadderQuote {
 export function quoteLadder(args: {
   symbol: string;
   maxLeverage: number;
-  kind: BacktestKind;
+  /** The engine's event kind (ENGINE_KIND maps a backtest release onto it). */
+  kind: EventKind;
   releaseAt: number;
   mark: number;
   annualVol?: number;
@@ -346,4 +346,122 @@ export function summarize(quotes: readonly ScoredQuote[], opts: { reps?: number;
       clusters: bucketClusters[i],
     })),
   };
+}
+
+/** One quote with the model's forecast and a baseline's, for a paired comparison. */
+export interface PairedQuote {
+  cluster: string;
+  hit: boolean;
+  /** The model's quote. */
+  p: number;
+  /** The baseline's forecast for the same position and window. */
+  b: number;
+}
+
+export interface Comparison {
+  n: number;
+  clusters: number;
+  model: { brier: number; logLoss: number };
+  baseline: { brier: number; logLoss: number };
+  /** 1 − model Brier ÷ baseline Brier: above 0, the model beats the baseline. */
+  brierSkill: number | null;
+  /** 95% intervals for (model − baseline), resampling whole releases. Below 0 favours the model. */
+  brierDiffCi: [number, number] | null;
+  logLossDiffCi: [number, number] | null;
+}
+
+/** Log-loss clamp, as lib/receipts/calibration: a 0% quote that was touched costs log(1e4), not infinity. */
+const LL_EPS = 1e-4;
+const logLoss = (p: number, y: number) => {
+  const pc = Math.min(1 - LL_EPS, Math.max(LL_EPS, p));
+  return -(y * Math.log(pc) + (1 - y) * Math.log(1 - pc));
+};
+
+/**
+ * Brier and log loss of the model against a baseline on the same quotes, with
+ * 95% intervals on the differences from a paired cluster bootstrap (whole
+ * releases resampled, both forecasts kept together).
+ */
+export function compareForecasts(quotes: readonly PairedQuote[], opts: { reps?: number; seed?: number } = {}): Comparison {
+  const byCluster = new Map<string, { n: number; sqM: number; sqB: number; llM: number; llB: number }>();
+  for (const q of quotes) {
+    let c = byCluster.get(q.cluster);
+    if (!c) {
+      c = { n: 0, sqM: 0, sqB: 0, llM: 0, llB: 0 };
+      byCluster.set(q.cluster, c);
+    }
+    const y = q.hit ? 1 : 0;
+    const p = Math.min(1, Math.max(0, q.p));
+    const b = Math.min(1, Math.max(0, q.b));
+    c.n++;
+    c.sqM += (p - y) ** 2;
+    c.sqB += (b - y) ** 2;
+    c.llM += logLoss(p, y);
+    c.llB += logLoss(b, y);
+  }
+  const cs = [...byCluster.values()];
+  const tot = cs.reduce((a, c) => ({ n: a.n + c.n, sqM: a.sqM + c.sqM, sqB: a.sqB + c.sqB, llM: a.llM + c.llM, llB: a.llB + c.llB }), { n: 0, sqM: 0, sqB: 0, llM: 0, llB: 0 });
+  const n = tot.n;
+  let brierDiffCi: [number, number] | null = null;
+  let logLossDiffCi: [number, number] | null = null;
+  const reps = opts.reps ?? 2000;
+  if (cs.length > 1 && reps > 0) {
+    const rand = rng(opts.seed ?? 20261205);
+    const db: number[] = [];
+    const dl: number[] = [];
+    for (let r = 0; r < reps; r++) {
+      let m = 0;
+      let sqM = 0;
+      let sqB = 0;
+      let llM = 0;
+      let llB = 0;
+      for (let i = 0; i < cs.length; i++) {
+        const c = cs[Math.floor(rand() * cs.length)]!;
+        m += c.n;
+        sqM += c.sqM;
+        sqB += c.sqB;
+        llM += c.llM;
+        llB += c.llB;
+      }
+      if (m > 0) {
+        db.push((sqM - sqB) / m);
+        dl.push((llM - llB) / m);
+      }
+    }
+    if (db.length) {
+      brierDiffCi = [pct(db, 0.025), pct(db, 0.975)];
+      logLossDiffCi = [pct(dl, 0.025), pct(dl, 0.975)];
+    }
+  }
+  const model = { brier: n ? tot.sqM / n : 0, logLoss: n ? tot.llM / n : 0 };
+  const baseline = { brier: n ? tot.sqB / n : 0, logLoss: n ? tot.llB / n : 0 };
+  return { n, clusters: cs.length, model, baseline, brierSkill: baseline.brier > 0 ? 1 - model.brier / baseline.brier : null, brierDiffCi, logLossDiffCi };
+}
+
+/**
+ * Leave-one-release-out touched share: for each quote, the share of quotes in
+ * the same group (`key`) touched in every other release. An honest naive
+ * forecast, because it never sees its own release; null where no other
+ * release has a quote in the group.
+ */
+export function leaveOneOutRates(quotes: readonly { cluster: string; hit: boolean; key: string }[]): (number | null)[] {
+  const tot = new Map<string, { n: number; h: number }>();
+  const own = new Map<string, { n: number; h: number }>();
+  for (const q of quotes) {
+    const t = tot.get(q.key) ?? { n: 0, h: 0 };
+    t.n++;
+    t.h += q.hit ? 1 : 0;
+    tot.set(q.key, t);
+    const k = `${q.key}\u0000${q.cluster}`;
+    const o = own.get(k) ?? { n: 0, h: 0 };
+    o.n++;
+    o.h += q.hit ? 1 : 0;
+    own.set(k, o);
+  }
+  return quotes.map((q) => {
+    const t = tot.get(q.key)!;
+    const o = own.get(`${q.key}\u0000${q.cluster}`)!;
+    const n = t.n - o.n;
+    return n > 0 ? (t.h - o.h) / n : null;
+  });
 }
