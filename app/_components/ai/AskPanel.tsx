@@ -5,9 +5,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 import { safeHref } from "@/lib/ai/markdown";
 import type { ChatContext, SourceRef, StreamEvent } from "@/lib/ai/types";
 import { LIMITS } from "@/lib/ai/validate";
-import { brandFor, BRANDS } from "../../_lib/brands";
+import { brandFor } from "../../_lib/brands";
 import { fmtAgo } from "../../_lib/format";
-import { SourceBadge, SourceLogo } from "../SourceBadge";
+import { SourceBadge } from "../SourceBadge";
 import { Icon } from "../Icon";
 import { BraceMark } from "../Brand";
 import { Activity } from "./Activity";
@@ -493,7 +493,7 @@ export default function AskPanel({ open, request, onClose }: { open: boolean; re
                   Liq-odds model
                 </li>
                 <li>
-                  <SourceLogo brand={BRANDS.jupiter} alt="" />
+                  <Icon name="odds" size={13} />
                   Odds data
                 </li>
               </ul>
