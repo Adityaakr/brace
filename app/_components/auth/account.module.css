@@ -70,18 +70,28 @@
   height: 36px;
   border-radius: 10px;
 }
+/* The network: the Solana mark on a small disc at the icon's corner; a test network gets a warning ring. */
 .netPip {
   position: absolute;
-  right: -1px;
-  bottom: -1px;
-  width: 8px;
-  height: 8px;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: var(--calm);
-  box-shadow: 0 0 0 2px var(--surface);
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1.5px var(--surface);
+}
+/* Beats `.mark img` (the wallet icon's 22px, rounded) by specificity, not by source order. */
+.mark .netPip img {
+  width: 7px;
+  height: auto;
+  min-height: 0;
+  border-radius: 0;
 }
 .netPip[data-net="test"] {
-  background: var(--watch);
+  box-shadow: 0 0 0 1.5px var(--watch);
 }
 /* SOL in the signing wallet. Fixed width, so the pill never changes size as balances load. */
 .sol {
@@ -120,13 +130,20 @@
 .netChip {
   flex: none;
   align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 3px 8px;
   border-radius: 999px;
-  background: var(--calm-bg);
-  color: var(--calm);
+  background: var(--surface-2);
+  color: var(--text-2);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
+}
+.netChip img {
+  height: 9px;
+  min-height: 0;
 }
 .netChip[data-net="test"] {
   background: var(--watch-bg);

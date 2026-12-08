@@ -443,14 +443,6 @@
 .tag[data-tone="ready"] {
   color: var(--accent-hi);
 }
-.tag[data-tone="ready"]::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  margin-right: 2px;
-  border-radius: 50%;
-  background: var(--calm);
-}
 .tag[data-tone="on"] {
   color: var(--text);
 }
@@ -525,19 +517,17 @@
   color: var(--text-3);
   font-size: 11.5px;
 }
+/* The network, as the Solana mark and its name. A test network reads in the warning colour. */
 .net {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
 }
-.netDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--calm);
+.net img {
+  height: 11px;
+  min-height: 0;
 }
-.net[data-test] .netDot {
-  background: var(--watch);
+.net[data-test] {
+  color: var(--watch);
 }
 
 /* ---------- Phones: a bottom sheet ---------- */

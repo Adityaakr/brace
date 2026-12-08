@@ -25,6 +25,7 @@ import { toSignerError } from "@/lib/wallet/errors";
 import { connect, selectSigner, useWallet, walletSnapshot } from "@/lib/wallet/store";
 import { Wordmark } from "../Brand";
 import { Icon } from "../Icon";
+import { SourceBadge } from "../SourceBadge";
 import s from "./connect.module.css";
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
@@ -309,8 +310,7 @@ export default function ConnectModal() {
           </p>
           <p className={s.keys}>
             <span className={s.net} data-test={net.test ? "true" : undefined}>
-              <span className={s.netDot} aria-hidden="true" />
-              {net.label}
+              <SourceBadge source="solana" label={net.label} />
             </span>
             <span aria-hidden="true">·</span>
             <span>Brace never holds your keys</span>

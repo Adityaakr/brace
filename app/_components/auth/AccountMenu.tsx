@@ -11,8 +11,11 @@ import { disconnectWallet, shortAddress as short, signOutBrace, switchSigner, us
 import { MIN_FEE_SOL } from "@/lib/wallet/signer";
 import { Icon } from "../Icon";
 import { forgetBook, useSavedBook } from "../shell/SideNav";
-import { SourceBadge } from "../SourceBadge";
+import { brandFor } from "../../_lib/brands";
+import { SourceBadge, SourceLogo } from "../SourceBadge";
 import s from "./account.module.css";
+
+const SOLANA = brandFor("solana")!;
 
 const usd = (x: number) => x.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
 const sol = (x: number) => (x >= 100 ? x.toFixed(1) : x >= 1 ? x.toFixed(3) : x.toFixed(4));
@@ -32,7 +35,11 @@ function SignerMark({ w, large = false, net }: { w: SignerSource | null; large?:
       ) : (
         <span className={large ? s.avatarLg : s.avatar} aria-hidden="true" />
       )}
-      {net ? <span className={s.netPip} data-net={net} aria-hidden="true" /> : null}
+      {net ? (
+        <span className={s.netPip} data-net={net} aria-hidden="true">
+          <SourceLogo brand={SOLANA} alt="" />
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -273,6 +280,7 @@ export function AccountMenu() {
               </span>
             </div>
             <span className={s.netChip} data-net={net} data-testid="account-network" title={`Transactions are signed for ${network.label}`}>
+              <SourceLogo brand={SOLANA} alt="" />
               {network.short}
             </span>
           </div>

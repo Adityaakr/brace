@@ -458,8 +458,10 @@ Both flows are in [the trade and hedge sequence](#the-trade-and-hedge-sequence)
 above:
 
 - **Phoenix.** `/api/trade/build` builds with the Rise SDK and simulates the
-  exact bytes. The wallet signs. `/api/trade/send` checks the program
-  allowlist and every signature, then sends and confirms.
+  exact bytes. The wallet signs. `/api/trade/send` checks that the signed
+  transaction is the one Brace built (a build token; a wallet may add only a
+  priority fee, Phantom's Lighthouse guard checks or a memo), the program allowlist
+  and every signature, then sends and confirms.
 - **World.** `/api/world/quote` and `/api/world/order` gate the region and
   re-quote for the wallet. The wallet signs. `/api/world/submit` checks
   Brace's two-minute token and the signature, then World's Lander lands it.
@@ -2546,10 +2548,20 @@ appear.
   two-minute HMAC token bound to the message hash and the wallet, then the
   wallet's ed25519 signature, before calling World's Lander
   (`inspectWorldSigned` in `lib/world/land.ts`).
-- **The relay is allowlisted.** `/api/trade/send` refuses any transaction that
-  touches a program outside `ALLOWED_PROGRAMS` in `lib/trade/server/send.ts`.
-  That set holds Phoenix, Timeout, ComputeBudget, Token, Associated Token and
-  Ember, plus Flight or the devnet stub venue when they are configured.
+- **The relay sends only what Brace built.** `/api/trade/build` returns a
+  build token: an HMAC (`BRACE_ATTEST_SECRET`) over the fee payer and every
+  instruction (program, accounts, data), valid 15 minutes.
+  `/api/trade/send` requires it and recomputes it from the signed bytes, so a
+  changed instruction, account, amount or fee payer is refused
+  (`lib/trade/server/guard.ts`). What wallets add when they sign is allowed:
+  compute-budget instructions (a priority fee), Phantom's Lighthouse guard
+  checks, memos, a fresh blockhash, and lookup tables, which are resolved on chain
+  first. Every program must also be in `ALLOWED_PROGRAMS`
+  (`lib/trade/server/send.ts`): Phoenix, Timeout, ComputeBudget, Token,
+  Associated Token and Ember, plus Flight or the devnet stub venue when they
+  are configured, and Lighthouse and Memo. Without `BRACE_ATTEST_SECRET` (local
+  builds, CI) no token is issued and the allowlist is the whole check. A
+  refusal names the program the wallet added and says nothing was sent.
 - **Venues and odds data stay separate.** Users trade on Phoenix and World
   only. Jupiter, Polymarket and Hyperliquid are labelled "Odds data"
   in the UI (`app/e/[event]/page.tsx`, `app/predictions/page.tsx`). Kalshi is off unless
@@ -2723,7 +2735,7 @@ sequenceDiagram
   UI->>T: signWithBrace(bytes, owner)
   T-->>UI: Signed bytes
   UI->>S: Signed bytes
-  S->>S: Size, program allowlist, every signature checked
+  S->>S: Size, program allowlist, build token (instructions as built), every signature checked
   S->>RPC: sendTransaction (skipPreflight), rebroadcast every 3 s
   S-->>UI: confirmed, failed or expired, with the Solscan link
 ```
@@ -3749,9 +3761,10 @@ fork-tested but **not deployed**. Once it is, the Timeout ticket should offer
   - The default cap is 50 bp and the hard ceiling is `BRACE_MAX_SLIPPAGE_BPS`.
   - If the visible book cannot fill the size inside the cap, the review says so before signing.
 - **Reduce-only.** Timeout cuts are reduce-only. The restore is capped at the size that was actually filled (`boundRestore`).
-- **Relay allowlist.**
+- **Relay: only what Brace built.**
   - `/api/trade/send` only relays signed transactions of at most 1232 bytes.
-  - Every program they invoke must be on the allowlist: Phoenix, Compute Budget, and Flight when it is enabled.
+  - Every program they invoke must be on the allowlist: Phoenix, Compute Budget, Token, Associated Token, Ember, Timeout, Flight when it is enabled, and Lighthouse and Memo (what wallets add).
+  - Where `BRACE_ATTEST_SECRET` is set, the build's token is required: the fee payer and every instruction other than a priority fee, a Lighthouse guard or a memo must be the ones Brace built and the trader reviewed (`lib/trade/server/guard.ts`).
   - It is rate-limited to 15 per minute per client. Build is limited to 40 per minute.
 - **Errors in words.** Phoenix program errors, transaction errors and log patterns are mapped to plain sentences (`lib/trade/errors.ts`). Raw logs stay one click away.
 - **No agent wallet.** Nothing in Brace signs. Tests simulate only (`sigVerify: false`).
@@ -4152,7 +4165,8 @@ menu's **Signing wallet** picks which one signs, and the choice is kept on the
 device. Only one wallet signs at a time.
 
 The header shows the account (the email, or the wallet's short address), a
-wallet mark with a network dot, and, at 1440 px and wider, the SOL balance
+wallet mark with the Solana mark at its corner (ringed in amber on a test
+network), and, at 1440 px and wider, the SOL balance
 (narrower, it is in the menu, so the header row never overflows). The menu
 shows the wallet type ("Brace wallet · Privy embedded" or "Phantom · browser
 wallet"), the network, the address with copy and an explorer link, SOL and
