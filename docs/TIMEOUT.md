@@ -113,10 +113,14 @@ What the program enforces on every crank (`src/policy.rs`, property-tested):
   - Clock trigger: needs no attester.
   - The attester's signature is the trigger, so the keeper co-signs an
     attested leg only when an attestation policy (`approveAttested`) says the
-    condition holds. Without one it signs nothing and reports the leg as
-    awaiting the attester. No odds or outcome checker ships yet;
-    `TIMEOUT_ATTEST_POLICY=sign-when-due` signs every due leg, for rehearsals
+    condition holds, asked right before that leg is signed. Without one it
+    signs nothing and reports the leg as awaiting the attester. No odds or
+    outcome checker ships yet; `TIMEOUT_ATTEST_POLICY=sign-when-due` signs the
+    due legs of the plays named in `TIMEOUT_ATTEST_PLAYS`, for rehearsals
     only.
+- **Dry runs send nothing.** Without `--send` the keeper simulates each leg
+  with its signatures zeroed, so the RPC never holds a transaction it could
+  land.
 - **Keepers.** Anyone can crank. A keeper chooses only *when* within the
   window, and earns the per-leg tip the owner pre-funded in the play account.
 - **Exit.** The owner can `cancel` at any time. The client pairs it with a
@@ -230,10 +234,13 @@ LiteSVM:
 - **The restore stays bounded** even after the trader trades by hand, and a
   keeper cannot loosen the owner's price bound.
 - **Odds and outcome triggers** need the attester, and the owner can `cancel`.
-- **A pre-funded play address** (lamports sent before arming) is armed
-  anyway, topped up to rent plus tips; re-arming a live play is refused.
+- **A pre-funded play address** (lamports sent before arming, less or more
+  than the play needs) is armed anyway, within the app's 60k CU arm limit;
+  re-arming a live play is refused. So is a pre-funded Phoenix permission
+  address, the other account the arm transaction creates.
 - **A substituted delegate** (any account but the play's PDA, even a signer)
-  is refused by Timeout itself with `AccountMismatch`, before the CPI.
+  is refused by Timeout itself with `AccountMismatch`, before Phoenix is
+  called.
 - **Path B:** a durable-nonce, pre-signed reduce order passes only inside the
   guard's window and position, and a replay is rejected.
 - **Baseline:** a user-signed reduce order, for CU comparison.

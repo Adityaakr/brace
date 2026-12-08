@@ -28,6 +28,8 @@ What was reviewed and found sound is listed too, so a reader can see what
 2. For each finding, write the test that shows it, watch it fail on the
    current code, make the smallest fix, and watch it pass.
 3. Re-run the whole program suite and the app's tests.
+4. Have a separate reviewer, which did not write the fixes, read the fix
+   code for bugs and bypasses; act on what it found (below).
 
 Program tests run in LiteSVM against **Phoenix's real mainnet binary**
 (`programs/timeout/tests/fork.rs`, fetched read-only). The deployed devnet
@@ -37,8 +39,8 @@ program was not changed during the review.
 
 | ID | Severity | Where | Finding | Status |
 |---|---|---|---|---|
-| B7-01 | Medium | `lib/timeout/server/keeper.ts`, `scripts/timeout-keeper.ts` | A keeper given the attester key co-signed every due attested leg, without checking the trigger's condition. The attester's signature *is* the trigger: on an odds play it says the odds crossed the owner's line, on an outcome play that the event resolved as priced. So an odds play fired like a clock play, and an outcome play restored whatever the outcome. Bounded by the program (window, size, price), but not what the owner chose. | **Fixed.** `runKeeperRound` co-signs only when an `approveAttested` policy approves the leg, and fails closed when there is none, it declines, or it throws. The CLI signs attested legs only with `TIMEOUT_ATTEST_POLICY=sign-when-due`, for rehearsals, and says so. No odds or outcome checker ships yet, so attested legs now wait. |
-| B7-02 | Low | `processor.rs`, `arm` | Arming could be blocked. Anyone can send lamports to an address before it exists, and `CreateAccount` refuses an address that holds any. Sending dust to a play's PDA made that play unarmable. Random play ids leave this to whoever sees the unsigned transaction first. | **Fixed.** A play address that is still an empty system account but holds lamports is topped up to rent plus tips, then allocated and assigned. Anything else, a live play included, still goes to `CreateAccount`, which refuses it, so a play is never re-initialized. |
+| B7-01 | Medium | `lib/timeout/server/keeper.ts`, `scripts/timeout-keeper.ts` | A keeper given the attester key co-signed every due attested leg, without checking the trigger's condition. The attester's signature *is* the trigger: on an odds play it says the odds crossed the owner's line, on an outcome play that the event resolved as priced. So an odds play fired like a clock play, and an outcome play restored whatever the outcome. Bounded by the program (window, size, price), but not what the owner chose. | **Fixed.** `runKeeperRound` co-signs only when an `approveAttested` policy approves the leg, and fails closed when there is none, it declines, or it throws. The policy is asked about each leg right before that leg is signed, so an approval is never older than its send. The CLI signs attested legs only with `TIMEOUT_ATTEST_POLICY=sign-when-due`, for rehearsals, and only for the plays named in `TIMEOUT_ATTEST_PLAYS`. No odds or outcome checker ships yet, so attested legs now wait. |
+| B7-02 | Low | `processor.rs`, `arm` | Arming could be blocked. Anyone can send lamports to an address before it exists, and `CreateAccount` refuses an address that holds any. Sending dust to a play's PDA made that play unarmable. Random play ids leave this to whoever sees the unsigned transaction first. The same transaction creates Phoenix's permission PDA, which is just as predictable. | **Fixed.** A play address that is still an empty system account but holds lamports is topped up to rent plus tips, then allocated and assigned. Anything else, a live play included, still goes to `CreateAccount`, which refuses it, so a play is never re-initialized. A fork test shows Phoenix's mainnet binary already arms over a pre-funded permission PDA. |
 | B7-03 | Low | `processor.rs`, `crank` | The crank handed its delegate account to the Phoenix CPI without checking that it is the play's own delegate PDA. Phoenix's permission check refused a substitute ("Permission account user mismatch"), so no exploit was found. But the program relied on the venue for its own account check. | **Fixed.** Timeout derives `["delegate", play, bump]` and refuses any other account with `AccountMismatch` (6012) before the CPI. Cost: 1,549 CU per crank. |
 | B7-04 | Low (economic) | Ticket defaults, permissionless keepers | Any keeper chooses *when* inside the window a leg lands. The price bound is the one the owner signed: by default the cut's floor is 10% under the mark at arm time, and the restore's cap 5% over. A keeper who is also the counterparty, on a thin book, can fill a leg near that bound or cut late in the window. | **Accepted.** The loss is bounded by what the owner signed; reduce-only, size caps and the restore bound always hold; Brace's keeper cranks as soon as a leg opens. Recommended: tighter defaults on thin markets, or an oracle-relative bound on-chain. |
 | B7-05 | Info | Upgrade authority | The program is upgradeable. Whoever holds the upgrade authority could ship code that signs with any live play's delegate, within what each trader granted on Phoenix: position authority (no withdrawal), two actions, until the restore deadline. | **Open, before mainnet.** On devnet the authority is one key (below). Before mainnet: a multisig upgrade authority and a verifiable build, then freeze the program once it is stable. |
@@ -48,6 +50,24 @@ program was not changed during the review.
 | B7-09 | Info | `lib/markets/attest.ts`, `lib/world/land.ts` | One secret, `BRACE_ATTEST_SECRET`, signs both the residence cookie and World order tokens. | **Accepted.** The inputs cannot collide: order-token inputs start with `world-order.`, and cookie payloads are base64url, which has no `.`. Give each token an explicit prefix if a third type is added. |
 | B7-10 | Info | `programs/stub-venue` | Devnet test venue: anyone can move the mark (by design); the permission account's discriminator is not checked; market orders do not check the trader's asset against the orderbook's; position arithmetic is unchecked. | **Accepted.** Devnet only, it holds no value and is not an exchange. Timeout's own checks (orderbook owner and discriminant, the trader's asset id, the measured fill) cover the flows that matter. |
 | B7-11 | Info | `programs/timeout/scripts/test.sh` | `pnpm timeout:test` skipped the golden encoder test and the devnet-build lint, though TIMEOUT.md says it runs them. | **Fixed.** Both now run. |
+| B7-12 | Low | `lib/timeout/server/tx.ts`, the keeper's dry run | A dry run (no `--send`) still gave the RPC the fully signed transaction to simulate, with the attester's signature on attested legs. The RPC, or anyone it passes the transaction to, could broadcast it, so a rehearsal could land a leg nobody chose to send. Found by the independent re-review. | **Fixed.** A dry run simulates the same message with every signature zeroed and signature checks off. Only a real send gives the RPC a signed transaction. |
+
+## Independent re-review
+
+A separate reviewer read the fix code after the fixes were committed. It
+found no bug in either fix and no way past them. It raised four risks, and
+each is now handled:
+
+| Risk raised | What was done |
+|---|---|
+| Pre-funding Phoenix's permission PDA, created in the same arm transaction, might block arming just as the play PDA did | Tested: `prefunded_permission_address_cannot_block_arm` passes on Phoenix's mainnet binary, which already copes. No change needed. |
+| The keeper asked the policy about every leg up front, so an approval could be a minute old by the time a later leg was signed | Fixed (B7-01): the policy is asked right before each leg is signed, and never about a leg past `maxActions`. |
+| `sign-when-due` approved every play that names the attester, so run with a real attester key it would sign every user's plays | Fixed (B7-01): it needs `TIMEOUT_ATTEST_PLAYS` and signs only for the plays listed there. |
+| A dry run handed the RPC a signed transaction | Fixed: B7-12. |
+
+It also suggested tightening some tests: the re-arm error, an over-funded
+play address, the 60k arm compute limit, and proof that the delegate is
+refused before Phoenix is called. Those are now in the fork tests.
 
 ## Reviewed and sound
 
@@ -95,8 +115,9 @@ Run on Dec 8 2026, UTC times.
 | Baseline, before any change (11:54) | `programs/timeout/scripts/test.sh`: 15 unit and property tests, 6 fork tests, all pass |
 | The new tests on the old code (12:00, 12:01) | `prefunded_play_address_cannot_block_arm` **fails**: `Create Account: account … already in use`. `crank_rejects_a_substituted_delegate` **fails**: Phoenix answers `IncorrectAuthority` from inside the CPI, not Timeout's 6012. Three keeper tests **fail**: the keeper simulated and signed the attested leg with no policy. |
 | After the fixes (12:01) | `pnpm timeout:test`: fmt clean; clippy `-D warnings` clean on the mainnet and devnet builds; 15 unit and property tests; golden encoder test; SBPF v3 build, 42,720 bytes; **8 of 8 fork tests** on Phoenix's mainnet binary, including the two above |
+| After the re-review (12:17) | `pnpm timeout:test` again: all of the above, now **9 of 9 fork tests**. The two new keeper tests (approval timing, dry run) **fail** on the committed keeper and pass after (12:16). |
 | Compute, after the fixes (fork tests) | arm 24,922 CU · cut 61,647 · restore 58,409 (before: 25,025 · 60,098 · 56,860) |
-| TS client | `pnpm vitest run lib/timeout`: 31 tests pass, including the three new keeper tests |
+| TS client | `pnpm vitest run lib/timeout`: 36 tests pass, including the keeper tests above and the rehearsal policy's |
 | Devnet build | `cargo build-sbf --arch v3 --features stub-venue` compiles (40,952 bytes) |
 
 Reproduce:
