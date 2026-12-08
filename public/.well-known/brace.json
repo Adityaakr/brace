@@ -191,6 +191,56 @@
       "check": "pnpm timeout:test"
     },
     {
+      "id": "onchain-e2e-devnet",
+      "claim": "Every Timeout action and the receipts memo commitment run end to end on devnet through the app's own routes: build and simulate, the wallet signs the exact bytes, Brace relays, then the changed accounts are read back. That covers arm, keeper cut, restore and close, revoke, and cancel plus revoke. Failure paths give the user a sentence: no SOL, a program the relay refuses, a wrong signer at the program and at the relay, an expired blockhash, and program errors.",
+      "status": "onchain-devnet",
+      "observed": "On Dec 8 2026: 19/19 checks in 3 runs (route handlers in process at 12:06 UTC; over HTTP against a production build at 12:18 and 12:25 UTC). The last run's 9 transactions were read back finalized from the public devnet RPC",
+      "evidence": [
+        {
+          "label": "Proof page",
+          "path": "docs/ONCHAIN-PROOF.md"
+        },
+        {
+          "label": "Arm relayed by /api/trade/send",
+          "url": "https://explorer.solana.com/tx/3maxdi1PNRvUJ6MSUL2bwQ6bdSJACG17pb5jwdSxzLJX3FLfQ9a1dE1fGFLUPw4Yjxiw8S749ErghjsfSCc1Egny?cluster=devnet"
+        },
+        {
+          "label": "Keeper cut",
+          "url": "https://explorer.solana.com/tx/tt7oyScc1CHYm1Wu1TeXsPBfc9e85GfF9mhP9tKGMuy3oynoArBFdUGsn3aka7Yg38in5ZiUnja6At34mfgqu7h?cluster=devnet"
+        },
+        {
+          "label": "Cancel and revoke, one signature",
+          "url": "https://explorer.solana.com/tx/3e9x6P6SHoEtdxWCFG5oFZgqJLGd2bCv8EAYnDmaGuuePNcd763urvDmXErDe2nyAdJ7S5Yk1Z9xRzrDwQ3KZSiS?cluster=devnet"
+        },
+        {
+          "label": "Receipts memo",
+          "url": "https://explorer.solana.com/tx/3KrhQdHnjMkBHQfq5LA2Wzq7UgFNcNSXCDqcQ8YLQiopJaPR8wTvP8BaqqqMHnAqa1K3xgdBNXYYXw7FrRUVibjz?cluster=devnet"
+        },
+        {
+          "label": "Harness",
+          "path": "scripts/onchain-devnet.ts"
+        }
+      ],
+      "check": "pnpm onchain:devnet"
+    },
+    {
+      "id": "phoenix-actions-simulated",
+      "claim": "Every Phoenix action the app offers is built through the same code as POST /api/trade/build and its exact bytes are simulated on mainnet: market and limit orders, cancel, TP/SL, deposit, withdraw, moves between cross and isolated margin, and activation. Nothing is signed or sent, because Phoenix has no devnet.",
+      "status": "local-test",
+      "observed": "On Dec 8 2026: 13/13 checks at 12:09 UTC and again at 12:34 UTC on the final code (in the second run Phoenix rate-limited the activation request, and Brace showed that refusal)",
+      "evidence": [
+        {
+          "label": "Proof page",
+          "path": "docs/ONCHAIN-PROOF.md"
+        },
+        {
+          "label": "Check script",
+          "path": "scripts/onchain-phoenix-sim.ts"
+        }
+      ],
+      "check": "pnpm onchain:phoenix-sim"
+    },
+    {
       "id": "security-review",
       "claim": "The Timeout program, its keeper and the server paths that sign or hold a secret had an internal security review on Dec 8 2026. Four issues were fixed (one Medium, three Low), each proven by a test that failed before the fix, and a separate reviewer then re-read the fix code; the rest are accepted with reasons. It is not an external audit.",
       "status": "local-test",

@@ -30,6 +30,7 @@ export const FULL_SOURCES = [
   "README.md",
   "docs/JUDGE-REVIEW.md",
   "docs/ONCHAIN.md",
+  "docs/ONCHAIN-PROOF.md",
   "docs/MODEL.md",
   "docs/BACKTEST.md",
   "docs/API.md",

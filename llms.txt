@@ -28,6 +28,7 @@ Terms used throughout:
 - [Judge manifest](https://bracemarkets.com/.well-known/brace.json): every claim as JSON, with its status, evidence links and a command to check it (repo copy: `docs/judge.json`)
 - [Judge review](https://bracemarkets.com/docs/JUDGE-REVIEW.md): the repo scored against a judging rubric, every gap found, and which are still open
 - [On-chain proof](https://bracemarkets.com/docs/ONCHAIN.md): every on-chain action with its signature, explorer link and what it proves
+- [On-chain actions, tested end to end](https://bracemarkets.com/docs/ONCHAIN-PROOF.md): every write a user can make, with its code path, program per network and signer. The Timeout and receipts actions go through the app's routes on devnet (19/19, signatures linked). Phoenix actions are simulated on mainnet (13/13, nothing sent). World is not tested on chain
 - [Security review](https://bracemarkets.com/docs/SECURITY.md): the internal review of the Timeout program, keeper and signing paths (not an external audit): scope, findings, fixes and their tests, program ids and upgrade authority
 - [Everything in one file](https://bracemarkets.com/llms-full.txt): the README and the main docs concatenated (about 250 KB; fetch it in parts if your tool truncates)
 

@@ -419,6 +419,14 @@ v1 → v2.1 and every caveat: [MODEL.md](docs/MODEL.md),
 Every action, signature and explorer link: **[docs/ONCHAIN.md](docs/ONCHAIN.md)**.
 Each was read back from public RPC on Dec 8 2026.
 
+Every action a user can take, tested end to end:
+**[docs/ONCHAIN-PROOF.md](docs/ONCHAIN-PROOF.md)**. The Timeout actions and
+the receipts memo go through the app's own routes on devnet: 19/19 checks
+pass, with signatures, failure paths included. Every Phoenix action is built
+and simulated on mainnet: 13/13 pass, and nothing is sent. Both runs date
+from Dec 8 2026. Run them with `pnpm onchain:devnet` and
+`pnpm onchain:phoenix-sim`.
+
 | What | Network | Evidence | What it proves |
 |---|---|---|---|
 | Timeout program deployed, then upgraded by the same authority | devnet | Program [`tmoX8b…DG82`](https://explorer.solana.com/address/tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82?cluster=devnet); deploy [`4fbXa2…hnTP`](https://explorer.solana.com/tx/4fbXa2NRpzhi4WkN6gvDZyytiSTdLa4TmwBt5A4Z6dWc7TVUBRfP2VuS8tAKLyVJ53YA9ubfwR2H7oqDStnshnTP?cluster=devnet), upgrade [`2CGoAB…4Mcc`](https://explorer.solana.com/tx/2CGoABLaoRXgfzNLafYBBLJ7B4GdYQgJz25oCJZBHZtuWbY6bA1cQHcahUA5cbCRLoy24RseUzgDjTdSEXg64Mcc?cluster=devnet) | The program builds, deploys and upgrades on a public cluster |
@@ -736,6 +744,7 @@ browser wallet directly (Wallet Standard), so local development can still sign.
 |---|---|
 | [JUDGE-REVIEW.md](docs/JUDGE-REVIEW.md) | This repo scored as a judge would, every gap and how it was closed |
 | [ONCHAIN.md](docs/ONCHAIN.md) | Every on-chain action, signature and what it proves |
+| [ONCHAIN-PROOF.md](docs/ONCHAIN-PROOF.md) | Every on-chain action a user can take: code path, program per network, signer, and the devnet and simulation runs that test it |
 | [brief.md](docs/brief.md) | The original product brief: pitch, problem, first user, the math (written before Kalshi was dropped) |
 | [MODEL.md](docs/MODEL.md), [BACKTEST.md](docs/BACKTEST.md) | The liq-odds model, its inputs, limits and calibration |
 | [API.md](docs/API.md), [openapi.json](docs/openapi.json) | The public API |

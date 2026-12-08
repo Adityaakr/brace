@@ -13,6 +13,7 @@ what it proves. Each entry was read back from a public RPC on December 8,
 | 5 | [Every Phoenix trader read from chain](#5-every-phoenix-trader-read-from-chain-mainnet-read-only) | Solana mainnet (read-only) | **Live**, re-scanned on read once the last scan is 15 minutes old | The venue board decodes Phoenix's on-chain Global Trader Index, not a seed list |
 | 6 | [Frozen quotes committed by memo before each release](#6-frozen-quotes-committed-before-each-release-mainnet) | Solana mainnet | **Pending**: the first is scheduled for Dec 8 12:30–13:10 UTC | Quotes cannot be edited after the print |
 | 7 | [User trades relayed by Brace](#7-user-trades-relayed-by-brace-mainnet) | Solana mainnet | **0 so far** (`/stats`) | Nothing yet; counted honestly |
+| 8 | [Every user action tested end to end](ONCHAIN-PROOF.md) | Solana devnet; mainnet by simulation | **19/19** on devnet, **13/13** simulated, Dec 8 2026 | Each action goes through the app's own routes and lands, and each failure tells the user what to do. Phoenix and World have no devnet; Phoenix is simulated only, and World is not tested |
 
 Not on mainnet: the Timeout program. Deploying it needs about 1 SOL and a
 wallet already activated on Phoenix. The plan is in
