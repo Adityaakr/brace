@@ -53,6 +53,11 @@ export interface BraceAccount {
   balancesLoading: boolean;
   /** The connect modal is open. */
   connectOpen: boolean;
+  /**
+   * Signed in by email, no Brace wallet, and no attempt running: creating it failed
+   * (or never ran). Offer "Try again" (retryCreateWallet).
+   */
+  walletRetry: boolean;
   error: string | null;
 }
 
@@ -88,6 +93,7 @@ export function useBraceAccount(opts: { pollBalances?: number } = {}): BraceAcco
     balancesLoading: bal.loading,
     connectOpen: auth.modal !== null,
     error: auth.error ?? w.error,
+    walletRetry: auth.authenticated && auth.phase === "ready" && !auth.creatingWallet && auth.wallets.length === 0,
   };
 }
 

@@ -365,7 +365,7 @@ export function AccountMenu() {
               {acct.error}
             </p>
           ) : null}
-          {acct.error && acct.status === "creating-wallet" ? (
+          {acct.walletRetry ? (
             <button type="button" role="menuitem" className={s.item} onClick={() => void retryCreateWallet()}>
               <Icon name="retry" size={16} />
               <span>Try creating the wallet again</span>

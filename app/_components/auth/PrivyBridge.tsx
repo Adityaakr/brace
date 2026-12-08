@@ -152,7 +152,9 @@ function Bridge() {
       user: signedIn ? userOf(user) : null,
       wallets: signedIn ? list : [],
       active: signedIn ? (active && list.some((w) => w.address === active) ? active : pick) : null,
-      error: null,
+      // Signed in, an error (a failed wallet creation) stays until it is resolved or retried,
+      // so a session refresh never hides "Try again".
+      ...(signedIn ? {} : { error: null }),
     });
   }, [ready, authenticated, user, list, walletsReady, active]);
 
@@ -195,7 +197,7 @@ function Bridge() {
     };
   }, [needsWallet]);
   useEffect(() => {
-    if (list.length) publishAuth({ creatingWallet: false });
+    if (list.length) publishAuth({ creatingWallet: false, error: null });
   }, [list.length]);
 
   // The chosen embedded wallet is a signer in the wallet store.

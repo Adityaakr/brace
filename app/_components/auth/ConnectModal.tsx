@@ -19,7 +19,7 @@ import { closeConnect, retryCreateWallet, sendEmailCode, useAuth, verifyEmailCod
 import { braceNetwork } from "@/lib/wallet/network";
 import { MOBILE_WALLETS, inWalletBrowser, isMobileUA } from "@/lib/wallet/deeplinks";
 import { toSignerError } from "@/lib/wallet/errors";
-import { connect, selectSigner, useWallet } from "@/lib/wallet/store";
+import { connect, selectSigner, useWallet, walletSnapshot } from "@/lib/wallet/store";
 import { Icon } from "../Icon";
 import s from "./connect.module.css";
 
@@ -134,6 +134,7 @@ export default function ConnectModal() {
                     setError(null);
                   }}
                   creating={auth.creatingWallet || (auth.authenticated && !wallet.embedded)}
+                  canRetry={auth.authenticated && auth.phase === "ready" && !auth.creatingWallet && auth.wallets.length === 0}
                   authError={auth.error}
                 />
                 <div className={s.or} role="separator">
@@ -188,7 +189,17 @@ function Success() {
   );
 }
 
-function EmailSection({ onStart, creating, authError }: { onStart: () => void; creating: boolean; authError: string | null }) {
+function EmailSection({
+  onStart,
+  creating,
+  canRetry,
+  authError,
+}: {
+  onStart: () => void;
+  creating: boolean;
+  canRetry: boolean;
+  authError: string | null;
+}) {
   const auth = useAuth();
   const [st, setSt] = useState<EmailStep>({ step: "email" });
   const [email, setEmail] = useState("");
@@ -250,21 +261,21 @@ function EmailSection({ onStart, creating, authError }: { onStart: () => void; c
     return (
       <section className={s.email} aria-live="polite">
         <div className={s.working} data-testid="creating-wallet">
-          <span className="live-dot" aria-hidden="true" />
+          {canRetry ? null : <span className="live-dot" aria-hidden="true" />}
           <span>
-            Signed in as <b>{auth.user?.label}</b>. Creating your Brace wallet…
+            Signed in as <b>{auth.user?.label}</b>. {canRetry ? "Your Brace wallet is not ready yet." : "Creating your Brace wallet…"}
           </span>
         </div>
         <p className={s.hint}>A Solana wallet secured by Privy. Only you can approve its transactions.</p>
         {authError ? (
-          <>
-            <p className={s.fieldErr} role="alert">
-              {authError}
-            </p>
-            <button type="button" className="btn btn-sm" onClick={() => void retryCreateWallet()} data-testid="retry-create-wallet">
-              Try again
-            </button>
-          </>
+          <p className={s.fieldErr} role="alert">
+            {authError}
+          </p>
+        ) : null}
+        {canRetry ? (
+          <button type="button" className="btn btn-sm" onClick={() => void retryCreateWallet()} data-testid="retry-create-wallet">
+            Try again
+          </button>
         ) : null}
       </section>
     );
@@ -401,6 +412,7 @@ function WalletList({
     onStart(name);
     try {
       if (await connect(name)) onConnected(name);
+      else onError(walletSnapshot().error ?? `${name} did not connect. Choose it again.`);
     } catch (e) {
       const err = toSignerError(e);
       onError(err.rejected ? `You declined in ${name}. Nothing was connected; choose a wallet to try again.` : err.code === "locked" ? `${name} is locked. Unlock it, then choose it again.` : err.message);
