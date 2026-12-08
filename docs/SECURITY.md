@@ -34,7 +34,9 @@ What was reviewed and found sound is listed too, so a reader can see what
 
 Program tests run in LiteSVM against **Phoenix's real mainnet binary**
 (`programs/timeout/tests/fork.rs`, fetched read-only). The deployed devnet
-program was not changed during the review.
+program was not changed during the review. It was upgraded to the fixed code
+afterwards, and the proofs of concept were re-run against it on devnet: see
+[Deployed on devnet](#deployed-on-devnet).
 
 ## Findings
 
@@ -137,6 +139,10 @@ Run on Dec 8 2026, UTC times.
 | Compute, after the fixes (fork tests) | arm 24,922 CU · cut 61,647 · restore 58,409 (before: 25,025 · 60,098 · 56,860) |
 | TS client | `pnpm vitest run lib/timeout`: 35 tests pass, including the keeper tests above and the rehearsal policy's |
 | Devnet build | `cargo build-sbf --arch v3 --features stub-venue` compiles (40,952 bytes) |
+| Devnet upgrade (12:59) | The fixed build replaced the devnet program; the deployed bytes match the build. See [Deployed on devnet](#deployed-on-devnet) |
+| The deployed source, again (13:05) | `pnpm timeout:test` on `d976f9aa`: fmt and clippy clean, 15 unit and property tests, golden, **9 of 9 fork tests**, same compute |
+| Proofs of concept on devnet (13:04) | `pnpm onchain:audit`: **15 of 15** against the upgraded program (B7-01, B7-02, B7-03, B7-12) |
+| End to end on devnet (13:01) | `pnpm onchain:devnet`: **19 of 19** against the upgraded program |
 
 Reproduce:
 
@@ -151,12 +157,50 @@ Read from public RPC (`getAccountInfo`) on Dec 8 2026 at 11:58 UTC.
 
 | Program | Id | Devnet | Mainnet |
 |---|---|---|---|
-| Timeout | `tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82` | Deployed, upgradeable. Authority `9MqN98b28Fc37Ftz785S4PQLR5gTLNDArzxLhPBShMY4`; program data `Eew2wAXx5WUdJtezCMFXZjXFfyJBi5DM4GTcrPuB4Fkm`, last deployed at slot 529334430 | Not deployed |
+| Timeout | `tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82` | Deployed, upgradeable. Authority `9MqN98b28Fc37Ftz785S4PQLR5gTLNDArzxLhPBShMY4`; program data `Eew2wAXx5WUdJtezCMFXZjXFfyJBi5DM4GTcrPuB4Fkm`. Upgraded to the fixed code at slot 530830252 (Dec 8, 12:59 UTC); before that, last deployed at slot 529334430 (Dec 4) | Not deployed |
 | Stub venue (devnet stand-in for Phoenix) | `StbhWC6a2vfDiTssZE3pnFW8jtcfeL6qWwKKeGSQLV6` | Deployed, upgradeable, same authority | Not deployed |
 | Phoenix Eternal (third party) | `EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih` | Not on devnet | Phoenix's own |
 
-The devnet Timeout binary predates these fixes; upgrading it is a separate
-step. `solana program deploy` extends the program data account on upgrade.
+## Deployed on devnet
+
+On Dec 8 2026 the devnet Timeout program was upgraded in place to the fixed
+code, by the same upgrade authority. Mainnet was not touched; the program is
+not deployed there.
+
+| | |
+|---|---|
+| Source | `main` at `d976f9aa`; `programs/timeout` there is the reviewed code above |
+| Build | `cargo build-sbf --arch v3 --features stub-venue` (cargo-build-sbf 4.1.0, platform-tools v1.54, rustc 1.89.0). A second build from an empty target directory gave the same bytes. It is not a verifiable (Docker) build: none is set up yet (B7-05) |
+| Binary | 40,952 bytes, SHA-256 `ac9d5ec1a92ce4c3b57f5f3f50f0ba06788b5f5f049104a2ae57bd3b17dc4232` |
+| Program data hash (trailing zeros trimmed, as `solana-verify get-program-hash` counts it) | `741caec501d26ea23ba699d7f619cf991a93b5a7e0a5af36cb3a71f68e6d75df` |
+| Upgrade | [`XfhX87…KZUj`](https://explorer.solana.com/tx/XfhX87jAu7tZT8Z9K4bLjHdcTdBVQes3MfLrbXJHJ8MYW1jbgzwvH3micuxFsjPUwat2dTzUZ6FXE1drudgKZUj?cluster=devnet), slot 530830252, 12:59:16 UTC. The program data account had been extended by 10,240 bytes at 12:53:37 UTC ([`5CyXNN…6Gjpu`](https://explorer.solana.com/tx/5CyXNNgnpwBrtGqgDP1WW5xkFNRxrGmvnAbeuC8VsvcW21PCUMHv9yGhyFqotvTyKZg3AP8Tnzd9e2YGKMS6Gjpu?cluster=devnet)), in a first attempt whose buffer writes the public RPC rate-limited; that buffer was closed and its rent returned |
+| Deployed bytes | `solana program dump` after the upgrade: the same SHA-256 as the build. Before: 38,648 bytes, trimmed hash `487435cc…dc0f` (the Dec 4 build) |
+
+Then the review's proofs of concept were run against the deployed program on
+public devnet with `pnpm onchain:audit` (`scripts/timeout-audit-devnet.ts`),
+at 13:04 UTC: **15 of 15 checks pass**. The proof JSON lists every signature.
+
+| Finding | What was done on devnet | Result |
+|---|---|---|
+| B7-02 | A stranger sent 0.0009 SOL (less than the play's rent) to a clock play's address, and 0.005 SOL (more than rent plus tips) to an odds play's address. The owner then armed both ([`4cXN3C…1fAM`](https://explorer.solana.com/tx/4cXN3CU8E6nXLXvfqwiDUAGPWMAyofKniDqe4SSKnZvCaCHcPHwA93FXzfB32v37V9bBbhFdyJX32p4cqv8p1fAM?cluster=devnet), [`2AdwgC…ec6r`](https://explorer.solana.com/tx/2AdwgCNfSd2wqGjFaEdwthpPkL2ibp8CSYdSD4bWEWFtHve1mwdeBMcipxKc5oRuYiwXq7fD4NqA7r2DsMh1ec6r?cluster=devnet)) | Both armed. The first was topped up to exactly rent plus two tips (1,193,600 lamports); the second kept its 5,000,000 |
+| B7-03 | Simulated the clock play's cut with another play's delegate PDA, then with the owner's wallet, in the delegate slot | Both refused by Timeout with `AccountMismatch` (6012); the logs show the venue was never invoked. The same crank with the play's own delegate simulates clean (6,690 CU) |
+| B7-01 | The production `runKeeperRound`, sending enabled, holding the odds play's attester key: with no policy, a policy that declines, and one that throws | Each time the leg was held as awaiting the attester, the attester key signed nothing, and the play stayed Armed. Approved for that play only, the attested cut landed ([`5bUiWh…cB2k`](https://explorer.solana.com/tx/5bUiWhzN7C2n9txVTHuyzXTSs3BrevrWYwjzVuLsNJTnVyJuCdMen3SgmEcVmYpm6SphUawNZv6WQ78vY3iKcB2k?cluster=devnet)) |
+| B7-12 | A keeper dry run of that approved attested cut | Simulated (6,708 CU), no signature returned; neither the keeper nor the attester key was asked to sign; the play stayed Armed |
+
+Both plays were then cancelled and their permissions revoked by the owner.
+The whole app flow, `pnpm onchain:devnet`, also passed 19 of 19 on the
+upgraded program at 13:01 UTC ([ONCHAIN-PROOF.md](ONCHAIN-PROOF.md#after-the-upgrade-to-the-audited-program)).
+
+What these runs do not show: the "fails before the fix" half. The old binary
+is no longer deployed; that half is in the fork tests above, run on the old
+and new code. B7-03's devnet check runs against the stub venue, not Phoenix;
+against Phoenix's mainnet binary it is the fork test
+`crank_rejects_a_substituted_delegate`.
+
+```bash
+pnpm onchain:devnet   # funds keys and lists the stub market, then the 19 checks
+pnpm onchain:audit    # the proofs of concept, same OUT_DIR
+```
 
 ## Out of scope
 

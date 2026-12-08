@@ -10,7 +10,8 @@ from the public devnet RPC that day: all are finalized, and none failed.
 
 | Area | Network | Result | How |
 |---|---|---|---|
-| [Timeout program](#devnet-run-timeout-and-receipts): arm, cut, restore, close, revoke, cancel | Solana devnet | **19/19 checks pass**, 3 runs | Sent through the app's own routes. The last two runs went over HTTP to a production build. Each transaction was confirmed on chain, and the accounts it changed were read back |
+| [Timeout program](#devnet-run-timeout-and-receipts): arm, cut, restore, close, revoke, cancel | Solana devnet | **19/19 checks pass**, 4 runs; the last on the [upgraded, audited program](#after-the-upgrade-to-the-audited-program) | Sent through the app's own routes. Two runs went over HTTP to a production build. Each transaction was confirmed on chain, and the accounts it changed were read back |
+| [Security fixes on the deployed program](#after-the-upgrade-to-the-audited-program): B7-01, B7-02, B7-03, B7-12 | Solana devnet | **15/15 checks pass** | `pnpm onchain:audit`, after the devnet program was upgraded to the reviewed code |
 | [Failure paths](#failure-paths): no SOL, wrong signer, expired blockhash, program errors | Solana devnet | **All pass**: each gives a specific sentence, not a raw code | The same runs |
 | [Receipts memo](#devnet-run-timeout-and-receipts) commitment and read-back | Solana devnet | **Pass** | The production commit code, then `readOnChain` |
 | [Phoenix actions](#phoenix-on-mainnet-simulated-only): order, cancel, TP/SL, deposit, withdraw, margin moves, activation | Mainnet, **simulated only** | **13/13 checks pass** | Phoenix has no devnet. Each action is built through `buildTransaction`, and its exact bytes are simulated. Nothing is signed or sent |
@@ -23,6 +24,7 @@ from the public devnet RPC that day: all are finalized, and none failed.
 |---|---|---|
 | `pnpm onchain:devnet` | Sends every Timeout action through the app's route handlers on public devnet. It confirms each transaction and reads the state it left | A trader with 0.3 devnet SOL ([funding](#funding)) |
 | `APP_URL=http://localhost:3117 pnpm onchain:devnet` | The same checks, over HTTP against a running server. Start the server with the devnet settings the script prints | The same |
+| `pnpm onchain:audit` | The security review's proofs of concept against the deployed Timeout program ([SECURITY.md](SECURITY.md#deployed-on-devnet)). Run `pnpm onchain:devnet` first, with the same `OUT_DIR` | The harness's keys |
 | `pnpm onchain:phoenix-sim` | Builds and simulates every Phoenix action on mainnet through the same code as `POST /api/trade/build`. It signs nothing and sends nothing | Nothing |
 
 - **Output.** Each command prints a table and writes a JSON proof to `OUT_DIR` (default `.devnet/onchain/`, gitignored). It exits 0 only when every check passes.
@@ -78,7 +80,11 @@ Reads that go with these writes:
 
 ## Devnet run: Timeout and receipts
 
-The last run started at 12:25 UTC on Dec 8, 2026, over HTTP against a
+These three runs were against the program deployed on Dec 4, before the
+security review's fixes. The run on the upgraded program is
+[below](#after-the-upgrade-to-the-audited-program).
+
+The last of them started at 12:25 UTC on Dec 8, 2026, over HTTP against a
 production build (`pnpm build && pnpm start`). That server was started with
 `SOLANA_RPC_URL=https://api.devnet.solana.com` and
 `NEXT_PUBLIC_TIMEOUT_NETWORK=devnet`. It passed 19 of 19 checks. The two
@@ -112,6 +118,40 @@ To check them yourself:
 ```sh
 curl -s https://api.devnet.solana.com -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getSignatureStatuses","params":[["3maxdi1PNRvUJ6MSUL2bwQ6bdSJACG17pb5jwdSxzLJX3FLfQ9a1dE1fGFLUPw4Yjxiw8S749ErghjsfSCc1Egny"],{"searchTransactionHistory":true}]}' | jq '.result.value'
 ```
+
+## After the upgrade to the audited program
+
+At 12:59 UTC on Dec 8, 2026 the devnet Timeout program was upgraded in place
+to the code the [security review](SECURITY.md) fixed (`main` at `d976f9aa`),
+by the same upgrade authority:
+[`XfhX87…KZUj`](https://explorer.solana.com/tx/XfhX87jAu7tZT8Z9K4bLjHdcTdBVQes3MfLrbXJHJ8MYW1jbgzwvH3micuxFsjPUwat2dTzUZ6FXE1drudgKZUj?cluster=devnet),
+slot 530830252. `solana program dump` after the upgrade gives the build's
+SHA-256, `ac9d5ec1…4232` (40,952 bytes). The build and hashes are in
+[SECURITY.md](SECURITY.md#deployed-on-devnet).
+
+`pnpm onchain:devnet` then passed **19 of 19** at 13:01 UTC, with the route
+handlers in process. Same keys and checks as above; the arm simulated at
+9,504 CU.
+
+| # | Action | Signature |
+|---|---|---|
+| V1 | Stub venue fixture | [`2id7UZ…9WCt`](https://explorer.solana.com/tx/2id7UZqAfMrJjsNZYLDQeAPpiUrGre6TLJ2y4GyYWDzoKk4G1P5bY2aGF4Wbib8MUpJyWw8PRm7LAbvqMDh19WCt?cluster=devnet) |
+| A2 | Arm, signed by the wallet, relayed by `POST /api/trade/send` | [`RNdxPM…FUVV`](https://explorer.solana.com/tx/RNdxPMetCnBmNQmSU9HjrhR6TmF3q48RCQaob8vvLR4buAir4MX63iZ8gR5LLWbEKNhABy44nMBQU7S3PULFUVV?cluster=devnet) |
+| A5 | Keeper cut: 2,000 → 500 lots | [`2ApboL…ZaYj`](https://explorer.solana.com/tx/2ApboL3KaMWSEajEjoMtE2kUfd19fgFDkfNcdNPCxyeTsJ9SetGoLx4SC4LcBnkdkefGZrGW3PEV5NNDDb4WZaYj?cluster=devnet) |
+| A7 | Keeper restore: back to 2,000 lots | [`5qBmkp…QmnS`](https://explorer.solana.com/tx/5qBmkpbRu1JvGwuBXAdtaXywPCchmr2dA2VtYiajAdq8fn5rTMZrZGNzYWDsSuW1RM3Tp5KgS9bad1tTBYFQQmnS?cluster=devnet) |
+| A8 | Keeper close, rent to the owner | [`2WsNU5…Vdhd`](https://explorer.solana.com/tx/2WsNU5kD4rv8z1YfydpwGFJtB74fzPhUEtsYTUuMcY9YQyZF9FcbeBS1XrbRP8148fCxVD8pYLR1YouJXB2MVdhd?cluster=devnet) |
+| A9 | Owner revokes the permission | [`2XvyvM…Lsui`](https://explorer.solana.com/tx/2XvyvMCZc9UTDgKHUZUR6u4NwxXXm9o7kfyJwFgKwU7TEtozT9xUVXewsjEf7z6hoQgdmfs1T8VfGJHuwYfiLsui?cluster=devnet) |
+| C1 | Arm a second play | [`H3wZZY…JU4n`](https://explorer.solana.com/tx/H3wZZY4Dc5nWrKR1qSXTCJpM2cBoF7W6wW4sJTsz7yzn6EpGBMcM5qrse7SXDi85QBqxu5PDNgmibEVsJiFJU4n?cluster=devnet) |
+| C4 | Owner cancels and revokes, one signature | [`5ntUJL…GCkm`](https://explorer.solana.com/tx/5ntUJLdKVU1XXKWpp856aV4B3SteEMqX34nKjyTAi3uPyKRYaHi3edkhdNjR9izQxL644qjWqKhKmgyykJD1GCkm?cluster=devnet) |
+| R1 | Receipts memo, read back with the same SHA-256 | [`2MKKKv…jCL4`](https://explorer.solana.com/tx/2MKKKvD8rd8JKjaJp4MscFSeM4LviWfDCLrbLR4yJS4wYKTh8KexezvU4hCnCTsr1pwBuJj3FigRdbeAg8mojCL4?cluster=devnet) |
+
+The checks with no transaction (X1, X2, A1, A3, A4, A6, C2, C3, X3) passed
+too, with the same sentences as in [Failure paths](#failure-paths).
+
+`pnpm onchain:audit` then passed **15 of 15** at 13:04 UTC: the review's
+proofs of concept for B7-01, B7-02, B7-03 and B7-12, run against the deployed
+program. What each one did, with its signatures, is in
+[SECURITY.md](SECURITY.md#deployed-on-devnet).
 
 ## Failure paths
 

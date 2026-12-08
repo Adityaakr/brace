@@ -194,7 +194,7 @@
       "id": "onchain-e2e-devnet",
       "claim": "Every Timeout action and the receipts memo commitment run end to end on devnet through the app's own routes: build and simulate, the wallet signs the exact bytes, Brace relays, then the changed accounts are read back. That covers arm, keeper cut, restore and close, revoke, and cancel plus revoke. Failure paths give the user a sentence: no SOL, a program the relay refuses, a wrong signer at the program and at the relay, an expired blockhash, and program errors.",
       "status": "onchain-devnet",
-      "observed": "On Dec 8 2026: 19/19 checks in 3 runs (route handlers in process at 12:06 UTC; over HTTP against a production build at 12:18 and 12:25 UTC). The last run's 9 transactions were read back finalized from the public devnet RPC",
+      "observed": "On Dec 8 2026: 19/19 checks in 3 runs on the Dec 4 program (route handlers in process at 12:06 UTC; over HTTP against a production build at 12:18 and 12:25 UTC; the 12:25 run's 9 transactions were read back finalized from the public devnet RPC), and 19/19 again at 13:01 UTC, in process, after the program was upgraded to the security review's fixed code",
       "evidence": [
         {
           "label": "Proof page",
@@ -244,7 +244,7 @@
       "id": "security-review",
       "claim": "The Timeout program, its keeper and the server paths that sign or hold a secret had an internal security review on Dec 8 2026. Four issues were fixed (one Medium, three Low), each proven by a test that failed before the fix, and a separate reviewer then re-read the fix code; the rest are accepted with reasons. It is not an external audit.",
       "status": "local-test",
-      "observed": "Each fix's new fork or keeper tests failed on the code before it; after, pnpm timeout:test passed (15 unit and property tests, golden, 9 fork tests on Phoenix's mainnet binary) and the lib/timeout vitest suite passed (35 tests). The devnet deployment predates the fixes.",
+      "observed": "Each fix's new fork or keeper tests failed on the code before it; after, pnpm timeout:test passed (15 unit and property tests, golden, 9 fork tests on Phoenix's mainnet binary) and the lib/timeout vitest suite passed (35 tests). On Dec 8 2026 at 12:59 UTC the devnet program was upgraded to the fixed code (dumped bytes match the build, SHA-256 ac9d5ec1...4232); against it the proofs of concept passed 15/15 at 13:04 UTC (pnpm onchain:audit) and pnpm onchain:devnet 19/19 at 13:01 UTC.",
       "evidence": [
         {
           "label": "Security review",
@@ -257,9 +257,17 @@
         {
           "label": "Keeper tests",
           "path": "lib/timeout/keeper.test.ts"
+        },
+        {
+          "label": "Devnet upgrade to the fixed code",
+          "url": "https://explorer.solana.com/tx/XfhX87jAu7tZT8Z9K4bLjHdcTdBVQes3MfLrbXJHJ8MYW1jbgzwvH3micuxFsjPUwat2dTzUZ6FXE1drudgKZUj?cluster=devnet"
+        },
+        {
+          "label": "Proofs of concept on devnet",
+          "path": "scripts/timeout-audit-devnet.ts"
         }
       ],
-      "check": "pnpm timeout:test && pnpm vitest run lib/timeout"
+      "check": "pnpm timeout:test && pnpm vitest run lib/timeout && pnpm onchain:audit"
     },
     {
       "id": "backtest",
@@ -477,7 +485,7 @@
   "limitations": [
     "No user trade relayed on mainnet yet.",
     "The Timeout program is on devnet only; it has CPI'd Phoenix's real binary only on a local validator.",
-    "The Timeout program has had an internal security review, not an external audit, and its devnet deployment predates the review's fixes.",
+    "The Timeout program has had an internal security review, not an external audit. The devnet deployment carries the fixes (upgraded Dec 8, 2026); its upgrade authority is a single key and the build is not yet verifiable.",
     "No quote commitment memo has landed yet.",
     "Phoenix traders hold little leverage today: over the Dec 9 Fed's 90-minute window, 594 of 597 open positions carried under 1% window liq odds (venue scan, Dec 8, 09:42 UTC, priced at stored 30-day vol, not live vol).",
     "The demo wallet is low risk (all cross, under 1.4x); the trade ticket at 20x shows a risky position.",

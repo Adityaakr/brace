@@ -494,8 +494,11 @@ external audit; no third party has audited Brace.
 - **Accepted, with reasons in the doc:** wide default price bounds with
   permissionless keepers, and a single-key upgrade authority on devnet, to be
   a multisig before mainnet.
-- **Not yet deployed:** the devnet program predates these fixes, and the
-  program is not on mainnet.
+- **Deployed on devnet:** on Dec 8 2026 (12:59 UTC) the devnet program was
+  upgraded to the fixed code, and the deployed bytes match the build. Against
+  it, the review's proofs of concept passed 15 of 15 (`pnpm onchain:audit`)
+  and the end-to-end harness 19 of 19 (`pnpm onchain:devnet`). The program
+  is not on mainnet.
 
 ## For agents
 

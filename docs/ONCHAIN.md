@@ -23,7 +23,7 @@ wallet already activated on Phoenix. The plan is in
 
 | | Address |
 |---|---|
-| Timeout program (Pinocchio, SBPF v3, 40,424 bytes) | [`tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82`](https://explorer.solana.com/address/tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82?cluster=devnet) |
+| Timeout program (Pinocchio, SBPF v3; 40,952 bytes since the Dec 8 upgrade) | [`tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82`](https://explorer.solana.com/address/tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82?cluster=devnet) |
 | Stub venue (stands in for Phoenix, which is not on devnet) | [`StbhWC6a2vfDiTssZE3pnFW8jtcfeL6qWwKKeGSQLV6`](https://explorer.solana.com/address/StbhWC6a2vfDiTssZE3pnFW8jtcfeL6qWwKKeGSQLV6?cluster=devnet) |
 | Upgrade authority (deployer) | [`9MqN98b28Fc37Ftz785S4PQLR5gTLNDArzxLhPBShMY4`](https://explorer.solana.com/address/9MqN98b28Fc37Ftz785S4PQLR5gTLNDArzxLhPBShMY4?cluster=devnet) |
 
@@ -33,6 +33,8 @@ wallet already activated on Phoenix. The plan is in
 | Dec 4 09:06:53 | 529333454 | Timeout program deployed | [`4fbXa2…hnTP`](https://explorer.solana.com/tx/4fbXa2NRpzhi4WkN6gvDZyytiSTdLa4TmwBt5A4Z6dWc7TVUBRfP2VuS8tAKLyVJ53YA9ubfwR2H7oqDStnshnTP?cluster=devnet) |
 | Dec 4 09:10:01 | 529334233 | Stub venue upgraded by the same authority | [`27soXT…gGew`](https://explorer.solana.com/tx/27soXTFypoDhcdLzMj9YjGzLhdWDVYriV9s1zieiW7muBs3rzpBdSTNwQpgqqBpT85NUQjUQSpkggYKcZ35MgGew?cluster=devnet) |
 | Dec 4 09:10:48 | 529334430 | Timeout program upgraded by the same authority | [`2CGoAB…4Mcc`](https://explorer.solana.com/tx/2CGoABLaoRXgfzNLafYBBLJ7B4GdYQgJz25oCJZBHZtuWbY6bA1cQHcahUA5cbCRLoy24RseUzgDjTdSEXg64Mcc?cluster=devnet) |
+| Dec 8 12:53:37 | 530828841 | Timeout program data extended by 10,240 bytes, for the bigger fixed build | [`5CyXNN…6Gjpu`](https://explorer.solana.com/tx/5CyXNNgnpwBrtGqgDP1WW5xkFNRxrGmvnAbeuC8VsvcW21PCUMHv9yGhyFqotvTyKZg3AP8Tnzd9e2YGKMS6Gjpu?cluster=devnet) |
+| Dec 8 12:59:16 | 530830252 | Timeout program upgraded to the [security review](SECURITY.md#deployed-on-devnet)'s fixed code (40,952 bytes, SHA-256 `ac9d5ec1…4232`) | [`XfhX87…KZUj`](https://explorer.solana.com/tx/XfhX87jAu7tZT8Z9K4bLjHdcTdBVQes3MfLrbXJHJ8MYW1jbgzwvH3micuxFsjPUwat2dTzUZ6FXE1drudgKZUj?cluster=devnet) |
 
 The program address is the same on every network. Mainnet `getAccountInfo`
 for it returns `null` today: it has not been deployed there.

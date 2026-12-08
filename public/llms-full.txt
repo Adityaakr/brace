@@ -9,7 +9,7 @@ Facts an agent should get right:
 - **Liq odds are modeled** (model 2.1.0), and every number carries its inputs. Positions, prices, books, World quotes and the crowd's odds are live reads.
 - On chain: the Timeout program (`tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82`) is deployed and was run on **devnet** (21 transactions, Dec 4, 2026). It is **not** on mainnet. Brace reads Phoenix's on-chain Global Trader Index on mainnet. No user trade has been relayed on mainnet yet, and no quote commitment memo has landed yet.
 - Brace never holds keys. Every write is a transaction built and simulated on the server, then signed in the user's wallet.
-- Security: the Timeout program and its keeper had an **internal** security review on Dec 8, 2026 (four fixes, each proven by a test that failed first, then an independent re-review of the fix code). It has **not** been externally audited, and the devnet deployment predates the fixes.
+- Security: the Timeout program and its keeper had an **internal** security review on Dec 8, 2026 (four fixes, each proven by a test that failed first, then an independent re-review of the fix code). It has **not** been externally audited. The devnet deployment was upgraded to the fixed code on Dec 8, 2026, and the review's proofs of concept pass against it (15/15, `pnpm onchain:audit`).
 - The public API is read-only, keyless and CORS-open JSON under `/api/v1`. Probabilities are fractions (0.0969 = 9.69%).
 - Phoenix traders hold little leverage today: over the Dec 9 Fed's 90-minute window (window odds, not hold-through), 594 of 597 open Phoenix positions carried under 1% liq odds (Brace's venue scan, Dec 8, 09:42 UTC, priced at each market's stored 30-day vol, not live vol). Brace's value there today is pricing a new leveraged order before it is opened.
 - Usage so far is testing, not traction: 2 wallets in the seven days to Dec 8 (`/stats`).
@@ -578,8 +578,11 @@ external audit; no third party has audited Brace.
 - **Accepted, with reasons in the doc:** wide default price bounds with
   permissionless keepers, and a single-key upgrade authority on devnet, to be
   a multisig before mainnet.
-- **Not yet deployed:** the devnet program predates these fixes, and the
-  program is not on mainnet.
+- **Deployed on devnet:** on Dec 8 2026 (12:59 UTC) the devnet program was
+  upgraded to the fixed code, and the deployed bytes match the build. Against
+  it, the review's proofs of concept passed 15 of 15 (`pnpm onchain:audit`)
+  and the end-to-end harness 19 of 19 (`pnpm onchain:devnet`). The program
+  is not on mainnet.
 
 ## For agents
 
@@ -1065,7 +1068,7 @@ wallet already activated on Phoenix. The plan is in
 
 | | Address |
 |---|---|
-| Timeout program (Pinocchio, SBPF v3, 40,424 bytes) | [`tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82`](https://explorer.solana.com/address/tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82?cluster=devnet) |
+| Timeout program (Pinocchio, SBPF v3; 40,952 bytes since the Dec 8 upgrade) | [`tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82`](https://explorer.solana.com/address/tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82?cluster=devnet) |
 | Stub venue (stands in for Phoenix, which is not on devnet) | [`StbhWC6a2vfDiTssZE3pnFW8jtcfeL6qWwKKeGSQLV6`](https://explorer.solana.com/address/StbhWC6a2vfDiTssZE3pnFW8jtcfeL6qWwKKeGSQLV6?cluster=devnet) |
 | Upgrade authority (deployer) | [`9MqN98b28Fc37Ftz785S4PQLR5gTLNDArzxLhPBShMY4`](https://explorer.solana.com/address/9MqN98b28Fc37Ftz785S4PQLR5gTLNDArzxLhPBShMY4?cluster=devnet) |
 
@@ -1075,6 +1078,8 @@ wallet already activated on Phoenix. The plan is in
 | Dec 4 09:06:53 | 529333454 | Timeout program deployed | [`4fbXa2…hnTP`](https://explorer.solana.com/tx/4fbXa2NRpzhi4WkN6gvDZyytiSTdLa4TmwBt5A4Z6dWc7TVUBRfP2VuS8tAKLyVJ53YA9ubfwR2H7oqDStnshnTP?cluster=devnet) |
 | Dec 4 09:10:01 | 529334233 | Stub venue upgraded by the same authority | [`27soXT…gGew`](https://explorer.solana.com/tx/27soXTFypoDhcdLzMj9YjGzLhdWDVYriV9s1zieiW7muBs3rzpBdSTNwQpgqqBpT85NUQjUQSpkggYKcZ35MgGew?cluster=devnet) |
 | Dec 4 09:10:48 | 529334430 | Timeout program upgraded by the same authority | [`2CGoAB…4Mcc`](https://explorer.solana.com/tx/2CGoABLaoRXgfzNLafYBBLJ7B4GdYQgJz25oCJZBHZtuWbY6bA1cQHcahUA5cbCRLoy24RseUzgDjTdSEXg64Mcc?cluster=devnet) |
+| Dec 8 12:53:37 | 530828841 | Timeout program data extended by 10,240 bytes, for the bigger fixed build | [`5CyXNN…6Gjpu`](https://explorer.solana.com/tx/5CyXNNgnpwBrtGqgDP1WW5xkFNRxrGmvnAbeuC8VsvcW21PCUMHv9yGhyFqotvTyKZg3AP8Tnzd9e2YGKMS6Gjpu?cluster=devnet) |
+| Dec 8 12:59:16 | 530830252 | Timeout program upgraded to the [security review](https://bracemarkets.com/docs/SECURITY.md#deployed-on-devnet)'s fixed code (40,952 bytes, SHA-256 `ac9d5ec1…4232`) | [`XfhX87…KZUj`](https://explorer.solana.com/tx/XfhX87jAu7tZT8Z9K4bLjHdcTdBVQes3MfLrbXJHJ8MYW1jbgzwvH3micuxFsjPUwat2dTzUZ6FXE1drudgKZUj?cluster=devnet) |
 
 The program address is the same on every network. Mainnet `getAccountInfo`
 for it returns `null` today: it has not been deployed there.
@@ -1253,7 +1258,8 @@ from the public devnet RPC that day: all are finalized, and none failed.
 
 | Area | Network | Result | How |
 |---|---|---|---|
-| [Timeout program](#devnet-run-timeout-and-receipts): arm, cut, restore, close, revoke, cancel | Solana devnet | **19/19 checks pass**, 3 runs | Sent through the app's own routes. The last two runs went over HTTP to a production build. Each transaction was confirmed on chain, and the accounts it changed were read back |
+| [Timeout program](#devnet-run-timeout-and-receipts): arm, cut, restore, close, revoke, cancel | Solana devnet | **19/19 checks pass**, 4 runs; the last on the [upgraded, audited program](#after-the-upgrade-to-the-audited-program) | Sent through the app's own routes. Two runs went over HTTP to a production build. Each transaction was confirmed on chain, and the accounts it changed were read back |
+| [Security fixes on the deployed program](#after-the-upgrade-to-the-audited-program): B7-01, B7-02, B7-03, B7-12 | Solana devnet | **15/15 checks pass** | `pnpm onchain:audit`, after the devnet program was upgraded to the reviewed code |
 | [Failure paths](#failure-paths): no SOL, wrong signer, expired blockhash, program errors | Solana devnet | **All pass**: each gives a specific sentence, not a raw code | The same runs |
 | [Receipts memo](#devnet-run-timeout-and-receipts) commitment and read-back | Solana devnet | **Pass** | The production commit code, then `readOnChain` |
 | [Phoenix actions](#phoenix-on-mainnet-simulated-only): order, cancel, TP/SL, deposit, withdraw, margin moves, activation | Mainnet, **simulated only** | **13/13 checks pass** | Phoenix has no devnet. Each action is built through `buildTransaction`, and its exact bytes are simulated. Nothing is signed or sent |
@@ -1266,6 +1272,7 @@ from the public devnet RPC that day: all are finalized, and none failed.
 |---|---|---|
 | `pnpm onchain:devnet` | Sends every Timeout action through the app's route handlers on public devnet. It confirms each transaction and reads the state it left | A trader with 0.3 devnet SOL ([funding](#funding)) |
 | `APP_URL=http://localhost:3117 pnpm onchain:devnet` | The same checks, over HTTP against a running server. Start the server with the devnet settings the script prints | The same |
+| `pnpm onchain:audit` | The security review's proofs of concept against the deployed Timeout program ([SECURITY.md](https://bracemarkets.com/docs/SECURITY.md#deployed-on-devnet)). Run `pnpm onchain:devnet` first, with the same `OUT_DIR` | The harness's keys |
 | `pnpm onchain:phoenix-sim` | Builds and simulates every Phoenix action on mainnet through the same code as `POST /api/trade/build`. It signs nothing and sends nothing | Nothing |
 
 - **Output.** Each command prints a table and writes a JSON proof to `OUT_DIR` (default `.devnet/onchain/`, gitignored). It exits 0 only when every check passes.
@@ -1321,7 +1328,11 @@ Reads that go with these writes:
 
 ## Devnet run: Timeout and receipts
 
-The last run started at 12:25 UTC on Dec 8, 2026, over HTTP against a
+These three runs were against the program deployed on Dec 4, before the
+security review's fixes. The run on the upgraded program is
+[below](#after-the-upgrade-to-the-audited-program).
+
+The last of them started at 12:25 UTC on Dec 8, 2026, over HTTP against a
 production build (`pnpm build && pnpm start`). That server was started with
 `SOLANA_RPC_URL=https://api.devnet.solana.com` and
 `NEXT_PUBLIC_TIMEOUT_NETWORK=devnet`. It passed 19 of 19 checks. The two
@@ -1355,6 +1366,40 @@ To check them yourself:
 ```sh
 curl -s https://api.devnet.solana.com -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getSignatureStatuses","params":[["3maxdi1PNRvUJ6MSUL2bwQ6bdSJACG17pb5jwdSxzLJX3FLfQ9a1dE1fGFLUPw4Yjxiw8S749ErghjsfSCc1Egny"],{"searchTransactionHistory":true}]}' | jq '.result.value'
 ```
+
+## After the upgrade to the audited program
+
+At 12:59 UTC on Dec 8, 2026 the devnet Timeout program was upgraded in place
+to the code the [security review](https://bracemarkets.com/docs/SECURITY.md) fixed (`main` at `d976f9aa`),
+by the same upgrade authority:
+[`XfhX87…KZUj`](https://explorer.solana.com/tx/XfhX87jAu7tZT8Z9K4bLjHdcTdBVQes3MfLrbXJHJ8MYW1jbgzwvH3micuxFsjPUwat2dTzUZ6FXE1drudgKZUj?cluster=devnet),
+slot 530830252. `solana program dump` after the upgrade gives the build's
+SHA-256, `ac9d5ec1…4232` (40,952 bytes). The build and hashes are in
+[SECURITY.md](https://bracemarkets.com/docs/SECURITY.md#deployed-on-devnet).
+
+`pnpm onchain:devnet` then passed **19 of 19** at 13:01 UTC, with the route
+handlers in process. Same keys and checks as above; the arm simulated at
+9,504 CU.
+
+| # | Action | Signature |
+|---|---|---|
+| V1 | Stub venue fixture | [`2id7UZ…9WCt`](https://explorer.solana.com/tx/2id7UZqAfMrJjsNZYLDQeAPpiUrGre6TLJ2y4GyYWDzoKk4G1P5bY2aGF4Wbib8MUpJyWw8PRm7LAbvqMDh19WCt?cluster=devnet) |
+| A2 | Arm, signed by the wallet, relayed by `POST /api/trade/send` | [`RNdxPM…FUVV`](https://explorer.solana.com/tx/RNdxPMetCnBmNQmSU9HjrhR6TmF3q48RCQaob8vvLR4buAir4MX63iZ8gR5LLWbEKNhABy44nMBQU7S3PULFUVV?cluster=devnet) |
+| A5 | Keeper cut: 2,000 → 500 lots | [`2ApboL…ZaYj`](https://explorer.solana.com/tx/2ApboL3KaMWSEajEjoMtE2kUfd19fgFDkfNcdNPCxyeTsJ9SetGoLx4SC4LcBnkdkefGZrGW3PEV5NNDDb4WZaYj?cluster=devnet) |
+| A7 | Keeper restore: back to 2,000 lots | [`5qBmkp…QmnS`](https://explorer.solana.com/tx/5qBmkpbRu1JvGwuBXAdtaXywPCchmr2dA2VtYiajAdq8fn5rTMZrZGNzYWDsSuW1RM3Tp5KgS9bad1tTBYFQQmnS?cluster=devnet) |
+| A8 | Keeper close, rent to the owner | [`2WsNU5…Vdhd`](https://explorer.solana.com/tx/2WsNU5kD4rv8z1YfydpwGFJtB74fzPhUEtsYTUuMcY9YQyZF9FcbeBS1XrbRP8148fCxVD8pYLR1YouJXB2MVdhd?cluster=devnet) |
+| A9 | Owner revokes the permission | [`2XvyvM…Lsui`](https://explorer.solana.com/tx/2XvyvMCZc9UTDgKHUZUR6u4NwxXXm9o7kfyJwFgKwU7TEtozT9xUVXewsjEf7z6hoQgdmfs1T8VfGJHuwYfiLsui?cluster=devnet) |
+| C1 | Arm a second play | [`H3wZZY…JU4n`](https://explorer.solana.com/tx/H3wZZY4Dc5nWrKR1qSXTCJpM2cBoF7W6wW4sJTsz7yzn6EpGBMcM5qrse7SXDi85QBqxu5PDNgmibEVsJiFJU4n?cluster=devnet) |
+| C4 | Owner cancels and revokes, one signature | [`5ntUJL…GCkm`](https://explorer.solana.com/tx/5ntUJLdKVU1XXKWpp856aV4B3SteEMqX34nKjyTAi3uPyKRYaHi3edkhdNjR9izQxL644qjWqKhKmgyykJD1GCkm?cluster=devnet) |
+| R1 | Receipts memo, read back with the same SHA-256 | [`2MKKKv…jCL4`](https://explorer.solana.com/tx/2MKKKvD8rd8JKjaJp4MscFSeM4LviWfDCLrbLR4yJS4wYKTh8KexezvU4hCnCTsr1pwBuJj3FigRdbeAg8mojCL4?cluster=devnet) |
+
+The checks with no transaction (X1, X2, A1, A3, A4, A6, C2, C3, X3) passed
+too, with the same sentences as in [Failure paths](#failure-paths).
+
+`pnpm onchain:audit` then passed **15 of 15** at 13:04 UTC: the review's
+proofs of concept for B7-01, B7-02, B7-03 and B7-12, run against the deployed
+program. What each one did, with its signatures, is in
+[SECURITY.md](https://bracemarkets.com/docs/SECURITY.md#deployed-on-devnet).
 
 ## Failure paths
 
@@ -3388,7 +3433,9 @@ What was reviewed and found sound is listed too, so a reader can see what
 
 Program tests run in LiteSVM against **Phoenix's real mainnet binary**
 (`programs/timeout/tests/fork.rs`, fetched read-only). The deployed devnet
-program was not changed during the review.
+program was not changed during the review. It was upgraded to the fixed code
+afterwards, and the proofs of concept were re-run against it on devnet: see
+[Deployed on devnet](#deployed-on-devnet).
 
 ## Findings
 
@@ -3491,6 +3538,10 @@ Run on Dec 8 2026, UTC times.
 | Compute, after the fixes (fork tests) | arm 24,922 CU · cut 61,647 · restore 58,409 (before: 25,025 · 60,098 · 56,860) |
 | TS client | `pnpm vitest run lib/timeout`: 35 tests pass, including the keeper tests above and the rehearsal policy's |
 | Devnet build | `cargo build-sbf --arch v3 --features stub-venue` compiles (40,952 bytes) |
+| Devnet upgrade (12:59) | The fixed build replaced the devnet program; the deployed bytes match the build. See [Deployed on devnet](#deployed-on-devnet) |
+| The deployed source, again (13:05) | `pnpm timeout:test` on `d976f9aa`: fmt and clippy clean, 15 unit and property tests, golden, **9 of 9 fork tests**, same compute |
+| Proofs of concept on devnet (13:04) | `pnpm onchain:audit`: **15 of 15** against the upgraded program (B7-01, B7-02, B7-03, B7-12) |
+| End to end on devnet (13:01) | `pnpm onchain:devnet`: **19 of 19** against the upgraded program |
 
 Reproduce:
 
@@ -3505,12 +3556,50 @@ Read from public RPC (`getAccountInfo`) on Dec 8 2026 at 11:58 UTC.
 
 | Program | Id | Devnet | Mainnet |
 |---|---|---|---|
-| Timeout | `tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82` | Deployed, upgradeable. Authority `9MqN98b28Fc37Ftz785S4PQLR5gTLNDArzxLhPBShMY4`; program data `Eew2wAXx5WUdJtezCMFXZjXFfyJBi5DM4GTcrPuB4Fkm`, last deployed at slot 529334430 | Not deployed |
+| Timeout | `tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82` | Deployed, upgradeable. Authority `9MqN98b28Fc37Ftz785S4PQLR5gTLNDArzxLhPBShMY4`; program data `Eew2wAXx5WUdJtezCMFXZjXFfyJBi5DM4GTcrPuB4Fkm`. Upgraded to the fixed code at slot 530830252 (Dec 8, 12:59 UTC); before that, last deployed at slot 529334430 (Dec 4) | Not deployed |
 | Stub venue (devnet stand-in for Phoenix) | `StbhWC6a2vfDiTssZE3pnFW8jtcfeL6qWwKKeGSQLV6` | Deployed, upgradeable, same authority | Not deployed |
 | Phoenix Eternal (third party) | `EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih` | Not on devnet | Phoenix's own |
 
-The devnet Timeout binary predates these fixes; upgrading it is a separate
-step. `solana program deploy` extends the program data account on upgrade.
+## Deployed on devnet
+
+On Dec 8 2026 the devnet Timeout program was upgraded in place to the fixed
+code, by the same upgrade authority. Mainnet was not touched; the program is
+not deployed there.
+
+| | |
+|---|---|
+| Source | `main` at `d976f9aa`; `programs/timeout` there is the reviewed code above |
+| Build | `cargo build-sbf --arch v3 --features stub-venue` (cargo-build-sbf 4.1.0, platform-tools v1.54, rustc 1.89.0). A second build from an empty target directory gave the same bytes. It is not a verifiable (Docker) build: none is set up yet (B7-05) |
+| Binary | 40,952 bytes, SHA-256 `ac9d5ec1a92ce4c3b57f5f3f50f0ba06788b5f5f049104a2ae57bd3b17dc4232` |
+| Program data hash (trailing zeros trimmed, as `solana-verify get-program-hash` counts it) | `741caec501d26ea23ba699d7f619cf991a93b5a7e0a5af36cb3a71f68e6d75df` |
+| Upgrade | [`XfhX87…KZUj`](https://explorer.solana.com/tx/XfhX87jAu7tZT8Z9K4bLjHdcTdBVQes3MfLrbXJHJ8MYW1jbgzwvH3micuxFsjPUwat2dTzUZ6FXE1drudgKZUj?cluster=devnet), slot 530830252, 12:59:16 UTC. The program data account had been extended by 10,240 bytes at 12:53:37 UTC ([`5CyXNN…6Gjpu`](https://explorer.solana.com/tx/5CyXNNgnpwBrtGqgDP1WW5xkFNRxrGmvnAbeuC8VsvcW21PCUMHv9yGhyFqotvTyKZg3AP8Tnzd9e2YGKMS6Gjpu?cluster=devnet)), in a first attempt whose buffer writes the public RPC rate-limited; that buffer was closed and its rent returned |
+| Deployed bytes | `solana program dump` after the upgrade: the same SHA-256 as the build. Before: 38,648 bytes, trimmed hash `487435cc…dc0f` (the Dec 4 build) |
+
+Then the review's proofs of concept were run against the deployed program on
+public devnet with `pnpm onchain:audit` (`scripts/timeout-audit-devnet.ts`),
+at 13:04 UTC: **15 of 15 checks pass**. The proof JSON lists every signature.
+
+| Finding | What was done on devnet | Result |
+|---|---|---|
+| B7-02 | A stranger sent 0.0009 SOL (less than the play's rent) to a clock play's address, and 0.005 SOL (more than rent plus tips) to an odds play's address. The owner then armed both ([`4cXN3C…1fAM`](https://explorer.solana.com/tx/4cXN3CU8E6nXLXvfqwiDUAGPWMAyofKniDqe4SSKnZvCaCHcPHwA93FXzfB32v37V9bBbhFdyJX32p4cqv8p1fAM?cluster=devnet), [`2AdwgC…ec6r`](https://explorer.solana.com/tx/2AdwgCNfSd2wqGjFaEdwthpPkL2ibp8CSYdSD4bWEWFtHve1mwdeBMcipxKc5oRuYiwXq7fD4NqA7r2DsMh1ec6r?cluster=devnet)) | Both armed. The first was topped up to exactly rent plus two tips (1,193,600 lamports); the second kept its 5,000,000 |
+| B7-03 | Simulated the clock play's cut with another play's delegate PDA, then with the owner's wallet, in the delegate slot | Both refused by Timeout with `AccountMismatch` (6012); the logs show the venue was never invoked. The same crank with the play's own delegate simulates clean (6,690 CU) |
+| B7-01 | The production `runKeeperRound`, sending enabled, holding the odds play's attester key: with no policy, a policy that declines, and one that throws | Each time the leg was held as awaiting the attester, the attester key signed nothing, and the play stayed Armed. Approved for that play only, the attested cut landed ([`5bUiWh…cB2k`](https://explorer.solana.com/tx/5bUiWhzN7C2n9txVTHuyzXTSs3BrevrWYwjzVuLsNJTnVyJuCdMen3SgmEcVmYpm6SphUawNZv6WQ78vY3iKcB2k?cluster=devnet)) |
+| B7-12 | A keeper dry run of that approved attested cut | Simulated (6,708 CU), no signature returned; neither the keeper nor the attester key was asked to sign; the play stayed Armed |
+
+Both plays were then cancelled and their permissions revoked by the owner.
+The whole app flow, `pnpm onchain:devnet`, also passed 19 of 19 on the
+upgraded program at 13:01 UTC ([ONCHAIN-PROOF.md](https://bracemarkets.com/docs/ONCHAIN-PROOF.md#after-the-upgrade-to-the-audited-program)).
+
+What these runs do not show: the "fails before the fix" half. The old binary
+is no longer deployed; that half is in the fork tests above, run on the old
+and new code. B7-03's devnet check runs against the stub venue, not Phoenix;
+against Phoenix's mainnet binary it is the fork test
+`crank_rejects_a_substituted_delegate`.
+
+```bash
+pnpm onchain:devnet   # funds keys and lists the stub market, then the 19 checks
+pnpm onchain:audit    # the proofs of concept, same OUT_DIR
+```
 
 ## Out of scope
 
