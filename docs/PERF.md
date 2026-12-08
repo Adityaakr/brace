@@ -1850,4 +1850,24 @@ Full document stream, local `next start`, warm, then after a 70 s lull (every ca
 
 Locally, after the change, CLS is 0.000–0.003 on `/app`, `/trade/SOL`, `/predictions` and `/e/fed-…`, on desktop and phone. Data no longer lands seconds after the shell.
 
+After, live deploy, Dec 8 06:36 UTC (`52cd40f`), same script and settings:
+
+| Route | Device | TTFB | LCP | CLS | Load (before → after) |
+|---|---|---|---|---|---|
+| `/` | desktop / phone | 70 ms | 244 / 1564 ms | 0.000 / 0.001 | 4969 → **846** / 4973 → **2340** ms |
+| `/app` | desktop / phone | 70 ms | 236 / 1548 ms | 0.001 / 0.000 | 4572 → **790** / 4478 → **2496** ms |
+| `/events` | desktop / phone | 47 ms | 248 / 1428 ms | 0.001 / 0.000 | 846 → 747 / 2058 → 2104 ms |
+| `/e/fed-2026-12-09` | desktop / phone | 53 ms | 916 / 1508 ms | 0.001 / 0.000 | 991 → 809 / 3389 → **2151** ms |
+| `/trade/SOL` | desktop / phone | 51 ms | 740 / 1920 ms | **0.048 → 0.001** / 0.001 | 986 → 856 / 2416 → 2420 ms |
+| `/predictions` | desktop / phone | 47 ms | 236 / 1608 ms | 0.001 / **0.051 → 0.000** | 1134 → 779 / 2241 → 2296 ms |
+
+The document stream for `/app` went from 3.4–6.0 s to 0.68–0.81 s live (`/` 1.0–1.1 s, `/trade/SOL` 0.75–0.87 s), and a page that waited 3–6 s after a lull now answers from the stale entry while it refreshes. Phone LCP stays at ~1.4–1.9 s: it is the throttled network fetching ~190 KB of framework JS, not server time. There is no `/odds` route (it 404s); `/markets` is the odds board, at 48 ms TTFB and 0.000 CLS.
+
+Layout, live, every route at 1440, 1024 and 390 (`node scripts/audit-10x.mjs`): no horizontal overflow and no shift over 0.01 within 5 s of load on `/`, `/app`, `/events`, `/e/fed-…`, `/trade/SOL`, `/predictions` and `/board`. The fixes on the way:
+- `/board`: the heat table's fallback is its own height (CLS 0.036–0.047 at 1440 and 1024).
+- `/predictions` and `/trade`: World's streamed cards hold their height while they stream (0.12 and 0.029), and the rounds card's status keeps its width, so "Connecting…" turning "Live" no longer re-wraps it on phones (0.028).
+- `/app`: the hero carousel scrolls sideways only; it used to scroll ~100 px vertically under a trackpad and show empty space.
+
+**Under load.** Every Phoenix call in a process shares one token bucket (1.5/s, burst 6). On a fresh server, a visitor's own trader-state read queued behind every page's cache fills (markets, stats, candles) for 30 s and more; the mobile Neutralize e2e failed 3 runs in 4 at 8 workers. The limiter now serves a trader's own read first (224/224 under the same load). A trade terminal's first read of a market gets 3 s, then paints without it while the browser fills in the candles, book and tape.
+
 **JS.** 180–310 KB gzip per route, of which ~120 KB is React DOM and the Next router (224 + 158 KB raw). Brace's own client code is the remainder, and the AI panel and charts are already split out. Nothing large was left to cut.

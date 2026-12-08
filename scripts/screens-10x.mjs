@@ -16,7 +16,9 @@ for (const w of [1440, 390]) {
   const ctx = await ctxFor(w);
   const p = await ctx.newPage();
   await p.goto(`${base}/e/fed-2026-12-09`, { waitUntil: "load" });
-  const ask = p.locator('button[data-ask-brace="event"]:visible').first();
+  await p.waitForTimeout(1500);
+  const slot = p.locator('button[data-ask-brace="event"]:visible').first();
+  const ask = (await slot.count()) ? slot : p.getByRole("button", { name: /Ask (Brace )?AI/ }).first();
   if (await ask.count()) {
     await ask.click();
     const panel = p.getByRole("dialog", { name: "Brace AI" });
