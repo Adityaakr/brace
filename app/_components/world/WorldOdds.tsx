@@ -5,7 +5,8 @@ import { worldEventFor } from "@/lib/world/events";
 import type { WorldEvent } from "@/lib/world/types";
 import { fmtProb, fmtUsdCompact } from "../../_lib/format";
 import { SourceBadge } from "../SourceBadge";
-import { WorldHedge } from "./WorldHedge";
+import { WorldBrackets } from "./WorldBrackets";
+import { worldRegionBlock } from "./WorldRoundsServer";
 import w from "./cover.module.css";
 
 /**
@@ -55,13 +56,12 @@ export function nextWorldEventId(now: number): string | null {
 const STRIP: React.CSSProperties = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px", margin: "0 0 16px", padding: "10px 14px", fontSize: 13.5 };
 
 const pct = (x: number | null) => (x === null ? "—" : fmtProb(x));
-const cents = (x: number | null) => (x === null ? "—" : `${Math.round(x * 1000) / 10}¢`);
 
 /** Full card for the event page. Renders nothing when World lists no market for the event. */
 export async function WorldOdds({ eventId }: { eventId: string }) {
   const link = worldEventFor(eventId);
   if (!link) return null;
-  const read = await readEvent(link.ticker);
+  const [read, restricted] = await Promise.all([readEvent(link.ticker), worldRegionBlock()]);
   const url = worldEventUrl(link.ticker);
   return (
     <section className="box" id="world" aria-labelledby="world-h">
@@ -72,11 +72,10 @@ export async function WorldOdds({ eventId }: { eventId: string }) {
         </a>
       </div>
       <div className="box-body">
-        {read.ok ? <Brackets ev={read.event} /> : <Off reason={read.reason} url={url} />}
-        {read.ok && world().configured ? <WorldHedge eventId={eventId} /> : null}
+        {read.ok ? <Brackets ev={read.event} hawkish={link.hawkish} dovish={link.dovish} restricted={restricted} /> : <Off reason={read.reason} url={url} />}
         <p className="tiny faint" style={{ margin: 0 }}>
-          World is Brace&apos;s venue for event markets: outcomes are Solana tokens bought in your own wallet, settled by World through Chainlink. The trade
-          ticket&apos;s Hedge option buys the same bracket;{" "}
+          World is Brace&apos;s venue for event markets: outcomes are Solana tokens bought in your own wallet, settled by World through Chainlink. Open a bracket
+          for its book, fills and ticket; the trade ticket&apos;s Hedge option buys the same bracket;{" "}
           <a href={`/hedge?e=${encodeURIComponent(eventId)}`} className="link">
             see the payoff on your position
           </a>
@@ -87,10 +86,9 @@ export async function WorldOdds({ eventId }: { eventId: string }) {
   );
 }
 
-function Brackets({ ev }: { ev: WorldEvent }) {
+function Brackets({ ev, hawkish, dovish, restricted }: { ev: WorldEvent; hawkish: string; dovish: string; restricted: string | null }) {
   const shown = ev.markets.filter((m) => m.status === "active" || m.status === "");
   if (!shown.length) return <p className="small muted">World lists this market but nothing is trading on it right now.</p>;
-  const lead = shown.reduce((a, b) => ((b.prob ?? -1) > (a.prob ?? -1) ? b : a));
   return (
     <div className="stack" style={{ "--gap": "10px" } as React.CSSProperties}>
       <div className={w.mktHead}>
@@ -100,19 +98,13 @@ function Brackets({ ev }: { ev: WorldEvent }) {
           {ev.trades24h !== null ? `${ev.trades24h} trades in 24 h · ` : ""}live mid of World&apos;s book
         </p>
       </div>
-      <ul className={w.mkt} aria-label={`${ev.title} on World`}>
-        {shown.map((m) => (
-          <li key={m.ticker} data-lead={m === lead ? "" : undefined} title={`bid ${cents(m.yesBid)} · ask ${cents(m.yesAsk)}`}>
-            <span className={w.mktLabel}>
-              <span>{m.label}</span> <span className={w.mktAsk}>buy {cents(m.yesAsk)}</span>
-            </span>
-            <span className={w.mktBar} aria-hidden="true">
-              <span className="fill" style={{ width: `${Math.max(1.5, (m.prob ?? 0) * 100)}%` }} />
-            </span>
-            <span className={w.mktProb}>{pct(m.prob)}</span>
-          </li>
-        ))}
-      </ul>
+      <WorldBrackets
+        title={ev.title}
+        rows={shown.map((m) => ({ ticker: m.ticker, label: m.label, prob: m.prob, yesBid: m.yesBid, yesAsk: m.yesAsk }))}
+        hawkish={hawkish}
+        dovish={dovish}
+        restricted={restricted}
+      />
     </div>
   );
 }
