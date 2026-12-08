@@ -7,6 +7,7 @@ import { HedgeTabs, TabsRow } from "./_components/HedgeTabs";
 import { Studio } from "./_components/Studio";
 import { SampleSection, YourPositions } from "./_components/Yours";
 import { loadIntel } from "./intel";
+import { BraceBrief } from "../_components/ai/BraceBrief";
 import { TABS, methodInfo, type HedgeTab } from "./methods";
 import h from "./hedge.module.css";
 
@@ -189,8 +190,11 @@ async function Body({ tab, searchParams }: { tab: HedgeTab; searchParams: Search
   // The cross-market read streams in after the calculator: started now, read by the calculator's risk panel.
   const intel = loadIntel(data.seed.position.symbol, data.listed ? new Set(data.listed) : null);
   const studio = <Studio key={key} data={data} intel={intel} />;
+  const ev = data.seed.event;
   return (
     <>
+      {/* Brace AI's read of the release the calculator is on, against the visitor's own book: always this slot. */}
+      <BraceBrief subject={`event:${ev.id}`} context={{ kind: "event", id: ev.id }} label={ev.title} prompt={`Should I hedge or neutralize my positions through ${ev.title}?`} />
       <YourPositions data={data} tab={tab}>
         {data.sample ? null : studio}
       </YourPositions>

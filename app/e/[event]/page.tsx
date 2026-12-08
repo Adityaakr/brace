@@ -13,6 +13,7 @@ import { Countdown } from "../../_components/Countdown";
 import { ModeledBadge } from "../../_components/Odds";
 import { SourceBadge } from "../../_components/SourceBadge";
 import { WorldOdds } from "../../_components/world/WorldOdds";
+import { BraceBrief } from "../../_components/ai/BraceBrief";
 import { WorldRoundsServer } from "../../_components/world/WorldRoundsServer";
 import { WorldRoundsWait } from "../../_components/world/WorldRoundsWait";
 import { world } from "@/lib/world/client";
@@ -185,6 +186,8 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
           {page.slate ? <Outcomes e={page.slate} /> : null}
         </div>
         <aside className={s.rail} aria-label="Your book and the day">
+          {/* Brace AI's read of this release against the visitor's book: the same slot on every event page. */}
+          <BraceBrief subject={`event:${row.id}`} context={{ kind: "event", id: row.id }} label={row.title} prompt={`How does ${row.title} affect my positions?`} />
           <Suspense fallback={<div className="box" style={{ minHeight: 200 }} aria-busy="true" />}>
             <YourBook row={row} now={now} />
           </Suspense>
