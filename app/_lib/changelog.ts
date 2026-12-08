@@ -38,6 +38,12 @@ export interface PlannedItem {
 
 /** Newest first. */
 export const LIVE: LiveItem[] = [
+  { text: "A portfolio that never hides a position: each source says when it fails, keeps its last copy and retries", since: "2026-12-08", commit: "38ce2e5", href: "/portfolio" },
+  { text: "Hedge and Neutralize in one section: price a hedge, see the payoff, open the ticket", since: "2026-12-08", commit: "7dacee8", href: "/hedge" },
+  { text: "Every on-chain action tested end to end: 19 of 19 on devnet, signatures read back", since: "2026-12-08", commit: "3798553", href: "/docs/ONCHAIN-PROOF.md" },
+  { text: "World's live markets lead the crowd strip, deduped against odds data", since: "2026-12-08", commit: "65cb787", href: "/predictions" },
+  { text: "Brace on its own domain, bracemarkets.com", since: "2026-12-08", commit: "be75e80" },
+  { text: "An internal security review of the Timeout program: each finding tested, then fixed or stated", since: "2026-12-08", commit: "02b61b0", href: "/docs/SECURITY.md" },
   { text: "Brace AI as an agent workspace: its steps, data cards, linked sources and follow-ups", since: "2026-12-08", commit: "2196204" },
   { text: "A calmer landing: one entrance on load, sections that reveal once", since: "2026-12-08", commit: "f3c6857", href: "/" },
   { text: "Every doc readable by agents: llms.txt, a judge manifest and an OpenAPI spec", since: "2026-12-08", commit: "fffbd08", href: "/llms.txt" },
@@ -78,11 +84,6 @@ export const LIVE: LiveItem[] = [
  */
 export const NEXT: PlannedItem[] = [
   { text: "Sign in with your wallet: Solflare and Phantom first", target: "2026-12-09" },
-  { text: "A Hedge and Neutralize section", target: "2026-12-09" },
-  { text: "A portfolio that holds up on any wallet", target: "2026-12-09" },
-  { text: "Every on-chain step proven on devnet, signatures linked", target: "2026-12-09" },
-  { text: "A security audit, its findings fixed in the open", target: "2026-12-09" },
-  { text: "Brace on its own domain, bracemarkets.com", target: "2026-12-09" },
   { text: "Quotes committed on Solana before each release", target: "2026-12-09", commit: "4e785b4", note: "built; the first commitment with positions is before the Fed" },
   { text: "A receipt after every high-impact release, scheduled with retries", target: "2026-12-09", commit: "ed0a041", note: "built; storage not yet on the live site" },
   { text: "A Blink that opens your liq odds in Solflare, Phantom and Backpack", target: "2026-12-10", commit: "78e0da9", note: "Action built and simulated; Dialect registration pending" },

@@ -67,6 +67,22 @@ Mark, then "Brace Markets" in Inter Tight 600, one ink, as in the printed wordma
 - **Notifications:** push notifications use the icon and badge ([`public/sw.js`](../public/sw.js)).
 - **Email:** alert emails open with the icon and "Brace Markets · pre-event alert" ([`lib/alerts/channels.ts`](../lib/alerts/channels.ts)).
 
+## Status marks: the star, not a dot
+
+Brace draws no coloured status dots. A state is a symbol or a word:
+
+| State | Mark | Where |
+|---|---|---|
+| Running now (live data, an event in its window, a streaming answer, a step in progress) | The **live mark**: the four-point star where the mark's counters meet, the event a position is braced for. One CSS mask (`--brace-star`, `.live-dot` in `app/globals.css`) in the state's colour; it twinkles (dims, shrinks, turns a quarter) through the `.live-dot` primitive in `app/motion.css`, and stands still under reduced motion | Live chips on the landing, roadmap and How it works; the header's next event; events in their window; Brace AI's pill, running step and streaming caret; a play step that is running; the release on the Neutralize timeline |
+| Connection | `signal`, or `offline` struck through (`Icon.tsx`) | The app status bar |
+| Play steps | The trigger's icon (bolt now, clock at a time, target on an outcome, odds on a line), then a check or a cross (`LegMark.tsx`) | The Neutralize ticket and armed plays |
+| Armed plays badge | A clock while steps wait, a bell when one is due | The app header |
+| Roadmap stages | The star (Live), a clock (Next), a calendar (Later) | `app/_components/landing/Changelog.tsx` |
+
+Data marks stay: a chart's last value, legend swatches (squares) and the
+phone calendar's impact ticks (short bars). Checked Dec 8 2026 on a local
+production build, desktop 1440 and phone 390.
+
 ## How it was chosen
 
 The first Brace mark was square brackets around a diamond, chosen from four hand-drawn concepts ([concepts](brand/concepts.png), [refinements](brand/refinements.png)). On Dec 8 2026 the B replaced it: the captain's artwork for Brace Markets, a rendered 3D mark (white and violet) and a flat printed wordmark. The flat wordmark gave the outline; the 3D render gave the colour on dark.

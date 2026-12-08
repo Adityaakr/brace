@@ -562,14 +562,16 @@ These are plans; nothing here earns revenue today.
 
 ## Roadmap
 
-From the in-app changelog (`app/_lib/changelog.ts`), which links each live
-item to the commit that shipped it.
+From the in-app changelog (`app/_lib/changelog.ts`, the landing's "What's
+live, what's next"), which links each live item to the commit that shipped it.
+As of Dec 8: 38 lines live since Dec 3, each with its commit; four next,
+three later.
 
 | When | What |
 |---|---|
-| Judging week (Dec 8–15) | A receipt after every high-impact release, with quotes committed on Solana before each one ([JUDGING-WEEK.md](docs/JUDGING-WEEK.md)); the Blink signed off in Solflare, Phantom and Backpack; World sports positions with a one-tap cash out |
-| After judging | Timeout on mainnet: sign once, a keeper cuts and restores; a wallet embed pilot inside a perps tab |
-| Next | Odds on other Solana perps venues (Jupiter Perps is already priced, read-only); cross-margin correlation, so a correlated book is priced as one |
+| Dec 9–10 | Wallet sign-in (Solflare and Phantom first); quotes committed on Solana before the Fed, the first with positions, and a receipt after every high-impact release ([JUDGING-WEEK.md](docs/JUDGING-WEEK.md)); the Blink registered with Dialect so wallets render it |
+| After judging | Timeout on mainnet: sign once, a keeper cuts and restores; World sports positions with a one-tap cash out; a wallet embed pilot inside a perps tab |
+| Later | Odds on other Solana perps venues (Jupiter Perps is already priced, read-only); cross-margin correlation, so a correlated book is priced as one |
 
 ## Limitations
 

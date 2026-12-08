@@ -3,8 +3,9 @@ import { buildDay, byDay, commitUrl, fmtDay, LATER, LIVE, NEXT, REPO, STARTED, t
 import { Icon, type IconName } from "../Icon";
 import c from "./changelog.module.css";
 
-/** Days shown open in the Live card; older days fold into one disclosure. */
-const OPEN_DAYS = 2;
+/** Days shown open in the Live card; older days fold into one disclosure, so
+ * the Live card stands about as tall as Next and Later beside it. */
+const OPEN_DAYS = 1;
 
 /**
  * "What's live, what's next" as a dated changelog: shipped lines grouped by
@@ -44,7 +45,7 @@ export function Changelog({ heading, className = "" }: { heading: React.ReactNod
             <details className={c.fold}>
               <summary className={c.foldSum}>
                 <span>
-                  {fmtDay(folded.at(-1)!.day)} to {fmtDay(folded[0]!.day)}: <span className="num">{foldedCount}</span> more shipped
+                  <span className="num">{foldedCount}</span> more shipped, {fmtDay(folded.at(-1)!.day)} to {fmtDay(folded[0]!.day)}
                 </span>
                 <Icon name="chevron" size={14} className={c.foldIcon} />
               </summary>
