@@ -8,7 +8,7 @@ import { bandOf, holdReleases, leverageForHold, oddsByEvent } from "@/lib/termin
 import { BAND_LABEL, fmtProb } from "../../_lib/format";
 import { explorerTx } from "@/lib/trade/client";
 import type { Position } from "@/lib/types";
-import { neutralizeHref, tradeHref } from "../../_lib/links";
+import { hedgeHref, neutralizeHref, tradeHref } from "../../_lib/links";
 import { useNow } from "../../trade/_components/useNow";
 import { ClientTime } from "../ClientTime";
 import { positionView, type PositionView } from "./figures";
@@ -352,6 +352,11 @@ function Card({ v, owner, readOnly, compact, syncing, tpslOpen, onTpsl }: { v: P
               Hedge
             </Link>
           </>
+        ) : null}
+        {next && !readOnly ? (
+          <Link href={hedgeHref({ address: owner, positionId: p.id, eventId: next.event.id })} className="btn btn-sm" prefetch={false} title={`The payoff of hedging or neutralizing this position through ${next.event.short}, in every scenario`} data-testid="position-payoffs">
+            Payoffs
+          </Link>
         ) : null}
         <Link href={tradeHref(p.symbol)} className={`btn btn-sm btn-ghost ${s.trade}`} prefetch={false}>
           Trade {p.symbol} ›

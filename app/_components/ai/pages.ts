@@ -97,6 +97,14 @@ const PAGES: { match: (path: string) => boolean; q: PageQuestions }[] = [
     },
   },
   {
+    match: (p) => p === "/hedge" || p.startsWith("/hedge/"),
+    q: {
+      label: "Hedge",
+      prompt: "Should I hedge or neutralize my position before the next release?",
+      more: ["What does the next release do to my book?", "What leverage keeps my position under 1% liq odds through the next release?", "When is the next Fed decision, and what does the crowd price?"],
+    },
+  },
+  {
     match: (p) => p === "/receipts" || p.startsWith("/r/") || p === "/calibration",
     q: {
       label: "Receipts",

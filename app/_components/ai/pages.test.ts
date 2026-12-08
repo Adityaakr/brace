@@ -33,7 +33,7 @@ describe("per-page Brace AI questions", () => {
   });
 
   it("gives every product page its own question and a page context", () => {
-    const paths = ["/portfolio", "/board", "/events", "/markets", "/predictions", "/receipts", "/calibration", "/alerts", "/trade", "/app"];
+    const paths = ["/portfolio", "/board", "/events", "/markets", "/predictions", "/hedge", "/receipts", "/calibration", "/alerts", "/trade", "/app"];
     const prompts = new Set<string>();
     for (const p of paths) {
       const r = openRequestFor(p);

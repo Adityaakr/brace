@@ -23,3 +23,19 @@ export function alertHref(row: { id: string; eventId?: string }): string {
 export function tradeHref(symbol: string): string {
   return `/trade/${encodeURIComponent(symbol)}`;
 }
+
+/**
+ * The Hedge and Neutralize section on one release; with a book's address and a
+ * position id, priced on that position (read from Phoenix, signed only by its owner).
+ */
+export function hedgeHref(opts: { eventId?: string; address?: string; positionId?: string; tab?: "hedge" | "neutralize" } = {}): string {
+  const q = new URLSearchParams();
+  const key = opts.positionId ? keyFromPositionId(opts.positionId) : null;
+  if (opts.address && key) {
+    q.set("a", opts.address);
+    q.set("pos", key);
+  }
+  if (opts.eventId) q.set("e", opts.eventId);
+  const qs = q.toString();
+  return `${opts.tab === "neutralize" ? "/hedge/neutralize" : "/hedge"}${qs ? `?${qs}` : ""}`;
+}

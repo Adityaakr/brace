@@ -76,7 +76,11 @@ export async function WorldOdds({ eventId }: { eventId: string }) {
         {read.ok && world().configured ? <WorldHedge eventId={eventId} /> : null}
         <p className="tiny faint" style={{ margin: 0 }}>
           World is Brace&apos;s venue for event markets: outcomes are Solana tokens bought in your own wallet, settled by World through Chainlink. The trade
-          ticket&apos;s Hedge option buys the same bracket.
+          ticket&apos;s Hedge option buys the same bracket;{" "}
+          <a href={`/hedge?e=${encodeURIComponent(eventId)}`} className="link">
+            see the payoff on your position
+          </a>
+          .
         </p>
       </div>
     </section>

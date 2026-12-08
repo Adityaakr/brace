@@ -3,7 +3,7 @@ import type { IconName } from "../Icon";
 /**
  * The product's sections, in the order a trader moves through them: home,
  * the terminal, the markets, the event calendar, the prediction markets
- * that price those events, the portfolio and the proof. All seven sit in the
+ * that price those events, the portfolio, hedging it and the proof. All eight sit in the
  * header on every app page (a scrolling row under the bar on phones and
  * tablets), the current one highlighted, so no page is a dead end. Pages
  * that used to be their own sections live inside one as a sub-tab (see
@@ -37,6 +37,13 @@ export const NAV: NavItem[] = [
     match: (p) => p === "/predictions",
   },
   { href: "/portfolio", label: "Portfolio", icon: "wallet", hint: "Equity, positions, orders, history and your liq odds through every upcoming event", match: (p) => p === "/portfolio" || p.startsWith("/w/") },
+  {
+    href: "/hedge",
+    label: "Hedge",
+    icon: "risk",
+    hint: "Hedge a position on World or neutralize it before a release: priced on your own position, with the payoff in every scenario",
+    match: (p) => p === "/hedge" || p.startsWith("/hedge/"),
+  },
   {
     href: "/receipts",
     label: "Proof",
@@ -81,6 +88,10 @@ export const SECTION_TABS = {
   ],
   predictions: [
     { href: "/predictions", label: "World and odds", match: (p: string) => p === "/predictions" },
+  ],
+  hedge: [
+    { href: "/hedge", label: "Hedge", match: (p: string) => p === "/hedge" },
+    { href: "/hedge/neutralize", label: "Neutralize", match: (p: string) => p === "/hedge/neutralize" },
   ],
   proof: [
     { href: "/receipts", label: "Receipts", match: (p: string) => p === "/receipts" || p.startsWith("/r/") },

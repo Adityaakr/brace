@@ -23,7 +23,7 @@ import { bookThrough, eventHeadline, getEventPage, type EventPage, type ImpactLi
 import type { HistoryRead } from "../../_lib/eventinsight";
 import { band, cssPct, fmtDayEt, fmtEt, fmtIst, fmtLev, fmtMove, fmtPct, fmtPrice, fmtProb, fmtUsdCompact, plural } from "../../_lib/format";
 import { moveFor } from "../../_lib/events";
-import { alertHref, eventHref, tradeHref } from "../../_lib/links";
+import { alertHref, eventHref, hedgeHref, tradeHref } from "../../_lib/links";
 import type { SlateEvent } from "../../_lib/model";
 import { worldEventFor } from "@/lib/world/events";
 import { roundAsset } from "@/lib/world/updown";
@@ -695,6 +695,9 @@ async function YourBook({ row, now }: { row: CalendarRow; now: number }) {
           <h2 id="yb-h">Your positions through it</h2>
           <p className="small muted">Sign in and Brace quotes every position you hold through this event, with Neutralize beside each one to cut or hedge it before the print.</p>
           <SignInButton label="Sign in to see your book" />
+          <Link href={hedgeHref({ eventId: row.eventId ?? row.id })} className="small link" prefetch={false}>
+            Or price a hedge through it, no wallet needed ›
+          </Link>
         </div>
       </section>
     );
@@ -704,9 +707,14 @@ async function YourBook({ row, now }: { row: CalendarRow; now: number }) {
     <section className="box" aria-labelledby="yb-h">
       <div className="box-head">
         <h2 id="yb-h">Your positions through it</h2>
-        <Link href="/portfolio?tab=risk" className="small link" prefetch={false}>
-          Portfolio
-        </Link>
+        <span className="row" style={{ gap: 12 }}>
+          <Link href={hedgeHref({ eventId: row.eventId ?? row.id })} className="small link" prefetch={false}>
+            Hedge or neutralize
+          </Link>
+          <Link href="/portfolio?tab=risk" className="small link" prefetch={false}>
+            Portfolio
+          </Link>
+        </span>
       </div>
       {!book ? (
         <div className="empty">

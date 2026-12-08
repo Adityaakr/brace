@@ -1064,6 +1064,9 @@ export function How({ data }: { data: LandingData }) {
             <p className={s.stepNext}>
               <strong>Also live:</strong> Hedge and Floor bought on World, in your own wallet. <strong>Next:</strong> a keeper that cuts and restores for you.
             </p>
+            <Link href="/hedge" className={s.more} prefetch={false}>
+              Hedge or neutralize a position <Icon name="arrow" size={16} />
+            </Link>
             <a href="#roadmap" className={s.more}>
               See the roadmap <Icon name="arrow" size={16} />
             </a>

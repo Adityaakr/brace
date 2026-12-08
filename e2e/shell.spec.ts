@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-// Seven sections in the header on every app page, phones included (Home, Trade, Markets, Events,
-// Predictions, Portfolio, Proof); the board sits under Markets,
+// Eight sections in the header on every app page, phones included (Home, Trade, Markets, Events,
+// Predictions, Portfolio, Hedge, Proof); the board sits under Markets, Neutralize under Hedge,
 // receipts and accuracy under Proof, Alerts is the header bell.
 const SECTIONS: [string, RegExp, string | null][] = [
   ["/app", /Brace/, "Home"],
@@ -9,13 +9,15 @@ const SECTIONS: [string, RegExp, string | null][] = [
   ["/markets", /Every Phoenix perp/, "Markets"],
   ["/predictions", /Prediction markets/, "Predictions"],
   ["/board", /Liquidation board/, "Markets"],
+  ["/hedge", /Hedge and neutralize/, "Hedge"],
+  ["/hedge/neutralize", /Hedge and neutralize/, "Hedge"],
   ["/receipts", /Receipts/, "Proof"],
   ["/calibration", /Accuracy/, "Proof"],
   ["/alerts", /Alerts/, null],
 ];
 
 test("every product section renders and marks itself in the nav", async ({ page }) => {
-  // Nine pages, each cold on a fresh e2e server (Phoenix, the calendar, the crowd).
+  // Eleven pages, each cold on a fresh e2e server (Phoenix, the calendar, the crowd).
   test.setTimeout(90_000);
   for (const [path, heading, label] of SECTIONS) {
     const res = await page.goto(path);
@@ -63,7 +65,7 @@ test("landing calls to action land in the app with every section one tap away", 
     await expect(page).toHaveURL(url);
     const nav = page.getByRole("navigation", { name: "Sections" }).first();
     await expect(nav).toBeVisible();
-    for (const label of ["Home", "Trade", "Markets", "Events", "Predictions", "Portfolio", "Proof"]) {
+    for (const label of ["Home", "Trade", "Markets", "Events", "Predictions", "Portfolio", "Hedge", "Proof"]) {
       await expect(nav.getByRole("link", { name: label, exact: true }), `${cta}: ${label}`).toBeAttached();
     }
     // The terminal and its event deck stream in (Phoenix, the calendar and the crowd are cold in CI).

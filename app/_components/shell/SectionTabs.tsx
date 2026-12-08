@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SECTION_TABS } from "./nav";
 import s from "./shell.module.css";
 
-const LABEL: Record<keyof typeof SECTION_TABS, string> = { markets: "Markets views", predictions: "Prediction market views", proof: "Proof views" };
+const LABEL: Record<keyof typeof SECTION_TABS, string> = { markets: "Markets views", predictions: "Prediction market views", hedge: "Hedge and neutralize views", proof: "Proof views" };
 
 /**
  * The pages inside one section, as a row of pills under the title (the way
