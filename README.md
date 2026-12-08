@@ -13,15 +13,16 @@ how much of that the release itself adds, and what the crowd prices. Then it let
 leverage for the window, add margin, or hedge on [World](https://world.xyz)'s
 prediction markets. Every transaction is signed in the trader's own wallet.
 
-[![CI](https://github.com/Adityaakr/brace/actions/workflows/ci.yml/badge.svg)](https://github.com/Adityaakr/brace/actions/workflows/ci.yml)
-[![Live](https://img.shields.io/badge/live-brace--market.vercel.app-22d3ee)](https://bracemarkets.com)
-[![Solana](https://img.shields.io/badge/Solana-mainnet%20reads%20%C2%B7%20devnet%20program-9945FF)](docs/ONCHAIN.md)
+[![Live](https://img.shields.io/badge/live-bracemarkets.com-22d3ee)](https://bracemarkets.com)
+[![Checks](https://img.shields.io/badge/checks-pnpm%20verify%2C%20local-2ea44f)](#testing-proof)
+[![Solana](https://img.shields.io/badge/Solana-mainnet%20trades%20%C2%B7%20devnet%20program-9945FF)](#mainnet-proof)
 [![Phoenix](https://img.shields.io/badge/perps-Phoenix-f97316)](https://phoenix.trade)
 [![World](https://img.shields.io/badge/prediction%20markets-World-a78bfa)](https://world.xyz)
 [![llms.txt](https://img.shields.io/badge/agents-llms.txt-111)](llms.txt)
 
 **[Live app](https://bracemarkets.com)** ·
 **[Judge it in two minutes](#judge-it-in-two-minutes)** ·
+**[Mainnet proof](#mainnet-proof)** ·
 [On-chain proof](docs/ONCHAIN.md) ·
 [Public API](docs/API.md) ([OpenAPI](docs/openapi.json)) ·
 [`llms.txt`](llms.txt) ·
@@ -29,7 +30,7 @@ prediction markets. Every transaction is signed in the trader's own wallet.
 [Self-review](docs/JUDGE-REVIEW.md)
 
 > **Built during the hackathon.** Brace is a new project, not an extension of
-> an earlier one: the repository's first commit is Dec 3, 2026, and over 270
+> an earlier one: the repository's first commit is Dec 3, 2026, and over 430
 > commits followed by Dec 8. It is a Solana Foundation
 > [Perps & Prediction Markets](https://hackathons.solana.com/hackathons/perps-and-prediction-markets)
 > entry. Open-source components it builds on: Next.js and React, `@solana/kit`,
@@ -37,13 +38,14 @@ prediction markets. Every transaction is signed in the trader's own wallet.
 > Privy, the Anthropic SDK and lightweight-charts (full list in
 > [`package.json`](package.json) and
 > [`programs/timeout/Cargo.toml`](programs/timeout/Cargo.toml)).
-> The live app is [brace-beta.vercel.app](https://bracemarkets.com),
-> deployed from this repository's `main`. It moves to `bracemarkets.com` once
-> that domain resolves.
+> The live app is [bracemarkets.com](https://bracemarkets.com), deployed from
+> this repository's `main`. Checks run locally before every push
+> (`pnpm verify`); the GitHub Actions workflows run only by hand.
 
 ## Contents
 
 - [For judges, in one table](#for-judges-in-one-table)
+- [Mainnet proof](#mainnet-proof)
 - [The problem](#the-problem)
 - [Who it is for](#who-it-is-for)
 - [What it does](#what-it-does)
@@ -65,12 +67,50 @@ prediction markets. Every transaction is signed in the trader's own wallet.
 |---|---|---|
 | What is it? | Liquidation odds for every open perp position through every scheduled release, plus a one-ticket way to cut, shield or hedge that risk | [Live app](https://bracemarkets.com) |
 | Who is it for? | Active Phoenix traders who hold 10x+ through macro prints, then wallets and venues that embed the number | [Who it is for](#who-it-is-for) |
-| Does it work end to end? | Reading and quoting, yes, on live mainnet data: 115 Phoenix markets, World's live rounds and Fed market, every Phoenix trader read from chain. Writing: every order and hedge is built, simulated and quoted live, but none has landed on mainnet yet | [Two-minute path](#judge-it-in-two-minutes) |
+| Does it work end to end? | Reading and quoting, yes, on live mainnet data: 115 Phoenix markets, World's live rounds and Fed market, every Phoenix trader read from chain. Writing, yes: on Dec 8 the founder's own wallets sent 8 real transactions through Brace on mainnet (Phoenix activation, deposits and two SOL longs; two World buys), all confirmed. Small test trades, no outside user yet | [Two-minute path](#judge-it-in-two-minutes), [Mainnet proof](#mainnet-proof) |
 | Why Solana? | Perps (Phoenix) and prediction markets (World) settle on the same chain and in the same wallet, so a hedge can sit next to the position it protects. Brace reads Phoenix's on-chain trader index, and its own program CPIs Phoenix's delegated orders (run on devnet against a stand-in venue, and against Phoenix's real binary on a local validator) | [Integrations](#integrations) |
-| What is on chain? | The Timeout program, deployed and upgraded on devnet; 21 devnet transactions, including two full sign-once plays. Quote commitments by memo on mainnet are scheduled; none landed yet | [docs/ONCHAIN.md](docs/ONCHAIN.md) |
+| What is on chain? | Mainnet: 8 user-signed transactions Brace built and relayed on Dec 8 (6 Phoenix, 2 World). Devnet: the Timeout program, deployed and upgraded; 21 transactions, including two full sign-once plays. Quote commitments by memo on mainnet are scheduled; none landed yet | [docs/ONCHAIN.md](docs/ONCHAIN.md) |
 | Is the number any good? | Backtested on every CPI, jobs and Fed release since Jan 2023 (124) across 39 markets on Binance spot: 489 touches against 387 expected (ratio 1.26, 95% interval 0.96–1.62); 1.68 (1.09–2.37) on the 61 releases before Dec 2024 that no fit saw, so it ran low out of sample, and Fed windows run 3.1×. On Phoenix marks, 33 releases on 14 markets: 49 against 57.0. PCE, GDP and PPI are scored apart. Run Dec 8, 2026. The first live receipt (Dec 4 jobs report): 626 positions, 1 touched against 0.4 expected | [docs/BACKTEST.md](docs/BACKTEST.md) |
 | How well is it built? | 884 unit tests, 140 Playwright runs, Rust program tests including Phoenix's real mainnet binary (run locally), all checked locally before every push (`pnpm verify`) | [Testing proof](#testing-proof) |
-| What is not done? | No user trade relayed on mainnet yet, Timeout not on mainnet, first memo commitment pending, alerts not switched on in production, the Blink not registered with Dialect, no video. And Phoenix traders hold little leverage today (see [the problem](#what-phoenix-looks-like-today)) | [Limitations](#limitations) |
+| What is not done? | No outside user has traded through Brace yet (the 8 mainnet transactions are the founder's tests), Timeout not on mainnet, first memo commitment pending, alerts not switched on in production, the Blink not registered with Dialect, no video. And Phoenix traders hold little leverage today (see [the problem](#what-phoenix-looks-like-today)) | [Limitations](#limitations) |
+
+## Mainnet proof
+
+On Dec 8, 2026 the founder used Brace on Solana mainnet with two of their own
+wallets: small real-money test trades, not outside users. Brace built each
+transaction, the wallet signed it, and Brace relayed it. All 8 succeeded on
+chain, and each signature is in Brace's own relay record (`/stats` for Dec 8:
+`phoenixOrders: 6`, `worldHedges: 2`).
+
+| Time (UTC) | Wallet | Action | Size | Transaction |
+|---|---|---|---|---|
+| 16:05:12 | MetaMask | Phoenix: deposit | 1 USDC | [`AAQXmY…goPQ`](https://solscan.io/tx/AAQXmYuSsQMsftrWtGAF19xviub82sEG8owwLSc6xDK2rh7BkHcvQpGC1J4QmhSq1BuLo9z6PdyiMDL3p8MgoPQ) |
+| 16:07:10 | MetaMask | Phoenix: deposit | 1 USDC | [`4b4sR8…aFpY`](https://solscan.io/tx/4b4sR8DhdWcUayenwSDqQoqt5nuBXSa791GZsRPQK5asUnpRujBUxHx1L8bMihFoKDsbxQfk2E6XjWxF4f1KaFpY) |
+| 16:08:07 | MetaMask | World: buy YES on the Fed's "50+ bps increase" (`WXFEDTARGET-26DEC-I50`) | 1.533323 contracts for 0.02 USDC | [`2jmvS7…XNrx`](https://solscan.io/tx/2jmvS7VF8CV7mgmqpoNkNRYS43FnnWsJmfEhKM5Nz3sTHwAWxxnF6irMKj5G2uNyFriMRRRJeh5iS1U4CfuzXNrx) |
+| 16:08:24 | MetaMask | Phoenix: market order, long SOL | 0.01 SOL at $58.81 | [`UU9aXM…gvCR`](https://solscan.io/tx/UU9aXMUiMDtGZ8ERuN58razppUwU9gfRuTiyHa8VEtd1Z9hYSjBqCHigwCgotKW6mVtruGUyJEwhWuewsj3gvCR) |
+| 16:29:22 | Phantom | Phoenix: activate the trading account (Phoenix co-signs as onboarder) | none | [`4oaikD…sYSF`](https://solscan.io/tx/4oaikDNn7zmHhwkqV6pNQNhQsRyXgqZzMXaeKZqPM5nsVpM7NXemFu2UDJSD3LGp15ofnttPny55Gmb6gbZbsYSF) |
+| 16:31:19 | Phantom | Phoenix: deposit | 5 USDC | [`4DKirg…rkBu`](https://solscan.io/tx/4DKirg9PoV8QLWXgi1R95KjvjLnqAVnrXMEgUavVqeyst4mLxDDUJVchQ5Ro16RBx15ACMkDJpcc96AQkwyXrkBu) |
+| 17:22:12 | Phantom | World: buy YES on the Fed's "50+ bps increase" | 5.365296 contracts for 0.07 USDC | [`3LCaTG…j47w`](https://solscan.io/tx/3LCaTGJ3pppP9KDAdopxz6x2BcjUzRziwAn2RCDX6SxUKBo5bXoDoKyB5BMF7AYvRNz8xncg2JdUXihsoZUBj47w) |
+| 17:22:59 | Phantom | Phoenix: market order, long SOL | 1.04 SOL at $59.21 ($61.58, about 12x the $5 deposit) | [`Wjrwfw…LDPV`](https://solscan.io/tx/WjrwfwzcStdki816qbZgEHg8HKcyg1KGfdKsrQdxvMBz37sPSD1oeTmXdJMi9X7quHqJbtXcDbB9PqvcCpTLDPV) |
+
+Wallets: Phantom
+[`BtuwY2…rCye`](https://solscan.io/account/BtuwY2G2cE29JvjsuHZXzTXHpRbCKrqQZ9ojULrArCye),
+MetaMask (Solana)
+[`EzsR7y…hBfA`](https://solscan.io/account/EzsR7yXitK1TBjAAH77jtdfxX3JJscYZx7CvPnaahBfA).
+Both SOL longs were still open at 18:31 UTC. The same MetaMask wallet also
+traded on Phoenix on Dec 4: a 0.09 SOL long at $67.04 on $1 of margin was
+liquidated at $56 that night, a realized loss of $0.99. Brace started
+recording relayed signatures on Dec 5, so it does not count those; they are
+listed apart in [ONCHAIN.md](docs/ONCHAIN.md#7-user-trades-relayed-by-brace-mainnet).
+
+How each was checked, on Dec 8: `getTransaction` on public mainnet RPC
+(`err: null`, and the programs called: Phoenix Eternal
+`EtrnLzgb…cjWih`, with Phoenix's USDC wrapper Ember for deposits; World buys
+co-signed by World's Lander and routed through DFlow's swap program); each
+fill and deposit matched in Phoenix's trade and collateral history; and each
+signature found in Brace's relay record. The full table, with fees and what
+Phantom added when it signed, is in
+[docs/ONCHAIN.md](docs/ONCHAIN.md#7-user-trades-relayed-by-brace-mainnet).
 
 ## The problem
 
@@ -194,7 +234,7 @@ view says what it uses instead: [docs/WORLD.md](docs/WORLD.md#the-market-view).
 
 ## Judge it in two minutes
 
-Checked on the live site, brace-beta.vercel.app (now bracemarkets.com), on Dec 8 2026 at 09:50 UTC.
+Checked on the live site, bracemarkets.com, on Dec 8 2026 at 09:50 UTC.
 Numbers move with the market;
 what to look for does not.
 
@@ -530,7 +570,7 @@ from Dec 8 2026. Run them with `pnpm onchain:devnet` and
 | The same plan on Phoenix's **real mainnet binary** | local validator | `pnpm timeout:fork`: PASS 17/17, twice; 9 fork tests re-run Dec 8 | The CPI into Phoenix's real program works |
 | Every Phoenix trader read from chain | mainnet, read-only | `curl -s https://bracemarkets.com/api/v1/venue/risk \| jq .coverage` → 139 traders, 597 positions, slot `478945095` (Dec 8, 09:42 UTC; scans earlier that day read 137–139 traders and 568–594 positions) | Venue-wide coverage with no wallet list |
 | Frozen quotes committed by memo | mainnet | `curl -s https://bracemarkets.com/api/receipts/fed-2026-12-09/commitment?chain=1` (`{"commitment":null}` until one lands). The first scheduled, Dec 8 (trade balance), moves only FX markets and may commit an empty snapshot; the Fed on Dec 9 (committed 18:00–18:40 UTC) is the first with positions | **Pending**: no commitment has landed yet |
-| User trades relayed | mainnet | `/stats`: `phoenixOrders: 0`, `worldHedges: 0` (7 days to Dec 8) | None yet, and Brace does not claim any |
+| User trades relayed by Brace | mainnet | 8 signatures on Dec 8: Phoenix activation, 3 deposits, 2 SOL longs; 2 World buys ([Mainnet proof](#mainnet-proof)); `/stats`: `phoenixOrders: 6`, `worldHedges: 2` | The order and buy paths work with real wallets and money. The founder's test trades, not outside users |
 
 Phoenix is not deployed on devnet, so the devnet runs trade against a stub
 venue ([`StbhWC…QLV6`](https://explorer.solana.com/address/StbhWC6a2vfDiTssZE3pnFW8jtcfeL6qWwKKeGSQLV6?cluster=devnet))
@@ -676,9 +716,9 @@ three later.
 
 Stated plainly, so nobody has to find them.
 
-- **No user trade relayed on mainnet yet.** The buy and order paths are built,
-  simulated and tested against live quotes, but `/stats` shows 0 Phoenix
-  orders and 0 World hedges relayed by Brace in the seven days to Dec 8.
+- **No outside user has traded through Brace yet.** The 8 mainnet
+  transactions Brace relayed (Dec 8: 6 Phoenix, 2 World) are the founder's
+  own small test trades ([Mainnet proof](#mainnet-proof)).
 - **Timeout's sign-once program is on devnet only.** On mainnet today each
   Timeout leg is a Phoenix order the trader signs when it is due.
 - **No memo commitment has landed yet.** The first is scheduled for Dec 8

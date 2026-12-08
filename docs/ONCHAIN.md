@@ -2,7 +2,9 @@
 
 Every on-chain action Brace has taken, with its signature, the network, and
 what it proves. Each entry was read back from a public RPC on December 8,
-2026. Nothing here is a simulation unless it says so.
+2026. Nothing here is a simulation unless it says so. Each row names its
+network: the mainnet trades are in [section 7](#7-user-trades-relayed-by-brace-mainnet);
+the Timeout program runs on **devnet** only.
 
 | # | Action | Network | Status | What it proves |
 |---|---|---|---|---|
@@ -12,7 +14,7 @@ what it proves. Each entry was read back from a public RPC on December 8,
 | 4 | [The same plan against Phoenix's real mainnet binary](#4-the-same-plan-against-phoenixs-real-mainnet-binary-local-validator) | Local validator + LiteSVM running Phoenix's mainnet program | **PASS 17/17**, twice; the 6 fork tests re-run on Dec 8 | The CPI into Phoenix's real `PlaceMarketOrderDelegated` works byte for byte |
 | 5 | [Every Phoenix trader read from chain](#5-every-phoenix-trader-read-from-chain-mainnet-read-only) | Solana mainnet (read-only) | **Live**, re-scanned on read once the last scan is 15 minutes old | The venue board decodes Phoenix's on-chain Global Trader Index, not a seed list |
 | 6 | [Frozen quotes committed by memo before each release](#6-frozen-quotes-committed-before-each-release-mainnet) | Solana mainnet | **Pending**: the first is scheduled for Dec 8 12:30–13:10 UTC | Quotes cannot be edited after the print |
-| 7 | [User trades relayed by Brace](#7-user-trades-relayed-by-brace-mainnet) | Solana mainnet | **0 so far** (`/stats`) | Nothing yet; counted honestly |
+| 7 | [User trades relayed by Brace](#7-user-trades-relayed-by-brace-mainnet) | Solana mainnet | **Done**, 8 transactions on Dec 8 2026, all confirmed: the founder's own wallets, small test trades | Brace's Phoenix (activate, deposit, market order) and World (buy) paths work with real wallets and real money |
 | 8 | [Every user action tested end to end](ONCHAIN-PROOF.md) | Solana devnet; mainnet by simulation | **19/19** on devnet, **13/13** simulated, Dec 8 2026 | Each action goes through the app's own routes and lands, and each failure tells the user what to do. Phoenix and World have no devnet; Phoenix is simulated only, and World is not tested |
 | 9 | [Wallet signing checks: email and browser wallets](#9-wallet-signing-checks-devnet) | Solana devnet | **Done**, Dec 8 2026, 4 transactions | An email account's embedded wallet and Wallet Standard wallets sign through Brace's one signer path, and the result lands |
 
@@ -176,13 +178,88 @@ Brace never holds a key. When a trader buys on World or sends a Phoenix
 order, they sign it in their own wallet. Brace relays it and counts it once
 by its signature (`/stats`).
 
-```bash
-curl -s https://bracemarkets.com/stats | jq '{phoenixOrders, worldHedges, wallets, quotes}'
-```
+On Dec 8, 2026 the founder ran Brace on mainnet with two of their own
+wallets. These are **small real-money test trades by the founder**, not
+outside users:
 
-On Dec 8 2026 at 09:48 UTC, the seven days to date showed
-`phoenixOrders: 0`, `worldHedges: 0`, `wallets: 2`, `quotes: 998`. No user
-trade has been relayed yet, and Brace does not claim one.
+- Phantom [`BtuwY2G2cE29JvjsuHZXzTXHpRbCKrqQZ9ojULrArCye`](https://solscan.io/account/BtuwY2G2cE29JvjsuHZXzTXHpRbCKrqQZ9ojULrArCye)
+- MetaMask (Solana) [`EzsR7yXitK1TBjAAH77jtdfxX3JJscYZx7CvPnaahBfA`](https://solscan.io/account/EzsR7yXitK1TBjAAH77jtdfxX3JJscYZx7CvPnaahBfA)
+
+Brace built each of these transactions, the wallet signed it, and Brace
+relayed it. All 8 confirmed with `err: null`.
+
+| Time (UTC) | Wallet | What | Size | Signature |
+|---|---|---|---|---|
+| Dec 8 16:05:12 | MetaMask | Phoenix `DepositFunds` | 1 USDC (USDC wrapped by Ember, then deposited) | [`AAQXmY…goPQ`](https://solscan.io/tx/AAQXmYuSsQMsftrWtGAF19xviub82sEG8owwLSc6xDK2rh7BkHcvQpGC1J4QmhSq1BuLo9z6PdyiMDL3p8MgoPQ) |
+| Dec 8 16:07:10 | MetaMask | Phoenix `DepositFunds` | 1 USDC | [`4b4sR8…aFpY`](https://solscan.io/tx/4b4sR8DhdWcUayenwSDqQoqt5nuBXSa791GZsRPQK5asUnpRujBUxHx1L8bMihFoKDsbxQfk2E6XjWxF4f1KaFpY) |
+| Dec 8 16:08:07 | MetaMask | World buy, YES on `WXFEDTARGET-26DEC-I50` (Fed, Dec 9: "50+ bps increase") | 1.533323 contracts for 0.02 USDC (0.020006 CASH, average 1.30¢) | [`2jmvS7…XNrx`](https://solscan.io/tx/2jmvS7VF8CV7mgmqpoNkNRYS43FnnWsJmfEhKM5Nz3sTHwAWxxnF6irMKj5G2uNyFriMRRRJeh5iS1U4CfuzXNrx) |
+| Dec 8 16:08:24 | MetaMask | Phoenix `PlaceMarketOrder`, long SOL | 0.01 SOL at $58.81 ($0.59 notional), fee $0.000206 | [`UU9aXM…gvCR`](https://solscan.io/tx/UU9aXMUiMDtGZ8ERuN58razppUwU9gfRuTiyHa8VEtd1Z9hYSjBqCHigwCgotKW6mVtruGUyJEwhWuewsj3gvCR) |
+| Dec 8 16:29:22 | Phantom | Phoenix `RegisterTrader` + `SetTraderCapability` (account activation; Phoenix's onboarder `EzkM8Y…2P4Z` co-signs) | none | [`4oaikD…sYSF`](https://solscan.io/tx/4oaikDNn7zmHhwkqV6pNQNhQsRyXgqZzMXaeKZqPM5nsVpM7NXemFu2UDJSD3LGp15ofnttPny55Gmb6gbZbsYSF) |
+| Dec 8 16:31:19 | Phantom | Phoenix `DepositFunds` | 5 USDC | [`4DKirg…rkBu`](https://solscan.io/tx/4DKirg9PoV8QLWXgi1R95KjvjLnqAVnrXMEgUavVqeyst4mLxDDUJVchQ5Ro16RBx15ACMkDJpcc96AQkwyXrkBu) |
+| Dec 8 17:22:12 | Phantom | World buy, YES on `WXFEDTARGET-26DEC-I50` | 5.365296 contracts for 0.07 USDC (0.070016 CASH, average 1.30¢) | [`3LCaTG…j47w`](https://solscan.io/tx/3LCaTGJ3pppP9KDAdopxz6x2BcjUzRziwAn2RCDX6SxUKBo5bXoDoKyB5BMF7AYvRNz8xncg2JdUXihsoZUBj47w) |
+| Dec 8 17:22:59 | Phantom | Phoenix `PlaceMarketOrder`, long SOL | 1.04 SOL at $59.21 ($61.58 notional, about 12x the $5 deposit), fee $0.021553 | [`Wjrwfw…LDPV`](https://solscan.io/tx/WjrwfwzcStdki816qbZgEHg8HKcyg1KGfdKsrQdxvMBz37sPSD1oeTmXdJMi9X7quHqJbtXcDbB9PqvcCpTLDPV) |
+
+What the transactions call, read from each one:
+
+- **Phoenix** rows call Phoenix Eternal (`EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih`);
+  its log names the instruction (`RegisterTrader`, `DepositFunds`, `Place
+  Market Order`). Deposits first wrap USDC through Ember
+  (`EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy`), Phoenix's USDC wrapper.
+  The fills, prices and fees match Phoenix's trade history for each wallet
+  (`perp-api.phoenix.trade/v1/trader/<wallet>/trades-history`), and the
+  deposits match its collateral history.
+- **World** rows are co-signed by World's Lander
+  (`LanderCPY8SMqLtqft8QHJSWe1efUTo8BSsqyGM6jXA`) and call DFlow's swap
+  program (`DF1ow4tspfHX9JwWJsAb9epbkA8hmpSEAtxXy1V27QBH`), which turns the
+  wallet's USDC into CASH and mints the outcome token
+  `9UzNLLWVJt6uCdqDErqT29wuqMWyY6MmLnEyKnUN5pTx` to the wallet. World's
+  positions for both wallets name that token as YES on
+  `WXFEDTARGET-26DEC-I50` (`/api/world/positions?wallet=<wallet>`).
+- **Added by the wallet.** Phantom added Lighthouse guard instructions
+  (`L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95`) to three of its four
+  transactions (the activation, the World buy and the order) when it signed. Brace's relay allows them because they
+  assert state and move no funds ([INTEGRATIONS.md](INTEGRATIONS.md)).
+- **Counted by Brace.** Brace's relay record keeps each signature as a
+  16-hex HMAC (`lib/stats/usage.ts`). The hash of each of the 8 signatures is
+  in the Dec 8 record, and nothing else is: `/stats` for Dec 8 shows
+  `phoenixOrders: 6`, `worldHedges: 2`.
+
+Both SOL longs were still open at 18:31 UTC on Dec 8, and neither wallet has
+withdrawn from Phoenix. The MetaMask wallet also sent the Phantom wallet
+10.1 USDC and 2 × 0.03 SOL directly
+([`5X5K1z…8Apa`](https://solscan.io/tx/5X5K1zDVvzRjoGarZ57eSDSNNpcLGZxDeDVAgJUkdUo9B4zwGNqMmZsZc86aRXbtksyXDV7WRjDey3RqrA6Z8Apa),
+[`JmyjXD…pqvf`](https://solscan.io/tx/JmyjXD9jU1cSru8mRjkjq4UrecNwW1dgQom1hC6mXSWoDeYXUVxSNiGhGXUtmSxuwP3tZ7iq4tJhqBCdY2Ppqvf),
+[`WKwrXZ…7FEs`](https://solscan.io/tx/WKwrXZ4gtEgQ5M4BBH13Dg2wS2uRdkGs7buZJwfcBea3F3TGQnbp3HbDkf8bkVCREWysevjt6T1dfBnwPVq7FEs)):
+ordinary wallet transfers, not through Brace.
+
+### Earlier: a liquidation on the same wallet (Dec 4)
+
+The MetaMask wallet also traded on Phoenix on Dec 4, and that position was
+liquidated. Brace started recording relayed signatures on Dec 5, so there is
+no record of which app sent these, and Brace does not count them. They are
+here because they happened, loss included.
+
+| Time (UTC) | What | Size | Signature |
+|---|---|---|---|
+| Dec 4 11:44:27 | Phoenix `RegisterTrader` (activation, onboarder co-signs) | none | [`2aw7eD…cWQj`](https://solscan.io/tx/2aw7eDKK4NkP72NTDAQNw7hwRy982RdDf3TUrPPgqcWMJ4vM4dBs3WhsS5asHjWzgDwBw7hw28SvrrfPNFq3cWQj) |
+| Dec 4 11:45:22 | Phoenix `DepositFunds` | 1 USDC | [`8cDS6f…5hqt`](https://solscan.io/tx/8cDS6frbqRRTEJExhMRUDUSqGUpgLhequ8MC8XGnh5q6qnh4cg72hSP4jawwo6nJtsSpHKQLjSnnAQagdxW5hqt) |
+| Dec 4 11:50:35 | Phoenix `PlaceMarketOrder`, long SOL | 0.09 SOL at $67.04 ($6.03 notional on $1 of margin), fee $0.002112 | [`4V87cp…yuFK`](https://solscan.io/tx/4V87cpdyLdafFPd8BR1hGUfDYTiCD9ykTEsdppUt8n1Zpe2f81iUWuKaJjY84xY3jZLPfJL9kGWpNZTC7X8XyuFK) |
+| Dec 4 22:47:31 | Phoenix `LiquidateViaMarketOrder`, sent by a liquidator (`BP7sV1…`) | 0.09 SOL closed at $56; realized PnL −$0.9936, fee $0.001764 | [`5Cd8SR…FEtx`](https://solscan.io/tx/5Cd8SRRPoCkxDZEZvVuwBw9LSdFxkpowFuBzEpWwqqk2y2akEVQD7J3uVbdMgpaqXMCmKHtHrut1jqfaqHkPFEtx) |
+
+```bash
+# any signature above, on public mainnet RPC
+curl -s https://api.mainnet-beta.solana.com -H 'content-type: application/json' -d '{
+  "jsonrpc":"2.0","id":1,"method":"getTransaction",
+  "params":["WjrwfwzcStdki816qbZgEHg8HKcyg1KGfdKsrQdxvMBz37sPSD1oeTmXdJMi9X7quHqJbtXcDbB9PqvcCpTLDPV",
+            {"encoding":"json","maxSupportedTransactionVersion":0}]}' \
+  | jq '.result.meta.err, [.result.meta.logMessages[] | select(test("Phoenix Eternal"))]'
+
+# Phoenix's own record of the fills
+curl -s https://perp-api.phoenix.trade/v1/trader/BtuwY2G2cE29JvjsuHZXzTXHpRbCKrqQZ9ojULrArCye/trades-history | jq '.data[] | {timestamp, marketSymbol, baseLotsDelta, price, signature}'
+
+# Brace's count of what it relayed
+curl -s https://bracemarkets.com/stats | jq '{phoenixOrders, worldHedges}'
+```
 
 ## 9. Wallet signing checks (devnet)
 

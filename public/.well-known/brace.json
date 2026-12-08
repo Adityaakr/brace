@@ -14,6 +14,7 @@
   "statusKey": {
     "live": "checked against production on asOf",
     "onchain-devnet": "transactions on Solana devnet, signatures linked",
+    "onchain-mainnet": "transactions on Solana mainnet, signatures linked",
     "local-test": "proven by a test that runs locally or in CI, not on a public cluster",
     "modeled": "a model output, labelled as modeled in the app and API",
     "design": "how the code is built; read the code to check",
@@ -39,7 +40,7 @@
   "claims": [
     {
       "id": "live-on-mainnet-data",
-      "claim": "Reading and quoting run end to end on live mainnet data: 115 Phoenix markets, World's live rounds and Fed market, and the crowd's odds. Writes (Phoenix orders, World buys) are built, simulated and quoted live, but none has landed on mainnet yet (see mainnet-user-trades).",
+      "claim": "Reading and quoting run end to end on live mainnet data: 115 Phoenix markets, World's live rounds and Fed market, and the crowd's odds. Writes (Phoenix orders, World buys) are built, simulated and quoted live; the founder's test trades through them landed on mainnet on Dec 8 2026 (see mainnet-user-trades).",
       "status": "live",
       "evidence": [
         {
@@ -458,16 +459,36 @@
     },
     {
       "id": "mainnet-user-trades",
-      "claim": "User trades relayed by Brace on mainnet.",
-      "status": "not-yet",
-      "observed": "phoenixOrders 0, worldHedges 0, 2 wallets and 998 quotes in the seven days to Dec 8 2026, 09:48 UTC; 608 of the quotes came on Dec 5-6 with one wallet each day, and quotes include keyless API calls. Testing, not traction.",
+      "claim": "User trades relayed by Brace on mainnet: on Dec 8 2026 the founder's two wallets (Phantom BtuwY2G2cE29JvjsuHZXzTXHpRbCKrqQZ9ojULrArCye, MetaMask EzsR7yXitK1TBjAAH77jtdfxX3JJscYZx7CvPnaahBfA) sent 8 transactions Brace built and relayed: a Phoenix account activation, 3 USDC deposits (1, 1 and 5 USDC), 2 SOL market longs (0.01 SOL at $58.81; 1.04 SOL at $59.21) and 2 World buys of YES on the Fed's '50+ bps increase' (0.02 and 0.07 USDC). Small real-money test trades by the founder, not outside users.",
+      "status": "onchain-mainnet",
+      "observed": "Each of the 8 read with getTransaction on public mainnet RPC on Dec 8 2026: err null; Phoenix rows call Phoenix Eternal and match Phoenix's trade and collateral history; World rows are co-signed by World's Lander and mint the WXFEDTARGET-26DEC-I50 YES token. Each signature's HMAC is in Brace's Dec 8 relay record, and /stats for Dec 8 shows phoenixOrders 6, worldHedges 2. The same MetaMask wallet's Dec 4 Phoenix long (0.09 SOL at $67.04) was liquidated at $56 (realized -$0.9936); it predates Brace's relay record and is not counted.",
       "evidence": [
+        {
+          "label": "Mainnet table",
+          "path": "docs/ONCHAIN.md"
+        },
+        {
+          "label": "Phantom: Phoenix long 1.04 SOL",
+          "url": "https://solscan.io/tx/WjrwfwzcStdki816qbZgEHg8HKcyg1KGfdKsrQdxvMBz37sPSD1oeTmXdJMi9X7quHqJbtXcDbB9PqvcCpTLDPV"
+        },
+        {
+          "label": "Phantom: World buy",
+          "url": "https://solscan.io/tx/3LCaTGJ3pppP9KDAdopxz6x2BcjUzRziwAn2RCDX6SxUKBo5bXoDoKyB5BMF7AYvRNz8xncg2JdUXihsoZUBj47w"
+        },
+        {
+          "label": "Phantom: Phoenix activation",
+          "url": "https://solscan.io/tx/4oaikDNn7zmHhwkqV6pNQNhQsRyXgqZzMXaeKZqPM5nsVpM7NXemFu2UDJSD3LGp15ofnttPny55Gmb6gbZbsYSF"
+        },
+        {
+          "label": "MetaMask: Phoenix long 0.01 SOL",
+          "url": "https://solscan.io/tx/UU9aXMUiMDtGZ8ERuN58razppUwU9gfRuTiyHa8VEtd1Z9hYSjBqCHigwCgotKW6mVtruGUyJEwhWuewsj3gvCR"
+        },
         {
           "label": "Usage",
           "url": "https://bracemarkets.com/stats"
         }
       ],
-      "check": "curl -s https://bracemarkets.com/stats | jq '{phoenixOrders, worldHedges, wallets, quotes}'"
+      "check": "curl -s https://perp-api.phoenix.trade/v1/trader/BtuwY2G2cE29JvjsuHZXzTXHpRbCKrqQZ9ojULrArCye/trades-history | jq '.data[] | {timestamp, baseLotsDelta, price, signature}'; curl -s https://bracemarkets.com/stats | jq '.byDay[] | select(.day==\"2026-12-08\")'"
     },
     {
       "id": "timeout-mainnet",
@@ -546,7 +567,7 @@
     }
   ],
   "limitations": [
-    "No user trade relayed on mainnet yet.",
+    "No outside user has traded through Brace yet: the 8 mainnet transactions it relayed (Dec 8 2026) are the founder's own small test trades.",
     "The Timeout program is on devnet only; it has CPI'd Phoenix's real binary only on a local validator.",
     "The Timeout program has had an internal security review, not an external audit. The devnet deployment carries the fixes (upgraded Dec 8, 2026); its upgrade authority is a single key and the build is not yet verifiable.",
     "No quote commitment memo has landed yet.",

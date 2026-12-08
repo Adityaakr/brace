@@ -60,7 +60,7 @@ After: 0.2·8.0 + 0.2·8.0 + 0.2·8.5 + 0.15·9.0 + 0.15·8.0 + 0.1·9.5 = 8.40.
 
 These are the team's own scores, so read them as a self-assessment with its
 working shown. What keeps it under 10 is listed under
-[Still open](#still-open): no user trade relayed on mainnet yet, the Timeout
+[Still open](#still-open): no outside user has traded through Brace yet, the Timeout
 program not on mainnet, the first memo commitment still pending, low
 leverage on Phoenix today, alerts off in production, and no demo video.
 
@@ -123,7 +123,7 @@ was confirmed and fixed in the docs unless it says otherwise.
 | G16 | "Who asked for this" evidence lived only on the landing | Medium | README References: each quote checked against its source, with link and date | Closed |
 | G17 | Business model, roadmap and limitations not in the README | Medium | Added, with the limits stated plainly | Closed |
 | G18 | `bracemarkets.com` does not resolve yet | Medium | The domain now serves production over HTTPS (checked Dec 8 2026); `www` 308-redirects to the apex, and `brace-beta.vercel.app` keeps serving the same deploy. Every link, the served `llms.txt`, `llms-full.txt`, OpenAPI and manifest, and `NEXT_PUBLIC_SITE_URL` in Production point at `https://bracemarkets.com` | Closed |
-| G19 | No user trade relayed on mainnet (`/stats`: `phoenixOrders 0`, `worldHedges 0`) | High for "real product" | Stated plainly in README and ONCHAIN.md. Needs a real trade on mainnet | Open |
+| G19 | No user trade relayed on mainnet (`/stats`: `phoenixOrders 0`, `worldHedges 0`) | High for "real product" | On Dec 8 2026 the founder's two wallets sent 8 real transactions through Brace on mainnet (Phoenix activation, deposits, two SOL longs; two World buys), each read back on chain and found in Brace's relay record ([ONCHAIN.md](ONCHAIN.md#7-user-trades-relayed-by-brace-mainnet)). No outside user has traded yet | Closed for the founder's tests; open for outside users |
 | G20 | The Timeout program is not on mainnet | Medium | Stated plainly. Needs about 1 SOL and a Phoenix-activated wallet ([plan](TIMEOUT.md#mainnet-test-plan)) | Open |
 | G21 | First memo commitment not yet on chain | Medium | Scheduled for Dec 8 12:30–13:10 UTC; [ONCHAIN.md](ONCHAIN.md#6-frozen-quotes-committed-before-each-release-mainnet) gets its signature when it lands | Open until it lands |
 | G22 | No demo video | Medium | Not in this pass | Open |
@@ -147,10 +147,12 @@ closed by writing documents.
   link there, so the docs read in full, but the code does not. Making the
   repository public closes it.
 
-- **No real trade relayed yet.** Every buy and order path is built and tested
-  against live quotes, but `/stats` counts 0 Phoenix orders and 0 World
-  hedges relayed by Brace in the last seven days. One real World hedge from a
-  non-restricted region, and one real Phoenix reduce order, would close it.
+- **No outside user yet.** On Dec 8 the founder's own wallets sent 8 real
+  transactions through Brace on mainnet: a Phoenix activation, three
+  deposits, two SOL longs and two World buys
+  ([ONCHAIN.md](ONCHAIN.md#7-user-trades-relayed-by-brace-mainnet)). They
+  are small test trades. No one else has traded through Brace, and no reduce
+  order (a Timeout cut) has landed on mainnet yet.
 - **Timeout on mainnet.** Devnet and the mainnet-binary fork pass; mainnet
   needs funds and an activated Phoenix wallet.
 - **The first commitment.** It is scheduled, the key and RPC preflight are
