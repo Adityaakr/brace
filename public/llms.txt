@@ -10,6 +10,16 @@ Facts an agent should get right:
 - On chain: the Timeout program (`tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82`) is deployed and was run on **devnet** (21 transactions, Dec 4, 2026). It is **not** on mainnet. Brace reads Phoenix's on-chain Global Trader Index on mainnet. No user trade has been relayed on mainnet yet, and no quote commitment memo has landed yet.
 - Brace never holds keys. Every write is a transaction built and simulated on the server, then signed in the user's wallet.
 - The public API is read-only, keyless and CORS-open JSON under `/api/v1`. Probabilities are fractions (0.0969 = 9.69%).
+- Phoenix traders hold little leverage today: through the Dec 9 Fed, 591 of 594 open Phoenix positions carried under 1% liq odds (Brace's venue scan, Dec 8). Brace's value there today is pricing a new leveraged order before it is opened.
+- Usage so far is testing, not traction: 2 wallets in the seven days to Dec 8 (`/stats`).
+
+Terms used throughout:
+
+- **Liq odds**: the modeled probability that the mark price touches a position's liquidation price. Three versions: `holdThrough` (now to the end of the next release's window, through every release on the way; the headline), `window` (the 90-minute release window, T−30 to T+60 minutes) and `quiet` (the same window on a day with no release). In `/api/v1/wallet`, the per-position window odds are named `withEvent`.
+- **Release**: a scheduled print that moves markets (Fed decision, CPI, jobs report, GDP, PCE, earnings). Its id looks like `fed-2026-12-09`.
+- **Neutralize**: the one-ticket fix for a position through a release. Four plays: **Timeout** (cut leverage before the print with a reduce-only order, buy the size back after), **Shield** (move idle cross margin into an isolated position for the window), **Hedge** (buy the World outcome that pays if the release goes against the position) and **Floor** (World contracts that pay out near the liquidation price).
+- **World**: a prediction-market venue on Solana (world.xyz). Outcome tokens settle in **CASH**; orders land through World's **Lander** transaction sender. Up/Down rounds every 5, 15 and 60 minutes settle on the Chainlink 60-second average.
+- **Receipt**: before each release Brace freezes the odds of every open Phoenix position (about T−60), then scores them against the real one-minute price path after the window.
 
 ## Start here
 
@@ -17,7 +27,7 @@ Facts an agent should get right:
 - [Judge manifest](https://brace-market.vercel.app/.well-known/brace.json): every claim as JSON, with its status, evidence links and a command to check it (repo copy: `docs/judge.json`)
 - [Judge review](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/JUDGE-REVIEW.md): the repo scored against a judging rubric, every gap found, and which are still open
 - [On-chain proof](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/ONCHAIN.md): every on-chain action with its signature, explorer link and what it proves
-- [Everything in one file](https://brace-market.vercel.app/llms-full.txt): the README and the main docs concatenated
+- [Everything in one file](https://brace-market.vercel.app/llms-full.txt): the README and the main docs concatenated (about 250 KB; fetch it in parts if your tool truncates)
 
 ## Public API
 
@@ -29,11 +39,12 @@ Facts an agent should get right:
 - [Upcoming releases](https://brace-market.vercel.app/api/v1/events): Fed, CPI, jobs, earnings and more, with phase and window
 - [Venue-wide risk](https://brace-market.vercel.app/api/v1/venue/risk): every Phoenix trader read from chain, open interest at risk into each release
 - [Usage](https://brace-market.vercel.app/stats): wallets priced, quotes served, Phoenix orders and World hedges relayed, last seven days
+- [Quote commitment for the Fed](https://brace-market.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1): `{"commitment":null}` until the memo lands on Solana
 
 ## The model
 
 - [Model](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/MODEL.md): liquidation distance, touch probability through a release window (closed form), hold-through odds (seeded Monte Carlo), vol, jumps, the crowd-implied comparison, limits
-- [Backtest](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/BACKTEST.md): 62 releases from Dec 2024 to Nov 2026; 102 touches against 92.2 expected on Binance spot, 45 against 49.3 on Phoenix marks
+- [Backtest](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/BACKTEST.md): on Binance spot, 62 releases from Dec 2024 to Nov 2026, 102 touches against 92.2 expected (ratio 1.11, partly in sample; 1.25 on the 33 releases before 2026); on Phoenix marks, 32 releases from Dec 2025, 45 against 49.3
 
 ## Integrations
 

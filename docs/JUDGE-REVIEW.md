@@ -34,22 +34,59 @@ The weights are this review's own, not the hackathon's.
 
 ## Scores
 
-| # | Criterion | Before | After | Why it moved |
-|---|---|---|---|---|
-| A | User and problem | 7.0 | 9.5 | The problem and its evidence were in `docs/brief.md` and `docs/PROOF-REFERENCES.md` but not in the README. The README now opens with the problem, the numbers and their sources, the first user, and a References section of public statements checked word for word |
-| B | Working demo | 8.0 | 9.5 | The live site works on real data (World live, Brace AI on, 115 Phoenix markets). There was no judge path. Now there is a two-minute path with exact clicks and expected results, checked against production on Dec 8. No demo video yet |
-| C | Why Solana | 8.0 | 9.5 | The depth was real (Phoenix's on-chain trader index, a Pinocchio program that CPIs Phoenix's delegated orders, World's Lander, Solana memo commitments, a Blink) but invisible from the README. A per-integration table now names program ids, accounts, endpoints and instructions |
-| D | Execution | 8.5 | 9.5 | 870 passing unit tests, 140 Playwright runs, Rust program tests, green CI and a 1,800-line performance log were already there. The README now reports them with counts and commands, and links the CI |
-| E | Proof | 4.5 | 9.0 | No signature appeared anywhere in the repo, and `docs/TIMEOUT.md` said the devnet run was still waiting for SOL when it had run on Dec 4. All 21 devnet transactions are now in [ONCHAIN.md](ONCHAIN.md) with what each proves. Mainnet holds no Brace transaction yet, and the docs say so |
-| F | Agent legibility | 3.0 | 9.5 | `/llms.txt` returned 404, there was no `AGENTS.md`, no claims manifest and no OpenAPI. All four now exist and are served by the site |
-| | **Weighted** | **6.9** | **9.4** | |
+Three reads, all on the same rubric:
+
+- **Before**: this review's first read of `33d0b70`.
+- **Independent**: a second reviewer given only the repo, the live site and
+  the rubric, after the first docs pass (`12ff6d8`). It found nine factual
+  errors and several overclaims, listed [below](#an-independent-read).
+- **After**: this review again, once those were fixed. It drops below the
+  first pass's own estimate (9.4) because the independent read was right
+  about things no document can change.
+
+| # | Criterion | Before | Independent | After | What decides it |
+|---|---|---|---|---|---|
+| A | User and problem | 7.0 | 5.5 | 8.0 | The README now opens with the problem, cited numbers and public references checked word for word. Held down by Brace's own scan: Phoenix traders hold little leverage today (591 of 594 positions under 1% through the Fed), which the README now says plainly |
+| B | Working demo | 8.0 | 6.5 | 8.0 | A two-minute path with exact clicks and expected results, checked on production. Held down by no mainnet write yet, a low-risk demo wallet (the path now says so and uses the 20x ticket for the risky case), and no video |
+| C | Why Solana | 8.0 | 7.5 | 8.5 | Program ids, accounts, endpoints and instructions named per integration. The Timeout CPI into Phoenix is proven on devnet against a stand-in and on a local validator against Phoenix's binary, not on mainnet |
+| D | Execution | 8.5 | 7.5 | 9.0 | 884 unit tests, 140 Playwright runs, Rust tests, measured performance. The Rust workflow had never run on this repository; it now has a manual trigger and runs on program changes |
+| E | Proof | 4.5 | 6.5 | 8.0 | 21 devnet signatures with what each proves, the first live receipt (Dec 4 jobs: 626 positions), and the backtest with its out-of-sample ratio up front. No mainnet transaction yet |
+| F | Agent legibility | 3.0 | 7.5 | 9.5 | `llms.txt` with a glossary, `llms-full.txt`, `AGENTS.md`, a claims manifest with a machine check per claim where one exists, OpenAPI 3.1, all served by the site and kept in step by a test |
+| | **Weighted** | **6.9** | **6.8** | **8.4** | |
 
 Before: 0.2·7.0 + 0.2·8.0 + 0.2·8.0 + 0.15·8.5 + 0.15·4.5 + 0.1·3.0 = 6.85.
-After: 0.2·9.5 + 0.2·9.5 + 0.2·9.5 + 0.15·9.5 + 0.15·9.0 + 0.1·9.5 = 9.43.
+Independent: 0.2·5.5 + 0.2·6.5 + 0.2·7.5 + 0.15·7.5 + 0.15·6.5 + 0.1·7.5 = 6.75.
+After: 0.2·8.0 + 0.2·8.0 + 0.2·8.5 + 0.15·9.0 + 0.15·8.0 + 0.1·9.5 = 8.40.
 
-These are this review's own scores, written by the team that built Brace, so read them as a self-assessment with its working shown. What keeps it under 10 is listed under [Still open](#still-open): no user
-trade relayed on mainnet yet, the Timeout program not on mainnet, the first
-memo commitment still pending, and no demo video.
+These are the team's own scores, so read them as a self-assessment with its
+working shown. What keeps it under 10 is listed under
+[Still open](#still-open): no user trade relayed on mainnet yet, the Timeout
+program not on mainnet, the first memo commitment still pending, low
+leverage on Phoenix today, alerts off in production, and no demo video.
+
+## An independent read
+
+A second reviewer read the repository cold after the first pass, checked its
+claims against the code and the live API, and reported the following. Each
+was confirmed and fixed in the docs unless it says otherwise.
+
+| # | Finding | Fix |
+|---|---|---|
+| I1 | The README said the Rust program tests run in CI; `timeout-program.yml` had never run on this repository (its path filter had not fired) | The workflow gained a manual trigger and runs on this change; the README says what CI runs and what runs locally |
+| I2 | "Alerts by web push, email or Telegram" listed as live; production's `/api/alerts/config` has every channel off | Stated as built but not configured; added to Limitations |
+| I3 | `.env.example` lacked `BRACE_ATTEST_SECRET` (required to buy on World), `JUPITER_API_KEY`, `USAGE_SALT`, `BRACE_ADMIN_TOKEN`, `NEXT_PUBLIC_TIMEOUT_NETWORK` | Added, each with what it does |
+| I4 | "`solana:signTransaction` only": wallets without it fall back to `signAndSendTransaction` | Stated as it is |
+| I5 | `docs/API.md` put the venue at-risk threshold at 5%; the code and the API use 25% | Corrected, in the route's comment too |
+| I6 | The OpenAPI `event` parameter accepted "a release id"; only macro ids work (earnings ids answer 404) | Described exactly |
+| I7 | ONCHAIN.md said the venue scan runs every 15 minutes; it re-scans on read once 15 minutes old | Corrected |
+| I8 | `llms.txt` and the manifest put the Phoenix backtest (32 releases) under "62 releases" | Split per source |
+| I9 | The Blink was "rendered by wallets and X"; that needs Dialect registration, not done | Stated; added to Limitations |
+| I10 | Overclaims: "works end to end" with no mainnet write; "CPIs Phoenix's delegated orders" without saying where; the backtest's 1.11 is partly in sample; the pitch said "the odds the release liquidates it" when the headline is mostly ordinary volatility through the hold | Each reworded: reads vs writes, devnet stand-in and local validator, the out-of-sample 1.25 up front, and a pitch that separates the hold from what the release adds |
+| I11 | The first memo commitment (trade balance) moves FX only and may commit an empty snapshot | Said so; the Fed on Dec 9 is named as the first with positions, with a machine check |
+| I12 | Usage figures read as traction; one wallet made 608 of 904 quotes | Labelled as testing |
+| I13 | Brace's own scan shows almost no at-risk Phoenix positions, and the demo wallet is low risk | Said plainly in "What Phoenix looks like today" and in the judge path; the product value is pricing a new order before it is opened |
+| I14 | The first live receipt (Dec 4 jobs: 626 positions, 1 touched against 0.4 expected) was undersold | Now in the README, ONCHAIN.md and the manifest |
+| I15 | Agents: two manifest checks needed a browser, the window odds have two names across APIs, `llms.txt` had no glossary, `llms-full.txt` is about 250 KB | A curl check for commitments, the naming spelled out in OpenAPI and `llms.txt`, a glossary, and a size note |
 
 ## What a judge sees first, before this pass
 
@@ -94,6 +131,9 @@ memo commitment still pending, and no demo video.
 | G24 | The GitHub repo has no description, topics or homepage | Low | A repository setting, not a file | Open, owner action |
 | G25 | The event page prints each release's time in ET and in IST for every visitor (`fmtIst` in `app/e/[event]/page.tsx`); a judge in the US or Europe sees "12:30 AM IST" | Low | App UI, outside this docs pass; show the visitor's own zone or UTC | Open, app |
 | G26 | On `/trade/SOL` the deck's leverage grid and the order ticket's risk card give different 90-minute window odds for the same position: on Dec 8 the grid read 1.7% for a 20x long and the card read 7.3% (at 121% live vol). The grid looks to use a different vol input; not yet traced | Medium | App, outside this docs pass; one vol for both, or say which each uses | Open, app |
+| G27 | Phoenix traders hold little leverage today; the target user barely appears in Brace's own venue scan | High for "real product" | Stated in the README; nothing a document can fix. It changes as Phoenix's leverage and open interest grow, or with another venue | Open |
+| G28 | Alerts are off in production, so Timeout restore reminders cannot be delivered there | Medium | Configure a channel (VAPID keys, Resend or a Telegram bot) on the live project | Open, owner action |
+| G29 | The Blink is not registered with Dialect | Low | Register the domain at dial.to/register | Open, owner action |
 
 ## Still open
 
@@ -110,6 +150,11 @@ closed by writing documents.
   checked by the watchdog, and the receipt verifies in the browser. Until the
   first memo lands, it is a design, not a proof.
 - **A two-minute video.** Judges who will not click through a live app need it.
+- **Leverage on Phoenix.** Through the Dec 9 Fed, 591 of 594 open Phoenix
+  positions carried under 1% liq odds. The problem Brace prices is real in the
+  wider market; on Phoenix today it is mostly ahead of the trade, not in the
+  book.
+- **Alerts and the Blink registration** are owner actions on the live project.
 
 ## How this review was done
 
@@ -127,3 +172,6 @@ closed by writing documents.
   suite (140), and ran `programs/timeout/scripts/test.sh` with the fork tests.
 - Checked mainnet `getAccountInfo` for the Timeout program id (`null`: not
   deployed) and devnet (executable).
+- Gave a second reviewer only the repository, the live site and the rubric,
+  with no access to this review, and checked each of its findings against the
+  code and the live API before fixing it ([An independent read](#an-independent-read)).

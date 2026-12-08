@@ -12,7 +12,7 @@ const iso = (ms: number) => new Date(ms).toISOString();
  * GET /api/v1/venue/risk
  * Venue-wide event risk on Phoenix: every active trader's positions quoted
  * through each near-term release. Per event: OI, OI and positions above the
- * at-risk threshold (5% liq odds), expected liquidated notional, odds bands,
+ * at-risk threshold (25% liq odds, `AT_RISK`), expected liquidated notional, odds bands,
  * per-symbol risk and the riskiest positions (wallets shortened).
  * Served from the last scan; a scan older than 15 minutes is refreshed in the
  * background after this response.

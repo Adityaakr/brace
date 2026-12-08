@@ -134,7 +134,7 @@ instance, rate-limited per host, stale-served on transient errors.
 Venue-wide event risk: every active trader in Phoenix's on-chain Global
 Trader Index, every open position, quoted through each near-term release.
 Per event: `oiUsd`, `atRiskUsd` / `atRiskPositions` / `atRiskTraders` (liq
-odds above 5%), `expectedLiqUsd` (Σ notional × odds) and its quiet-day
+odds above 25%, `threshold: 0.25`), `expectedLiqUsd` (Σ notional × odds) and its quiet-day
 counterpart, odds `bands`, `bySymbol` and the riskiest positions (`top`,
 wallets shortened). `coverage` says how many wallets were read and sets the
 scan's position notional beside Phoenix's own OI (`venueOiUsd`): liquidity

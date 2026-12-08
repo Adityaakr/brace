@@ -100,7 +100,7 @@
             "name": "event",
             "in": "query",
             "required": false,
-            "description": "Release id; default is the next release that moves this market",
+            "description": "A macro release id from /api/v1/events (Fed, CPI, jobs, GDP, PCE and the like). Earnings and other ids answer 404 unknown_event. Default: the next macro release that moves this market.",
             "schema": {
               "type": "string"
             },
@@ -149,7 +149,7 @@
       "get": {
         "operationId": "getWallet",
         "summary": "A Phoenix wallet's positions and liq odds through every release it is exposed to",
-        "description": "address is the owner wallet or a Phoenix trader account (resolved to the owner; resolvedFrom says so). Events: the near-term slate (next 21 days, at least three); events=all quotes every scheduled release. Cache: 15 s; a copy up to 5 minutes old is served with stale: true when Phoenix throttles. Rate limit: 60/min per IP.",
+        "description": "address is the owner wallet or a Phoenix trader account (resolved to the owner; resolvedFrom says so). Events: the near-term slate (next 21 days, at least three); events=all quotes every scheduled release. Cache: 15 s; a copy up to 5 minutes old is served with stale: true when Phoenix throttles. Rate limit: 60/min per IP. Per-position odds are `withEvent` (the 90-minute release window, the same quantity as `window` in /api/v1/odds) and `quiet`; hold-through odds are only in /api/v1/odds.",
         "tags": [
           "wallets"
         ],
@@ -227,7 +227,8 @@
                 "crypto",
                 "equities",
                 "fx",
-                "commodities"
+                "commodities",
+                "other"
               ]
             }
           }
@@ -466,7 +467,7 @@
       "get": {
         "operationId": "getVenueRisk",
         "summary": "Venue-wide event risk across every Phoenix trader",
-        "description": "Every active trader in Phoenix's on-chain Global Trader Index and every open position, quoted through each near-term release: oiUsd, atRiskUsd, expectedLiqUsd and its quiet-day counterpart, odds bands, bySymbol and the riskiest positions (wallets shortened). coverage says how many wallets were read and at which mainnet slot. Serves the last stored scan; the first call on a new deployment answers 202 {status: warming}. Cache: 60 s.",
+        "description": "Every active trader in Phoenix's on-chain Global Trader Index and every open position, quoted through each near-term release. Per event, `board` holds traders, positions, oiUsd, atRiskUsd (liq odds above `threshold`, 0.25), expectedLiqUsd and its quiet-day counterpart, odds bands, bySymbol and the riskiest positions (wallets shortened). coverage says how many wallets were read and at which mainnet slot. Serves the last stored scan and re-scans in the background once it is 15 minutes old; the first call on a new deployment answers 202 {status: warming}. Cache: 60 s.",
         "tags": [
           "odds"
         ],
@@ -719,6 +720,16 @@
                 "hyperliquid"
               ]
             }
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "description": "With kind and at: only the questions that move this Phoenix market",
+            "schema": {
+              "type": "string"
+            },
+            "example": "SOL"
           }
         ],
         "responses": {
@@ -1100,6 +1111,66 @@
               "application/json": {
                 "schema": {
                   "type": "object"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/receipts/{event}/commitment": {
+      "get": {
+        "operationId": "getCommitment",
+        "summary": "The Solana memo commitment of a release's frozen quotes",
+        "description": "`{\"commitment\": null}` until the receipts loop commits the hash of the frozen quotes (memo `brace:quotes:v1:<eventId>:<sha256>`) before the release. With chain=1, also what Solana says about the transaction: memo, block time, fee payer.",
+        "tags": [
+          "meta"
+        ],
+        "parameters": [
+          {
+            "name": "event",
+            "in": "path",
+            "required": true,
+            "description": "Release id",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fed-2026-12-09"
+          },
+          {
+            "name": "chain",
+            "in": "query",
+            "required": false,
+            "description": "1 to read the transaction from Solana",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "commitment": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    }
+                  }
                 }
               }
             }

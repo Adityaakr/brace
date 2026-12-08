@@ -10,7 +10,7 @@ what it proves. Each entry was read back from a public RPC on December 8,
 | 2 | [Two full Timeout plays: arm → cut → restore → close → revoke](#2-two-full-timeout-plays-devnet) | Solana devnet | **Done**, 2 runs, 0 failed transactions | A trader signs once and permissionless keepers do the rest; the keeper's cut and restore are enforced by the program, not trusted |
 | 3 | [Path B: a pre-signed, guarded reduce order on a durable nonce](#3-path-b-a-pre-signed-guarded-reduce-order-devnet) | Solana devnet | **Done**, 2 runs | The fallback that delegates nothing works on chain |
 | 4 | [The same plan against Phoenix's real mainnet binary](#4-the-same-plan-against-phoenixs-real-mainnet-binary-local-validator) | Local validator + LiteSVM running Phoenix's mainnet program | **PASS 17/17**, twice; the 6 fork tests re-run on Dec 8 | The CPI into Phoenix's real `PlaceMarketOrderDelegated` works byte for byte |
-| 5 | [Every Phoenix trader read from chain](#5-every-phoenix-trader-read-from-chain-mainnet-read-only) | Solana mainnet (read-only) | **Live**, about every 15 minutes | The venue board decodes Phoenix's on-chain Global Trader Index, not a seed list |
+| 5 | [Every Phoenix trader read from chain](#5-every-phoenix-trader-read-from-chain-mainnet-read-only) | Solana mainnet (read-only) | **Live**, re-scanned on read once the last scan is 15 minutes old | The venue board decodes Phoenix's on-chain Global Trader Index, not a seed list |
 | 6 | [Frozen quotes committed by memo before each release](#6-frozen-quotes-committed-before-each-release-mainnet) | Solana mainnet | **Pending**: the first is scheduled for Dec 8 12:30–13:10 UTC | Quotes cannot be edited after the print |
 | 7 | [User trades relayed by Brace](#7-user-trades-relayed-by-brace-mainnet) | Solana mainnet | **0 so far** (`/stats`) | Nothing yet; counted honestly |
 
@@ -140,11 +140,21 @@ browser and checks it against the memo. How it works: [RECEIPTS.md](RECEIPTS.md#
 
 | Release | Commit window (UTC) | Signature |
 |---|---|---|
-| US trade balance `trade-2026-12-08` | Dec 8 12:30–13:10 | pending |
-| Fed decision `fed-2026-12-09` | Dec 9 18:00–18:40 | pending |
+| US trade balance `trade-2026-12-08` | Dec 8 12:30–13:10 | pending. It moves only FX markets; with no FX positions open its snapshot holds zero quotes, and the empty set is still committed |
+| Fed decision `fed-2026-12-09` | Dec 9 18:00–18:40 | pending. The first commitment with positions in it |
 | US CPI `cpi-2026-12-10` | Dec 10 12:30–13:10 | pending |
 
-Schedule: [JUDGING-WEEK.md](JUDGING-WEEK.md).
+Schedule: [JUDGING-WEEK.md](JUDGING-WEEK.md). Check from a terminal:
+
+```bash
+curl -s "https://brace-market.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1" | jq .
+# {"commitment":null} until the memo lands; then the signature, memo and block time
+```
+
+The receipts loop already runs off chain: the Dec 4 jobs report froze 626
+Phoenix positions an hour before the print and settled after it (expected
+0.4 touches, 1 happened), on
+[`/receipts`](https://brace-market.vercel.app/receipts).
 
 ## 7. User trades relayed by Brace (mainnet)
 

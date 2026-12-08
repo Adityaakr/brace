@@ -18,7 +18,8 @@
     "modeled": "a model output, labelled as modeled in the app and API",
     "design": "how the code is built; read the code to check",
     "pending": "built and scheduled, not yet happened",
-    "not-yet": "not done; stated so nobody has to find it"
+    "not-yet": "not done; stated so nobody has to find it",
+    "historical": "a replay of the model on past data; never added to live counts"
   },
   "links": {
     "live": "https://brace-market.vercel.app",
@@ -36,7 +37,7 @@
   "claims": [
     {
       "id": "live-on-mainnet-data",
-      "claim": "The app runs end to end on live mainnet data: 115 Phoenix markets, World's live rounds and Fed market, and the crowd's odds.",
+      "claim": "Reading and quoting run end to end on live mainnet data: 115 Phoenix markets, World's live rounds and Fed market, and the crowd's odds. Writes (Phoenix orders, World buys) are built, simulated and quoted live, but none has landed on mainnet yet (see mainnet-user-trades).",
       "status": "live",
       "evidence": [
         {
@@ -108,7 +109,7 @@
           "path": "lib/world"
         }
       ],
-      "check": "Open the Neutralize link and read the Hedge card's live quote."
+      "check": "Open the Neutralize link in a browser. The quote loads client-side after the page renders; the server HTML alone says no quote yet."
     },
     {
       "id": "venue-wide-from-chain",
@@ -186,8 +187,8 @@
     },
     {
       "id": "backtest",
-      "claim": "Replayed on 62 jobs, CPI and Fed releases (Dec 2024 to Nov 2026), the model expected 92.2 touches and 102 happened on Binance spot (ratio 1.11, 95% interval 0.80-1.45); on Phoenix marks 49.3 expected and 45 happened.",
-      "status": "modeled",
+      "claim": "Replayed on 62 jobs, CPI and Fed releases (Dec 2024 to Nov 2026), the model expected 92.2 touches on Binance spot and 102 happened (ratio 1.11, 95% interval 0.80-1.45). The 1.3 touch factor was chosen on these windows, so that is partly in sample; on the 33 releases before 2026 the ratio is 1.25 (0.78-1.76). On Phoenix marks, 32 releases from Dec 2025: 49.3 expected, 45 happened.",
+      "status": "historical",
       "evidence": [
         {
           "label": "Backtest",
@@ -205,8 +206,28 @@
       "check": "pnpm backtest --windows"
     },
     {
+      "id": "first-live-receipt",
+      "claim": "The receipts loop has settled a live release: before the Dec 4 jobs report it froze the liq odds of 626 open Phoenix positions from 86 wallets ($15.4M of open interest), then scored them on the real one-minute path: 0.4 touches expected, 1 happened (Brier 0.001).",
+      "status": "live",
+      "evidence": [
+        {
+          "label": "Receipt",
+          "url": "https://brace-market.vercel.app/r/jobs-2026-12-04"
+        },
+        {
+          "label": "Receipts",
+          "url": "https://brace-market.vercel.app/receipts"
+        },
+        {
+          "label": "Receipts loop",
+          "path": "docs/RECEIPTS.md"
+        }
+      ],
+      "check": "Open https://brace-market.vercel.app/r/jobs-2026-12-04"
+    },
+    {
       "id": "tests-and-ci",
-      "claim": "884 unit and integration tests (11 skipped), 140 Playwright runs (desktop and mobile), Rust program tests, typecheck and zero-warning lint, run in CI on every push.",
+      "claim": "884 unit and integration tests (11 skipped), 140 Playwright runs (desktop and mobile), typecheck and zero-warning lint run in CI on every push. The Rust program's fmt, clippy, unit and golden tests run in a separate workflow on changes to the programs; its SBF build and the fork tests on Phoenix's binary run locally.",
       "status": "local-test",
       "evidence": [
         {
@@ -268,7 +289,7 @@
       "id": "memo-commitments",
       "claim": "Before each high-impact release, the hash of every frozen quote is committed on Solana mainnet by memo (brace:quotes:v1:<eventId>:<sha256>), and the receipt re-hashes it in the browser.",
       "status": "pending",
-      "observed": "No commitment had landed as of Dec 8 2026 08:50 UTC; the first is scheduled for the Dec 8 release window",
+      "observed": "No commitment had landed as of Dec 8 2026 09:40 UTC. The first scheduled (trade balance, Dec 8) moves only FX markets and may commit an empty snapshot; the Fed (Dec 9, 18:00-18:40 UTC) is the first with positions.",
       "evidence": [
         {
           "label": "Receipts",
@@ -281,15 +302,19 @@
         {
           "label": "Receipts page",
           "url": "https://brace-market.vercel.app/receipts"
+        },
+        {
+          "label": "Commitment API",
+          "url": "https://brace-market.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1"
         }
       ],
-      "check": "Open https://brace-market.vercel.app/receipts and look for a Solana signature on a receipt."
+      "check": "curl -s \"https://brace-market.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1\" | jq ."
     },
     {
       "id": "mainnet-user-trades",
       "claim": "User trades relayed by Brace on mainnet.",
       "status": "not-yet",
-      "observed": "phoenixOrders 0, worldHedges 0, 2 wallets and 904 quotes in the seven days to Dec 8 2026, 09:07 UTC",
+      "observed": "phoenixOrders 0, worldHedges 0, 2 wallets and 904 quotes in the seven days to Dec 8 2026, 09:07 UTC; one wallet accounts for 608 of the quotes (Dec 5-6). Testing, not traction.",
       "evidence": [
         {
           "label": "Usage",
@@ -367,9 +392,13 @@
   ],
   "limitations": [
     "No user trade relayed on mainnet yet.",
-    "The Timeout program is on devnet only.",
+    "The Timeout program is on devnet only; it has CPI'd Phoenix's real binary only on a local validator.",
     "No quote commitment memo has landed yet.",
-    "Liq odds are modeled; one price moves at a time, so a correlated cross book is riskier than shown.",
+    "Phoenix traders hold little leverage today: through the Dec 9 Fed, 591 of 594 open positions carried under 1% liq odds (venue scan, Dec 8).",
+    "The demo wallet is low risk (all cross, under 1.4x); the trade ticket at 20x shows a risky position.",
+    "Alerts (web push, email, Telegram) are built but no channel is configured in production.",
+    "The Blink is not registered with Dialect, so wallets and X do not unfurl Brace links yet.",
+    "Liq odds are modeled; one price moves at a time, so a correlated cross book is riskier than shown. Out of sample the model has run about a quarter low.",
     "World buys are refused from World's restricted regions.",
     "No demo video."
   ]

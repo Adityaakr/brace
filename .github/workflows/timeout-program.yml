@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths: ["programs/timeout/**", "programs/stub-venue/**", "lib/timeout/__fixtures__/**", ".github/workflows/timeout-program.yml"]
+  workflow_dispatch:
   pull_request:
     paths: ["programs/timeout/**", "programs/stub-venue/**", "lib/timeout/__fixtures__/**", ".github/workflows/timeout-program.yml"]
 

@@ -10,6 +10,16 @@ Facts an agent should get right:
 - On chain: the Timeout program (`tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82`) is deployed and was run on **devnet** (21 transactions, Dec 4, 2026). It is **not** on mainnet. Brace reads Phoenix's on-chain Global Trader Index on mainnet. No user trade has been relayed on mainnet yet, and no quote commitment memo has landed yet.
 - Brace never holds keys. Every write is a transaction built and simulated on the server, then signed in the user's wallet.
 - The public API is read-only, keyless and CORS-open JSON under `/api/v1`. Probabilities are fractions (0.0969 = 9.69%).
+- Phoenix traders hold little leverage today: through the Dec 9 Fed, 591 of 594 open Phoenix positions carried under 1% liq odds (Brace's venue scan, Dec 8). Brace's value there today is pricing a new leveraged order before it is opened.
+- Usage so far is testing, not traction: 2 wallets in the seven days to Dec 8 (`/stats`).
+
+Terms used throughout:
+
+- **Liq odds**: the modeled probability that the mark price touches a position's liquidation price. Three versions: `holdThrough` (now to the end of the next release's window, through every release on the way; the headline), `window` (the 90-minute release window, T−30 to T+60 minutes) and `quiet` (the same window on a day with no release). In `/api/v1/wallet`, the per-position window odds are named `withEvent`.
+- **Release**: a scheduled print that moves markets (Fed decision, CPI, jobs report, GDP, PCE, earnings). Its id looks like `fed-2026-12-09`.
+- **Neutralize**: the one-ticket fix for a position through a release. Four plays: **Timeout** (cut leverage before the print with a reduce-only order, buy the size back after), **Shield** (move idle cross margin into an isolated position for the window), **Hedge** (buy the World outcome that pays if the release goes against the position) and **Floor** (World contracts that pay out near the liquidation price).
+- **World**: a prediction-market venue on Solana (world.xyz). Outcome tokens settle in **CASH**; orders land through World's **Lander** transaction sender. Up/Down rounds every 5, 15 and 60 minutes settle on the Chainlink 60-second average.
+- **Receipt**: before each release Brace freezes the odds of every open Phoenix position (about T−60), then scores them against the real one-minute price path after the window.
 
 ## Start here
 
@@ -17,7 +27,7 @@ Facts an agent should get right:
 - [Judge manifest](https://brace-market.vercel.app/.well-known/brace.json): every claim as JSON, with its status, evidence links and a command to check it (repo copy: `docs/judge.json`)
 - [Judge review](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/JUDGE-REVIEW.md): the repo scored against a judging rubric, every gap found, and which are still open
 - [On-chain proof](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/ONCHAIN.md): every on-chain action with its signature, explorer link and what it proves
-- [Everything in one file](https://brace-market.vercel.app/llms-full.txt): the README and the main docs concatenated
+- [Everything in one file](https://brace-market.vercel.app/llms-full.txt): the README and the main docs concatenated (about 250 KB; fetch it in parts if your tool truncates)
 
 ## Public API
 
@@ -29,11 +39,12 @@ Facts an agent should get right:
 - [Upcoming releases](https://brace-market.vercel.app/api/v1/events): Fed, CPI, jobs, earnings and more, with phase and window
 - [Venue-wide risk](https://brace-market.vercel.app/api/v1/venue/risk): every Phoenix trader read from chain, open interest at risk into each release
 - [Usage](https://brace-market.vercel.app/stats): wallets priced, quotes served, Phoenix orders and World hedges relayed, last seven days
+- [Quote commitment for the Fed](https://brace-market.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1): `{"commitment":null}` until the memo lands on Solana
 
 ## The model
 
 - [Model](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/MODEL.md): liquidation distance, touch probability through a release window (closed form), hold-through odds (seeded Monte Carlo), vol, jumps, the crowd-implied comparison, limits
-- [Backtest](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/BACKTEST.md): 62 releases from Dec 2024 to Nov 2026; 102 touches against 92.2 expected on Binance spot, 45 against 49.3 on Phoenix marks
+- [Backtest](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/BACKTEST.md): on Binance spot, 62 releases from Dec 2024 to Nov 2026, 102 touches against 92.2 expected (ratio 1.11, partly in sample; 1.25 on the 33 releases before 2026); on Phoenix marks, 32 releases from Dec 2025, 45 against 49.3
 
 ## Integrations
 
@@ -75,8 +86,8 @@ The rest of this file is the README and the main docs of the repository, in full
 
 **The event-risk desk for leveraged traders on Solana.** Before the Fed, CPI
 or a jobs report, Brace shows each [Phoenix](https://phoenix.trade) perp
-position the modeled odds that the release liquidates it, next to what the
-crowd prices. Then it lets the trader take that risk off in one ticket: cut
+position the modeled odds that it is liquidated before the release is over,
+how much of that the release itself adds, and what the crowd prices. Then it lets the trader take that risk off in one ticket: cut
 leverage for the window, add margin, or hedge on [World](https://world.xyz)'s
 prediction markets. Every transaction is signed in the trader's own wallet.
 
@@ -131,12 +142,12 @@ prediction markets. Every transaction is signed in the trader's own wallet.
 |---|---|---|
 | What is it? | Liquidation odds for every open perp position through every scheduled release, plus a one-ticket way to cut, shield or hedge that risk | [Live app](https://brace-market.vercel.app) |
 | Who is it for? | Active Phoenix traders who hold 10x+ through macro prints, then wallets and venues that embed the number | [Who it is for](#who-it-is-for) |
-| Does it work end to end? | Yes, on live mainnet data: 115 Phoenix markets, World's live rounds and Fed market, 139 Phoenix traders read from chain | [Two-minute path](#judge-it-in-two-minutes) |
-| Why Solana? | Perps (Phoenix) and prediction markets (World) settle on the same chain and in the same wallet, so a hedge can sit next to the position it protects. Brace reads Phoenix's on-chain trader index and CPIs Phoenix's delegated orders from its own program | [Integrations](#how-brace-uses-solana-phoenix-world-and-jupiter) |
+| Does it work end to end? | Reading and quoting, yes, on live mainnet data: 115 Phoenix markets, World's live rounds and Fed market, every Phoenix trader read from chain. Writing: every order and hedge is built, simulated and quoted live, but none has landed on mainnet yet | [Two-minute path](#judge-it-in-two-minutes) |
+| Why Solana? | Perps (Phoenix) and prediction markets (World) settle on the same chain and in the same wallet, so a hedge can sit next to the position it protects. Brace reads Phoenix's on-chain trader index, and its own program CPIs Phoenix's delegated orders (run on devnet against a stand-in venue, and against Phoenix's real binary on a local validator) | [Integrations](#how-brace-uses-solana-phoenix-world-and-jupiter) |
 | What is on chain? | The Timeout program, deployed and upgraded on devnet; 21 devnet transactions, including two full sign-once plays. Quote commitments by memo on mainnet are scheduled; none landed yet | [docs/ONCHAIN.md](https://github.com/builderbroxd/brace-market/blob/main/docs/ONCHAIN.md) |
-| Is the number any good? | Backtested on 62 releases (Dec 2024 – Nov 2026): 102 touches against 92.2 expected on Binance spot (ratio 1.11, 95% interval 0.80–1.45), and 45 against 49.3 on Phoenix marks | [docs/BACKTEST.md](https://github.com/builderbroxd/brace-market/blob/main/docs/BACKTEST.md) |
-| How well is it built? | 884 unit tests, 140 Playwright runs, Rust program tests including Phoenix's real mainnet binary, CI on every push | [Testing proof](#testing-proof) |
-| What is not done? | No user trade relayed on mainnet yet, Timeout not on mainnet, first memo commitment pending, no video | [Limitations](#limitations) |
+| Is the number any good? | Backtested on 62 releases (Dec 2024 – Nov 2026): 102 touches against 92.2 expected on Binance spot (ratio 1.11, 95% interval 0.80–1.45; in sample for one factor, and 1.25 on the 33 releases before 2026, so it can run about a quarter low). On Phoenix marks, 32 releases: 45 against 49.3. The first live receipt (Dec 4 jobs report): 626 positions, 1 touched against 0.4 expected | [docs/BACKTEST.md](https://github.com/builderbroxd/brace-market/blob/main/docs/BACKTEST.md) |
+| How well is it built? | 884 unit tests, 140 Playwright runs, Rust program tests including Phoenix's real mainnet binary (run locally), CI on every push | [Testing proof](#testing-proof) |
+| What is not done? | No user trade relayed on mainnet yet, Timeout not on mainnet, first memo commitment pending, alerts not switched on in production, the Blink not registered with Dialect, no video. And Phoenix traders hold little leverage today (see [the problem](#what-phoenix-looks-like-today)) | [Limitations](#limitations) |
 
 ## The problem
 
@@ -174,6 +185,22 @@ the chance of getting there before Wednesday at 2:00 PM ET.
 nothing shows how likely that is through the next print, or what it costs to
 change it.
 
+### What Phoenix looks like today
+
+Brace's own scan of every Phoenix trader says this risk is small on Phoenix
+right now. Through the Fed on Dec 9, 591 of the 594 open positions carry
+under 1% liq odds, 3 sit between 1% and 5%, and none is above 5%; the model
+expects about $460 of $17.5M of open interest to be liquidated
+([`/api/v1/venue/risk`](https://brace-market.vercel.app/api/v1/venue/risk),
+Dec 8, 09:40 UTC). Phoenix is young: 87 traders hold positions, and 89 of its
+115 markets cap leverage at 10x or less.
+
+So Brace's value on Phoenix today is at the moment of the trade: the ticket
+prices a new 20x SOL long through the Fed at 61% before it is opened (step 2
+of the [judge path](#judge-it-in-two-minutes)). The size of the problem comes
+from the wider market above, where leverage is higher, and it arrives on
+Phoenix as its leverage and open interest grow.
+
 ## Who it is for
 
 | User | What they get | Status |
@@ -208,14 +235,17 @@ change it.
 </tr>
 <tr>
 <td><b>5. Any wallet, read-only.</b> <code>/w/&lt;address&gt;</code>: a live Phoenix account with equity, PnL, positions, histories and event risk. No sign-in needed.</td>
-<td><b>6. Receipts and accuracy.</b> Quotes frozen before each release and scored after; the two-year backtest until the live record has data.</td>
+<td><b>6. Receipts and accuracy.</b> Quotes frozen before each release and scored after (the Dec 4 jobs report: 626 positions, 1 touched against 0.4 expected), and the two-year backtest.</td>
 </tr>
 </table>
 
 Also live: the **liquidation board** (`/board`, open interest at risk into
-each release across all of Phoenix), **alerts** before a release by web push,
-email or Telegram, **Brace AI** (an assistant whose every number comes from a
-read-only tool), an **embed card** for wallets and a **Blink**.
+each release across all of Phoenix), **Brace AI** (an assistant whose every
+number comes from a read-only tool), an **embed card** for wallets and a
+**Blink** (it renders in the Dialect inspector; wallets and X unfurl it once
+the domain is registered with Dialect, not done yet). **Alerts** before a
+release by web push, email or Telegram are built, but no channel is
+configured in production yet (`/api/alerts/config`).
 
 ## Judge it in two minutes
 
@@ -226,8 +256,8 @@ what to look for does not.
 |---|---|---|
 | 1 | Open **[brace-market.vercel.app/trade/SOL](https://brace-market.vercel.app/trade/SOL)** | The next release that moves SOL (the Fed, Dec 9 at 19:00 UTC) with a countdown; a grid of liq odds for a new long and short at 2x, 5x, 10x, 20x and 25x; World's Fed brackets and the crowd's odds from Jupiter; and World's live 5-minute, 15-minute and 1-hour SOL rounds above the chart |
 | 2 | In the order ticket on the right, drag **leverage to 20x** and type a **size of 100** (USD) | The card "Liq odds through Fed" appears: on Dec 8 it read **Severe, 61%** through the hold, "The release adds +2.0%" (7.3% in its 90-minute window against 5.3% quiet), the vol it used ("121% live vol (Phoenix 1-min EWMA) · model 2.1.0") and **Fix my odds** |
-| 3 | Open **[a live Phoenix wallet](https://brace-market.vercel.app/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH)** (`J7cQ…NbrH`, read-only) | Equity, a 7-day PnL chart, and 14 open positions, each with its odds through the next release that moves it |
-| 4 | Open **[Neutralize on its SOL position](https://brace-market.vercel.app/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH/n/SOL-0?e=fed-2026-12-09)** | Four plays with odds before and after. Hedge shows a live World quote ("Hedge: the Fed's decision is “50+ bps increase” for $…"), re-quoted every 5 seconds. **Connect wallet** is the only way to act |
+| 3 | Open **[a live Phoenix wallet](https://brace-market.vercel.app/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH)** (`J7cQ…NbrH`, read-only) | Equity, a 7-day PnL chart, and 14 open positions, each with its odds through the next release that moves it. This account is all cross margin and under 1.4x, so its odds are low: it shows the read-only view, not a risky book |
+| 4 | Open **[Neutralize on its SOL position](https://brace-market.vercel.app/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH/n/SOL-0?e=fed-2026-12-09)** | Four plays with odds before and after. Hedge shows a live World quote ("Hedge: the Fed's decision is “50+ bps increase” for $…"), re-quoted every 5 seconds (it loads in the browser, after the page). At this low risk the ticket says holding is reasonable; step 2 shows what a 20x position looks like. **Connect wallet** is the only way to act |
 | 5 | Open **[the Fed event page](https://brace-market.vercel.app/e/fed-2026-12-09)** | World's `WXFEDTARGET-26DEC` brackets with live prices, "Hedge your book through it", and the 115 Phoenix markets it moves |
 | 6 | Open **[the liquidation board](https://brace-market.vercel.app/board)** | Open interest by market, the next release, and modeled odds at 5x, 10x and 20x for longs and shorts |
 | 7 | Open **[Accuracy](https://brace-market.vercel.app/calibration)** | The backtest: 62 releases, quoted against touched by bucket, with sample sizes and 95% intervals |
@@ -354,8 +384,8 @@ sequenceDiagram
 | **Jupiter Prediction Markets** (odds data) | `api.jup.ag/prediction/v1` `/events/search` and `/events/{id}?includeMarkets=true`, the first source of the crowd's odds (Polymarket's books on Solana). Labelled as data, never bought | `lib/crowd/jupiter.ts`<br>[DATA.md](https://github.com/builderbroxd/brace-market/blob/main/docs/DATA.md) |
 | **Jupiter Perps** (read-only) | A wallet's Jupiter Perps positions, priced by the same engine from Jupiter's own liquidation price | `lib/venues`<br>[DATA.md](https://github.com/builderbroxd/brace-market/blob/main/docs/DATA.md) |
 | **Solana memo** (on chain) | `brace:quotes:v1:<eventId>:<sha256>`: the hash of every frozen quote, sent before the release; the receipt page re-hashes the committed JSON in the browser and checks it against the chain | `lib/receipts/commit.ts`<br>[RECEIPTS.md](https://github.com/builderbroxd/brace-market/blob/main/docs/RECEIPTS.md#committed-on-solana) |
-| **Solana Actions (Blink)** | `/actions.json` and `/api/actions/odds`: a wallet's liq odds, a one-tap reduce-only cut and a World hedge, rendered by wallets and X | `app/api/actions`<br>[BLINKS.md](https://github.com/builderbroxd/brace-market/blob/main/docs/BLINKS.md) |
-| **Wallets** | Privy (email, Google, X, with an embedded Solana wallet) and Wallet Standard (Phantom, Solflare, Backpack). `solana:signTransaction` only; Brace never holds a key | `lib/wallet`, `lib/auth`<br>[TRADE.md](https://github.com/builderbroxd/brace-market/blob/main/docs/TRADE.md) |
+| **Solana Actions (Blink)** | `/actions.json` and `/api/actions/odds`: a wallet's liq odds, a one-tap reduce-only cut and a World hedge. Renders in the Dialect inspector; wallets and X unfurl it after Dialect registration (not done yet) | `app/api/actions`<br>[BLINKS.md](https://github.com/builderbroxd/brace-market/blob/main/docs/BLINKS.md) |
+| **Wallets** | Privy (email, Google, X, with an embedded Solana wallet) and Wallet Standard (Phantom, Solflare, Backpack). Brace asks the wallet to sign (`solana:signTransaction`) and relays the transaction itself; a wallet that only offers `solana:signAndSendTransaction` sends it directly. Brace never holds a key | `lib/wallet`, `lib/auth`<br>[TRADE.md](https://github.com/builderbroxd/brace-market/blob/main/docs/TRADE.md) |
 
 **Why it belongs on Solana.** The position and its hedge live on the same
 chain, in the same wallet, settled in seconds: a Phoenix perp and a World
@@ -434,8 +464,17 @@ Intervals resample whole releases (cluster bootstrap, 2,000 draws, fixed seed).
 | 10–25% | 17.5% → 18.1% (332) | 17.5% → 16.1% (174) |
 | 25–50% | 26.7% → 26.9% (26) | 26.3% → 25% (8) |
 
-Quiet windows still run hot (41 touched against 18 expected on Binance at
-config vol), so the "N× a quiet day" multiple is, if anything, high. Details,
+Two cautions. The 1.3 touch factor on the fitted jumps was chosen on these
+windows, so 1.11 is partly in sample; on the 33 releases before 2026, which
+the jump fit never saw, the ratio is 1.25 (0.78–1.76): the model can run
+about a quarter low. And quiet windows still run hot (41 touched against 18
+expected on Binance at config vol), so the "N× a quiet day" multiple is, if
+anything, high.
+
+The live record has begun: the Dec 4 jobs report froze 626 Phoenix
+positions ($15.4M of open interest) an hour before the print; the model
+expected 0.4 touches and 1 happened (Brier 0.001,
+[`/receipts`](https://brace-market.vercel.app/receipts)). Details,
 v1 → v2.1 and every caveat: [MODEL.md](https://github.com/builderbroxd/brace-market/blob/main/docs/MODEL.md),
 [BACKTEST.md](https://github.com/builderbroxd/brace-market/blob/main/docs/BACKTEST.md). Reproduce offline:
 `pnpm backtest --windows`.
@@ -453,7 +492,7 @@ Each was read back from public RPC on Dec 8 2026.
 | A pre-signed, guarded reduce order on a durable nonce | devnet | `AdvanceNonce` + `Timeout.Guard` + order: [`5crDJC…HKmp`](https://explorer.solana.com/tx/5crDJCea28GmHQfAYga1w7H6sp5VYaVKLxkUcutJfRatJjDLT27DravBGhJamThfM8UWX28q3sfAVBZsrZCRHKmp?cluster=devnet) | The fallback that delegates nothing works |
 | The same plan on Phoenix's **real mainnet binary** | local validator | `pnpm timeout:fork`: PASS 17/17, twice; 6 fork tests re-run Dec 8 | The CPI into Phoenix's real program works |
 | Every Phoenix trader read from chain | mainnet, read-only | `curl -s https://brace-market.vercel.app/api/v1/venue/risk \| jq .coverage` → 139 traders, 568 positions, slot `478916816` (Dec 8, 08:01 UTC; later scans that day read 137–138) | Venue-wide coverage with no wallet list |
-| Frozen quotes committed by memo | mainnet | First scheduled Dec 8 12:30–13:10 UTC | **Pending**: no commitment has landed yet |
+| Frozen quotes committed by memo | mainnet | `curl -s https://brace-market.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1` (`{"commitment":null}` until one lands). The first scheduled, Dec 8 (trade balance), moves only FX markets and may commit an empty snapshot; the Fed on Dec 9 (committed 18:00–18:40 UTC) is the first with positions | **Pending**: no commitment has landed yet |
 | User trades relayed | mainnet | `/stats`: `phoenixOrders: 0`, `worldHedges: 0` (7 days to Dec 8) | None yet, and Brace does not claim any |
 
 Phoenix is not deployed on devnet, so the devnet runs trade against a stub
@@ -469,7 +508,7 @@ what only mainnet can prove, are in [TIMEOUT.md](https://github.com/builderbroxd
 | Unit and integration (vitest) | **884 passed**, 11 skipped, 102 files | `pnpm test` | yes |
 | Typecheck and lint (zero warnings) | whole repo | `pnpm typecheck && pnpm lint` | yes |
 | Playwright end to end | **140** (70 tests × desktop and mobile) | `pnpm build && pnpm e2e` | yes |
-| Timeout program (Rust) | fmt, clippy `-D warnings`, 15 unit and property tests, SBPF v3 build | `SKIP_FORK=1 pnpm timeout:test` | yes ([timeout-program.yml](https://github.com/builderbroxd/brace-market/blob/main/.github/workflows/timeout-program.yml)) |
+| Timeout program (Rust) | fmt, clippy `-D warnings` (Timeout and the stub venue), 15 unit and property tests, golden encoder tests; the SBPF v3 build runs locally | `SKIP_FORK=1 pnpm timeout:test` | yes, on changes to the programs ([timeout-program.yml](https://github.com/builderbroxd/brace-market/blob/main/.github/workflows/timeout-program.yml)) |
 | Timeout fork tests on Phoenix's mainnet binary | 6 tests (arm 25,025 CU · cut 60,098 · restore 56,860) | `pnpm timeout:test` | no: needs network |
 | Mainnet-fork rehearsal | PASS 17/17, twice | `pnpm timeout:fork` | no |
 | Benchmarks | odds engine, parsers, receipts loop, World relay, alert fan-out | `pnpm bench` | no |
@@ -572,7 +611,14 @@ Stated plainly, so nobody has to find them.
   orders and 0 World hedges relayed by Brace in the seven days to Dec 8.
 - **Timeout's sign-once program is on devnet only.** On mainnet today each
   Timeout leg is a Phoenix order the trader signs when it is due.
-- **No memo commitment has landed yet.** The first is scheduled for Dec 8.
+- **No memo commitment has landed yet.** The first is scheduled for Dec 8
+  (trade balance, which may commit an empty snapshot); the Fed on Dec 9 is the
+  first with positions.
+- **Alerts are off in production.** The web push, email and Telegram senders
+  are built and tested, but no channel is configured on the live deploy, so
+  Timeout restore reminders cannot be delivered there yet.
+- **The Blink is not registered with Dialect**, so wallets and X do not
+  unfurl Brace links yet; it renders in the Dialect inspector.
 - **Liq odds are modeled.** One price moves at a time, so a cross book with
   correlated positions is riskier than shown (and labelled so). Funding and
   the liquidation fee are ignored over 90 minutes. Quiet windows run hotter
@@ -582,8 +628,13 @@ Stated plainly, so nobody has to find them.
   jump sizes.
 - **World is region-gated.** Buying is refused from World's restricted
   regions, enforced on the server.
-- **Usage is small:** 2 wallets and 904 quotes in the seven days to Dec 8,
-  09:07 UTC ([`/stats`](https://brace-market.vercel.app/stats)).
+- **Usage is ours so far:** 2 wallets and 904 quotes in the seven days to
+  Dec 8, 09:07 UTC ([`/stats`](https://brace-market.vercel.app/stats)); one
+  wallet accounts for 608 of them on Dec 5–6. Treat it as testing, not
+  traction.
+- **Phoenix traders hold little leverage today.** Through the Fed, 591 of 594
+  open Phoenix positions carry under 1% liq odds
+  ([above](#what-phoenix-looks-like-today)).
 
 ## People who said this should exist
 
@@ -711,6 +762,9 @@ browser wallet directly (Wallet Standard), so local development can still sign.
 | `/w/[address]/n/[pos]` | The Neutralize ticket: Timeout, Shield, Hedge, Floor |
 | `/board` | Liquidation board: where leverage breaks into the next release, across all of Phoenix |
 | `/receipts`, `/r/[id]`, `/calibration` | Quotes frozen before each release and what happened; accuracy and the backtest |
+| `/proof` | Live receipts, every open Phoenix position priced into the next release, who is asking for this, data sources, and a dated changelog |
+| `/how-it-works`, `/about` | Why release windows liquidate leveraged traders; who Brace is for, self-custody, FAQ and the hackathon brief |
+| `/w/[address]/restore/[id]` | After a Timeout: buy back the size it cut, with the slippage cap the trader chose |
 | `/alerts` | A heads-up before a release moves your positions |
 | `/embed/[address]` | The embed card for wallets |
 | `/terms` | Terms and privacy |
@@ -775,22 +829,59 @@ The weights are this review's own, not the hackathon's.
 
 ## Scores
 
-| # | Criterion | Before | After | Why it moved |
-|---|---|---|---|---|
-| A | User and problem | 7.0 | 9.5 | The problem and its evidence were in `docs/brief.md` and `docs/PROOF-REFERENCES.md` but not in the README. The README now opens with the problem, the numbers and their sources, the first user, and a References section of public statements checked word for word |
-| B | Working demo | 8.0 | 9.5 | The live site works on real data (World live, Brace AI on, 115 Phoenix markets). There was no judge path. Now there is a two-minute path with exact clicks and expected results, checked against production on Dec 8. No demo video yet |
-| C | Why Solana | 8.0 | 9.5 | The depth was real (Phoenix's on-chain trader index, a Pinocchio program that CPIs Phoenix's delegated orders, World's Lander, Solana memo commitments, a Blink) but invisible from the README. A per-integration table now names program ids, accounts, endpoints and instructions |
-| D | Execution | 8.5 | 9.5 | 870 passing unit tests, 140 Playwright runs, Rust program tests, green CI and a 1,800-line performance log were already there. The README now reports them with counts and commands, and links the CI |
-| E | Proof | 4.5 | 9.0 | No signature appeared anywhere in the repo, and `docs/TIMEOUT.md` said the devnet run was still waiting for SOL when it had run on Dec 4. All 21 devnet transactions are now in [ONCHAIN.md](https://github.com/builderbroxd/brace-market/blob/main/docs/ONCHAIN.md) with what each proves. Mainnet holds no Brace transaction yet, and the docs say so |
-| F | Agent legibility | 3.0 | 9.5 | `/llms.txt` returned 404, there was no `AGENTS.md`, no claims manifest and no OpenAPI. All four now exist and are served by the site |
-| | **Weighted** | **6.9** | **9.4** | |
+Three reads, all on the same rubric:
+
+- **Before**: this review's first read of `33d0b70`.
+- **Independent**: a second reviewer given only the repo, the live site and
+  the rubric, after the first docs pass (`12ff6d8`). It found nine factual
+  errors and several overclaims, listed [below](#an-independent-read).
+- **After**: this review again, once those were fixed. It drops below the
+  first pass's own estimate (9.4) because the independent read was right
+  about things no document can change.
+
+| # | Criterion | Before | Independent | After | What decides it |
+|---|---|---|---|---|---|
+| A | User and problem | 7.0 | 5.5 | 8.0 | The README now opens with the problem, cited numbers and public references checked word for word. Held down by Brace's own scan: Phoenix traders hold little leverage today (591 of 594 positions under 1% through the Fed), which the README now says plainly |
+| B | Working demo | 8.0 | 6.5 | 8.0 | A two-minute path with exact clicks and expected results, checked on production. Held down by no mainnet write yet, a low-risk demo wallet (the path now says so and uses the 20x ticket for the risky case), and no video |
+| C | Why Solana | 8.0 | 7.5 | 8.5 | Program ids, accounts, endpoints and instructions named per integration. The Timeout CPI into Phoenix is proven on devnet against a stand-in and on a local validator against Phoenix's binary, not on mainnet |
+| D | Execution | 8.5 | 7.5 | 9.0 | 884 unit tests, 140 Playwright runs, Rust tests, measured performance. The Rust workflow had never run on this repository; it now has a manual trigger and runs on program changes |
+| E | Proof | 4.5 | 6.5 | 8.0 | 21 devnet signatures with what each proves, the first live receipt (Dec 4 jobs: 626 positions), and the backtest with its out-of-sample ratio up front. No mainnet transaction yet |
+| F | Agent legibility | 3.0 | 7.5 | 9.5 | `llms.txt` with a glossary, `llms-full.txt`, `AGENTS.md`, a claims manifest with a machine check per claim where one exists, OpenAPI 3.1, all served by the site and kept in step by a test |
+| | **Weighted** | **6.9** | **6.8** | **8.4** | |
 
 Before: 0.2·7.0 + 0.2·8.0 + 0.2·8.0 + 0.15·8.5 + 0.15·4.5 + 0.1·3.0 = 6.85.
-After: 0.2·9.5 + 0.2·9.5 + 0.2·9.5 + 0.15·9.5 + 0.15·9.0 + 0.1·9.5 = 9.43.
+Independent: 0.2·5.5 + 0.2·6.5 + 0.2·7.5 + 0.15·7.5 + 0.15·6.5 + 0.1·7.5 = 6.75.
+After: 0.2·8.0 + 0.2·8.0 + 0.2·8.5 + 0.15·9.0 + 0.15·8.0 + 0.1·9.5 = 8.40.
 
-These are this review's own scores, written by the team that built Brace, so read them as a self-assessment with its working shown. What keeps it under 10 is listed under [Still open](#still-open): no user
-trade relayed on mainnet yet, the Timeout program not on mainnet, the first
-memo commitment still pending, and no demo video.
+These are the team's own scores, so read them as a self-assessment with its
+working shown. What keeps it under 10 is listed under
+[Still open](#still-open): no user trade relayed on mainnet yet, the Timeout
+program not on mainnet, the first memo commitment still pending, low
+leverage on Phoenix today, alerts off in production, and no demo video.
+
+## An independent read
+
+A second reviewer read the repository cold after the first pass, checked its
+claims against the code and the live API, and reported the following. Each
+was confirmed and fixed in the docs unless it says otherwise.
+
+| # | Finding | Fix |
+|---|---|---|
+| I1 | The README said the Rust program tests run in CI; `timeout-program.yml` had never run on this repository (its path filter had not fired) | The workflow gained a manual trigger and runs on this change; the README says what CI runs and what runs locally |
+| I2 | "Alerts by web push, email or Telegram" listed as live; production's `/api/alerts/config` has every channel off | Stated as built but not configured; added to Limitations |
+| I3 | `.env.example` lacked `BRACE_ATTEST_SECRET` (required to buy on World), `JUPITER_API_KEY`, `USAGE_SALT`, `BRACE_ADMIN_TOKEN`, `NEXT_PUBLIC_TIMEOUT_NETWORK` | Added, each with what it does |
+| I4 | "`solana:signTransaction` only": wallets without it fall back to `signAndSendTransaction` | Stated as it is |
+| I5 | `docs/API.md` put the venue at-risk threshold at 5%; the code and the API use 25% | Corrected, in the route's comment too |
+| I6 | The OpenAPI `event` parameter accepted "a release id"; only macro ids work (earnings ids answer 404) | Described exactly |
+| I7 | ONCHAIN.md said the venue scan runs every 15 minutes; it re-scans on read once 15 minutes old | Corrected |
+| I8 | `llms.txt` and the manifest put the Phoenix backtest (32 releases) under "62 releases" | Split per source |
+| I9 | The Blink was "rendered by wallets and X"; that needs Dialect registration, not done | Stated; added to Limitations |
+| I10 | Overclaims: "works end to end" with no mainnet write; "CPIs Phoenix's delegated orders" without saying where; the backtest's 1.11 is partly in sample; the pitch said "the odds the release liquidates it" when the headline is mostly ordinary volatility through the hold | Each reworded: reads vs writes, devnet stand-in and local validator, the out-of-sample 1.25 up front, and a pitch that separates the hold from what the release adds |
+| I11 | The first memo commitment (trade balance) moves FX only and may commit an empty snapshot | Said so; the Fed on Dec 9 is named as the first with positions, with a machine check |
+| I12 | Usage figures read as traction; one wallet made 608 of 904 quotes | Labelled as testing |
+| I13 | Brace's own scan shows almost no at-risk Phoenix positions, and the demo wallet is low risk | Said plainly in "What Phoenix looks like today" and in the judge path; the product value is pricing a new order before it is opened |
+| I14 | The first live receipt (Dec 4 jobs: 626 positions, 1 touched against 0.4 expected) was undersold | Now in the README, ONCHAIN.md and the manifest |
+| I15 | Agents: two manifest checks needed a browser, the window odds have two names across APIs, `llms.txt` had no glossary, `llms-full.txt` is about 250 KB | A curl check for commitments, the naming spelled out in OpenAPI and `llms.txt`, a glossary, and a size note |
 
 ## What a judge sees first, before this pass
 
@@ -835,6 +926,9 @@ memo commitment still pending, and no demo video.
 | G24 | The GitHub repo has no description, topics or homepage | Low | A repository setting, not a file | Open, owner action |
 | G25 | The event page prints each release's time in ET and in IST for every visitor (`fmtIst` in `app/e/[event]/page.tsx`); a judge in the US or Europe sees "12:30 AM IST" | Low | App UI, outside this docs pass; show the visitor's own zone or UTC | Open, app |
 | G26 | On `/trade/SOL` the deck's leverage grid and the order ticket's risk card give different 90-minute window odds for the same position: on Dec 8 the grid read 1.7% for a 20x long and the card read 7.3% (at 121% live vol). The grid looks to use a different vol input; not yet traced | Medium | App, outside this docs pass; one vol for both, or say which each uses | Open, app |
+| G27 | Phoenix traders hold little leverage today; the target user barely appears in Brace's own venue scan | High for "real product" | Stated in the README; nothing a document can fix. It changes as Phoenix's leverage and open interest grow, or with another venue | Open |
+| G28 | Alerts are off in production, so Timeout restore reminders cannot be delivered there | Medium | Configure a channel (VAPID keys, Resend or a Telegram bot) on the live project | Open, owner action |
+| G29 | The Blink is not registered with Dialect | Low | Register the domain at dial.to/register | Open, owner action |
 
 ## Still open
 
@@ -851,6 +945,11 @@ closed by writing documents.
   checked by the watchdog, and the receipt verifies in the browser. Until the
   first memo lands, it is a design, not a proof.
 - **A two-minute video.** Judges who will not click through a live app need it.
+- **Leverage on Phoenix.** Through the Dec 9 Fed, 591 of 594 open Phoenix
+  positions carried under 1% liq odds. The problem Brace prices is real in the
+  wider market; on Phoenix today it is mostly ahead of the trade, not in the
+  book.
+- **Alerts and the Blink registration** are owner actions on the live project.
 
 ## How this review was done
 
@@ -868,6 +967,9 @@ closed by writing documents.
   suite (140), and ran `programs/timeout/scripts/test.sh` with the fork tests.
 - Checked mainnet `getAccountInfo` for the Timeout program id (`null`: not
   deployed) and devnet (executable).
+- Gave a second reviewer only the repository, the live site and the rubric,
+  with no access to this review, and checked each of its findings against the
+  code and the live API before fixing it ([An independent read](#an-independent-read)).
 
 ---
 
@@ -885,7 +987,7 @@ what it proves. Each entry was read back from a public RPC on December 8,
 | 2 | [Two full Timeout plays: arm → cut → restore → close → revoke](#2-two-full-timeout-plays-devnet) | Solana devnet | **Done**, 2 runs, 0 failed transactions | A trader signs once and permissionless keepers do the rest; the keeper's cut and restore are enforced by the program, not trusted |
 | 3 | [Path B: a pre-signed, guarded reduce order on a durable nonce](#3-path-b-a-pre-signed-guarded-reduce-order-devnet) | Solana devnet | **Done**, 2 runs | The fallback that delegates nothing works on chain |
 | 4 | [The same plan against Phoenix's real mainnet binary](#4-the-same-plan-against-phoenixs-real-mainnet-binary-local-validator) | Local validator + LiteSVM running Phoenix's mainnet program | **PASS 17/17**, twice; the 6 fork tests re-run on Dec 8 | The CPI into Phoenix's real `PlaceMarketOrderDelegated` works byte for byte |
-| 5 | [Every Phoenix trader read from chain](#5-every-phoenix-trader-read-from-chain-mainnet-read-only) | Solana mainnet (read-only) | **Live**, about every 15 minutes | The venue board decodes Phoenix's on-chain Global Trader Index, not a seed list |
+| 5 | [Every Phoenix trader read from chain](#5-every-phoenix-trader-read-from-chain-mainnet-read-only) | Solana mainnet (read-only) | **Live**, re-scanned on read once the last scan is 15 minutes old | The venue board decodes Phoenix's on-chain Global Trader Index, not a seed list |
 | 6 | [Frozen quotes committed by memo before each release](#6-frozen-quotes-committed-before-each-release-mainnet) | Solana mainnet | **Pending**: the first is scheduled for Dec 8 12:30–13:10 UTC | Quotes cannot be edited after the print |
 | 7 | [User trades relayed by Brace](#7-user-trades-relayed-by-brace-mainnet) | Solana mainnet | **0 so far** (`/stats`) | Nothing yet; counted honestly |
 
@@ -1015,11 +1117,21 @@ browser and checks it against the memo. How it works: [RECEIPTS.md](https://gith
 
 | Release | Commit window (UTC) | Signature |
 |---|---|---|
-| US trade balance `trade-2026-12-08` | Dec 8 12:30–13:10 | pending |
-| Fed decision `fed-2026-12-09` | Dec 9 18:00–18:40 | pending |
+| US trade balance `trade-2026-12-08` | Dec 8 12:30–13:10 | pending. It moves only FX markets; with no FX positions open its snapshot holds zero quotes, and the empty set is still committed |
+| Fed decision `fed-2026-12-09` | Dec 9 18:00–18:40 | pending. The first commitment with positions in it |
 | US CPI `cpi-2026-12-10` | Dec 10 12:30–13:10 | pending |
 
-Schedule: [JUDGING-WEEK.md](https://github.com/builderbroxd/brace-market/blob/main/docs/JUDGING-WEEK.md).
+Schedule: [JUDGING-WEEK.md](https://github.com/builderbroxd/brace-market/blob/main/docs/JUDGING-WEEK.md). Check from a terminal:
+
+```bash
+curl -s "https://brace-market.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1" | jq .
+# {"commitment":null} until the memo lands; then the signature, memo and block time
+```
+
+The receipts loop already runs off chain: the Dec 4 jobs report froze 626
+Phoenix positions an hour before the print and settled after it (expected
+0.4 touches, 1 happened), on
+[`/receipts`](https://brace-market.vercel.app/receipts).
 
 ## 7. User trades relayed by Brace (mainnet)
 
@@ -1690,7 +1802,7 @@ instance, rate-limited per host, stale-served on transient errors.
 Venue-wide event risk: every active trader in Phoenix's on-chain Global
 Trader Index, every open position, quoted through each near-term release.
 Per event: `oiUsd`, `atRiskUsd` / `atRiskPositions` / `atRiskTraders` (liq
-odds above 5%), `expectedLiqUsd` (Σ notional × odds) and its quiet-day
+odds above 25%, `threshold: 0.25`), `expectedLiqUsd` (Σ notional × odds) and its quiet-day
 counterpart, odds `bands`, `bySymbol` and the riskiest positions (`top`,
 wallets shortened). `coverage` says how many wallets were read and sets the
 scan's position notional beside Phoenix's own OI (`venueOiUsd`): liquidity
