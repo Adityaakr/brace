@@ -102,6 +102,20 @@ export function AccountMenu() {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  // The menu hangs from the chip's right edge, unless that would run it off the screen (on
+  // narrow phones the header wraps and the chip sits on the left): then it shifts to stay 8px
+  // inside the window. `menuLeft` is its left edge relative to the chip, or null for the default.
+  const [menuLeft, setMenuLeft] = useState<number | null>(null);
+  const toggle = () => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!open && r) {
+      const width = Math.min(340, window.innerWidth - 24);
+      const left = Math.min(Math.max(8, r.right - width), window.innerWidth - 8 - width);
+      setMenuLeft(Math.abs(left - (r.right - width)) < 1 ? null : Math.round(left - r.left));
+    }
+    setOpen((o) => !o);
+  };
+  const menuStyle = menuLeft === null ? undefined : { left: menuLeft, right: "auto" };
   const menuId = useId();
   const book = useSavedBook();
   const router = useRouter();
@@ -156,7 +170,7 @@ export function AccountMenu() {
             aria-haspopup="menu"
             aria-expanded={open}
             aria-controls={menuId}
-            onClick={() => setOpen((o) => !o)}
+            onClick={toggle}
             data-testid="account"
             title="Your account, view only until you sign in"
           >
@@ -165,7 +179,7 @@ export function AccountMenu() {
             <span className={s.view}>{busy ? "Signing in…" : "View only"}</span>
           </button>
           {open ? (
-            <div className={s.menu} id={menuId} role="menu">
+            <div className={s.menu} id={menuId} role="menu" style={menuStyle}>
               <div className={s.head}>
                 <span className={s.avatarLg} aria-hidden="true" />
                 <div className={s.who}>
@@ -236,7 +250,7 @@ export function AccountMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggle}
         data-testid="account"
         title={signer ? `${label} · ${walletType(signer)} · ${network.label}` : label}
       >
@@ -249,7 +263,7 @@ export function AccountMenu() {
         </span>
       </button>
       {open ? (
-        <div className={s.menu} id={menuId} role="menu" data-testid="account-menu">
+        <div className={s.menu} id={menuId} role="menu" data-testid="account-menu" style={menuStyle}>
           <div className={s.head}>
             <SignerMark w={signer} large />
             <div className={s.who}>

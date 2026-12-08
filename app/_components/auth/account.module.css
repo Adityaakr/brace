@@ -38,7 +38,7 @@
 }
 .addr {
   overflow: hidden;
-  max-width: 132px;
+  max-width: 80px;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -94,13 +94,9 @@
   white-space: nowrap;
 }
 /* The header row holds the nav, search, Ask AI and the release countdown too: below 1440px the
-   chip keeps the identity short and leaves the SOL balance to the menu, so the row never
-   overflows the page (measured on bracemarkets.com, Dec 8 2026). */
-@media (min-width: 720px) {
-  .addr {
-    max-width: 80px;
-  }
-}
+   chip keeps the identity short (80px, about a short address; 104px from 1200px) and leaves the
+   SOL balance to the menu, so the row never overflows or wraps (measured on bracemarkets.com,
+   Dec 8 2026). */
 @media (min-width: 1200px) {
   .addr {
     max-width: 104px;
