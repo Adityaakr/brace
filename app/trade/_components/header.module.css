@@ -234,3 +234,22 @@
     width: auto;
   }
 }
+
+/* Phones: every figure on screen, three a row, instead of a hidden sideways
+   scroll that cut "Open interest" and funding off at the edge. */
+@media (max-width: 599px) {
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 12px;
+    overflow: visible;
+  }
+  .stats > div {
+    min-width: 0;
+  }
+  .stats dt,
+  .stats dd {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

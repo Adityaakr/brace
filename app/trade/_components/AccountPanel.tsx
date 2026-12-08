@@ -6,7 +6,6 @@ import { signedUsd, usd } from "@/lib/terminal/format";
 import { useSlice } from "@/lib/terminal/store";
 import { usePlans } from "../../_components/trade/usePlans";
 import { useTerminal } from "./context";
-import { SignInCta } from "./SignInCta";
 import a from "./account.module.css";
 
 // The plan runner (prompts when a scheduled leg falls due) loads only when there is a plan.
@@ -29,9 +28,8 @@ export function AccountPanel() {
   if (!viewer) {
     return (
       <div className={a.panel}>
-        <h2 className={a.title}>Account</h2>
-        <p className={a.lead}>Sign in with email, Google or a Solana wallet. Brace creates a self-custodied wallet for you if you do not have one.</p>
-        <SignInCta className={a.primary} />
+        <h2 className={a.title}>What signing in adds</h2>
+        <p className={a.lead}>Email, Google or a Solana wallet; Brace creates a self-custodied wallet if you have none. Connect from the order ticket or the Positions tab.</p>
         <ul className={a.points}>
           <li>Every order is simulated on mainnet before you sign</li>
           <li>Liq odds through the next release, on every order and position</li>

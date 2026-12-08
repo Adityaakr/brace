@@ -573,6 +573,11 @@
   font-size: 20px;
   letter-spacing: -0.02em;
 }
+/* The section's "see all" link never breaks over two lines beside a long title. */
+.sectionHead > a {
+  flex: none;
+  white-space: nowrap;
+}
 
 /* ---------- Prediction markets ---------- */
 
