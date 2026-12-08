@@ -180,6 +180,18 @@ the domain is registered with Dialect, not done yet). **Alerts** before a
 release by web push, email or Telegram are built, but no channel is
 configured in production yet (`/api/alerts/config`).
 
+**Every World buy runs through one market view**, opened as a dialog from a
+round, a Fed bracket or a hedge ticket, and shareable as a page
+(`/world/sol-15m` is always the open 15-minute SOL round). It is laid out like
+world.xyz's own market page: countdown, price to beat against the current
+price, a live price line, past rounds, World's order book with the depth an
+order would fill at, recent fills, rules, and a buy ticket with $5 / $50 /
+$100 / Max presets. Next to it, a **Brace AI summary** reads the market
+against the visitor's own Phoenix positions: their modeled liq odds through
+the round and whether, and at what size, the market hedges them. Where
+World's API stops (no live spot price, one level of book, no fee field), the
+view says what it uses instead: [docs/WORLD.md](docs/WORLD.md#the-market-view).
+
 ## Judge it in two minutes
 
 Checked on the live site, brace-beta.vercel.app (now bracemarkets.com), on Dec 8 2026 at 09:50 UTC.
@@ -192,7 +204,7 @@ what to look for does not.
 | 2 | In the order ticket on the right, drag **leverage to 20x** and type a **size of 100** (USD) | The card "Liq odds through Fed" appears: on Dec 8 it read **Severe, 60%** through the hold, "The release adds +2.0%" (7.2% in its 90-minute window against 5.2% quiet), the vol it used ("121% live vol (Phoenix 1-min EWMA) · model 2.1.0") and **Fix my odds** |
 | 3 | Open **[a live Phoenix wallet](https://bracemarkets.com/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH)** (`J7cQ…NbrH`, read-only) | Equity, a 7-day PnL chart, and 14 open positions, each with its odds through the next release that moves it. This account is all cross margin and under 1.4x, so its odds are low: it shows the read-only view, not a risky book |
 | 4 | Open **[Neutralize on its SOL position](https://bracemarkets.com/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH/n/SOL-0?e=fed-2026-12-09)** | Four plays with odds before and after. Hedge shows a live World quote ("Hedge: the Fed's decision is “50+ bps increase” for $9.93" on Dec 8), re-quoted every 5 seconds (it loads in the browser, after the page). At this low risk the ticket says holding is reasonable; step 2 shows what a 20x position looks like. **Connect wallet** is the only way to act |
-| 5 | Open **[the Fed event page](https://bracemarkets.com/e/fed-2026-12-09)** | World's `WXFEDTARGET-26DEC` brackets with live prices, "Hedge your book through it", and the 115 Phoenix markets it moves |
+| 5 | Open **[the Fed event page](https://bracemarkets.com/e/fed-2026-12-09)** | World's `WXFEDTARGET-26DEC` brackets with live prices (each opens its market view: book, depth, fills, a ticket and Brace AI's summary), the hedge for a long and for a short, and the 115 Phoenix markets it moves |
 | 6 | Open **[the liquidation board](https://bracemarkets.com/board)** | Open interest by market, the next release, and modeled odds at 5x, 10x and 20x for longs and shorts |
 | 7 | Open **[Accuracy](https://bracemarkets.com/calibration)** | The backtest: 228 releases on 43 markets, quoted against touched by bucket with 95% intervals and counts, baselines, out-of-sample periods and where the model is weak |
 | 8 | Run `curl -s "https://bracemarkets.com/api/v1/odds?symbol=SOL&side=long&leverage=20" \| jq '{holdThrough, window, quiet, risk, inputs}'` | The same number as JSON, with every model input (`volSource: "realized"`, `modelVersion: "2.1.0"`) |

@@ -48,6 +48,17 @@ The `ai-panel-*` and `ai-thinking-*` screens show the earlier panel, as [PERF.md
 - Sources: Federal Reserve (its FOMC calendar), Jupiter (the market on jup.ag), Phoenix, Brace's liq-odds model and Binance.
 - Ask next: "What about a 20x SOL short?", "What's the highest leverage under 1% liq odds on SOL?", "Which markets are most at risk into the next print?".
 
+## The summary card
+
+A short read of a market, written without a question, in a fixed slot: beside the ticket in the World market view (after the ticket on phones), at the top of the event page's side column, and above the calculator on the hedge page. Component [BraceBrief.tsx](../app/_components/ai/BraceBrief.tsx), endpoint `GET /api/ai/brief?subject=world:<World ticker>` or `event:<release id>`.
+
+- **The numbers are Brace's** ([lib/ai/brief.ts](../lib/ai/brief.ts)): the market's odds and how far they moved since the round opened (or over the week for an event market), the round's prices and price to beat, the visitor's Phoenix exposure in that asset (from the saved book), their liq odds through the round (`windowOdds` in `lib/odds`, the engine's quiet-hour touch odds over the minutes left) or through the release (`computeLiqOdds`), whether the market hedges that book and at what size, the key risks, and the sources.
+- **The hedge size** follows the Neutralize plays: the payout covers the collateral a 3σ move over the window would take, priced at World's ask. A Fed bracket is checked against the side it hurts (the hawkish tail for a long, the dovish side for a short), so the card can say "wrong side" as plainly as "hedges".
+- **The model writes the sentences** (three or four, plain text) from those facts and nothing else: the configured model, low effort, 400 output tokens, an 18 s limit. Liq-odds facts carry the **Modeled** tag.
+- **When Brace AI is off**, unconfigured, rate limited or not answering, the card shows the same facts with Brace's own one-paragraph summary and a line saying why (`state: "fallback"`). The card never fails for want of the model.
+- **Cached per market and book** on the server: 30 s for a round, 2 minutes for an event market, 5 minutes for a release. The answer is private and `no-store`. Requests count against `brief:<ip>`, three times the chat's per-minute limit. Logs carry the state, the time taken and whether a book was saved, nothing else.
+- **Ask a follow-up** opens the Brace AI panel on the same context, with a question about that market first. It shows only when Brace AI can answer.
+
 ## How it works
 
 **The endpoint.** `POST /api/ai/chat` ([route](../app/api/ai/chat/route.ts)) takes `{ messages, context? }` and streams NDJSON events ([lib/ai/types.ts](../lib/ai/types.ts)). The browser never sees model blocks, tool inputs or tool results. It gets:

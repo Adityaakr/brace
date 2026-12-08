@@ -4,10 +4,11 @@ Brace trades on two venues, both on Solana: [Phoenix](https://phoenix.trade) for
 
 | Where | What | Code |
 |---|---|---|
-| Trade page `/trade/SOL` (and BTC, ETH, HYPE, XRP) | **World Up/Down rounds**: the open 5-minute, 15-minute and 1-hour round, its price to beat, live Up/Down odds and asks, a countdown, and a ticket that buys Up or Down in the wallet | `app/_components/world/WorldRounds.tsx`, `WorldRoundsServer.tsx` |
+| Trade page `/trade/SOL` (and BTC, ETH, HYPE, XRP) | **World Up/Down rounds**: the open 5-minute, 15-minute and 1-hour round, its price to beat, live Up/Down odds and asks and a countdown. Picking Up or Down opens the round's market view | `app/_components/world/WorldRounds.tsx`, `WorldRoundsServer.tsx` |
+| Market view: a dialog anywhere, and its own page `/world/<market>` | **One World market, laid out like world.xyz's market page**: countdown, price to beat and current price, a live price line, past rounds, order book with depth, activity, outcomes and rules, a buy ticket, and Brace AI's summary. See [The market view](#the-market-view) | `app/_components/world/market/`, `app/world/[market]/page.tsx`, `lib/world/view.ts` |
 | Landing `/#world` | the same SOL card, live, before sign-in | `app/_components/landing/WorldSection.tsx` |
 | Predictions `/predictions` | the SOL rounds card, then **World markets**: World's live markets by World's own categories, each tradeable on World, then the lead question with World's prices first; the odds data sits below as "Also priced on other venues" | `app/predictions/page.tsx`, `WorldBoard.tsx`, `lib/world/board.ts` |
-| Event pages `/e/<id>` | "Trade it on World" first (the Fed's `WXFEDTARGET-26DEC` brackets on the Fed page), then the rounds card for the event's lead asset, then the crowd's odds labelled as data | `WorldOdds.tsx`, `app/e/[event]/page.tsx` |
+| Event pages `/e/<id>` | "Trade it on World" first (the Fed's `WXFEDTARGET-26DEC` brackets on the Fed page, each opening its market view), then the rounds card for the event's lead asset, then the crowd's odds labelled as data | `WorldOdds.tsx`, `WorldBrackets.tsx`, `app/e/[event]/page.tsx` |
 | Neutralize ticket, **Hedge** | buy the Fed bracket that hurts the position: hawkish tail for a long, the dovish side for a short | `useWorldCover.ts`, `WorldCover.tsx` |
 | Neutralize ticket, **Floor** | buy the release hour's Down round (Up for a short) on SOL, BTC, ETH, XRP or HYPE (`WX{ASSET}60M`) | same |
 | Portfolio `/portfolio`, `/w/<address>` | the wallet's World positions, refreshed after a fill | `WorldPositions.tsx` |
@@ -19,7 +20,7 @@ Brace trades on two venues, both on Solana: [Phoenix](https://phoenix.trade) for
 
 Brace trades on World, so wherever World lists a market, World's own price leads, with its mark and a way to trade it. Jupiter, Polymarket and Hyperliquid still feed the odds and hedge sizing, and they still answer the questions World does not list. In the UI they appear as small "also priced on" references or as gap-fill, each labelled with its source and as read-only data. No figure is moved from one source to another.
 
-- **`/predictions`** opens with the SOL rounds card, then the **World markets** board: one tab per World category (Economics, Finance, Crypto, Politics, Culture, Sports, in that order; a category World does not answer for is left out). Each tab holds up to six cards, ordered by World's volume, with the question Brace also prices (the next Fed meeting) first. A card shows the likeliest quoted outcomes with World's mid and its YES ask ("buy 98¢"). A strike ladder such as the CPI peak shows the rungs nearest even odds, low strike to high. A card also shows open interest, volume and when the market resolves. Where Jupiter or Polymarket price the same question, the card adds "Also priced on Jupiter 25 bps increase 98%". Its button is "Trade on World": to the in-app ticket on the event page when Brace has one (the Fed), else the market on world.xyz. Up/Down rounds stay on the rounds card. On a phone, a tab's cards swipe sideways. The tabs are radios styled with CSS `:has`, with no script.
+- **`/predictions`** opens with the SOL rounds card, then the **World markets** board: one tab per World category (Economics, Finance, Crypto, Politics, Culture, Sports, in that order; a category World does not answer for is left out). Each tab holds up to six cards, ordered by World's volume, with the question Brace also prices (the next Fed meeting) first. A card shows the likeliest quoted outcomes with World's mid and its YES ask ("buy 98¢"). A strike ladder such as the CPI peak shows the rungs nearest even odds, low strike to high. A card also shows open interest, volume and when the market resolves. Where Jupiter or Polymarket price the same question, the card adds "Also priced on Jupiter 25 bps increase 98%". Its button is "Trade on World": to World's brackets on the event page when Brace has one (the Fed), each opening its market view, else the market on world.xyz. Up/Down rounds stay on the rounds card. On a phone, a tab's cards swipe sideways. The tabs are radios styled with CSS `:has`, with no script.
 - **The lead question** ("Next to resolve"): when World lists it, World's outcomes, asks, open interest and volume lead, with a "Trade on World" button. The odds data venue follows as "Also priced on". The 7-day chart keeps its real source in its caption ("Jupiter (odds data)"), because World's figures are a live read, not that history.
 - **The other venues' list** is titled "Also priced on other venues", tagged "Odds data · read only". A row for a question World also lists shows World's mark first.
 - **Landing:** the hero logo row names only where you trade (Phoenix, World, Solana, Privy, Solflare, Phantom); the odds data sources are named in the Sources section and wherever their numbers appear. An event card for a question World lists reads "On World".
@@ -53,7 +54,7 @@ World runs a round every 5 minutes, 15 minutes and hour for SOL, BTC, ETH, HYPE 
 
 - **Price to beat:** the market's `metadata.open_price`, the Chainlink open, in units of 1e-11 USD (`chainlinkUsd`). Brace falls back to the number in the subtitle when metadata is missing.
 - **Settlement, stated on every card and ticket:** "Settles on the Chainlink SOL/USD 60-second average (Data Streams). Up wins if the close is at or above the open." Winners auto-redeem in CASH, World's settlement token; each winning contract pays $1.
-- **Buying:** Up buys YES, Down buys NO, through the same quote → order → sign → Lander path as Hedge and Floor (kind `updown` on `/api/world/quote` and `/api/world/order`). The server refuses a round that is not a World round ticker, not active, or under 20 s from its close (`ROUND_LAST_CALL_MS`).
+- **Buying:** Up buys YES, Down buys NO, in the market view's ticket, through the same quote → order → sign → Lander path as Hedge and Floor (kind `updown` on `/api/world/quote` and `/api/world/order`). The server refuses a round that is not a World round ticker, not active, or under 20 s from its close (`ROUND_LAST_CALL_MS`).
 - **When a round closes** the card re-reads `/api/world/rounds` and moves to the next one.
 
 ## Live prices: a server relay
@@ -64,6 +65,41 @@ World's price websocket needs the API key, so the browser never opens it. `lib/w
 - World repeats an unchanged quote every slot (about 400 ms). The hub forwards a tick only when a price moved, so idle rounds cost the browser nothing (see docs/PERF.md).
 - Reconnects back off from 500 ms to 15 s with jitter and re-subscribe; the socket closes 20 s after its last listener leaves.
 - Limits: 16 tickers per browser stream, World market tickers only (`WX…-<event>-<market>`; anything else is a 400 before World is touched), 400 per hub. The SSE response lives 240 s (`maxDuration` 300); `EventSource` reconnects on its own (`retry: 2000`). A heartbeat comment every 15 s keeps proxies from closing it. The card closes the stream while the tab is hidden.
+
+## The market view
+
+Every World buy in Brace happens in one place: the market view. It opens as a dialog over the page (centred on desktop, a full-height sheet on phones) from a round's Up or Down on any rounds card, from a Fed bracket on the event page, and from "Market details: book, fills, rules" in the Hedge and Floor tickets. The same view is a page at `/world/<ticker>` (`/world/WXSOL5M-26DEC081430-5`), or `/world/<asset>-<window>` (`/world/sol-15m`, `btc-1h`) for whichever round is open; the dialog's **Open page** and **Copy link** give that address. The page renders the market on the server when World answers within 1.5 s, and 404s for anything Brace does not offer: the five assets' rounds and the events Brace links to a release.
+
+| Part | What it shows | From |
+|---|---|---|
+| Header | asset mark, title, 5m / 15m / 1h switch and asset select (rounds), a countdown to the close | World market and event |
+| Figures | price to beat, current price with its change, the Up (or Yes) odds and what a share pays, open interest, volume | price to beat: `metadata.open_price`, the Chainlink open; current price: **Phoenix's mark** (see below); the rest: World market |
+| Price line | a round: the Phoenix mark through the round (1-minute candles, then the live mark once a second) against the dashed price-to-beat line, with a live tag. An event market: World's Yes probability over 7 days | Phoenix candles and mark feed; World `percentage-history` |
+| Past rounds | the series' last six results as Up/Down chips, then **Now** | World `events?status=finalized` |
+| Order book | World's top of book for either outcome (ask, spread, mid, bid with sizes), then **Depth to buy**: what $5, $25, $100, $500 and $2,000 would fill at, average and marginal price per share | `/orderbook`; depth: World's Order API quoted at each size, nothing sent |
+| Activity | fills newest first ("Bought 2.2 Down $1.00 (45.5¢) 23s ago"), each linking Solscan, then "See more" | World `/trades/by-market` |
+| Outcomes, Rules | the event's other markets (a Fed bracket's siblings); World's rules rendered from its templates, with the resolution source | World market and event |
+| Ticket | Buy and Sell tabs, the outcome with its live ask, an amount with $5 / $50 / $100 / Max (the wallet's USDC) and Clear, then shares, average price, fees, price against the top ask and World's route impact, the slippage limit, and what it pays if it wins | `/api/world/quote`, sized by spend |
+| Brace AI summary | always on, beside the ticket: see [AI.md](AI.md#the-summary-card) | `/api/ai/brief` |
+
+**The ticket.** It quotes by spend: `spendUsd` (and `outcome` for a bracket's No) on `/api/world/quote` and `/api/world/order` send that many dollars to World's Order API, uncapped by the top of the book because World's AMM fills past it. Before asking World it checks the amount: at least $1, at most $25,000 per order, and no more than the connected wallet's USDC. Fees are inside World's price (World returns no fee field). The one button connects a wallet, then buys through the path in [Buying](#buying). **Sell** shows what the wallet holds of the market and what World bids for it, and links to world.xyz to sell: Brace builds buys only.
+
+**Where you live, once.** The residence question appears only when the trader presses buy and the server has no residence on record. It is a searchable country list (type a name or a code). Countries World does not serve stay in the list, marked "World not offered", and cannot be confirmed. The answer goes to `/api/markets/attest` (a signed cookie) and is prefilled on this device afterwards. A request from a restricted IP country never sees a buy button or a world.xyz link.
+
+**Steady layout.** Every live figure sits in a box that keeps its size, the chart and book have fixed heights with skeletons while loading, and ticks only change text, so nothing on the view moves as prices stream.
+
+| Route | Does |
+|---|---|
+| `GET /api/world/market/<ticker or asset-window>` | the whole view: market, book, the last 40 fills, history, the event, past rounds, Phoenix spot (`?spot=0` leaves it out), and `missing`, the reads that failed (`s-maxage=2`) |
+| `GET /api/world/market/<ticker>/depth?outcome=yes\|no` | the depth ladder; sizes World routes nothing for are listed as `refused` (`s-maxage=5`, shared for 5 s per server) |
+
+**What World's API does not give** (checked Dec 8, 2026), and what Brace does instead:
+- **No live spot price for the asset.** World settles on Chainlink and publishes only the open (`open_price`) and, after the close, the close. The "Current price" and the price line are Phoenix's mark, labelled as such; the settlement is still Chainlink's 60-second average.
+- **One level of book.** `/orderbook` returns the best bid and ask per outcome. The depth table is World's own Order API asked for growing spends, which is what an order would actually get, AMM included.
+- **No fee field.** World's quotes carry fees inside the price (`platformFee` is null), so the ticket says "Included in price".
+- **Volume.** A round's `volume24hFp` is often 0 while trades happen; Brace shows `volume`, the market's total.
+- **Fills by market.** `/trades?marketTicker=` answers 500; `/trades/by-market/<ticker>` works, and is what Brace reads.
+- **Selling.** Brace does not build sell orders yet; the Sell tab says so and links World.
 
 ## Units
 
@@ -123,12 +159,12 @@ The browser talks only to Brace's `/api/world/*`. Those routes call World with `
 The order ticket's risk card (`app/trade/_components/RiskCard.tsx`) offers World cover under "Fix my odds": `WorldFix` (`app/_components/world/WorldFix.tsx`), loaded only when the panel opens. It covers the position the order leaves (net of an existing cross position), not the order's own side. On the Fed release it quotes the bracket that hurts that position (Hedge); on a release for SOL, BTC, ETH, XRP or HYPE it quotes that hour's Down round (Up for a short) as a Floor; otherwise it says World has no market. It is sized to pay back that position's margin (the lesser of its collateral and notional ÷ leverage), capped at the quote's max. The payout is held at two significant figures and moves only when the margin moves more than 5%, so mark ticks do not re-quote.
 
 The browser contract is `lib/world/browser.ts`: `quoteWorld`, `orderWorld`, `submitWorld`, `waitWorldConfirmed` and `worldCoverQuote`, the last of which maps a World quote onto the ticket math's `CoverQuote`.
-- A React surface can use `useWorldCoverPanel(args)` with `<WorldCoverDetails>` and `<WorldCoverAction>`.
+- A React surface can use `useWorldCoverPanel(args)` with `<WorldCoverDetails>` and `<WorldCoverAction>`. The details carry a link into the market view; the residence question appears only after the trader presses buy.
 - `args` is `{ kind: "hedge" | "floor" | "updown", eventId, side, symbol, payoutUsd, market? }`; `updown` needs `market`, the round's ticker.
 
 ## The Hedge section and the deck
 
-- **Event page.** Below World's brackets, `WorldHedge` (`app/_components/world/WorldHedge.tsx`) is the same flow outside the ticket: the trader says which side they hold and what the hedge should pay ($25, $100 or $500); Brace quotes the bracket that pays when the decision goes against that side, and the residence check and the buy run in place. The bracket picker is a radio list with each bracket's odds as a bar.
+- **Event page.** World's brackets are a list of buttons, each with its odds as a bar and its ask; one opens that bracket's market view. A line under them names the hedge for each side ("Long: Yes on “50+ bps increase”", "Short: Yes on “No change”"), each opening its bracket.
 - **Trade deck.** The crowd card opens with World's own market on the event (`DeckEvent.world`, read in `loadDeck` within the deck's 1.2 s budget) and a "Hedge on World" link to that section; the odds data stays below it.
 - **Rounds card.** One to three open rounds share the row; the header says the trade executes on World and settles on Solana in the trader's wallet.
 

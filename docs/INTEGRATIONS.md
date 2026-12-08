@@ -311,9 +311,10 @@ pay in USDC, and World routes USDC → CASH → outcome (`lib/world/config.ts`).
 
 | Surface | What | Code |
 |---|---|---|
-| `/trade/{SOL,BTC,ETH,HYPE,XRP}`, landing `/#world`, `/predictions` | The open 5-minute, 15-minute and 1-hour **Up/Down rounds**, with live odds and a buy ticket | `WorldRounds.tsx`, `WorldRoundTicket.tsx`, `lib/world/updown.ts` |
+| `/trade/{SOL,BTC,ETH,HYPE,XRP}`, landing `/#world`, `/predictions` | The open 5-minute, 15-minute and 1-hour **Up/Down rounds**, with live odds; Up or Down opens the market view | `WorldRounds.tsx`, `lib/world/updown.ts` |
+| A dialog on any World pick, and `/world/<market>` | The **market view**: countdown, price to beat, live price line, past rounds, order book with depth, fills, rules, the buy ticket and Brace AI's summary | `app/_components/world/market/`, `lib/world/view.ts`, `GET /api/world/market/<ticker>` |
 | `/predictions` | The **World markets** board: live markets by World category, each with "Trade on World"; the odds data below as "Also priced on other venues" | `app/predictions/page.tsx`, `WorldBoard.tsx`, `lib/world/board.ts` |
-| Event pages `/e/[id]`, landing event cards | World's market (and its in-app Hedge) first, then the odds data | `app/e/[event]/page.tsx`, `WorldOdds.tsx`, `WorldHedge.tsx`, `worldFor()` in `app/_lib/home.ts` |
+| Event pages `/e/[id]`, landing event cards | World's market first (each Fed bracket opens its market view, with the hedge for a long and a short named), then the odds data | `app/e/[event]/page.tsx`, `WorldOdds.tsx`, `WorldBrackets.tsx`, `worldFor()` in `app/_lib/home.ts` |
 | Neutralize **Hedge** | The Fed bracket that hurts the position (`WXFEDTARGET-{YY}{MON}`) | `lib/world/events.ts`, `lib/world/hedge.ts`, `lib/world/cover.ts` |
 | Neutralize **Floor** | The release hour's `WX{ASSET}60M` round: Down for a long, Up for a short | the same |
 | Order ticket, "Fix my odds" | World cover for the position the order leaves | `WorldFix.tsx` |
