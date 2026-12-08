@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { jumpMixture } from "@/config/models";
 import { distanceForOdds } from "@/lib/odds";
 import { floorTicket, hedgeTicket, shieldAmountFor, shieldTicket, stressMove, timeoutTicket } from "@/lib/trade/plays";
@@ -24,10 +24,17 @@ import { toCoverQuote, useCover } from "../../_components/trade/useCover";
 import { WalletMenu } from "../../_components/trade/WalletMenu";
 import { useWorldCoverPanel, WorldCoverAction, WorldCoverDetails } from "../../_components/world/WorldCover";
 import type { WorldCoverArgs } from "../../_components/world/useWorldCover";
+import { rankActions, type ActionInput, type RankedAction } from "../actions";
 import type { StudioData } from "../data";
+import { breakEvenMove, eventRisk, replay as replayPlay } from "../history";
+import type { IntelResult } from "../intel";
 import { METHODS, methodInfo, type Method } from "../methods";
 import { curves, legAfter, payoff, scenarioRows, windowSigma, type PerpLeg } from "../payoff";
+import { EfficiencyPanel } from "./Efficiency";
+import { EventRiskPanel } from "./EventRisk";
 import { PayoffChart, pnl } from "./PayoffChart";
+import { ReplayPanel } from "./ReplayPanel";
+import { RiskIntel } from "./RiskIntel";
 import { TicketDialog } from "./TicketDialog";
 import h from "../hedge.module.css";
 
@@ -46,7 +53,7 @@ const iso = (ms: number) => new Date(ms).toISOString();
  * Position, market and release changes go through the URL (the server
  * reprices the seed); method and target change in place.
  */
-export function Studio({ data }: { data: StudioData }) {
+export function Studio({ data, intel }: { data: StudioData; intel: Promise<IntelResult> }) {
   const { seed, tab, sample } = data;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -120,8 +127,47 @@ export function Studio({ data }: { data: StudioData }) {
   const sd = windowSigma(seed.model);
   const stress = stressMove(seed.model);
 
+  // Measured history (the backtest's past windows of this release) and the play replayed through it.
+  const history = data.history;
+  const risk = useMemo(() => (history ? eventRisk(history, p.side, ticket.before.distance, sd) : null), [history, p.side, ticket.before.distance, sd]);
+  const replayed = useMemo(
+    () => (history ? replayPlay(history, { play: ticket.play, before, after, cost: ticket.cost.total, quote, priced: po.priced }) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- before/after are rebuilt each render from these inputs
+    [history, ticket, quote, po.priced, kept, p.notional, p.collateral],
+  );
+  const breakEven = breakEvenMove(po, p.side, Math.max(4 * sd, ticket.before.distance * 1.2));
+
+  // Every play this page can price on this position now, ranked by 3σ loss avoided per dollar.
+  const suggestedCut = defaultTarget;
+  const actions: RankedAction[] = useMemo(() => {
+    const items: ActionInput[] = [];
+    if (curLev > suggestedCut + 0.25) {
+      const t = timeoutTicket(ctx, { targetLeverage: suggestedCut, cut, restore, slippageBps: seed.defaultSlippageBps });
+      items.push({ method: "timeout", ticket: t, size: `Cut ${fmtLev(curLev)} → ${fmtLev(suggestedCut)}`, priced: t.executable });
+    }
+    const flat = timeoutTicket(ctx, { targetLeverage: 0, cut, restore, slippageBps: seed.defaultSlippageBps });
+    items.push({ method: "flat", ticket: flat, size: "Close all, reopen after", priced: flat.executable });
+    if (free > 0 && suggestedShield > 0) {
+      const sh = shieldTicket(ctx, { amount: suggestedShield, shield: cut, unshield: restore });
+      items.push({ method: "shield", ticket: sh, size: `Move ${fmtUsd(suggestedShield)} in`, priced: sh.executable });
+    }
+    for (const m of ["hedge", "floor"] as const) {
+      const available = m === "hedge" ? !!worldEventFor(seed.event.id) : !!updownAsset(p.symbol);
+      if (!available) continue;
+      const live = method === m && quote ? quote : null;
+      const t = m === "hedge" ? hedgeTicket(ctx, live) : floorTicket(ctx, live);
+      items.push({
+        method: m,
+        ticket: live ? t : { ...t, blockedReason: method === m ? "Waiting for World's live quote." : "Open it to get World's live quote." },
+        size: live ? `Buy ${live.contracts.toLocaleString("en-US")} contracts` : "Quote on open",
+        priced: !!live,
+      });
+    }
+    return rankActions(items);
+  }, [ctx, curLev, suggestedCut, cut, restore, seed.defaultSlippageBps, seed.event.id, free, suggestedShield, method, quote, p.symbol]);
+
   // Method and target live in the URL too (shareable), without a server round trip.
-  const hrefWith = (patch: Record<string, string | null>) => {
+  const hrefWith = (patch: Record<string, string | null>, path = base) => {
     const q = new URLSearchParams();
     if (sample) {
       q.set("sym", sample.symbol);
@@ -137,7 +183,7 @@ export function Studio({ data }: { data: StudioData }) {
       if (v === null) q.delete(k);
       else q.set(k, v);
     }
-    return `${base}?${q}`;
+    return `${path}?${q}`;
   };
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -161,11 +207,28 @@ export function Studio({ data }: { data: StudioData }) {
   const priced = po.priced;
   const outcome = quote?.outcome ?? null;
 
+  // A ranked action opens its play: in place on this tab, or on the other tab for the same position and release.
+  const pick = useCallback(
+    (a: RankedAction) => {
+      const info = methodInfo(a.method);
+      if (info.tab === tab) {
+        setMethod(a.method);
+        if (a.method === "timeout") setTarget(suggestedCut);
+        document.getElementById("calculator")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      router.push(hrefWith({ m: a.method, t: a.method === "timeout" ? String(suggestedCut) : null }, info.tab === "hedge" ? "/hedge" : "/hedge/neutralize") + "#calculator");
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hrefWith reads the same inputs
+    [tab, suggestedCut, router, sample, seed.key, seed.event.id, method, target],
+  );
+
   return (
-    <section id="calculator" className={h.studio} aria-labelledby="calc-h" data-pending={pending ? "" : undefined} aria-busy={pending}>
+    <>
+    <section id="calculator" className={h.studio} aria-labelledby="calc-h" data-pending={pending ? "" : undefined} aria-busy={pending} data-mode={sample ? "sample" : "own"}>
       <header className={h.studioHead}>
         <div>
-          <span className="eyebrow">Calculator</span>
+          <span className="eyebrow">{sample ? "Calculator · sample position" : "Calculator · your position, live"}</span>
           <h2 id="calc-h" className="h2">
             {tab === "hedge" ? "Hedge" : "Neutralize"} {p.symbol} {p.side} through {seed.event.title}
           </h2>
@@ -287,6 +350,18 @@ export function Studio({ data }: { data: StudioData }) {
             />
           </div>
           <ScenarioTable rows={rows} mark={p.markPrice} name={info.name} hedge={method === "hedge" && priced} priced={priced} />
+          <EventRiskPanel
+            history={history}
+            risk={risk}
+            symbol={p.symbol}
+            side={p.side}
+            distance={ticket.before.distance}
+            sd={sd}
+            odds={{ withEvent: ticket.before.withEvent, quiet: ticket.before.quiet }}
+            releaseAt={release}
+            now={data.now}
+            eventTitle={seed.event.title}
+          />
         </div>
 
         <div id="hz-plan" className={h.colPlan} role="tabpanel">
@@ -389,9 +464,41 @@ export function Studio({ data }: { data: StudioData }) {
               <Action data={data} method={method} ticket={ticket} lev={lev} shield={Math.min(shieldAmt, free)} world={world} worldOn={!!worldArgs} cover={cover} coverBuy={coverBuy} />
             </div>
           </div>
+          <EfficiencyPanel
+            method={method}
+            name={info.name}
+            ticket={ticket}
+            quote={quote}
+            priced={priced}
+            breakEven={breakEven}
+            rows={rows}
+            replay={replayed}
+            kind={history?.kind ?? null}
+            curLev={curLev}
+            lev={lev}
+            kept={kept}
+          />
         </div>
       </div>
+      {history && replayed ? <ReplayPanel history={history} replay={replayed} method={method} name={info.name} symbol={p.symbol} side={p.side} lev={fmtLev(curLev)} /> : null}
     </section>
+    <RiskIntel
+      ctx={{
+        symbol: p.symbol,
+        side: p.side,
+        notional: p.notional,
+        event: { id: seed.event.id, title: seed.event.title, releaseAt: release },
+        now: data.now,
+        odds: { withEvent: ticket.before.withEvent, quiet: ticket.before.quiet },
+        sd,
+        annualVol: seed.model.annualVol,
+        week: data.week,
+      }}
+      actions={actions}
+      intel={intel}
+      onPick={pick}
+    />
+    </>
   );
 }
 

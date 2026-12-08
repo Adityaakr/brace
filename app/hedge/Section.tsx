@@ -5,6 +5,8 @@ import { requestNow } from "../_lib/time";
 import { loadStudio, type Example, type StudioQuery } from "./data";
 import { HedgeTabs, TabsRow } from "./_components/HedgeTabs";
 import { Studio } from "./_components/Studio";
+import { SampleSection, YourPositions } from "./_components/Yours";
+import { loadIntel } from "./intel";
 import { TABS, methodInfo, type HedgeTab } from "./methods";
 import h from "./hedge.module.css";
 
@@ -184,10 +186,17 @@ async function Body({ tab, searchParams }: { tab: HedgeTab; searchParams: Search
     data.method,
     data.target ?? "",
   ].join(":");
+  // The cross-market read streams in after the calculator: started now, read by the calculator's risk panel.
+  const intel = loadIntel(data.seed.position.symbol, data.listed ? new Set(data.listed) : null);
+  const studio = <Studio key={key} data={data} intel={intel} />;
   return (
     <>
-      <Studio key={key} data={data} />
-      {data.examples.length ? <Examples tab={tab} examples={data.examples} /> : null}
+      <YourPositions data={data} tab={tab}>
+        {data.sample ? null : studio}
+      </YourPositions>
+      <SampleSection data={data} examples={data.examples.length ? <Examples tab={tab} examples={data.examples} /> : null}>
+        {data.sample ? studio : null}
+      </SampleSection>
     </>
   );
 }

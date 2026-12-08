@@ -9,6 +9,7 @@
  * a link, and a sample can be shared or read by an agent as it is.
  */
 import { classifySymbol } from "@/config/models";
+import { backtestKindOf, releaseHistory, type ReleaseHistory } from "@/lib/hedge/moves";
 import { allEvents, eventMoves, findEvent, upcomingEvents } from "@/lib/events";
 import { getAccount, getMarkets } from "@/lib/phoenix";
 import { isAddress } from "@/lib/phoenix/address";
@@ -31,6 +32,29 @@ export interface MinePosition {
   leverage: number;
   notional: number;
   marginMode: "cross" | "isolated";
+}
+
+/** One of the trader's own positions as the "Your positions" desk lists it: live, through its next release. */
+export interface YourRow {
+  key: string;
+  symbol: string;
+  side: "long" | "short";
+  leverage: number;
+  notional: number;
+  collateral: number;
+  marginMode: "cross" | "isolated";
+  markPrice: number;
+  liquidationPrice: number;
+  /** Adverse move to liquidation, fraction. */
+  distance: number;
+  unrealizedPnl: number;
+  /** The next release that moves it, with the modeled liq odds through it held as is and in a quiet window. */
+  event: { id: string; short: string; title: string; releaseAt: number } | null;
+  odds: { withEvent: number; quiet: number } | null;
+  /** Timeout's suggested target and the odds through the release at it. */
+  cut: { leverage: number; withEvent: number } | null;
+  /** Which World cover prices it on the Hedge tab: the Fed bracket, the hourly floor, or none. */
+  cover: "hedge" | "floor" | null;
 }
 
 export interface Example {
@@ -61,6 +85,16 @@ export interface StudioData {
   /** Timeout's target leverage from the URL, when given. */
   target: number | null;
   examples: Example[];
+  /** The book's positions, each priced through its own next release (empty with no book). */
+  yours: YourRow[];
+  /** `?pos=` named a position the book does not hold (closed, or another book's). */
+  missingPos: string | null;
+  /** How this market moved through past releases of this kind (the backtest's windows); null when it has none. */
+  history: ReleaseHistory | null;
+  /** Scheduled releases that move this market in the next seven days. */
+  week: { id: string; short: string; title: string; kind: EventDef["kind"]; releaseAt: number }[];
+  /** Phoenix's listed markets, for the cross-market panel (null when Phoenix did not answer). */
+  listed: string[] | null;
 }
 
 export type StudioQuery = Partial<Record<"sym" | "side" | "lev" | "margin" | "e" | "m" | "pos" | "t" | "a", string>>;
@@ -111,7 +145,10 @@ export async function loadStudio(tab: HedgeTab, q: StudioQuery, now: number): Pr
   const events = allEvents(markets?.values() ?? [], now);
   const mineRead = address ? await loadMine(address) : null;
   const account = mineRead?.account ?? null;
-  const own = account && q.pos ? findPosition(account, q.pos) : undefined;
+  // A book with open positions opens on its first one, unless the URL asks for a sample (an example, the Sample chip).
+  const wantsSample = !!(q.sym || q.side || q.lev || q.margin);
+  const own = account ? (q.pos ? findPosition(account, q.pos) : !wantsSample ? account.positions[0] : undefined) : undefined;
+  const missingPos = q.pos && !own ? q.pos : null;
 
   const builderFeeBps = flightEnabled(config) ? config.builderFeeBps : 0;
   const common = {
@@ -168,6 +205,10 @@ export async function loadStudio(tab: HedgeTab, q: StudioQuery, now: number): Pr
 
   const method = parseMethod(tab, q.m) ?? defaultMethod(tab, seed.event.id, symbol);
   const t = Number(q.t);
+  const kind = backtestKindOf(seed.event.kind, seed.event.id);
+  const week = upcomingEvents(events, now)
+    .filter((e) => e.releaseAt <= now + 7 * DAY && eventMoves(e, { symbol }, cls))
+    .map((e) => ({ id: e.id, short: e.short, title: e.title, kind: e.kind, releaseAt: e.releaseAt }));
   return {
     tab,
     now,
@@ -193,7 +234,62 @@ export async function loadStudio(tab: HedgeTab, q: StudioQuery, now: number): Pr
     method,
     target: Number.isFinite(t) && t >= 0 ? t : null,
     examples: examples(tab, { events, now, markets, stats, solUsd: seed.solUsd, common }),
+    yours: account ? yourRows(account, { events, now, markets, solUsd: seed.solUsd, common }) : [],
+    missingPos,
+    history: kind ? releaseHistory(symbol, kind) : null,
+    week,
+    listed: markets ? [...markets.keys()] : null,
   };
+}
+
+/** The book's positions, each through the next release that moves it: odds held as is, and at Timeout's suggested cut. */
+function yourRows(
+  account: Account,
+  args: {
+    events: EventDef[];
+    now: number;
+    markets: Map<string, MarketInfo> | null;
+    solUsd: number;
+    common: { builderFeeBps: number; flightRouted: boolean; defaultSlippageBps: number; maxSlippageBps: number };
+  },
+): YourRow[] {
+  return account.positions.map((p) => {
+    const cls = assetClassOf(args.markets, p.symbol);
+    const event = slate(args.events, args.now, p.symbol, cls)[0] ?? null;
+    const lev = p.collateral > 0 ? p.notional / p.collateral : p.leverage;
+    let odds: YourRow["odds"] = null;
+    let cut: YourRow["cut"] = null;
+    let distance = 0;
+    let liquidationPrice = p.phoenixLiquidationPrice ?? 0;
+    if (event) {
+      // Odds only: they do not depend on the book, so the desk skips a book read per position.
+      const seed = toTicketSeed({ account, position: p, event, takerFee: args.markets?.get(p.symbol)?.takerFee ?? 0.00035, book: null, solUsd: args.solUsd, demo: false, ...args.common });
+      const ctx = contextOf(seed);
+      const held = timeoutTicket(ctx, { targetLeverage: lev });
+      odds = { withEvent: held.before.withEvent, quiet: held.before.quiet };
+      distance = held.before.distance;
+      liquidationPrice = held.before.liquidationPrice;
+      const target = Math.max(1, Math.min(5, Math.floor(lev / 2)));
+      if (lev > target + 0.5) cut = { leverage: target, withEvent: timeoutTicket(ctx, { targetLeverage: target }).after.withEvent };
+    }
+    return {
+      key: positionKey(p),
+      symbol: p.symbol,
+      side: p.side,
+      leverage: lev,
+      notional: p.notional,
+      collateral: p.collateral,
+      marginMode: p.marginMode,
+      markPrice: p.markPrice,
+      liquidationPrice,
+      distance,
+      unrealizedPnl: p.unrealizedPnl,
+      event: event ? { id: event.id, short: event.short, title: event.title, releaseAt: event.releaseAt } : null,
+      odds,
+      cut,
+      cover: event && worldEventFor(event.id) ? "hedge" : updownAsset(p.symbol) ? "floor" : null,
+    };
+  });
 }
 
 interface ExampleSpec {

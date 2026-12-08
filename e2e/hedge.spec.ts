@@ -38,7 +38,7 @@ test("Hedge: a labelled sample, the four steps, the payoff, and nothing to sign"
   await expect(steps.nth(1)).toContainText("Liq odds through it");
   // The chart, and the same figures as a table: five scenarios.
   await expect(calc.getByRole("img", { name: /Profit and loss through the window/ })).toBeVisible();
-  await expect(calc.getByRole("table").getByRole("row")).toHaveCount(6);
+  await expect(calc.getByRole("table", { name: "Profit and loss by scenario" }).getByRole("row")).toHaveCount(6);
   // Both hedge methods, one selected; picking the other keeps it in the URL.
   const methods = calc.getByRole("tablist", { name: "Hedge method" });
   await expect(methods.getByRole("tab")).toHaveCount(2);
@@ -71,7 +71,9 @@ test("Neutralize: Timeout and Go flat price on the sample; the sample's side rep
   await methods.getByRole("tab", { name: /Go flat/ }).click();
   await expect(steps.nth(2)).toContainText("Close it all before the print");
   await expect(steps.nth(3)).toContainText("<0.01%");
-  await expect(calc.getByRole("columnheader", { name: "With Go flat" })).toBeVisible();
+  await expect(calc.getByRole("table", { name: "Profit and loss by scenario" }).getByRole("columnheader", { name: "With Go flat" })).toBeVisible();
+  // The replay follows the method.
+  await expect(calc.getByTestId("hedge-replay")).toContainText("Go flat replayed through");
 
   // Short: the server reprices the sample; the heading and steps follow.
   await calc.getByRole("button", { name: "Short", exact: true }).click();
@@ -101,4 +103,96 @@ test("a shared link opens on its method", async ({ page }) => {
   await expect(page.locator("#calculator").getByRole("tab", { name: /Go flat/ })).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
   await page.goto("/hedge?m=floor");
   await expect(page.locator("#calculator").getByRole("tab", { name: /Hourly floor/ })).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
+});
+
+test("no wallet: Your positions says so and offers a way in; the calculator runs on a sample below it", async ({ page }) => {
+  test.setTimeout(90_000);
+  await keyless(page);
+  await page.goto("/hedge");
+  const yours = page.getByTestId("your-positions");
+  await expect(yours.getByRole("heading", { name: "Your positions" })).toBeVisible({ timeout: 30_000 });
+  await expect(yours.locator('[data-state="no-book"]')).toContainText("Connect a wallet to hedge your real positions.");
+  await expect(yours.getByRole("button", { name: /connect|sign in/i }).first()).toBeVisible();
+  await expect(yours.getByLabel("Any Solana wallet address")).toBeVisible();
+  // The calculator lives in the sample section, labelled as one.
+  const sample = page.getByTestId("sample-section");
+  await expect(sample.getByRole("heading", { name: "Try it on a sample" })).toBeVisible();
+  await expect(sample.locator("#calculator")).toHaveAttribute("data-mode", "sample", { timeout: 30_000 });
+});
+
+test("the record behind the numbers: event risk, efficiency, the replay and risk intelligence", async ({ page }) => {
+  test.setTimeout(120_000);
+  await keyless(page);
+  await page.goto("/hedge/neutralize?sym=SOL&side=long&lev=20&margin=1000");
+  const calc = page.locator("#calculator");
+  await expect(calc).toBeVisible({ timeout: 30_000 });
+
+  // Past releases of this kind, measured: tiles and the distribution chart.
+  const risk = calc.getByTestId("event-risk");
+  await expect(risk).toContainText("Would have reached your liq");
+  await expect(risk).toContainText(/\d+ of \d+/);
+  await expect(risk.getByRole("img")).toBeVisible();
+
+  // What the play buys, priced: cost against the amount at risk, loss avoided per $1, basis risk counted.
+  const eff = calc.getByTestId("hedge-efficiency");
+  await expect(eff).toContainText("Loss avoided per $1");
+  await expect(eff).toContainText("Basis risk, counted.");
+
+  // The play replayed through every past release, held beside with.
+  const replay = calc.getByTestId("hedge-replay");
+  await expect(replay.getByRole("img")).toBeVisible();
+  const metrics = replay.getByRole("table", { name: "Replay summary" });
+  await expect(metrics.getByRole("row", { name: /Sample/ })).toContainText(/\d+ releases/);
+  await expect(metrics.getByRole("row", { name: /Max drawdown/ })).toBeVisible();
+  await expect(replay).toContainText("Method:");
+
+  // Risk intelligence: the regime banner, ranked actions, and the cross-market read (or why Phoenix has not answered).
+  const intel = page.getByTestId("risk-intel");
+  await expect(intel).toContainText("Releases that move SOL, next 7 days");
+  const actions = intel.getByRole("listitem");
+  expect(await actions.count()).toBeGreaterThanOrEqual(2);
+  const cross = intel.getByTestId("cross-market").or(intel.getByRole("status").filter({ hasText: "Cross-market read" }));
+  await expect(cross).toBeVisible({ timeout: 30_000 });
+  if (await intel.getByTestId("cross-market").isVisible()) {
+    await expect(intel.getByRole("table", { name: /Correlation of hourly log returns/ })).toContainText("SOL");
+    await expect(intel.getByTestId("beta-table")).toContainText("SOL (yours)");
+  }
+
+  // An action opens in the calculator above.
+  await actions.filter({ hasText: "Go flat" }).getByRole("button", { name: "Open" }).click();
+  await expect(calc.getByRole("tab", { name: /Go flat/ })).toHaveAttribute("aria-selected", "true");
+});
+
+test("a connected wallet with no Phoenix positions is told so; the sample stays below", async ({ page, baseURL }) => {
+  test.setTimeout(90_000);
+  await keyless(page);
+  // The fixture owner has never opened a Phoenix account: Brace's server reads it live and finds nothing.
+  await page.context().addCookies([{ name: "brace_book", value: "BraceTestWa11et1111111111111111111111111111", url: baseURL! }]);
+  await page.goto("/hedge");
+  const yours = page.getByTestId("your-positions");
+  // "error" only when Phoenix throttles the read: the page says so instead of inventing positions.
+  await expect(yours.locator('[data-state="no-positions"], [data-state="error"]')).toBeVisible({ timeout: 30_000 });
+  await expect(yours.getByTestId("your-position")).toHaveCount(0);
+  await expect(page.getByTestId("sample-section").locator("#calculator")).toHaveAttribute("data-mode", "sample");
+});
+
+/*
+ * A real wallet with open Phoenix positions, read-only: set E2E_REAL_BOOK to
+ * any public trader's address. Nothing is signed or sent.
+ */
+test("a real book: each open position is listed and priced, and the calculator opens on it", async ({ page }) => {
+  const book = process.env.E2E_REAL_BOOK;
+  test.skip(!book, "E2E_REAL_BOOK is not set");
+  test.setTimeout(90_000);
+  await keyless(page);
+  await page.goto(`/hedge?a=${book}`);
+  const rows = page.getByTestId("your-positions").getByTestId("your-position");
+  await expect(rows.first()).toBeVisible({ timeout: 45_000 });
+  await expect(page.locator("#calculator")).toHaveAttribute("data-mode", "own");
+  await rows.first().getByRole("link", { name: /^Neutralize / }).click();
+  await expect(page).toHaveURL(/\/hedge\/neutralize\?pos=/, { timeout: 30_000 });
+  // The Hedge view stays mounted, hidden, after a client navigation: read the one on screen.
+  const calc = page.locator("#calculator:visible");
+  await expect(calc.getByRole("heading", { level: 2 })).toContainText("Neutralize", { timeout: 30_000 });
+  await expect(calc).toHaveAttribute("data-mode", "own");
 });
