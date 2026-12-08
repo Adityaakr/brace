@@ -119,6 +119,27 @@ test.describe("wallets", () => {
     await expect(page.getByRole("banner").getByTestId("account")).toBeVisible();
   });
 
+  test("switching wallets waits for the one picked: a decline there never reads as success", async ({ page }) => {
+    await installMockWallets(page, [{ name: "Phantom" }, { name: "Solflare" }]);
+    await mockBalances(page, 1);
+    await page.goto("/calibration");
+    const modal = await openConnect(page);
+    await modal.getByTestId("wallet-phantom").click();
+    await expect(modal).toBeHidden({ timeout: 5_000 });
+    const phantom = (await mockWallets(page)).addresses.Phantom;
+
+    // Phantom signs; now pick Solflare and decline it.
+    await page.getByRole("banner").getByTestId("account").click();
+    await page.getByTestId("account-menu").getByTestId("switch-wallet").click();
+    await expect(modal).toBeVisible();
+    await setMockMode(page, "Solflare:connect", "reject");
+    await modal.getByTestId("wallet-solflare").click();
+    await expect(modal.getByTestId("connect-error")).toHaveText(/You declined in Solflare/);
+    await expect(modal.getByTestId("connect-success")).toHaveCount(0);
+    await expect(modal).toBeVisible();
+    await expect(page.getByRole("banner").getByTestId("account").getByTestId("account-identity")).toHaveText(short(phantom));
+  });
+
   test("on a phone with no wallet, each wallet opens Brace in its own app", async ({ page, isMobile }) => {
     test.skip(!isMobile, "phones only");
     await page.goto("/calibration");

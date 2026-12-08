@@ -97,7 +97,7 @@ export async function signWithBrace(tx: Uint8Array, opts: SignOptions = {}): Pro
   const address = await preflightFresh(opts);
   if (!canSignCurrent().sign) throw signerError("unsupported", `${walletSnapshot().name ?? "This wallet"} can only sign and send by itself, which this step does not allow. Use another wallet.`);
   try {
-    const signed = await withTimeout(signTransaction(tx), opts.timeoutMs ?? SIGN_TIMEOUT_MS);
+    const signed = await withTimeout(signTransaction(tx, address), opts.timeoutMs ?? SIGN_TIMEOUT_MS);
     // The fee is about to be spent: read the balance again shortly after.
     setTimeout(() => void refreshBalances(address), 8_000);
     return signed;
@@ -113,7 +113,7 @@ export async function signWithBrace(tx: Uint8Array, opts: SignOptions = {}): Pro
 export async function signAndSendWithBrace(tx: Uint8Array, opts: SignOptions = {}): Promise<Uint8Array> {
   const address = await preflightFresh(opts);
   try {
-    const sig = await signAndSendTransaction(tx);
+    const sig = await signAndSendTransaction(tx, address);
     setTimeout(() => void refreshBalances(address), 8_000);
     return sig;
   } catch (e) {

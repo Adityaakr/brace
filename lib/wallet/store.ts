@@ -24,6 +24,7 @@
 import { useSyncExternalStore } from "react";
 import type { Wallet, WalletAccount } from "@wallet-standard/base";
 import { braceNetwork } from "./network";
+import { signerError } from "./errors";
 
 const LAST_KEY = "brace.wallet.last";
 const PREFER_KEY = "brace.wallet.prefer";
@@ -228,7 +229,8 @@ export async function connect(name: string, opts: { silent?: boolean } = {}): Pr
     const feature = (wallet.features as Record<string, { connect: (i?: { silent?: boolean }) => Promise<{ accounts: readonly WalletAccount[] }> }>)[
       "standard:connect"
     ];
-    const { accounts } = await feature.connect(opts.silent ? { silent: true } : undefined);
+    // A wallet that never answers must not leave every wallet button disabled.
+    const { accounts } = await withConnectTimeout(feature.connect(opts.silent ? { silent: true } : undefined), name, opts.silent);
     const account = accounts.find((a) => a.chains.some((c) => c.startsWith("solana:"))) ?? accounts[0];
     if (!account) {
       if (opts.silent) publish({ connecting: null });
@@ -252,6 +254,29 @@ export async function connect(name: string, opts: { silent?: boolean } = {}): Pr
     publish({ status: activeKind() ? "connected" : "error", connecting: null, error: e instanceof Error ? e.message : String(e) });
     throw e;
   }
+}
+
+/** How long a wallet may take to answer a connect: a person approving it, or a silent check. */
+const CONNECT_TIMEOUT_MS = 120_000;
+const SILENT_TIMEOUT_MS = 10_000;
+
+function withConnectTimeout<T>(p: Promise<T>, name: string, silent?: boolean): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(
+      () => reject(signerError("timeout", `${name} did not answer. Open it, then choose it again.`)),
+      silent ? SILENT_TIMEOUT_MS : CONNECT_TIMEOUT_MS,
+    );
+    p.then(
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      (e: unknown) => {
+        clearTimeout(t);
+        reject(e);
+      },
+    );
+  });
 }
 
 function watch(wallet: Wallet) {
@@ -289,9 +314,25 @@ export async function disconnect(): Promise<void> {
   if (external) {
     const ext = external;
     external = null;
+    // Publish now: until Privy's logout resolves, nothing may still look like it signs for this wallet.
+    publish();
     await Promise.resolve(ext.disconnect?.()).catch(() => undefined);
   }
   await disconnectBrowser();
+}
+
+/** The address that signs right now (what `signTransaction` would use). */
+function signingAddress(): string | null {
+  const kind = activeKind();
+  return kind === "embedded" ? (external?.address ?? null) : kind === "browser" ? (current?.account.address ?? null) : null;
+}
+
+/** Refuse when the signer changed since the caller's checks (a sign-out or switch in between). */
+function expectSigner(expected: string | undefined): void {
+  const now = signingAddress();
+  if (expected && now !== expected) {
+    throw signerError("wrong-wallet", now ? "The signing wallet changed. Review again with the wallet you want to use." : undefined);
+  }
 }
 
 /** The chains the active signer says it supports (empty when unknown). */
@@ -305,7 +346,8 @@ export function activeChains(): readonly string[] {
  * App code calls `signWithBrace` in lib/wallet/signer.ts, which adds the
  * checks and the error wording; this is its last step.
  */
-export async function signTransaction(tx: Uint8Array): Promise<Uint8Array> {
+export async function signTransaction(tx: Uint8Array, expected?: string): Promise<Uint8Array> {
+  expectSigner(expected);
   const kind = activeKind();
   if (kind === "embedded" && external) return external.signTransaction(tx);
   if (!current) throw new Error("Wallet not connected.");
@@ -318,7 +360,8 @@ export async function signTransaction(tx: Uint8Array): Promise<Uint8Array> {
 }
 
 /** Fallback for wallets that only sign-and-send: returns the signature bytes. */
-export async function signAndSendTransaction(tx: Uint8Array): Promise<Uint8Array> {
+export async function signAndSendTransaction(tx: Uint8Array, expected?: string): Promise<Uint8Array> {
+  expectSigner(expected);
   const kind = activeKind();
   if (kind === "embedded" && external?.signAndSendTransaction) return external.signAndSendTransaction(tx);
   if (!current) throw new Error("Wallet not connected.");

@@ -15,11 +15,11 @@
  * send or wallets connect. It closes itself once a signer is ready.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { closeConnect, sendEmailCode, useAuth, verifyEmailCode } from "@/lib/auth/store";
+import { closeConnect, retryCreateWallet, sendEmailCode, useAuth, verifyEmailCode } from "@/lib/auth/store";
 import { braceNetwork } from "@/lib/wallet/network";
 import { MOBILE_WALLETS, inWalletBrowser, isMobileUA } from "@/lib/wallet/deeplinks";
 import { toSignerError } from "@/lib/wallet/errors";
-import { connect, useWallet } from "@/lib/wallet/store";
+import { connect, selectSigner, useWallet } from "@/lib/wallet/store";
 import { Icon } from "../Icon";
 import s from "./connect.module.css";
 
@@ -49,8 +49,9 @@ export default function ConnectModal() {
   const view = auth.modal ?? "all";
   const emailOn = auth.configured && view === "all";
 
-  // Close once a signer is ready after something the trader did here.
-  const [armed, setArmed] = useState<null | "email" | "wallet">(null);
+  // Close once the signer the trader asked for here is ready: the embedded wallet after email
+  // sign-in, or the very browser wallet they picked (not whichever wallet was already signing).
+  const [armed, setArmed] = useState<null | { kind: "email" } | { kind: "wallet"; name: string }>(null);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,7 +67,13 @@ export default function ConnectModal() {
   }, [open]);
 
   const signerReady =
-    wallet.status === "connected" && wallet.address && (armed === "wallet" ? wallet.kind === "browser" : armed === "email" ? wallet.kind === "embedded" : false);
+    wallet.status === "connected" &&
+    Boolean(wallet.address) &&
+    (armed?.kind === "wallet"
+      ? wallet.kind === "browser" && wallet.browser?.name === armed.name && wallet.connecting !== armed.name
+      : armed?.kind === "email"
+        ? wallet.kind === "embedded"
+        : false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (armed && signerReady) setDone(true);
@@ -121,7 +128,7 @@ export default function ConnectModal() {
               <>
                 <EmailSection
                   onStart={() => {
-                    setArmed("email");
+                    setArmed({ kind: "email" });
                     setError(null);
                   }}
                   creating={auth.creatingWallet || (auth.authenticated && !wallet.embedded)}
@@ -133,11 +140,14 @@ export default function ConnectModal() {
               </>
             ) : null}
             <WalletList
-              onStart={() => {
-                setArmed("wallet");
+              onStart={(name) => {
+                setArmed({ kind: "wallet", name });
                 setError(null);
               }}
-              onError={setError}
+              onError={(m) => {
+                if (m) setArmed(null);
+                setError(m);
+              }}
             />
             {error ? (
               <p key={error} className={`${s.alert} toast-in`} role="alert" data-testid="connect-error">
@@ -223,6 +233,8 @@ function EmailSection({ onStart, creating, authError }: { onStart: () => void; c
     setSt({ step: "verifying", email: st.email, sentAt: st.sentAt });
     try {
       await verifyEmailCode(value);
+      // Signing in with email here means the Brace wallet signs, even if a browser wallet was signing.
+      selectSigner("embedded");
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
       setCode("");
@@ -242,9 +254,14 @@ function EmailSection({ onStart, creating, authError }: { onStart: () => void; c
         </div>
         <p className={s.hint}>A Solana wallet secured by Privy. Only you can approve its transactions.</p>
         {authError ? (
-          <p className={s.fieldErr} role="alert">
-            {authError}
-          </p>
+          <>
+            <p className={s.fieldErr} role="alert">
+              {authError}
+            </p>
+            <button type="button" className="btn btn-sm" onClick={() => void retryCreateWallet()} data-testid="retry-create-wallet">
+              Try again
+            </button>
+          </>
         ) : null}
       </section>
     );
@@ -349,7 +366,7 @@ function EmailSection({ onStart, creating, authError }: { onStart: () => void; c
   );
 }
 
-function WalletList({ onStart, onError }: { onStart: () => void; onError: (m: string | null) => void }) {
+function WalletList({ onStart, onError }: { onStart: (name: string) => void; onError: (m: string | null) => void }) {
   const w = useWallet();
   const [mobile, setMobile] = useState(false);
   const [here, setHere] = useState("");
@@ -370,7 +387,7 @@ function WalletList({ onStart, onError }: { onStart: () => void; onError: (m: st
 
   async function pick(name: string) {
     onError(null);
-    onStart();
+    onStart(name);
     try {
       await connect(name);
     } catch (e) {

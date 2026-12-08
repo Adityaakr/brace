@@ -179,6 +179,20 @@ export async function exportWallet(address: string): Promise<void> {
 export async function createWallet(): Promise<void> {
   await actions?.createWallet();
 }
+/** Make the email account's Brace wallet again, after an attempt failed. Shows progress and the error, if any. */
+export async function retryCreateWallet(): Promise<void> {
+  if (!actions || state.creatingWallet) return;
+  publishAuth({ error: null, creatingWallet: true });
+  try {
+    await actions.createWallet();
+  } catch (e) {
+    const raw = e instanceof Error ? e.message : String(e);
+    // "already has" means a wallet exists after all: Privy lists it next.
+    if (!/already/i.test(raw)) publishAuth({ error: `Could not create your Brace wallet: ${raw.slice(0, 120)}` });
+  } finally {
+    publishAuth({ creatingWallet: false });
+  }
+}
 export async function fundWallet(address: string): Promise<void> {
   await actions?.fund(address);
 }

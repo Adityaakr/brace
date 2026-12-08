@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { inPrivyUi } from "@/lib/auth/privy-layer";
-import { exportWallet, signIn } from "@/lib/auth/store";
+import { exportWallet, retryCreateWallet, signIn } from "@/lib/auth/store";
 import { refreshBalances } from "@/lib/wallet/balance";
 import { runWalletCheck, type CheckStep } from "@/lib/wallet/check-client";
 import { disconnectWallet, shortAddress as short, signOutBrace, switchSigner, useBraceAccount, type SignerSource } from "@/lib/wallet/account";
@@ -364,6 +364,12 @@ export function AccountMenu() {
             <p className={s.warn} role="alert">
               {acct.error}
             </p>
+          ) : null}
+          {acct.error && acct.status === "creating-wallet" ? (
+            <button type="button" role="menuitem" className={s.item} onClick={() => void retryCreateWallet()}>
+              <Icon name="retry" size={16} />
+              <span>Try creating the wallet again</span>
+            </button>
           ) : null}
           <p className="tiny faint">
             {signer?.kind === "embedded"

@@ -20,7 +20,8 @@ class PrivyBoundary extends Component<{ children: ReactNode }, { failed: boolean
   componentDidCatch(e: unknown) {
     const raw = e instanceof Error ? e.message : String(e);
     attachExternalWallet(null);
-    publishAuth({ phase: "ready", error: `Email sign-in stopped working (${raw.slice(0, 120)}). Reload the page to try again; browser wallets still connect.` });
+    // The email session is gone with the SDK: say so everywhere, so nothing waits on it.
+    publishAuth({ phase: "ready", authenticated: false, user: null, wallets: [], active: null, creatingWallet: false, error: `Email sign-in stopped working (${raw.slice(0, 120)}). Reload the page to try again; browser wallets still connect.` });
   }
   render() {
     return this.state.failed ? null : this.props.children;

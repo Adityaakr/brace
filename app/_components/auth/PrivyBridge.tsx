@@ -159,6 +159,10 @@ function Bridge() {
   // A signed-in account with no embedded wallet yet (created on first sign-in; this covers a
   // sign-in where Privy's automatic creation did not run): create it once.
   const creating = useRef(false);
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    creating.current = false; // another account gets its own attempt
+  }, [userId]);
   const needsWallet = ready && authenticated && walletsReady && !list.length;
   useEffect(() => {
     if (!needsWallet || creating.current) return;
@@ -171,6 +175,7 @@ function Bridge() {
           const raw = e instanceof Error ? e.message : String(e);
           // "already has" means create-on-login finished first: not a failure.
           if (!/already/i.test(raw)) publishAuth({ error: `Could not create your Brace wallet: ${raw.slice(0, 120)}` });
+          creating.current = false; // "Try again" (retryCreateWallet) can run it again
         })
         .finally(() => publishAuth({ creatingWallet: false }));
     }, 4_000);
