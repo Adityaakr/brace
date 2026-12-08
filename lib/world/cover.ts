@@ -74,7 +74,8 @@ export async function worldCover(req: WorldCoverRequest, who: Who, client: World
   } catch {
     maxContracts = null;
   }
-  const size = sizeCover(req.payoutUsd, ask, maxContracts);
+  // The market view's ticket sizes by spend: World's AMM prices any size, so the top of book is not a cap.
+  const size = req.spendUsd !== undefined ? { spendUsd: req.spendUsd, contracts: req.spendUsd / ask, capped: false } : sizeCover(req.payoutUsd, ask, maxContracts);
   if (!size) {
     return { ...base, state: "no-market", reason: "World's book is empty at this size.", fallback: { url, label: "Open on World" }, options };
   }
@@ -158,7 +159,8 @@ async function resolveTarget(req: WorldCoverRequest, client: WorldClient, now: n
         refusal: { ...base, state: "no-market", reason: "No bracket on World's market prices against this position right now.", fallback: { url, label: "Open on World" }, options },
       };
     }
-    return { market, side: "yes", pays: `the Fed's decision is “${market.label}”`, eventTicker: ev.ticker, url, options };
+    const no = !!req.market && req.outcome === "no";
+    return { market, side: no ? "no" : "yes", pays: `the Fed's decision is ${no ? "not " : ""}“${market.label}”`, eventTicker: ev.ticker, url, options };
   }
 
   if (req.kind === "updown") return updownTarget(req, client, now, meter);

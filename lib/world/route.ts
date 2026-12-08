@@ -40,8 +40,12 @@ export function parseCoverRequest(raw: unknown, opts: { wallet: boolean }): Worl
   if (o.side !== "long" && o.side !== "short") throw new BadRequest("side must be long or short");
   const eventId = typeof o.eventId === "string" ? o.eventId.trim() : "";
   if (!EVENT_ID.test(eventId)) throw new BadRequest("eventId must be a Brace event id");
-  const payoutUsd = Number(o.payoutUsd);
+  const spendUsd = o.spendUsd === undefined || o.spendUsd === null ? undefined : Number(o.spendUsd);
+  if (spendUsd !== undefined && (!Number.isFinite(spendUsd) || spendUsd < 1 || spendUsd > 25_000)) throw new BadRequest("spendUsd must be between 1 and 25000");
+  // A spend-sized order needs no payout target; it is echoed as the spend.
+  const payoutUsd = o.payoutUsd === undefined && spendUsd !== undefined ? spendUsd : Number(o.payoutUsd);
   if (!Number.isFinite(payoutUsd) || payoutUsd < 1 || payoutUsd > 250_000) throw new BadRequest("payoutUsd must be between 1 and 250000");
+  if (o.outcome !== undefined && o.outcome !== "yes" && o.outcome !== "no") throw new BadRequest("outcome must be yes or no");
   const slippageBps = o.slippageBps === undefined ? 100 : Number(o.slippageBps);
   if (!Number.isInteger(slippageBps) || slippageBps < 10 || slippageBps > 1000) throw new BadRequest("slippageBps must be 10–1000");
   const symbol = typeof o.symbol === "string" && /^[A-Za-z0-9-]{1,24}$/.test(o.symbol) ? o.symbol : undefined;
@@ -53,6 +57,8 @@ export function parseCoverRequest(raw: unknown, opts: { wallet: boolean }): Worl
     side: o.side,
     eventId,
     payoutUsd,
+    ...(spendUsd !== undefined ? { spendUsd: Math.round(spendUsd * 100) / 100 } : {}),
+    ...(o.outcome === "yes" || o.outcome === "no" ? { outcome: o.outcome } : {}),
     slippageBps,
     symbol,
     market,

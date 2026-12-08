@@ -22,6 +22,7 @@ import { worldCover } from "./cover";
 import { pickRound, updownAsset, worldEventFor } from "./events";
 import { defaultBracket, isStale, payLine, quoteAge, sizeCover } from "./hedge";
 import { confirmOnce, inspectWorldSigned, LandError, ORDER_TOKEN_TTL_MS, orderToken } from "./land";
+import { parseCoverRequest } from "./route";
 import { hawkishRank, midOf, parseEvent, parseEventHistory, parseOrder, parsePositions } from "./parse";
 import type { WorldCoverQuote, WorldCoverRefusal } from "./types";
 
@@ -188,6 +189,21 @@ describe("hedge arithmetic", () => {
   });
 });
 
+describe("world cover request", () => {
+  const base = { kind: "updown", side: "long", eventId: "world-sol-15", market: "WXSOL15M-26DEC081400-15" };
+  it("takes a spend in dollars instead of a payout, and the outcome to buy", () => {
+    expect(parseCoverRequest({ ...base, spendUsd: 12.345 }, { wallet: false })).toMatchObject({ spendUsd: 12.35, payoutUsd: 12.345 });
+    expect(parseCoverRequest({ ...base, spendUsd: 5, payoutUsd: 9, outcome: "no" }, { wallet: false })).toMatchObject({ spendUsd: 5, payoutUsd: 9, outcome: "no" });
+    expect(parseCoverRequest({ ...base, payoutUsd: 25 }, { wallet: false })).not.toHaveProperty("spendUsd");
+  });
+  it("refuses spends outside $1–$25,000 and unknown outcomes", () => {
+    expect(() => parseCoverRequest({ ...base, spendUsd: 0.5 }, { wallet: false })).toThrow(/spendUsd/);
+    expect(() => parseCoverRequest({ ...base, spendUsd: 25_001 }, { wallet: false })).toThrow(/spendUsd/);
+    expect(() => parseCoverRequest({ ...base, spendUsd: "lots" }, { wallet: false })).toThrow(/spendUsd/);
+    expect(() => parseCoverRequest({ ...base, spendUsd: 5, outcome: "maybe" }, { wallet: false })).toThrow(/outcome/);
+  });
+});
+
 describe("world cover", () => {
   it("without a key: unavailable, with a deep link naming the bracket", async () => {
     const { m, c } = client(fedRoutes(), {});
@@ -226,6 +242,18 @@ describe("world cover", () => {
     const r = (await worldCover({ kind: "hedge", eventId: "fed-2026-12-09", side: "long", payoutUsd: 25 }, IN_OK, c, { now: NOW })) as WorldCoverQuote;
     expect(r).toMatchObject({ capped: true, getUsd: 10, wantedUsd: 25 });
     expect(new URL(m.calls.find((x) => x.url.includes("/order?"))!.url).searchParams.get("amount")).toBe("220000");
+  });
+  it("the market view's ticket sizes by spend: the dollar amount goes to World as is, past the top of the book", async () => {
+    const { m, c } = client(fedRoutes(50, 2000, 10));
+    const r = (await worldCover({ kind: "hedge", eventId: "fed-2026-12-09", side: "long", market: "WXFEDTARGET-26DEC-3", payoutUsd: 50, spendUsd: 50 }, IN_OK, c, { now: NOW })) as WorldCoverQuote;
+    expect(r).toMatchObject({ state: "ok", capped: false, payUsd: 50, getUsd: 2000, side: "yes" });
+    expect(new URL(m.calls.find((x) => x.url.includes("/order?"))!.url).searchParams.get("amount")).toBe("50000000");
+  });
+  it("buys No on a bracket when the market view asks for it", async () => {
+    const { c } = client(fedRoutes());
+    const r = (await worldCover({ kind: "hedge", eventId: "fed-2026-12-09", side: "long", market: "WXFEDTARGET-26DEC-3", outcome: "no", payoutUsd: 5, spendUsd: 5 }, IN_OK, c, { now: NOW })) as WorldCoverQuote;
+    expect(r).toMatchObject({ state: "ok", side: "no", marketTicker: "WXFEDTARGET-26DEC-3" });
+    expect(r.pays).toMatch(/is not “50\+ bps increase”/);
   });
   it("returns the unsigned transaction only when a wallet asks", async () => {
     const { c } = client([[/\/order\?/, 200, ORDER(0.55, 25, "BASE64TX")], ...fedRoutes()]);

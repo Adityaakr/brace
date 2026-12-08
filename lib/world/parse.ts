@@ -5,6 +5,7 @@
  * timestamps as Unix seconds.
  */
 import { CASH_MINT, TOKEN_DECIMALS, worldEventUrl, worldMarketUrl } from "./config";
+import { rulesOf } from "./market";
 import type { WorldEvent, WorldHistory, WorldMarket, WorldPosition } from "./types";
 
 type Raw = Record<string, unknown>;
@@ -82,6 +83,7 @@ export function parseMarket(m: unknown): WorldMarket {
     openPrice: chainlinkUsd(meta.open_price),
     closePrice: chainlinkUsd(meta.close_price),
     result: str(m.result).toLowerCase(),
+    rules: rulesOf(m),
   };
   out.prob = midOf(out);
   return out;

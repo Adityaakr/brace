@@ -6,6 +6,8 @@
  *             {apiUrl}/api/v1/event/{ticker}/percentage-history?startTs&endTs&resolution
  *             {apiUrl}/api/v1/events?seriesTicker&status&withNestedMarkets
  *             {apiUrl}/api/v1/market/{ticker}/orderbook
+ *             {apiUrl}/api/v1/market/{ticker}/percentage-history?startTs&endTs&resolution
+ *             {apiUrl}/api/v1/trades/by-market/{ticker}?limit
  *             {apiUrl}/api/v1/positions?wallet=
  *   Order     {quoteUrl}/order?inputMint&outputMint&amount[&userPublicKey]…
  *   Lander    {landerUrl}  JSON-RPC sendTransaction (adds World's co-signature)
@@ -36,6 +38,7 @@ import {
   type OrderQuote,
   type TopOfBook,
 } from "./parse";
+import { parseBook, parsePercentHistory, parseTrades, type BookTop, type MarketTrade, type Point } from "./market";
 import type { WorldEvent, WorldHistory, WorldMarket, WorldPosition } from "./types";
 import { boardFrom, ROUND_WINDOWS, roundSeries, type UpDownBoard } from "./updown";
 
@@ -190,6 +193,38 @@ export class WorldClient {
 
   orderbook(marketTicker: string, meter?: Meter): Promise<TopOfBook> {
     return this.read(`/api/v1/market/${encodeURIComponent(marketTicker)}/orderbook`, parseOrderbook, 2_000, meter, 15_000);
+  }
+
+  /** Both outcomes' top of book, with sizes and the snapshot time. */
+  book(marketTicker: string, meter?: Meter): Promise<{ yes: BookTop | null; no: BookTop | null }> {
+    return this.read(`/api/v1/market/${encodeURIComponent(marketTicker)}/orderbook`, parseBook, 2_000, meter, 15_000);
+  }
+
+  /** Recent on-chain fills on one market, newest first (redemptions left out). */
+  trades(marketTicker: string, mints: { yes: string | null; no: string | null }, limit = 40, meter?: Meter): Promise<MarketTrade[]> {
+    const q = new URLSearchParams({ limit: String(Math.max(1, Math.min(250, limit))) });
+    return this.read(`/api/v1/trades/by-market/${encodeURIComponent(marketTicker)}?${q}`, (r) => parseTrades(r, mints), 4_000, meter, 60_000);
+  }
+
+  /**
+   * One market's YES probability per `resolutionSec` bucket, rebuilt by World
+   * from both books. The window is aligned to the bucket so viewers of the
+   * same market share one read.
+   */
+  marketHistory(marketTicker: string, startMs: number, endMs: number, resolutionSec: number, meter?: Meter): Promise<Point[]> {
+    const step = Math.max(1, Math.round(resolutionSec)) * 1000;
+    const q = new URLSearchParams({
+      startTs: String(Math.floor(Math.floor(startMs / step) * step / 1000)),
+      endTs: String(Math.floor(Math.ceil(endMs / step) * step / 1000)),
+      resolution: String(Math.max(1, Math.round(resolutionSec))),
+    });
+    return this.read(`/api/v1/market/${encodeURIComponent(marketTicker)}/percentage-history?${q}`, parsePercentHistory, Math.min(30_000, step), meter, 60_000);
+  }
+
+  /** The latest settled events of a series (past Up/Down rounds), newest first. */
+  finalizedEvents(seriesTicker: string, limit = 8, meter?: Meter): Promise<WorldEvent[]> {
+    const q = new URLSearchParams({ seriesTicker, status: "finalized", withNestedMarkets: "true", limit: String(limit) });
+    return this.read(`/api/v1/events?${q}`, parseEvents, 20_000, meter, 120_000);
   }
 
   positions(wallet: string, meter?: Meter): Promise<WorldPosition[]> {

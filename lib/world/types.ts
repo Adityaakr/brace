@@ -37,6 +37,8 @@ export interface WorldMarket {
   closePrice?: number | null;
   /** "yes" / "no" once World has resolved the market, else "". */
   result?: string;
+  /** World's rules for the market, rendered (lib/world/market.ts `rulesOf`). */
+  rules?: string[];
 }
 
 /** Where World says a market settles from (event-level `settlementSources`). */
@@ -105,6 +107,13 @@ export interface WorldCoverRequest {
   market?: string;
   /** USD the hedge should pay if it wins: the margin at risk. */
   payoutUsd: number;
+  /**
+   * USD to spend instead of a payout to reach (the market view's ticket):
+   * the order is priced for this spend and not capped at the top of book.
+   */
+  spendUsd?: number;
+  /** Hedge with `market` set: which outcome of that market to buy (default YES). */
+  outcome?: "yes" | "no";
   /** User wallet: present only when asking for a transaction to sign. */
   wallet?: string;
   slippageBps?: number;
