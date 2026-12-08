@@ -2,7 +2,7 @@
   "name": "brace",
   "version": "0.1.0",
   "private": true,
-  "description": "Liquidation risk has a calendar.",
+  "description": "Stay leveraged. Hedge the news.",
   "scripts": {
     "dev": "next dev",
     "build": "tsx scripts/site-docs.mts && next build",

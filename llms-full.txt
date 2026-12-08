@@ -1,6 +1,6 @@
 # Brace Markets
 
-> The event-risk desk for leveraged traders on Solana. Before a Fed decision, CPI or jobs report, Brace shows each Phoenix perp position the modeled odds that it is liquidated before the release is over, how much of that the release itself adds, and what prediction markets price. Then it lets the trader take that risk off in one ticket: cut leverage for the window, add margin, or hedge on World's prediction markets. Every transaction is signed in the trader's own wallet. A Solana Foundation Perps & Prediction Markets hackathon entry, built from Dec 3, 2026.
+> Stay leveraged. Hedge the news. Brace Markets is the event-risk desk for leveraged traders on Solana. Before a Fed decision, CPI or jobs report, Brace shows each Phoenix perp position the modeled odds that it is liquidated before the release is over, how much of that the release itself adds, and what prediction markets price. Then it lets the trader take that risk off in one ticket: cut leverage for the window, add margin, or hedge on World's prediction markets. Every transaction is signed in the trader's own wallet. A Solana Foundation Perps & Prediction Markets hackathon entry, built from Dec 3, 2026.
 
 Facts an agent should get right:
 
@@ -91,7 +91,8 @@ The rest of this file is the README and the main docs of the repository, in full
 
 # Brace Markets
 
-**The event-risk desk for leveraged traders on Solana.** Before the Fed, CPI
+**Stay leveraged. Hedge the news.** Brace is the event-risk desk for leveraged
+traders on Solana. Before the Fed, CPI
 or a jobs report, Brace shows each [Phoenix](https://phoenix.trade) perp
 position the modeled odds that it is liquidated before the release is over,
 how much of that the release itself adds, and what the crowd prices. Then it lets the trader take that risk off in one ticket: cut

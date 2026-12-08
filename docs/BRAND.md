@@ -14,7 +14,7 @@ Everything here comes from one file, [`app/_lib/brand.ts`](../app/_lib/brand.ts)
 | **Brace** | Running copy after that, possessives, and compound names | "Brace never holds a key", "Brace's model", "Brace wallet", "Brace receipt", "Brace event risk" |
 | **Brace** | Labels that home screens cut short | the manifest `short_name` and the iOS home-screen title (both cut near twelve characters) |
 
-The headline stays as it is: "Liquidation risk has a calendar." ([`headline.ts`](../app/_lib/headline.ts)). The page title is the name, then the headline.
+The headline is "Stay leveraged. Hedge the news.", set in two lines on the landing hero, and under it the subline "See your liquidation odds through every Fed, CPI and earnings release, and hedge on World in one tap without closing your position." Both live in [`headline.ts`](../app/_lib/headline.ts) (Dec 8, 2026; it replaced "Liquidation risk has a calendar."). The page title is the name, then the headline; the meta description is the headline, then the subline. `e2e/smoke.spec.ts` ("one headline everywhere") checks that the hero, footer, title, meta and social descriptions and the OG card's alt text agree, on desktop and phone.
 
 ## The mark
 

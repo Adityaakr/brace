@@ -5,7 +5,8 @@
 
 # Brace Markets
 
-**The event-risk desk for leveraged traders on Solana.** Before the Fed, CPI
+**Stay leveraged. Hedge the news.** Brace is the event-risk desk for leveraged
+traders on Solana. Before the Fed, CPI
 or a jobs report, Brace shows each [Phoenix](https://phoenix.trade) perp
 position the modeled odds that it is liquidated before the release is over,
 how much of that the release itself adds, and what the crowd prices. Then it lets the trader take that risk off in one ticket: cut

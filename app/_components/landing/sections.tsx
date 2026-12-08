@@ -36,7 +36,7 @@ import { BACKTEST, pooled } from "../../_lib/backtest";
 import { getLanding, rungAt, venueNow, type Ladder, type LandingData } from "../../_lib/landing";
 import { eventHref, tradeHref } from "../../_lib/links";
 import { sparks } from "../../_lib/spark";
-import { HEADLINE } from "../../_lib/headline";
+import { HEADLINE, HEADLINE_LINES, SUBLINE } from "../../_lib/headline";
 import { requestNow } from "../../_lib/time";
 import { EVENT_TYPES, movesSummary, weekDays } from "../../_lib/week";
 import s from "./landing.module.css";
@@ -123,14 +123,11 @@ export function Hero() {
         </Suspense>
         <h1 id="hero-h" className={s.h1}>
           <span className="sr-only">Brace Markets: </span>
-          {HEADLINE}
+          {/* One line each, at every width; the space keeps the text one sentence for readers and tests. */}
+          <span className={s.h1Line}>{HEADLINE_LINES[0]}</span>{" "}
+          <span className={s.h1Line}>{HEADLINE_LINES[1]}</span>
         </h1>
-        <p className={s.heroSub}>
-          Earnings, token unlocks, options expiries, central banks on the other side of the world, jobs reports: something
-          scheduled moves your market almost every day. Brace Markets marks each one on the chart, shows you what the crowd
-          expects, and tells you the odds it liquidates your position before you place&nbsp;the&nbsp;trade. Trade the perp on Phoenix and the
-          event itself on World, both on Solana, signed in your own&nbsp;wallet.
-        </p>
+        <p className={s.heroSub}>{SUBLINE}</p>
         <Suspense fallback={<p className={s.heroLive} aria-hidden="true" />}>
           <HeroLive />
         </Suspense>

@@ -6,10 +6,15 @@ import { BRAND_NAME } from "./brand";
  * social card, the footer, the sign-in sheet). Change it here, nowhere else;
  * e2e/smoke.spec.ts checks the hero, footer, title and description agree.
  */
-export const HEADLINE = "Liquidation risk has a calendar.";
+export const HEADLINE_LINES = ["Stay leveraged.", "Hedge the news."] as const;
+export const HEADLINE = HEADLINE_LINES.join(" ");
+
+/** The line under the hero's h1, and the rest of the meta description. */
+export const SUBLINE =
+  "See your liquidation odds through every Fed, CPI and earnings release, and hedge on World in one tap without closing your position.";
 
 /** The page title: the brand, then the line. */
 export const SITE_TITLE = `${BRAND_NAME}: ${HEADLINE}`;
 
-/** Meta description: the line, then what is behind it. */
-export const SITE_DESCRIPTION = `${HEADLINE} Crypto, stock, FX and commodity perps on Phoenix, with the next event on the chart and its liq odds on the ticket. Free and self-custodial.`;
+/** Meta description: the line, then the subline under it. */
+export const SITE_DESCRIPTION = `${HEADLINE} ${SUBLINE}`;

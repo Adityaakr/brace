@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("the landing explains Brace on live data and leads into the app", async ({ page, isMobile }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Liquidation risk has a calendar/i);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Stay leveraged\. Hedge the news\./i);
   // The exchange chrome is hidden; the landing has its own header with one way in.
   // The pages show from tablet width up; phones get the one button.
   if (!isMobile) await expect(page.getByRole("navigation", { name: "Brace Markets sections" })).toBeVisible();
@@ -90,7 +90,7 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
 });
 
 test("one headline everywhere: hero, footer, title, description and social card", async ({ page, request }) => {
-  const line = "Liquidation risk has a calendar.";
+  const line = "Stay leveraged. Hedge the news.";
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Brace Markets: ${line}`);
   await expect(page.locator("footer").getByText(line, { exact: true })).toBeVisible();
