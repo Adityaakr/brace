@@ -60,7 +60,7 @@ export function MovesPanel({ id, moves, marketsMoved, oiMoved, href }: { id: str
           <ul className={m.grid} data-n={n}>
             {shown.map((x, i) => (
               <li key={x.symbol} data-wide={wide(i) ? "" : undefined}>
-                <Link href={tradeHref(x.symbol)} prefetch={false} className={m.cell} title={`Trade ${x.symbol}`}>
+                <Link href={tradeHref(x.symbol)} prefetch={false} className={m.cell}>
                   <MarketLogo symbol={x.symbol} uri={x.logoUri} color={x.color} size={n === 1 ? 34 : 28} />
                   <span className={m.name}>
                     <b>{x.symbol}</b>

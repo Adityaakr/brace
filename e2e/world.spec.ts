@@ -13,16 +13,18 @@ test("the trade page carries World's live SOL rounds and quotes a pick", async (
   await page.goto("/trade/SOL");
   const card = page.getByTestId("world-rounds");
   await expect(card).toBeVisible();
-  await expect(card.getByTestId("world-round")).toHaveCount(3);
+  // Up to three rounds are open (5, 15 and 60 min); between a close and the next open there can be fewer.
+  await expect(card.getByTestId("world-round").first()).toBeVisible();
   await expect(card).toContainText(/Price to beat \$\d/);
   await expect(card).toContainText(/Chainlink SOL\/USD 60-second average/);
   // Prices arrive through Brace's relay, never from World directly: the key stays on the server.
-  await expect(card.getByText("Live", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(card.getByText("Live prices", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(card).toContainText("Executes on World");
 
   // The odds data on the same page is labelled as data, not a venue.
   await expect(page.getByRole("link", { name: /^Odds data from/ }).first()).toBeVisible();
 
-  await card.locator('[data-testid=world-round][data-window="60"] button').first().click();
+  await card.locator("[data-testid=world-round] button:enabled").first().click();
   const ticket = page.getByTestId("world-ticket");
   await expect(ticket).toBeVisible();
   await expect(ticket).toContainText(/Chainlink 60-second average|World|country/i, { timeout: 20_000 });

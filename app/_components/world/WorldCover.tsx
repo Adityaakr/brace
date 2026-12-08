@@ -8,6 +8,7 @@ import { fmtProb } from "../../_lib/format";
 import { SourceBadge } from "../SourceBadge";
 import { WalletMenu } from "../trade/WalletMenu";
 import s from "../trade/ticket.module.css";
+import w from "./cover.module.css";
 import { useWorldBuy, useWorldCover, type WorldCoverArgs } from "./useWorldCover";
 
 /**
@@ -133,19 +134,7 @@ function Quote({ p, q }: { p: WorldCoverPanel; q: WorldCoverQuote }) {
       <p className="small" data-testid="world-payline">
         <strong>{payLine(q.payUsd, q.getUsd, q.pays)}</strong>
       </p>
-      {q.options.length > 1 ? (
-        <label className="tiny row wrap" style={{ "--gap": "8px" } as React.CSSProperties}>
-          <span className="faint">Bracket</span>
-          <select className="input" value={cover.market ?? q.marketTicker} onChange={(e) => cover.setMarket(e.target.value)} aria-label="World bracket to buy">
-            {q.options.map((o) => (
-              <option key={o.ticker} value={o.ticker}>
-                {o.label}
-                {o.prob !== null ? ` · ${fmtProb(o.prob)}` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
+      {q.options.length > 1 ? <BracketPicker options={q.options} value={cover.market ?? q.marketTicker} onChange={cover.setMarket} /> : null}
       <p className="tiny faint num" data-testid="world-quote-meta">
         {Math.round(q.price * 1000) / 10}¢ a contract · max size {q.maxContracts !== null ? Math.floor(q.maxContracts).toLocaleString("en-US") : "?"} contracts ·{" "}
         {cover.stale ? <span className={s.bad}>quote stale, re-quoting</span> : `quoted ${cover.age}s ago`}
@@ -196,6 +185,51 @@ function Quote({ p, q }: { p: WorldCoverPanel; q: WorldCoverQuote }) {
         </form>
       ) : null}
     </>
+  );
+}
+
+/**
+ * World's brackets as a radio list: each with the crowd's probability as a bar,
+ * the one being bought marked. Arrow keys move the pick, as a native radio group does.
+ */
+function BracketPicker({ options, value, onChange }: { options: WorldCoverQuote["options"]; value: string; onChange: (ticker: string) => void }) {
+  const move = (from: number, by: number) => {
+    const next = options[(from + by + options.length) % options.length];
+    onChange(next.ticker);
+    requestAnimationFrame(() => document.getElementById(`wb-${next.ticker}`)?.focus());
+  };
+  return (
+    <div className={w.picker} role="radiogroup" aria-label="World bracket to buy">
+      <span className={w.pickerHead}>Bracket to buy</span>
+      {options.map((o, i) => {
+        const on = o.ticker === value;
+        return (
+          <button
+            key={o.ticker}
+            id={`wb-${o.ticker}`}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            tabIndex={on ? 0 : -1}
+            className={w.bracket}
+            onClick={() => onChange(o.ticker)}
+            onKeyDown={(e) => {
+              const by = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+              if (!by) return;
+              e.preventDefault();
+              move(i, by);
+            }}
+          >
+            <span className={w.mark} aria-hidden="true" />
+            <span className={w.bracketLabel}>{o.label}</span>
+            <span className={`${w.bracketProb} num`}>{o.prob !== null ? fmtProb(o.prob) : "—"}</span>
+            <span className={w.bracketBar} aria-hidden="true">
+              <span style={{ width: `${Math.max(2, (o.prob ?? 0) * 100)}%` }} />
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

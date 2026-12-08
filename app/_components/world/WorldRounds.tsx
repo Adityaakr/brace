@@ -122,14 +122,16 @@ export function WorldRounds({ asset, initial, restricted, compact = false }: { a
           <span className={s.sub}>{asset} Up or Down</span>
         </h2>
         <span className={s.status} data-link={link} aria-live="polite">
-          <span className={s.dot} aria-hidden="true" />
-          {link === "live" ? "Live" : link === "off" ? "Prices paused" : "Connecting…"}
+          {link === "live" ? "Live prices" : link === "off" ? "Prices paused" : "Connecting…"}
         </span>
-        {!restricted ? (
-          <a className={`${s.out} small link`} href="https://world.xyz/markets/crypto" target="_blank" rel="noreferrer">
-            world.xyz ↗
-          </a>
-        ) : null}
+        <span className={`${s.out} tiny`}>
+          <span className={s.exec}>Executes on World · settles on Solana in your wallet</span>
+          {!restricted ? (
+            <a className="small link" href="https://world.xyz/markets/crypto" target="_blank" rel="noreferrer">
+              world.xyz ↗
+            </a>
+          ) : null}
+        </span>
       </header>
 
       {!rounds.length ? (

@@ -1,0 +1,89 @@
+/* World's bracket picker on the Hedge / Floor ticket: radio cards with the crowd's odds as bars. */
+.picker {
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.pickerHead {
+  padding: 2px 6px 4px;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.bracket {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  grid-template-areas: "mark label prob" "mark bar bar";
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 5px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-2),
+    color var(--dur-2);
+}
+.bracket:hover {
+  background: rgb(255 255 255 / 0.04);
+  color: var(--text);
+}
+.bracket:focus-visible {
+  outline: 2px solid var(--accent, #8b6cff);
+  outline-offset: 1px;
+}
+.bracket[aria-checked="true"] {
+  background: rgb(139 108 255 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(139 108 255 / 0.45);
+  color: var(--text);
+}
+.mark {
+  grid-area: mark;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+}
+.bracket[aria-checked="true"] .mark {
+  background: radial-gradient(circle, #fff 0 3px, #8b6cff 3.5px);
+  box-shadow: none;
+}
+.bracketLabel {
+  grid-area: label;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+}
+.bracketProb {
+  grid-area: prob;
+  font-weight: 600;
+}
+.bracketBar {
+  grid-area: bar;
+  height: 3px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.06);
+  overflow: hidden;
+}
+.bracketBar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text-3);
+}
+.bracket[aria-checked="true"] .bracketBar > span {
+  background: #8b6cff;
+}

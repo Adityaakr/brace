@@ -469,6 +469,7 @@ function CrowdCard({ swap, deck, e, side, lev, p, now }: { swap: boolean; deck: 
           </span>
         ) : null}
       </header>
+      {e?.world ? <WorldRow w={e.world} href={`${e.href}#world`} /> : null}
       {c && lead ? (
         <>
           <div className={d.lead}>
@@ -563,6 +564,33 @@ function CrowdCard({ swap, deck, e, side, lev, p, now }: { swap: boolean; deck: 
       {deck.crowdAt === null ? <p className={d.dim}>The prediction venues did not answer; odds above are Brace&apos;s model only.</p> : null}
       {c && c.closesAt && c.closesAt < now ? <p className={d.dim}>This question has closed and is resolving.</p> : null}
     </article>
+  );
+}
+
+/**
+ * World's own market on the event, first: the one crowd price the trader can
+ * also trade (a long through the Fed can buy the hawkish bracket as a hedge on
+ * the event page). The odds data below it is read only.
+ */
+function WorldRow({ w, href }: { w: NonNullable<DeckEvent["world"]>; href: string }) {
+  return (
+    <div className={d.world} data-testid="deck-world">
+      <div className={d.worldHead}>
+        <SourceBadge source="world" label="World" />
+        <span className={d.dim}>tradeable · settles on Solana</span>
+        <Link href={href} className={d.worldGo}>
+          Hedge on World →
+        </Link>
+      </div>
+      <ul className={d.worldOuts} aria-label={`${w.title} on World`}>
+        {w.outcomes.map((o, i) => (
+          <li key={o.label} data-lead={i === 0 ? "" : undefined}>
+            <span>{o.label}</span>
+            <span className="num">{fmtProb(o.prob)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

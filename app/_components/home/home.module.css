@@ -86,9 +86,13 @@
 .carousel {
   position: relative;
 }
+/* Scrolls sideways only. overflow-x: auto makes the y axis scrollable too, and
+   the slides' glow put ~100 px below the box: a trackpad "push up" scrolled the
+   card's content away and left that much empty space under it. */
 .track {
   display: flex;
   overflow-x: auto;
+  overflow-y: hidden;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   overscroll-behavior-x: contain;

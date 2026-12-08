@@ -29,6 +29,10 @@ import type { MarketInfo } from "@/lib/phoenix";
 import { sharedMarkets as getMarkets } from "../../_lib/catalog";
 import type { VenueRisk } from "@/lib/phoenix/venue";
 import type { AssetClass, EventDef } from "@/lib/types";
+import { world } from "@/lib/world/client";
+import { worldEventUrl } from "@/lib/world/config";
+import { worldEventFor } from "@/lib/world/events";
+import type { WorldEvent } from "@/lib/world/types";
 import { crowdHistory } from "../../_lib/crowd";
 import { storedVenueScan } from "../../_lib/data";
 import { dayChange, leaderRef, leadOutcome, thin } from "../../_lib/eventinsight";
@@ -69,6 +73,21 @@ export interface DeckCrowd extends DeckVenue {
   spark: number[] | null;
 }
 
+/**
+ * World's own market on the event (the Fed: WXFEDTARGET-26DEC): the one crowd
+ * price a trader can also trade, from the event page's World ticket. Live from
+ * World's API on the server; null without a World market, a key, or an answer
+ * within the deck's budget.
+ */
+export interface DeckWorld {
+  ticker: string;
+  url: string;
+  title: string;
+  /** Active brackets, likeliest first, with World's mid. */
+  outcomes: { label: string; prob: number }[];
+  openInterestUsd: number;
+}
+
 /** Real Phoenix open interest in this market riding into the event, from the venue scan. */
 export interface DeckVenueRisk {
   oiUsd: number;
@@ -101,6 +120,7 @@ export interface DeckEvent {
   /** Highest leverage under 1% isolated liq odds through it, per side. */
   safe: { long: number; short: number };
   crowd: DeckCrowd | null;
+  world: DeckWorld | null;
   /** This market's positions through it, when the last venue scan quoted the event; null otherwise. */
   venue: DeckVenueRisk | null;
 }
@@ -160,6 +180,8 @@ export interface DeckInputs {
   histories?: ReadonlyMap<string, PricePoint[]>;
   /** The last venue-wide scan, null when none exists. */
   venue?: VenueRisk | null;
+  /** World's events by Brace event id (see `loadDeck`); absent or partial is fine. */
+  worldEvents?: ReadonlyMap<string, WorldEvent>;
 }
 
 type Picked = { row: CalendarRow; crowd: CrowdMarket[] };
@@ -207,7 +229,7 @@ function venueOf(scan: VenueRisk | null | undefined, row: CalendarRow, symbol: s
 }
 
 /** The deck from its inputs. Pure. */
-export function buildDeck({ symbol, info, rows, board, mark, now, histories, venue: scan }: DeckInputs): Deck {
+export function buildDeck({ symbol, info, rows, board, mark, now, histories, venue: scan, worldEvents }: DeckInputs): Deck {
   const assetClass = info.assetClass ?? classifySymbol(symbol);
 
   const events: DeckEvent[] = pick({ symbol, rows, board, now }).map(({ row, crowd: list }) => {
@@ -232,6 +254,7 @@ export function buildDeck({ symbol, info, rows, board, mark, now, histories, ven
       jumpSd: jumpSdFor(symbol, assetClass, def.kind, def.symbol),
       safe: { long: risk.safeLeverage.long, short: risk.safeLeverage.short },
       crowd,
+      world: worldOf(worldEvents?.get(row.id)),
       venue,
     };
   });
@@ -293,13 +316,43 @@ export async function loadDeck(symbol: string, now: number): Promise<DeckSources
   // and a slow Polymarket must not hold the deck back.
   const refs = deckHistoryRefs({ symbol, rows, board, now });
   const histories = new Map<string, PricePoint[]>();
-  await Promise.all(
-    refs.map(async (ref) => {
+  const [worldEvents] = await Promise.all([
+    worldEventsFor(rows, now),
+    ...refs.map(async (ref) => {
       const pts = await within(crowdHistory(ref), HISTORY_BUDGET_MS);
       if (pts?.length) histories.set(ref, pts);
     }),
+  ]);
+  return { symbol, info, rows, board, now, histories, venue, worldEvents };
+}
+
+function worldOf(ev: WorldEvent | undefined): DeckWorld | null {
+  if (!ev) return null;
+  const outcomes = ev.markets
+    .filter((m) => (m.status === "active" || m.status === "") && m.prob !== null)
+    .map((m) => ({ label: m.label, prob: m.prob! }))
+    .sort((a, b) => b.prob - a.prob)
+    .slice(0, 4);
+  if (!outcomes.length) return null;
+  return { ticker: ev.ticker, url: worldEventUrl(ev.ticker), title: ev.title, outcomes, openInterestUsd: ev.openInterestUsd };
+}
+
+/** World's own market on each deck event World lists one for, within the history budget. */
+async function worldEventsFor(rows: CalendarRow[], now: number): Promise<Map<string, WorldEvent>> {
+  const out = new Map<string, WorldEvent>();
+  const c = world();
+  if (!c.configured) return out;
+  const wanted = rows.filter((r) => r.at > now - LIVE_AFTER && r.at < now + DECK_HORIZON).flatMap((r) => {
+    const link = worldEventFor(r.id);
+    return link ? [{ id: r.id, ticker: link.ticker }] : [];
+  });
+  await Promise.all(
+    wanted.map(async ({ id, ticker }) => {
+      const ev = await within(c.event(ticker).catch(() => null), HISTORY_BUDGET_MS);
+      if (ev) out.set(id, ev);
+    }),
   );
-  return { symbol, info, rows, board, now, histories, venue };
+  return out;
 }
 
 /** The promise's value if it settles within `ms`, else null. The promise must not reject. */

@@ -72,8 +72,25 @@
   text-decoration: line-through;
 }
 .src[data-on] {
-  color: var(--text);
+  color: var(--text-2);
   text-decoration: none;
+}
+/* Where the trade executes leads: World and Phoenix carry a stronger chip than
+   the read-only odds sources beside them. */
+.venue {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.oddsFrom .src {
+  background: transparent;
+  padding-inline: 4px;
 }
 .src:not([data-on]) img {
   filter: grayscale(1);

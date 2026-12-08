@@ -89,8 +89,19 @@ async function Body() {
           <dd className="num">{view.totals.volume24hUsd > 0 ? <Ticker value={fmtUsdCompact(view.totals.volume24hUsd)} on="load" /> : "—"}</dd>
         </div>
         <div>
-          <dt>Odds data</dt>
+          <dt>Trade on</dt>
           <dd>
+            <span className={x.venue}>
+              <SourceBadge source="world" label="World" />
+            </span>
+            <span className={x.venue}>
+              <SourceBadge source="phoenix" label="Phoenix" />
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt>Odds from</dt>
+          <dd className={x.oddsFrom}>
             {view.sources.map((v) => (
               <span key={v.source} className={x.src} data-on={v.enabled ? "" : undefined} title={v.note ?? (v.enabled ? undefined : `${v.label} is off on this deployment`)}>
                 <SourceBadge source={v.source} label={v.label} />

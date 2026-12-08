@@ -43,25 +43,32 @@
   white-space: nowrap;
   color: var(--text-3);
 }
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--text-3);
+.status[data-link="live"] {
+  color: var(--text-2);
 }
-.status[data-link="live"] .dot {
-  background: var(--calm);
-  box-shadow: 0 0 0 3px rgb(64 241 240 / 0.15);
-}
-.status[data-link="off"] .dot {
-  background: var(--watch);
+.status[data-link="off"] {
+  color: var(--watch);
 }
 .out {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
   margin-left: auto;
+  min-width: 0;
 }
+.exec {
+  color: var(--text-3);
+}
+@media (max-width: 599px) {
+  .exec {
+    display: none;
+  }
+}
+/* One to three rounds are open at a time: each takes an equal share of the
+   row, so a lone round fills it instead of leaving two thirds empty. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 10px;
   list-style: none;
   margin: 0;
