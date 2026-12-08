@@ -93,7 +93,20 @@
   text-align: right;
   white-space: nowrap;
 }
+/* The header row holds the nav, search, Ask AI and the release countdown too: below 1440px the
+   chip keeps the identity short and leaves the SOL balance to the menu, so the row never
+   overflows the page (measured on bracemarkets.com, Dec 8 2026). */
 @media (min-width: 720px) {
+  .addr {
+    max-width: 80px;
+  }
+}
+@media (min-width: 1200px) {
+  .addr {
+    max-width: 104px;
+  }
+}
+@media (min-width: 1440px) {
   .sol {
     display: inline;
   }
