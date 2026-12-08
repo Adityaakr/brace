@@ -139,14 +139,13 @@ fn arm(program_id: &Pubkey, accounts: &[AccountInfo], data: &ArmData) -> Program
         Seed::from(play_id.as_ref()),
         Seed::from(play_bump.as_ref()),
     ];
-    pinocchio_system::instructions::CreateAccount {
-        from: owner,
-        to: play_ai,
+    create_play_account(
+        program_id,
+        owner,
+        play_ai,
         lamports,
-        space: PLAY_LEN as u64,
-        owner: program_id,
-    }
-    .invoke_signed(&[Signer::from(&seeds)])?;
+        &[Signer::from(&seeds)],
+    )?;
 
     let mut account_data = play_ai.try_borrow_mut_data()?;
     let play: &mut Play = bytemuck::try_from_bytes_mut(&mut account_data[..PLAY_LEN])
@@ -183,6 +182,55 @@ fn arm(program_id: &Pubkey, accounts: &[AccountInfo], data: &ArmData) -> Program
         &plan.restore_deadline.to_le_bytes(),
     ]);
     Ok(())
+}
+
+/// Create the play PDA, funded with `lamports`.
+///
+/// Anyone can send lamports to an address before it exists, and
+/// `CreateAccount` refuses an address that holds any. So a play address that
+/// already holds lamports, and is still an empty system account, is topped up
+/// to `lamports`, allocated and assigned instead: a transfer cannot block
+/// arming. Anything else, a live play included, still goes to `CreateAccount`,
+/// which refuses it, so a play is never re-initialized.
+fn create_play_account(
+    program_id: &Pubkey,
+    owner: &AccountInfo,
+    play_ai: &AccountInfo,
+    lamports: u64,
+    signers: &[Signer],
+) -> ProgramResult {
+    let prefunded = play_ai.lamports() > 0
+        && play_ai.is_owned_by(&SYSTEM_PROGRAM_ID)
+        && play_ai.data_len() == 0;
+    if !prefunded {
+        return pinocchio_system::instructions::CreateAccount {
+            from: owner,
+            to: play_ai,
+            lamports,
+            space: PLAY_LEN as u64,
+            owner: program_id,
+        }
+        .invoke_signed(signers);
+    }
+    let shortfall = lamports.saturating_sub(play_ai.lamports());
+    if shortfall > 0 {
+        pinocchio_system::instructions::Transfer {
+            from: owner,
+            to: play_ai,
+            lamports: shortfall,
+        }
+        .invoke()?;
+    }
+    pinocchio_system::instructions::Allocate {
+        account: play_ai,
+        space: PLAY_LEN as u64,
+    }
+    .invoke_signed(signers)?;
+    pinocchio_system::instructions::Assign {
+        account: play_ai,
+        owner: program_id,
+    }
+    .invoke_signed(signers)
 }
 
 // ---------------------------------------------------------------- crank
@@ -257,6 +305,15 @@ fn crank(
     if trader_ai.key() != &play.trader_account || orderbook_ai.key() != &play.orderbook {
         return Err(TimeoutError::AccountMismatch.into());
     }
+    // The delegate is the Phoenix `trader_wallet` of the order and the key its
+    // permission is checked against: it must be this play's own PDA, the only
+    // delegate the program signs for. Refuse anything else before the CPI.
+    let delegate_bump = [play.delegate_bump];
+    let expected_delegate =
+        create_program_address(&[DELEGATE_SEED, play_ai.key(), &delegate_bump], program_id)?;
+    if delegate.key() != &expected_delegate {
+        return Err(TimeoutError::AccountMismatch.into());
+    }
     let side = play.side().ok_or(TimeoutError::AccountMismatch)?;
 
     let clock = Clock::get()?;
@@ -317,7 +374,6 @@ fn crank(
         order_flags: flags,
         cancel_existing: false,
     };
-    let delegate_bump = [play.delegate_bump];
     let seeds = [
         Seed::from(DELEGATE_SEED),
         Seed::from(play_ai.key().as_ref()),

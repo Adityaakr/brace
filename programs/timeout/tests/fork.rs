@@ -576,6 +576,84 @@ fn attested_triggers_require_the_attester() {
     assert_eq!(h.lamports(&play_key), 0);
 }
 
+/// Audit B7-02. Anyone can send lamports to an address before it exists, and
+/// `CreateAccount` refuses an address that holds lamports. A play address
+/// pre-funded by a third party must not block arming; a live play must still
+/// never be re-initialized.
+#[test]
+fn prefunded_play_address_cannot_block_arm() {
+    let Some(mut h) = harness() else { return };
+    h.open_long();
+    let play_id = 11;
+    let data = h.arm_data(play_id, 0);
+    let owner_seed = h.owner.seed.clone();
+    let keeper_seed = h.keeper.seed.clone();
+    let (play_key, _) = h.play_address(play_id);
+    let keeper = h.pk(&h.keeper.pubkey);
+
+    // A griefer (here the keeper) funds the predictable play address first.
+    let dust = 1_000_000;
+    h.send(
+        vec![solana_system_interface::instruction::transfer(
+            &keeper, &play_key, dust,
+        )],
+        &keeper_seed,
+    )
+    .expect("pre-fund the play address");
+    assert_eq!(h.lamports(&play_key), dust);
+
+    h.send(h.arm_ixs(&data), &owner_seed)
+        .expect("arm must succeed on a pre-funded play address");
+    let play = h.play(play_id);
+    assert_eq!(play.status, PlayStatus::Armed as u8);
+    assert_eq!(play.position_at_arm, SOL_ASSET_LOTS as i64);
+    let rent = h.ctx.svm.minimum_balance_for_rent_exemption(PLAY_LEN);
+    assert_eq!(
+        h.lamports(&play_key),
+        rent + 2 * TIP,
+        "topped up to rent plus both tips, nothing more"
+    );
+
+    // Arming the same play again is still refused.
+    assert!(
+        h.send(h.arm_ixs(&data)[..1].to_vec(), &owner_seed).is_err(),
+        "a live play must never be re-initialized"
+    );
+    assert_eq!(h.play(play_id).status, PlayStatus::Armed as u8);
+
+    // And the play works: the cut lands on the clock.
+    h.set_time(data.window_start - 300);
+    h.send(vec![h.crank_ix(Tag::Cut, play_id, 0, false)], &keeper_seed)
+        .expect("cut");
+    assert_eq!(h.position(), (SOL_ASSET_LOTS - CUT_LOTS) as i64);
+}
+
+/// Audit B7-03. The delegate slot of a crank must be the play's own delegate
+/// PDA. Any other account is refused by Timeout itself, before the Phoenix
+/// CPI, even one that signed the transaction.
+#[test]
+fn crank_rejects_a_substituted_delegate() {
+    let Some(mut h) = harness() else { return };
+    h.open_long();
+    let play_id = 12;
+    let data = h.arm_data(play_id, 0);
+    let owner_seed = h.owner.seed.clone();
+    let keeper_seed = h.keeper.seed.clone();
+    h.send(h.arm_ixs(&data), &owner_seed).expect("arm");
+    h.set_time(data.window_start);
+
+    let keeper = h.pk(&h.keeper.pubkey);
+    let (other_play, _) = h.play_address(play_id + 1);
+    let (other_delegate, _) = Harness::delegate_address(&other_play);
+    for substitute in [keeper, other_delegate] {
+        let mut ix = h.crank_ix(Tag::Cut, play_id, 0, false);
+        ix.accounts[2] = AccountMeta::new_readonly(substitute, false);
+        assert_custom_error(h.send(vec![ix], &keeper_seed), 6012);
+    }
+    assert_eq!(h.position(), SOL_ASSET_LOTS as i64, "nothing traded");
+    assert_eq!(h.play(play_id).status, PlayStatus::Armed as u8);
+}
+
 /// Path B: a guard instruction makes a pre-signed, durable-nonce reduce order
 /// fail unless the clock and the position match. Nothing is delegated.
 #[test]

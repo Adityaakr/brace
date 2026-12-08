@@ -11,7 +11,9 @@ cd "$here"
 
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
+cargo clippy --features stub-venue -- -D warnings
 cargo test --lib
+cargo test --test golden
 cargo build-sbf --arch v3
 ls -l target/deploy/brace_timeout.so
 

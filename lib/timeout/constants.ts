@@ -19,7 +19,7 @@ export const SIGNER_ACTIONS_PER_PLAY = 2n;
 
 /**
  * Compute-unit limits per transaction, from the mainnet-binary fork test
- * (arm tx 25.0k with a bump-255 permission PDA, cut 60.1k, restore 56.9k)
+ * (arm tx 24.9k with a bump-255 permission PDA, cut 61.6k, restore 58.4k)
  * with headroom. Arm keeps extra room for ids not chosen by `newPlayIdFor`:
  * Phoenix searches the permission bump on-chain at ~1.5k CU per miss.
  * Setting limits explicitly cuts the priority fee versus the 200k default.
