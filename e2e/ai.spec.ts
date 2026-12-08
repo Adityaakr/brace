@@ -35,6 +35,8 @@ test("Brace AI opens from the events page, streams a grounded answer with safe l
   await panel.getByRole("textbox", { name: "Your question" }).fill("What does the crowd price for the Fed?");
   await panel.getByRole("button", { name: "Send" }).click();
 
+  // A scripted stream lands at once, so the step shows in the answer's reasoning summary: open it.
+  await panel.locator("details summary").first().click();
   await expect(panel.getByText("Reading the event")).toBeVisible();
   await expect(panel.getByRole("link", { name: "Fed decision" }).first()).toHaveAttribute("href", "/e/fed-2026-12-09");
   await expect(panel.locator("strong", { hasText: "25 bps increase 97%" })).toBeVisible();
@@ -43,9 +45,10 @@ test("Brace AI opens from the events page, streams a grounded answer with safe l
   await expect(panel.getByRole("link", { name: "not a Brace link" })).toHaveCount(0);
   expect(sent!.messages.at(-1)).toEqual({ role: "user", content: "What does the crowd price for the Fed?" });
   // Sources as official marks (app/_lib/ai.ts contract), one per brand.
-  await expect(panel.getByText("Sources:")).toBeVisible();
-  await expect(panel.getByRole("img", { name: "Polymarket" })).toBeVisible();
-  await expect(panel.getByRole("img", { name: "Phoenix" })).toHaveCount(1);
+  const sourcesLine = panel.locator("p", { hasText: "Sources:" });
+  await expect(sourcesLine).toBeVisible();
+  await expect(sourcesLine.getByRole("img", { name: "Polymarket" })).toBeVisible();
+  await expect(sourcesLine.getByRole("img", { name: "Phoenix" })).toHaveCount(1);
 
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
