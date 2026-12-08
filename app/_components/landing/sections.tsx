@@ -962,7 +962,23 @@ export function How({ data }: { data: LandingData }) {
             <span className={s.rowGlow} />
             <div className={s.glass}>
               <span className={s.glassTitle}>{h ? h.row.title : "Next events"}</span>
-              {h?.crowd ? (
+              {h?.world ? (
+                <ul className={s.alerts}>
+                  {h.world.outcomes.map((o, i) => (
+                    <li key={o.ticker} style={{ opacity: 1 - i * 0.18 }}>
+                      <span className={s.historyText}>
+                        <span className={s.alertTitle}>{o.label}</span>
+                        <span className="tiny faint">
+                          <SourceBadge source="world" label="World" />
+                        </span>
+                      </span>
+                      <span className={s.historyVal}>
+                        <span className="num">{fmtProb(o.prob)}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : h?.crowd ? (
                 <ul className={s.alerts}>
                   {[...h.crowd.outcomes]
                     .filter((o) => !o.settled)
@@ -1242,8 +1258,24 @@ function PricedCard({ h, now }: { h: HeroEvent; now: number }) {
         </p>
       </div>
       <div className={s.pxBlock}>
-        <span className={s.pxLabel}>The crowd expects</span>
-        {c && !c.stale ? (
+        <span className={s.pxLabel}>{h.world ? "On World" : "The crowd expects"}</span>
+        {h.world ? (
+          <>
+            <span className="small muted">{h.world.title}</span>
+            <strong className={`num ${s.pxCrowd}`}>{h.world.headline}</strong>
+            <span className="tiny faint">
+              <Link href={`${h.href}#world`} className={s.pxSrc}>
+                Trade on <SourceBadge source="world" label="World" />
+              </Link>
+              {c && !c.stale ? (
+                <span>
+                  {" "}
+                  · also priced on <SourceBadge source={c.source} label={SOURCE_LABEL[c.source]} /> <span className="num">{c.headline}</span>
+                </span>
+              ) : null}
+            </span>
+          </>
+        ) : c && !c.stale ? (
           <>
             <span className="small muted">{c.title}</span>
             <strong className={`num ${s.pxCrowd}`}>{c.headline}</strong>
@@ -1778,7 +1810,7 @@ export function Sources() {
       id: "trading",
       lines: [
         { text: "Phoenix perps: markets, order book, trades, accounts", brands: [B.phoenix] },
-        { text: "World prediction markets: Up/Down rounds and event markets, live prices, orders landed through World's Lander", brands: [B.world] },
+        { text: "World prediction markets: Up/Down rounds and its economics, finance, crypto, politics and culture markets, live prices, orders landed through World's Lander", brands: [B.world] },
         { text: "Solana mainnet: balances and transactions", brands: [B.solana] },
       ],
     },
@@ -1786,8 +1818,8 @@ export function Sources() {
       h: "Odds data (read only)",
       id: "crowd",
       lines: [
-        { text: "Jupiter Prediction Markets (Polymarket's books on Solana)", brands: [B.jupiter] },
-        { text: "Polymarket, for what Jupiter does not list and price history", brands: [B.polymarket] },
+        { text: "Jupiter Prediction Markets (Polymarket's books on Solana), beside World's price where both list a question", brands: [B.jupiter] },
+        { text: "Polymarket, for price history and what neither World nor Jupiter lists", brands: [B.polymarket] },
         { text: "Hyperliquid outcome markets", brands: [B.hyperliquid] },
       ],
     },
@@ -2258,7 +2290,7 @@ const FAQ = [
   },
   {
     q: "Where do the crowd odds come from?",
-    a: "Public prediction markets, read as data: Jupiter Prediction Markets first (Polymarket's books on Solana), then Polymarket and Hyperliquid's outcome markets. Each one shows its source and a link, and Brace never edits them. Brace's own trades happen on World and Phoenix.",
+    a: "World first: where World lists a question, its own price leads and you can trade it there. Jupiter Prediction Markets (Polymarket's books on Solana), Polymarket and Hyperliquid's outcome markets are read as data beside it, and fill in what World does not list. Each one shows its source and a link, and Brace never edits them. Brace's own trades happen on World and Phoenix.",
   },
   {
     q: "What does it cost?",

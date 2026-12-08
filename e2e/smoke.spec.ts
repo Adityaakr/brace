@@ -19,23 +19,21 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
     expect(href).toMatch(/^\/#[a-z]+$/);
     await expect(page.locator(href.slice(1)), href).toHaveCount(1);
   }
-  // The hero's logo rows sit clear above the live dashboard: no overlap.
-  const logos = await page.locator("ul[aria-labelledby='odds-from']").evaluate((el) => el.parentElement!.parentElement!.getBoundingClientRect().bottom);
+  // The hero's logo row sits clear above the live dashboard: no overlap.
+  const logos = await page.locator("ul[aria-labelledby='built-on']").evaluate((el) => el.parentElement!.parentElement!.getBoundingClientRect().bottom);
   const dash = await page.locator("[class*='dashWrap']").evaluate((el) => el.getBoundingClientRect().top);
   expect(dash - logos).toBeGreaterThanOrEqual(48);
   // Why Solana: five claims, each linked to its proof.
   await expect(page.locator("#solana article")).toHaveCount(5);
   for (const a of await page.locator("#solana article a").all()) await expect(a).toHaveAttribute("href", /^(\/|https:\/\/solscan\.io\/)/);
-  // "Trade on" (the venues, Phoenix and World first) and "Odds data from": each service's official mark, named and linked, every mark loaded.
+  // "Trade on" (the venues, Phoenix and World first): each service's official mark, named and linked, every mark loaded.
+  // The read-only odds data sources are not in the hero; the Sources section names them.
   const builtOn = page.getByRole("list", { name: "Trade on" });
-  const oddsFrom = page.getByRole("list", { name: "Odds data from" });
+  await expect(page.getByRole("list", { name: "Odds data from" })).toHaveCount(0);
   for (const [name, href] of [["Phoenix", "https://phoenix.trade"], ["World", "https://world.xyz"], ["Solana", "https://solana.com"], ["Privy", "https://www.privy.io"]]) {
     await expect(builtOn.getByRole("link", { name, exact: true }), name).toHaveAttribute("href", href);
   }
   await expect(builtOn.getByRole("link").first()).toHaveAccessibleName("Phoenix");
-  for (const [name, href] of [["Jupiter", "https://jup.ag"], ["Polymarket", "https://polymarket.com"], ["Hyperliquid", "https://hyperfoundation.org"]]) {
-    await expect(oddsFrom.getByRole("link", { name, exact: true }), name).toHaveAttribute("href", href);
-  }
   // Data sources are never listed as somewhere Brace trades.
   await expect(builtOn.getByRole("link", { name: /Jupiter|Polymarket|Hyperliquid|Kalshi/ })).toHaveCount(0);
   // Kalshi is dropped from public pages (its terms bar display without written consent).

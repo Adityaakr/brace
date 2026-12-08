@@ -3,12 +3,12 @@ import { BRANDS, type Brand } from "../../_lib/brands";
 import s from "./landing.module.css";
 
 /**
- * Two logo groups under the hero buttons, each with its official mark
- * (sources and files in ./brands.ts): "Trade on" names the two venues
- * trades run on, Phoenix (perps) and World (prediction markets), then the
- * chain, sign-in and the wallets that sign (Solflare, Phantom); "Odds data
- * from" names the read-only prediction-market sources Brace shows prices
- * from, Jupiter first. The marks arrive one after another as the last step
+ * The logo row under the hero buttons, each with its official mark (sources
+ * and files in ./brands.ts): "Trade on" names the two venues trades run on,
+ * Phoenix (perps) and World (prediction markets), then the chain, sign-in
+ * and the wallets that sign (Solflare, Phantom). The read-only odds data
+ * sources (Jupiter, Polymarket, Hyperliquid) are not in the hero: they are
+ * named where their numbers appear and in the Sources section. The marks arrive one after another as the last step
  * of the hero's entrance (.enter-each, app/motion.css).
  * Files, not inline SVG: the path data would otherwise ship twice (HTML and
  * the RSC payload) ahead of the hero's LCP; as files they cache across
@@ -18,7 +18,6 @@ import s from "./landing.module.css";
 const H = 18;
 
 const BUILT_ON: Brand[] = [BRANDS.phoenix, BRANDS.world, BRANDS.solana, BRANDS.privy, BRANDS.solflare, BRANDS.phantom];
-const ODDS_FROM: Brand[] = [BRANDS.jupiter, BRANDS.polymarket, BRANDS.hyperliquid];
 
 function Group({ id, label, brands }: { id: string; label: string; brands: Brand[] }) {
   return (
@@ -45,7 +44,6 @@ export function BuiltOn() {
   return (
     <div className={`${s.builtOnRows} e5`}>
       <Group id="built-on" label="Trade on" brands={BUILT_ON} />
-      <Group id="odds-from" label="Odds data from" brands={ODDS_FROM} />
     </div>
   );
 }

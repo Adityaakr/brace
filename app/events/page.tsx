@@ -285,8 +285,8 @@ async function Body({ searchParams }: { searchParams: PageProps<"/events">["sear
         ) : null}
       </section>
       <p className="tiny faint">
-        Sources on each event: the Fed, BLS, BEA, Treasury, central banks, company and Phoenix metadata, DefiLlama unlocks, EIA, league schedules. Crowd odds from <SourceBadge source="polymarket" /> and{" "}
-        <SourceBadge source="hyperliquid" />, with the leader&apos;s last day and week from Polymarket&apos;s price history. Past reactions: Binance spot, the hour after each release since January 2025.
+        Sources on each event: the Fed, BLS, BEA, Treasury, central banks, company and Phoenix metadata, DefiLlama unlocks, EIA, league schedules. Where <SourceBadge source="world" /> lists the event (the Fed), its market leads and trades from the event page; elsewhere crowd odds are
+        data from Jupiter, Polymarket and Hyperliquid, with the leader&apos;s last day and week from Polymarket&apos;s price history. Past reactions: Binance spot, the hour after each release since January 2025.
         Liq odds are modeled: isolated, at the leverage chosen (or the market max when lower), worst side, through the release window. Times in ET.
       </p>
     </>

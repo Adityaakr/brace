@@ -156,7 +156,13 @@ async function CrowdPicks({ now }: { now: number }) {
 function HeroSlide({ h, now }: { h: HeroEvent; now: number }) {
   const at = new Date(h.row.at).toISOString();
   const c = h.crowd;
-  const outs = c ? [...c.outcomes].filter((o) => !o.settled).sort((a, b) => b.prob - a.prob).slice(0, 4) : [];
+  const w = h.world;
+  // World's own prices lead when World lists the question; the odds data venue's otherwise.
+  const outs = w
+    ? w.outcomes.map((o) => ({ label: o.label, prob: o.prob, ref: o.ticker }))
+    : c
+      ? [...c.outcomes].filter((o) => !o.settled).sort((a, b) => b.prob - a.prob).slice(0, 4)
+      : [];
   const hasChart = h.series.some((x) => x.points.length > 1);
   const lead = h.moves[0];
   const rungs = lead ? ladderRungs(lead) : [];
@@ -190,9 +196,9 @@ function HeroSlide({ h, now }: { h: HeroEvent; now: number }) {
 
       <div className={s.heroGrid} data-solo={!hasChart && !h.moves.length ? "" : undefined}>
         <div className={s.outcomes}>
-          {c && outs.length ? (
+          {(w || c) && outs.length ? (
             <>
-              <p className="kicker">The crowd prices</p>
+              <p className="kicker">{w ? "On World" : "The crowd prices"}</p>
               <ul>
                 {outs.map((o, i) => (
                   <li key={o.ref || o.label}>
@@ -202,13 +208,30 @@ function HeroSlide({ h, now }: { h: HeroEvent; now: number }) {
                   </li>
                 ))}
               </ul>
-              <p className="tiny faint">
-                <SourceBadge source={c.source} label={SOURCE_LABEL[c.source]} />
-                {c.volumeUsd ? ` · ${fmtUsdCompact(c.volumeUsd)} traded` : ""} ·{" "}
-                <a href={c.url} target="_blank" rel="noreferrer" className="link">
-                  open market
-                </a>
-              </p>
+              {w ? (
+                <p className="tiny faint">
+                  <SourceBadge source="world" label="World" />
+                  {w.openInterestUsd > 0 ? ` · ${fmtUsdCompact(w.openInterestUsd)} open interest` : ""} ·{" "}
+                  <Link href={`${h.href}#world`} className="link">
+                    trade on World
+                  </Link>
+                  {c && !c.stale ? (
+                    <>
+                      {" "}
+                      · also priced on <SourceBadge source={c.source} label={SOURCE_LABEL[c.source]} /> {c.headline}
+                      {hasChart ? "; the chart is its history" : ""}
+                    </>
+                  ) : null}
+                </p>
+              ) : c ? (
+                <p className="tiny faint">
+                  <SourceBadge source={c.source} label={SOURCE_LABEL[c.source]} />
+                  {c.volumeUsd ? ` · ${fmtUsdCompact(c.volumeUsd)} traded` : ""} ·{" "}
+                  <a href={c.url} target="_blank" rel="noreferrer" className="link">
+                    open market
+                  </a>
+                </p>
+              ) : null}
             </>
           ) : rungs.length ? (
             <>

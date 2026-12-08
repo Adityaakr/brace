@@ -10,7 +10,9 @@ import { cachedCalendar } from "@/lib/calendar/cached";
 import type { CrowdMarket } from "@/lib/crowd";
 import { SOURCE_LABEL } from "@/lib/crowd/types";
 import type { MarketInfo } from "@/lib/phoenix";
+import { boardCardFor, worldBoard, type BoardCard } from "@/lib/world/board";
 import { world } from "@/lib/world/client";
+import type { WorldEvent } from "@/lib/world/types";
 import { mergeTicker, TICKER_CATEGORIES, worldTickerItems, worldUnavailable, type TickerItem } from "@/lib/world/ticker";
 import { getMarketsView, sharedMarkets as getMarkets, type MarketRow } from "./catalog";
 import { crowdFor, crowdHistory, crowdSeries, type CrowdSeries } from "./crowd";
@@ -41,6 +43,8 @@ export interface HeroEvent {
   row: CalendarRow;
   href: string;
   crowd: CrowdMarket | null;
+  /** World's market on the same question (the Fed's meeting): it leads where shown, the crowd venue's figure reads as "also priced on". */
+  world: BoardCard | null;
   series: CrowdSeries[];
   moves: MoveLine[];
   /** How many Phoenix markets it moves, and their open interest. */
@@ -85,14 +89,26 @@ const WORLD_WAIT_MS = 2_500;
  * of the three listings answers in time. A category that fails is left out.
  */
 export async function worldTicker(now: number): Promise<TickerItem[]> {
+  return (await worldReads(now)).items;
+}
+
+/** The strip's items and the category listings they came from (null when World is off or silent), from one read. */
+async function worldReads(now: number): Promise<{ items: TickerItem[]; events: { category: string; events: WorldEvent[] }[] | null }> {
   const w = world();
-  if (!w.configured) return [];
+  if (!w.configured) return { items: [], events: null };
   let timer: ReturnType<typeof setTimeout> | undefined;
   const reads = Promise.all(TICKER_CATEGORIES.map(async (category) => ({ category, events: await w.categoryEvents(category).catch(() => null) })));
   const got = await Promise.race([reads, new Promise<null>((r) => (timer = setTimeout(() => r(null), WORLD_WAIT_MS)))]).finally(() => clearTimeout(timer));
   const ok = (got ?? []).filter((g): g is { category: (typeof TICKER_CATEGORIES)[number]; events: NonNullable<typeof g.events> } => g.events !== null);
-  if (!ok.length) return [worldUnavailable()];
-  return worldTickerItems(ok, now);
+  if (!ok.length) return { items: [worldUnavailable()], events: null };
+  return { items: worldTickerItems(ok, now), events: ok };
+}
+
+/** World's card for a calendar row, when World lists the same question resolving within three days of it. */
+function worldFor(row: CalendarRow, events: { category: string; events: WorldEvent[] }[] | null, now: number): BoardCard | null {
+  if (!events || !row.crowdKey) return null;
+  const card = boardCardFor(worldBoard(events, now), row.crowdKey);
+  return card && (card.closesAt === null || Math.abs(card.closesAt - row.at) <= 3 * DAY) ? card : null;
 }
 const TICKER_KEYS = ["fed", "cpi", "payrolls", "core-pce", "boe", "ecb", "boj", "btc-week", "sol-week", "eth-week", "shutdown"];
 
@@ -122,12 +138,13 @@ function pickHeroes(rows: CalendarRow[], now: number, n: number): CalendarRow[] 
 }
 
 export async function getHome(now: number): Promise<HomeData> {
-  const [view, info, rows, worldItems] = await Promise.all([
+  const [view, info, rows, worldRead] = await Promise.all([
     getMarketsView(now).catch(() => null),
     getMarkets().catch(() => new Map<string, MarketInfo>()),
     cachedCalendar({ from: now - 2 * 3600_000, to: now + 21 * DAY }).catch(() => [] as CalendarRow[]),
-    worldTicker(now).catch(() => [] as TickerItem[]),
+    worldReads(now).catch(() => ({ items: [] as TickerItem[], events: null })),
   ]);
+  const worldItems = worldRead.items;
   const markets = view?.rows ?? [];
 
   const heroRows = pickHeroes(rows, now, 6);
@@ -140,6 +157,7 @@ export async function getHome(now: number): Promise<HomeData> {
       row,
       href: eventHref(row),
       crowd: crowds[i] ?? null,
+      world: worldFor(row, worldRead.events, now),
       series: series[i] ?? [],
       moves,
       marketsMoved: moved,
