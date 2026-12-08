@@ -332,7 +332,7 @@
     },
     {
       "id": "tests-and-ci",
-      "claim": "884 unit and integration tests (11 skipped), 140 Playwright runs (desktop and mobile), typecheck and zero-warning lint run in CI on every push. The Rust program's fmt, clippy, unit and golden tests run in a separate workflow on changes to the programs; its SBF build and the fork tests on Phoenix's binary run locally.",
+      "claim": "884 unit and integration tests (11 skipped), 140 Playwright runs (desktop and mobile), typecheck and zero-warning lint run locally before every push to main (`pnpm verify`, since Dec 8 2026); the CI workflow runs the same checks by hand. The Rust program's fmt, clippy, unit and golden tests have their own workflow, also run by hand, and run locally with `pnpm timeout:test`; its SBF build and the fork tests on Phoenix's binary run locally.",
       "status": "local-test",
       "evidence": [
         {

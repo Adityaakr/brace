@@ -1,9 +1,8 @@
 name: CI
 
+# Manual only (Dec 8 2026): GitHub Actions minutes are not paid for, so every push to main is checked locally first with `pnpm verify`.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 # Several workers push to main in parallel: every push to main must finish
 # its run (a cancelled run proves nothing), so only PR runs cancel older ones.

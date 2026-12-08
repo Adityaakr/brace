@@ -14,6 +14,7 @@
     "bench": "BENCH=1 vitest run --silent=false",
     "e2e": "playwright test",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "verify": "pnpm check && pnpm build && pnpm e2e",
     "brand": "tsx scripts/brand-assets.tsx",
     "receipts": "tsx scripts/receipts.ts",
     "store:migrate": "tsx scripts/store-migrate.ts",

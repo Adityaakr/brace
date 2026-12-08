@@ -19,7 +19,8 @@ Polymarket and Hyperliquid** as odds data only.
 | Command | Use it for |
 |---|---|
 | `pnpm install` | Install (pnpm 10, Node 20 or later) |
-| `pnpm check` | typecheck + zero-warning lint + unit tests. Run it before every push |
+| `pnpm check` | typecheck + zero-warning lint + unit tests |
+| `pnpm verify` | `pnpm check`, a production build, then the full Playwright suite (desktop and mobile) on a server it starts (`PORT`, default 3100; a server already on that port is reused). Run it before every push to `main`: GitHub CI runs only by hand (`workflow_dispatch`) since Dec 8 2026 |
 | `pnpm test` | vitest: `lib/**/*.test.ts` and `app/**/*.test.ts` |
 | `pnpm build && pnpm start -p <port>` | A production server. Use it for screenshots, measurements and e2e: `next dev` is very slow on this app, and on `127.0.0.1` it does not hydrate |
 | `E2E_BASE_URL=http://localhost:<port> pnpm e2e` | Playwright, desktop and mobile, against that server |

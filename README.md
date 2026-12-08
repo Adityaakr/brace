@@ -69,7 +69,7 @@ prediction markets. Every transaction is signed in the trader's own wallet.
 | Why Solana? | Perps (Phoenix) and prediction markets (World) settle on the same chain and in the same wallet, so a hedge can sit next to the position it protects. Brace reads Phoenix's on-chain trader index, and its own program CPIs Phoenix's delegated orders (run on devnet against a stand-in venue, and against Phoenix's real binary on a local validator) | [Integrations](#integrations) |
 | What is on chain? | The Timeout program, deployed and upgraded on devnet; 21 devnet transactions, including two full sign-once plays. Quote commitments by memo on mainnet are scheduled; none landed yet | [docs/ONCHAIN.md](docs/ONCHAIN.md) |
 | Is the number any good? | Backtested on every CPI, jobs and Fed release since Jan 2023 (124) across 39 markets on Binance spot: 489 touches against 387 expected (ratio 1.26, 95% interval 0.96–1.62); 1.68 (1.09–2.37) on the 61 releases before Dec 2024 that no fit saw, so it ran low out of sample, and Fed windows run 3.1×. On Phoenix marks, 33 releases on 14 markets: 49 against 57.0. PCE, GDP and PPI are scored apart. Run Dec 8, 2026. The first live receipt (Dec 4 jobs report): 626 positions, 1 touched against 0.4 expected | [docs/BACKTEST.md](docs/BACKTEST.md) |
-| How well is it built? | 884 unit tests, 140 Playwright runs, Rust program tests including Phoenix's real mainnet binary (run locally), CI on every push | [Testing proof](#testing-proof) |
+| How well is it built? | 884 unit tests, 140 Playwright runs, Rust program tests including Phoenix's real mainnet binary (run locally), all checked locally before every push (`pnpm verify`) | [Testing proof](#testing-proof) |
 | What is not done? | No user trade relayed on mainnet yet, Timeout not on mainnet, first memo commitment pending, alerts not switched on in production, the Blink not registered with Dialect, no video. And Phoenix traders hold little leverage today (see [the problem](#what-phoenix-looks-like-today)) | [Limitations](#limitations) |
 
 ## The problem
@@ -540,7 +540,7 @@ what only mainnet can prove, are in [TIMEOUT.md](docs/TIMEOUT.md#mainnet-test-pl
 
 ## Testing proof
 
-| Suite | Count | Command | Runs in CI |
+| Suite | Count | Command | In a CI workflow (run by hand since Dec 8) |
 |---|---|---|---|
 | Unit and integration (vitest) | **884 passed**, 11 skipped, 102 files | `pnpm test` | yes |
 | Typecheck and lint (zero warnings) | whole repo | `pnpm typecheck && pnpm lint` | yes |
@@ -550,8 +550,10 @@ what only mainnet can prove, are in [TIMEOUT.md](docs/TIMEOUT.md#mainnet-test-pl
 | Mainnet-fork rehearsal | PASS 17/17, twice | `pnpm timeout:fork` | no |
 | Benchmarks | odds engine, parsers, receipts loop, World relay, alert fan-out | `pnpm bench` | no |
 
-Counts are from runs on Dec 8 2026. CI runs on every push to `main`:
-[Actions](https://github.com/Adityaakr/brace/actions).
+Counts are from runs on Dec 8 2026. Since Dec 8 every push to `main` is
+checked locally first with `pnpm verify` (typecheck, lint, unit tests, a
+production build and the full Playwright suite); the CI workflows run only by
+hand: [Actions](https://github.com/Adityaakr/brace/actions).
 
 **Performance**, measured on the live deploy on Dec 8 2026
 ([PERF.md](docs/PERF.md#10x-no-visitor-waits-on-an-upstream-shared-caches-across-instances--brace-frontend-10x)):

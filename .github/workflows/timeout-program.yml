@@ -1,12 +1,8 @@
 name: timeout-program
 
+# Manual only (Dec 8 2026): GitHub Actions minutes are not paid for, so program changes are checked locally with `pnpm timeout:test` before a push.
 on:
-  push:
-    branches: [main]
-    paths: ["programs/timeout/**", "programs/stub-venue/**", "lib/timeout/__fixtures__/**", ".github/workflows/timeout-program.yml"]
   workflow_dispatch:
-  pull_request:
-    paths: ["programs/timeout/**", "programs/stub-venue/**", "lib/timeout/__fixtures__/**", ".github/workflows/timeout-program.yml"]
 
 defaults:
   run:
