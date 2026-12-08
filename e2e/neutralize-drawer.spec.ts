@@ -29,7 +29,7 @@ function shiftedSeed() {
   };
 }
 
-async function openDrawer(page: Page, baseURL: string, button: "Neutralize" | "Fix my odds" = "Neutralize") {
+async function openDrawer(page: Page, baseURL: string, button: "Neutralize" | "Fix my odds" = "Neutralize", path = "/trade/SOL") {
   await page.context().addCookies([{ name: "brace_book", value: OWNER, url: baseURL }]);
   await page.route(/perp-api\.phoenix\.trade\/v1\/trader\/state\//, (r) =>
     r.fulfill({ status: 200, contentType: "application/json", body: STATE, headers: { "access-control-allow-origin": "*" } }),
@@ -50,7 +50,7 @@ async function openDrawer(page: Page, baseURL: string, button: "Neutralize" | "F
       body: JSON.stringify({ tickets: [], gate: {}, venues: [], cost: { upstreamCalls: 0, cacheHits: 0, ms: 0 }, skipped: [{ kind: "hedge", reason: "No venue lists a contract for this yet." }] }),
     }),
   );
-  await page.goto("/trade/SOL");
+  await page.goto(path);
   const btn = page.getByRole("button", { name: button, exact: true }).first();
   await btn.scrollIntoViewIfNeeded({ timeout: 30_000 });
   await btn.click();
@@ -147,8 +147,13 @@ test.describe("Neutralize dialog: a small cross SOL long", () => {
   });
 
   test("Fix my odds opens Timeout at the largest leverage under 5% through the hold", async ({ page, baseURL }) => {
-    // The row offers it only above 5% through the hold; at live SOL vol this 6.xx long sits well above.
-    const d = await openDrawer(page, baseURL!, "Fix my odds");
+    // The row offers it only above 5% through the hold, so pin every input of that figure. On the BTC
+    // terminal the SOL row prices at the fixture's own mark and SOL's config vol (only the page's own
+    // market takes the live mark and vol), and with the browser's clock ten days back the hold to the
+    // next release is at least nine days long: well over 5% for this 6.xx long, whatever SOL or the
+    // calendar did today. (At live inputs it drifted to exactly 5.0% and the button never showed.)
+    await page.clock.setFixedTime(Date.now() - 10 * 86_400_000);
+    const d = await openDrawer(page, baseURL!, "Fix my odds", "/trade/BTC");
     await expect(d.getByRole("tab", { name: /Timeout/ })).toHaveAttribute("aria-selected", "true");
     const slider = d.getByRole("slider");
     const target = Number((await slider.getAttribute("aria-valuetext"))!.replace("x", ""));
