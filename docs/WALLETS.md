@@ -108,8 +108,11 @@ end to end, on the deployment's network:
    transaction, "Brace wallet check <time>", paid by that wallet, and
    simulates it.
 2. The wallet signs it through `signWithBrace`.
-3. `POST /api/wallet/check` `{"action":"send"}` relays it only if it has one
-   signer, a valid signature, and nothing but that memo; then it waits for
+3. `POST /api/wallet/check` `{"action":"send"}` relays it only if it is
+   exactly what step 1 builds: a legacy or v0 message with one signer, the
+   payer and the memo program as its only keys, one memo instruction with no
+   accounts and that exact text, and no lookup tables. The payer's signature
+   is verified before anything reaches Solana. Then it waits for
    confirmation. Any other transaction is refused, so the route cannot relay
    arbitrary transactions.
 
@@ -142,8 +145,9 @@ session, so read-only pages never download it.
 - **e2e** (`e2e/wallet-connect.spec.ts`, desktop and phone): scripted Wallet
   Standard wallets named Phantom and Solflare (`e2e/fixtures/mock-wallet.ts`)
   that sign with a real Ed25519 key. Connecting from the modal; header,
-  wallet type, network and SOL; copy; switching to Solflare; staying
-  connected after a reload; disconnecting; a declined connect and a retry;
+  wallet type, network and SOL; copy; switching to Solflare, and a declined
+  switch that leaves Phantom signing; staying connected after a reload;
+  disconnecting; a declined connect and a retry;
   phone deep links; and a portfolio Close that is declined, then retried and
   relayed, refused for no SOL before the wallet is asked, and refused for a
   wallet that does not own the account. The relay and balances are mocked.
