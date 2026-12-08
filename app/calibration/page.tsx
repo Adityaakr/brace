@@ -12,6 +12,10 @@ import { requestNow } from "../_lib/time";
 import { fmtBrier, fmtDayEt, fmtMove, fmtProb } from "../_lib/format";
 import type { Calibration, CalibrationBucket } from "../_lib/model";
 import { fmtCi, RatioPlot, ReliabilityDiagram, share } from "./charts";
+import { Legend, RadioTabs } from "../_components/charts/kit";
+import { KIND_COLOR, KIND_SHORT, RecordChart } from "../_components/charts/RecordChart";
+import { releasesIn, runningRecord } from "@/lib/backtest/proof-view";
+import { CORE_KINDS } from "@/lib/backtest/releases";
 import s from "./calibration.module.css";
 
 export const metadata: Metadata = {
@@ -364,9 +368,36 @@ function SampleSection({ v }: { v: CalibrationView }) {
         Releases before December 2024 informed neither, so they are the clean test.
       </SectionHead>
       <RatioPlot rows={v.samples} label="Touched over expected by period" />
+      <h3 className={s.subHead}>Through time</h3>
+      <ThroughTime />
       <h3 className={s.subHead}>By year</h3>
       <RatioPlot rows={v.years} label="Touched over expected by year" />
     </section>
+  );
+}
+
+/** Touched against expected, running release by release, per price source (the fit periods shaded). */
+function ThroughTime() {
+  const kinds = [...CORE_KINDS];
+  return (
+    <div className={s.through}>
+      <Legend
+        items={[
+          { label: "Levels touched", color: "var(--accent-hi)", shape: "area" },
+          { label: "Touches expected", color: "rgb(255 255 255 / 0.62)", shape: "dash" },
+          { label: "More touched than expected", color: "var(--danger)", shape: "bar" },
+          { label: "Fewer", color: "rgb(var(--accent-rgb) / 0.55)", shape: "bar" },
+          ...kinds.map((k) => ({ label: KIND_SHORT[k], color: KIND_COLOR[k], shape: "dot" as const })),
+        ]}
+      />
+      <RadioTabs
+        name="cal-record"
+        label="Price source"
+        tabs={(["reference", "phoenix"] as const)
+          .filter((src) => releasesIn("core", src).length > 1)
+          .map((src) => ({ key: src, label: SOURCE_SHORT[src], panel: <RecordChart points={runningRecord(releasesIn("core", src))} id={`cal-rec-${src}`} kinds={kinds} /> }))}
+      />
+    </div>
   );
 }
 

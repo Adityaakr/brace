@@ -463,3 +463,11 @@
   padding-left: 12px;
   border-left: 2px solid var(--brand);
 }
+
+/* Touched against expected through time (shared RecordChart). */
+.through {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
