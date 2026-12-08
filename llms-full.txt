@@ -3550,7 +3550,9 @@ A body that is not a trader state for this owner counts as a failed read,
 never as an empty account. That covers a wrong `authority`, a missing
 `snapshot`, or `subaccounts` that is not an array
 (`isTraderState` in [`lib/phoenix/parse.ts`](https://github.com/Adityaakr/brace/blob/main/lib/phoenix/parse.ts)).
-History parsers read a non-array as no rows rather than throwing.
+History parsers read a non-array as no rows rather than throwing. Phoenix
+answers `404 {"error":"User not found"}` for a wallet it has no user for (a
+new or never-used wallet); that reads as no history yet, not as a failure.
 
 ## After a transaction
 

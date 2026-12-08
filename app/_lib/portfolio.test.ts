@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseFills, parseFunding, parseOrders, parsePnl, parseTransfers, volumeSince } from "./portfolio";
+import { parseFills, parseFunding, parseOrders, parsePnl, parseTransfers, userNotFound, volumeSince } from "./portfolio";
 
 // Shapes as Phoenix returns them (trimmed from live responses, 2026-12-04).
 const FILL = {
@@ -78,5 +78,21 @@ describe("portfolio parsers", () => {
     const rows = parseFills({ data: [null, FILL, { ...FILL, price: "NaN", fees: undefined, timestamp: "garbage" }] });
     expect(rows).toHaveLength(2);
     expect(rows[1]).toMatchObject({ symbol: "SNDK", price: 0, fee: 0, at: 0 });
+  });
+});
+
+describe("a wallet Phoenix has no user for", () => {
+  it("is Phoenix's own 404 answer, not any 404", () => {
+    expect(userNotFound({ error: "User not found" })).toBe(true);
+    expect(userNotFound({ error: "Not Found" })).toBe(false);
+    expect(userNotFound(null)).toBe(false);
+    expect(userNotFound("User not found")).toBe(false);
+  });
+  it("reads as no history: empty tables and no PnL points, not a failure", () => {
+    expect(parsePnl({})).toBeNull();
+    expect(parseFills({})).toEqual([]);
+    expect(parseFunding({})).toEqual([]);
+    expect(parseTransfers({})).toEqual([]);
+    expect(parseOrders({})).toEqual([]);
   });
 });

@@ -88,6 +88,11 @@ export interface Summary {
 type Got<T> = { ok: true; data: T; at: number } | { ok: false };
 
 /** One Phoenix GET, cached 30 s across requests when it succeeds and only a few seconds when it fails. */
+/** Phoenix's answer for a wallet it has no user for: `404 {"error":"User not found"}` (read Dec 8 2026). Any other 404 is a failure. */
+export function userNotFound(body: unknown): boolean {
+  return !!body && typeof body === "object" && /^user not found$/i.test(String((body as { error?: unknown }).error ?? ""));
+}
+
 async function pxCached<T>(path: string): Promise<Got<T>> {
   "use cache";
   cacheTag("phoenix-trader");
@@ -95,6 +100,11 @@ async function pxCached<T>(path: string): Promise<Got<T>> {
     if (attempt) await new Promise((r) => setTimeout(r, 400));
     try {
       const r = await fetch(`${PHOENIX_API}${path}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(6000) });
+      if (r.status === 404 && userNotFound(await r.json().catch(() => null))) {
+        // Phoenix has no history for this wallet yet (never traded, or too new): an answer, not a failure.
+        cacheLife({ stale: 15, revalidate: 30, expire: 120 });
+        return { ok: true, data: {} as T, at: Date.now() };
+      }
       if (!r.ok) continue;
       const j = (await r.json()) as unknown;
       if (j && typeof j === "object" && !Array.isArray(j) && "error" in j) continue;
