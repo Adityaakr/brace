@@ -8,7 +8,7 @@ import b from "./board.module.css";
 
 type Stage = "untracked" | "awaiting" | "frozen" | "live" | "settled";
 const STAGE_LABEL: Record<Stage, string> = {
-  untracked: "Before receipts",
+  untracked: "No receipt on record",
   awaiting: "Snapshot ahead",
   frozen: "Quotes frozen",
   live: "In the window",
@@ -19,7 +19,7 @@ const STAGE_LABEL: Record<Stage, string> = {
  * The live record on a line: the last releases and the next ones, each with
  * where its receipt stands (quotes frozen, hash on Solana, scored) and a link
  * to it and to the Solana transaction. Read from the receipts store at request
- * time; a release before the receipts loop existed says so.
+ * time; a past release with no receipt there says only that.
  */
 export async function ReceiptsTimeline() {
   const now = await requestNow();
@@ -63,7 +63,7 @@ export async function ReceiptsTimeline() {
                 ) : stage === "awaiting" ? (
                   <span className="num tiny faint">{fmtEt(e.at)}</span>
                 ) : (
-                  <span className="tiny faint">no quotes frozen</span>
+                  <span className="tiny faint">nothing to score</span>
                 )}
               </Link>
               {k ? (
@@ -78,7 +78,7 @@ export async function ReceiptsTimeline() {
       <p className="tiny faint">
         {scored.length
           ? `${scored.length} of these releases scored live.`
-          : "No live release has been scored yet: the releases before the receipts loop started have no frozen quotes, so there is nothing to score, and none is invented."}{" "}
+          : "None of these releases has a scored receipt in the store, so none is drawn and none is invented."}{" "}
         Receipts store, read {new Date(now).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", timeZone: "America/New_York" })} ET.
       </p>
     </div>
