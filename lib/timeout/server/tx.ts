@@ -19,6 +19,7 @@ import {
 } from "@solana/kit";
 import type { RpcClient, RpcMetrics } from "@/lib/trade/server/rpc";
 import { sendAndConfirm, type SendOptions } from "@/lib/trade/server/send";
+import { base64Decode, base64Encode } from "../bytes";
 import { timeoutError } from "../constants";
 import type { TxInstruction } from "../instructions";
 
@@ -121,10 +122,35 @@ export async function signTransaction(p: {
   return { wire: getBase64EncodedWireTransaction(signed), signature: getSignatureFromTransaction(signed) };
 }
 
+/**
+ * The same wire transaction with every signature zeroed: it simulates the
+ * exact message, but nobody who sees it can land it.
+ */
+export function unsignedWire(wire: string): string {
+  const bytes = base64Decode(wire);
+  // Signature count: a compact-u16 (1 to 3 bytes), then 64 bytes each.
+  let count = 0;
+  let i = 0;
+  for (let shift = 0; ; shift += 7) {
+    const b = bytes[i++];
+    if (b === undefined || shift > 14) throw new Error("not a wire transaction");
+    count |= (b & 0x7f) << shift;
+    if ((b & 0x80) === 0) break;
+  }
+  if (i + 64 * count > bytes.length) throw new Error("not a wire transaction");
+  bytes.fill(0, i, i + 64 * count);
+  return base64Encode(bytes);
+}
+
 /** Simulate signed bytes; `null` error means it would land. */
-export async function simulateWire(rpc: RpcClient, wire: string, metrics?: RpcMetrics): Promise<{ error: string | null; unitsConsumed: number | null; logs: string[] }> {
+export async function simulateWire(
+  rpc: RpcClient,
+  wire: string,
+  metrics?: RpcMetrics,
+  opts: { sigVerify?: boolean } = {},
+): Promise<{ error: string | null; unitsConsumed: number | null; logs: string[] }> {
   const sim = await rpc
-    .call<{ value: SimValue }>("simulateTransaction", [wire, { encoding: "base64", sigVerify: true, commitment: "confirmed" }], metrics)
+    .call<{ value: SimValue }>("simulateTransaction", [wire, { encoding: "base64", sigVerify: opts.sigVerify ?? true, commitment: "confirmed" }], metrics)
     .catch((e: unknown) => ({ value: { err: e instanceof Error ? e.message : String(e), logs: null } as SimValue }));
   return {
     error: sim.value.err ? describeSimError(sim.value.err, sim.value.logs) : null,
@@ -135,7 +161,9 @@ export async function simulateWire(rpc: RpcClient, wire: string, metrics?: RpcMe
 
 export async function simulateThenSend(p: SendPlan): Promise<SendResult> {
   const { wire, signature } = await signTransaction({ ...p, lifetime: p.blockhash });
-  const sim = await simulateWire(p.rpc, wire, p.metrics);
+  // A dry run must have no side effect, so the RPC never gets a transaction
+  // it could land: simulate the same message with its signatures zeroed.
+  const sim = p.dryRun ? await simulateWire(p.rpc, unsignedWire(wire), p.metrics, { sigVerify: false }) : await simulateWire(p.rpc, wire, p.metrics);
   if (sim.error) return { state: "rejected", reason: sim.error, logs: sim.logs };
   if (p.dryRun) return { state: "simulated", signature, unitsConsumed: sim.unitsConsumed, logs: sim.logs };
 

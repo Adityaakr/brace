@@ -1,10 +1,11 @@
 /**
  * Keeper runner: scan Timeout plays, crank the due legs, close finished ones.
  *
- * Every transaction is simulated with the keeper's real signature before it
- * is sent, so a leg that would fail (too early, no fill inside the bound,
- * position changed) costs one RPC call and no fee. Sent transactions go
- * through the trade relay's rebroadcast-until-confirmed loop.
+ * Every transaction is simulated before it is sent, so a leg that would fail
+ * (too early, no fill inside the bound, position changed) costs one RPC call
+ * and no fee. A dry run simulates with the signatures zeroed, so it sends the
+ * RPC nothing it could land. Sent transactions go through the trade relay's
+ * rebroadcast-until-confirmed loop.
  *
  * Cost per round: 1 getProgramAccounts + 1 blockhash + per action
  * (1 simulate, and if it passes ~2-6 send/status calls).
@@ -158,10 +159,17 @@ export async function runKeeperRound(deps: KeeperDeps): Promise<KeeperRound> {
     const chain = await clusterTime(deps.rpc, metrics).catch(() => null);
     if (chain !== null) plan = planAt(chain);
   }
-  const { actions: allowed, awaitingAttester } = await gateAttested(plan.actions, plan.awaitingAttester, deps.approveAttested, log);
-  const actions = allowed.slice(0, deps.maxActions ?? 16);
+  const awaitingAttester = [...plan.awaitingAttester];
+  // With no attestation policy an attested leg can never be signed: hold it
+  // here, before any RPC call.
+  const candidates = plan.actions.filter((a) => {
+    if (deps.approveAttested || !isAttested(a)) return true;
+    awaitingAttester.push(a.play);
+    return false;
+  });
+  const maxActions = deps.maxActions ?? 16;
   const outcomes: ActionOutcome[] = [];
-  if (actions.length === 0) {
+  if (candidates.length === 0) {
     return { scanned: plays.length, outcomes, awaitingAttester, nextWakeSecs: plan.nextWakeSecs, rpcCalls: metrics.calls, elapsedMs: performance.now() - started };
   }
 
@@ -170,7 +178,16 @@ export async function runKeeperRound(deps: KeeperDeps): Promise<KeeperRound> {
 
   // Sequential on purpose: legs of different plays touch the same Phoenix
   // orderbook and arenas, so parallel sends would only contend for locks.
-  for (const action of actions) {
+  let attempted = 0;
+  for (const action of candidates) {
+    if (attempted >= maxActions) break;
+    // Ask the policy right before signing, so an approval is never older
+    // than the send it allows (earlier legs can take a while to confirm).
+    if (isAttested(action) && !(await approves(action, deps.approveAttested, log))) {
+      awaitingAttester.push(action.play);
+      continue;
+    }
+    attempted++;
     const base = { play: action.play, kind: action.kind };
     const ix = await instructionsFor(action, deps);
     if (typeof ix === "string") {
@@ -217,29 +234,36 @@ export async function runKeeperRound(deps: KeeperDeps): Promise<KeeperRound> {
   };
 }
 
-/** Keep an attested leg only when the policy approves it now; fail closed. */
-async function gateAttested(
-  planned: readonly KeeperAction[],
-  awaiting: readonly Address[],
+/**
+ * The keeper CLI's attestation policy, from its environment. Unset: none, so
+ * attested legs wait. `sign-when-due` co-signs a due attested leg without
+ * checking odds or outcome, so it is for rehearsals and must name the plays it
+ * covers in `TIMEOUT_ATTEST_PLAYS` (comma-separated play addresses): a
+ * production attester key must never start signing every user's plays.
+ */
+export function attestPolicyFromEnv(env: Readonly<Record<string, string | undefined>>): KeeperDeps["approveAttested"] {
+  const policy = env.TIMEOUT_ATTEST_POLICY;
+  if (policy === undefined || policy === "") return undefined;
+  if (policy !== "sign-when-due") throw new Error("TIMEOUT_ATTEST_POLICY must be unset or sign-when-due.");
+  const plays = new Set((env.TIMEOUT_ATTEST_PLAYS ?? "").split(",").map((p) => p.trim()).filter(Boolean));
+  if (plays.size === 0) throw new Error("TIMEOUT_ATTEST_POLICY=sign-when-due needs TIMEOUT_ATTEST_PLAYS: the play addresses it may sign for.");
+  return (leg) => plays.has(leg.play);
+}
+
+const isAttested = (a: KeeperAction): a is Extract<KeeperAction, { kind: "cut" | "restore" }> & { attester: Address } =>
+  a.kind !== "close" && a.attester !== null;
+
+/** Does the policy approve this attested leg now? Fails closed: no policy, any answer but `true`, or an error. */
+async function approves(
+  action: Extract<KeeperAction, { kind: "cut" | "restore" }> & { attester: Address },
   approve: KeeperDeps["approveAttested"],
   log: (line: string) => void,
-): Promise<{ actions: KeeperAction[]; awaitingAttester: Address[] }> {
-  const actions: KeeperAction[] = [];
-  const awaitingAttester = [...awaiting];
-  for (const action of planned) {
-    if (action.kind === "close" || !action.attester) {
-      actions.push(action);
-      continue;
-    }
-    const leg: AttestedLeg = { kind: action.kind, play: action.play, account: action.account, attester: action.attester };
-    let ok = false;
-    try {
-      ok = approve ? (await approve(leg)) === true : false;
-    } catch (e) {
-      log(`hold ${action.kind} ${action.play}: attestation policy failed: ${e instanceof Error ? e.message : String(e)}`);
-    }
-    if (ok) actions.push(action);
-    else awaitingAttester.push(action.play);
+): Promise<boolean> {
+  if (!approve) return false;
+  try {
+    return (await approve({ kind: action.kind, play: action.play, account: action.account, attester: action.attester })) === true;
+  } catch (e) {
+    log(`hold ${action.kind} ${action.play}: attestation policy failed: ${e instanceof Error ? e.message : String(e)}`);
+    return false;
   }
-  return { actions, awaitingAttester };
 }

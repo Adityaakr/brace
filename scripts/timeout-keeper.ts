@@ -9,9 +9,12 @@
  *   SOLANA_RPC_URL           mainnet RPC (default: public endpoint)
  *   KEEPER_KEYPAIR           path to a Solana CLI keypair JSON (pays fees, earns tips)
  *   TIMEOUT_ATTESTER_KEYPAIR optional: the attester key for odds/outcome plays
- *   TIMEOUT_ATTEST_POLICY    `sign-when-due` makes that key co-sign every due
- *                            attested leg without checking odds or outcome.
- *                            Rehearsals only. Unset, attested legs wait.
+ *   TIMEOUT_ATTEST_POLICY    `sign-when-due` makes that key co-sign the due
+ *                            attested legs of TIMEOUT_ATTEST_PLAYS without
+ *                            checking odds or outcome. Rehearsals only.
+ *                            Unset, attested legs wait.
+ *   TIMEOUT_ATTEST_PLAYS     with sign-when-due, required: comma-separated
+ *                            play addresses it may sign for
  *
  * The keeper can never move funds: the program bounds every order. Its key
  * only pays transaction fees, which the per-leg tip repays. The attester's
@@ -24,7 +27,7 @@ import { createKeyPairSignerFromBytes, type KeyPairSigner } from "@solana/kit";
 import { readTradeConfig } from "@/lib/trade/config";
 import { exchangeSnapshot, phoenix } from "@/lib/trade/server/phoenix";
 import { createRpc } from "@/lib/trade/server/rpc";
-import { runKeeperRound, type KeeperDeps } from "@/lib/timeout/server/keeper";
+import { attestPolicyFromEnv, runKeeperRound, type KeeperDeps } from "@/lib/timeout/server/keeper";
 
 const args = new Set(process.argv.slice(2));
 const send = args.has("--send");
@@ -47,18 +50,16 @@ async function deps(): Promise<KeeperDeps> {
   const keeper = await signer(process.env.KEEPER_KEYPAIR, "KEEPER_KEYPAIR");
   if (!keeper) throw new Error("Set KEEPER_KEYPAIR to a keypair file (it pays fees; tips repay it).");
   const attester = await signer(process.env.TIMEOUT_ATTESTER_KEYPAIR, "TIMEOUT_ATTESTER_KEYPAIR");
-  const policy = process.env.TIMEOUT_ATTEST_POLICY;
-  if (policy !== undefined && policy !== "sign-when-due") throw new Error("TIMEOUT_ATTEST_POLICY must be unset or sign-when-due.");
-  const signWhenDue = attester !== null && policy === "sign-when-due";
-  if (attester && !signWhenDue) console.log("attester key loaded, no attestation policy: odds and outcome legs will wait.");
-  if (signWhenDue) console.log("TIMEOUT_ATTEST_POLICY=sign-when-due: co-signing every due attested leg WITHOUT checking odds or outcome (rehearsals only).");
+  const approveAttested = attestPolicyFromEnv(process.env);
+  if (attester && !approveAttested) console.log("attester key loaded, no attestation policy: odds and outcome legs will wait.");
+  if (attester && approveAttested) console.log("TIMEOUT_ATTEST_POLICY=sign-when-due: co-signing the listed plays' due attested legs WITHOUT checking odds or outcome (rehearsals only).");
   const snap = await exchangeSnapshot(phoenix(config));
   const byOrderbook = new Map(snap.markets.map((m) => [m.marketPubkey, { orderbook: m.marketPubkey, spline: m.splinePubkey }]));
   return {
     rpc: createRpc(config.rpcUrl),
     keeper,
     attesters: attester ? [attester] : [],
-    approveAttested: signWhenDue ? () => true : undefined,
+    approveAttested: attester ? approveAttested : undefined,
     exchange: {
       globalConfig: snap.exchange.globalConfig,
       perpAssetMap: snap.exchange.perpAssetMap,
