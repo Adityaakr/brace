@@ -147,7 +147,7 @@ browser and checks it against the memo. How it works: [RECEIPTS.md](RECEIPTS.md#
 | Fed decision `fed-2026-12-09` | Dec 9 18:00–18:40 | pending. The first commitment with positions in it |
 | US CPI `cpi-2026-12-10` | Dec 10 12:30–13:10 | pending |
 
-Where the commitments live: since Dec 8 2026 (about 14:30 UTC), the
+Where the commitments live: since Dec 8 2026 (13:56 UTC, deploy `eb2229d9`), the
 commitment record and the committed JSON are kept in Postgres on Railway
 (project `brace-storage`), read by `/api/receipts/<event>/commitment` and
 `/committed`. The site stays on Vercel. A Railway cron ticks the loop every 5

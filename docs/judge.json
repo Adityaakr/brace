@@ -311,6 +311,26 @@
       "check": "Open https://bracemarkets.com/r/jobs-2026-12-04: it shows no snapshot. Storage since Dec 8: docs/RECEIPTS.md#storage"
     },
     {
+      "id": "receipt-storage",
+      "claim": "Since Dec 8 2026 (13:56 UTC) snapshots, commitments and receipts are stored in Postgres on Railway (project brace-storage), and a Railway cron ticks the receipts loop every 5 minutes. The public commitment route answers 200 for every release (it answered 503 while the Vercel Blob store was suspended).",
+      "status": "live",
+      "evidence": [
+        {
+          "label": "Fed commitment route",
+          "url": "https://bracemarkets.com/api/receipts/fed-2026-12-09/commitment"
+        },
+        {
+          "label": "Storage and triggers",
+          "path": "docs/RECEIPTS.md"
+        },
+        {
+          "label": "Adapter tests",
+          "path": "lib/receipts/store-pg.test.ts"
+        }
+      ],
+      "check": "curl -s https://bracemarkets.com/api/receipts/fed-2026-12-09/commitment answers 200: {\"commitment\":null} until the memo lands"
+    },
+    {
       "id": "tests-and-ci",
       "claim": "884 unit and integration tests (11 skipped), 140 Playwright runs (desktop and mobile), typecheck and zero-warning lint run in CI on every push. The Rust program's fmt, clippy, unit and golden tests run in a separate workflow on changes to the programs; its SBF build and the fork tests on Phoenix's binary run locally.",
       "status": "local-test",
