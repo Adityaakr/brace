@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import data from "@/docs/calibration/backtest.json";
+import proofMoves from "@/docs/calibration/moves.json";
 import { RELEASES } from "@/lib/backtest/releases";
 import { parseWindows } from "@/lib/backtest/windows";
 import { bracketLands, fedChangeAt, FED_CHANGES } from "./fed";
@@ -46,6 +47,8 @@ describe("release moves (the compact copy of the backtest's windows)", () => {
     expect(RELEASE_MOVES.markets.GOLD?.source).toBe("phoenix");
     expect(RELEASE_MOVES.markets.BTC?.source).toBe("reference");
     expect(RELEASE_MOVES.markets.HYPE?.source).toBe("reference");
+    // Same market, same history on /hedge and on the proof, market and event charts.
+    for (const [sym, m] of Object.entries(proofMoves.markets)) expect([sym, RELEASE_MOVES.markets[sym]?.source]).toEqual([sym, m.source]);
   });
 
   it("returns null for a market or kind it has no windows of", () => {
