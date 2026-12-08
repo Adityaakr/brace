@@ -3,7 +3,7 @@
  * attested residence) and uniform JSON error responses.
  */
 import { unstable_rethrow } from "next/navigation";
-import { decodeAttestation, ATTEST_COOKIE } from "./attest";
+import { AttestConfigError, decodeAttestation, ATTEST_COOKIE } from "./attest";
 import { ipCountryFrom, normCountry } from "./geo";
 import { UpstreamError } from "./http";
 import { ExecuteError, type Who } from "./service";
@@ -35,6 +35,13 @@ export function errorResponse(err: unknown): Response {
       { error: `A market data source is not answering (${err.host}). Try again in a moment.`, code: "upstream" },
       { status: 503, headers: { ...NO_STORE, "retry-after": "5" } },
     );
+  if (err instanceof AttestConfigError) {
+    console.error("[markets]", err.message);
+    return Response.json(
+      { error: "Buying is switched off on this deployment: its residence check is not configured. Odds and quotes still work.", code: "not-configured" },
+      { status: 503, headers: NO_STORE },
+    );
+  }
   console.error("[markets]", err);
   return Response.json({ error: "Something went wrong.", code: "internal" }, { status: 500, headers: NO_STORE });
 }

@@ -12,11 +12,19 @@ export const ATTEST_MAX_AGE_S = 30 * 24 * 3600;
 
 let devSecret: string | null = null;
 
+/** Production without BRACE_ATTEST_SECRET: buys stay closed, and the ticket says why instead of "Something went wrong". */
+export class AttestConfigError extends Error {
+  constructor() {
+    super("BRACE_ATTEST_SECRET must be set (16+ chars) in production");
+    this.name = "AttestConfigError";
+  }
+}
+
 function secret(): string {
   const s = process.env.BRACE_ATTEST_SECRET;
   if (s && s.length >= 16) return s;
   if (process.env.NODE_ENV === "production" && process.env.VERCEL_ENV === "production") {
-    throw new Error("BRACE_ATTEST_SECRET must be set (16+ chars) in production");
+    throw new AttestConfigError();
   }
   // Dev/preview: a per-process secret; attestations reset on restart, which is fine.
   devSecret ??= randomBytes(24).toString("hex");
