@@ -751,6 +751,7 @@ browser wallet directly (Wallet Standard), so local development can still sign.
 | [PHOENIX.md](docs/PHOENIX.md), [WORLD.md](docs/WORLD.md), [DATA.md](docs/DATA.md) | Phoenix, World, and the odds data, calendar and venues |
 | [TRADE.md](docs/TRADE.md), [TIMEOUT.md](docs/TIMEOUT.md), [BLINKS.md](docs/BLINKS.md) | Neutralize, the Timeout program, the embed and Blink |
 | [SECURITY.md](docs/SECURITY.md) | The internal security review: scope, findings and fixes, test evidence, program ids and upgrade authority |
+| [PORTFOLIO.md](docs/PORTFOLIO.md) | The portfolio's sources, what each shows when it fails, reconciliation after a transaction |
 | [RECEIPTS.md](docs/RECEIPTS.md), [JUDGING-WEEK.md](docs/JUDGING-WEEK.md) | The receipts loop, commitments, and the judging-week runbook |
 | [AI.md](docs/AI.md) | Brace AI: the panel, its stream, tools, grounding, safety |
 | [MARKETS.md](docs/MARKETS.md) | Alerts, Timeout restore links, the dormant venue-agnostic engine |

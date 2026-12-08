@@ -56,6 +56,7 @@ Terms used throughout:
 - [Data](https://bracemarkets.com/docs/DATA.md): the crowd's odds, the release calendar, past reactions, other venues' positions
 - [Trade](https://bracemarkets.com/docs/TRADE.md): Neutralize (Timeout, Shield, Hedge, Floor), simulate-first transactions, wallets
 - [Timeout program](https://bracemarkets.com/docs/TIMEOUT.md): a Pinocchio program that CPIs Phoenix's delegated orders; devnet run and mainnet plan
+- [Portfolio](https://bracemarkets.com/docs/PORTFOLIO.md): each source of a wallet's positions (Phoenix, Brace's server copy, the browser's saved copy, World, Timeout), what shows when one fails, and reconciliation after a transaction
 - [Receipts](https://bracemarkets.com/docs/RECEIPTS.md): quotes frozen before each release, committed by Solana memo, scored after
 - [Blinks and embed](https://bracemarkets.com/docs/BLINKS.md): the Solana Action and the wallet embed card
 - [Brace AI](https://bracemarkets.com/docs/AI.md): an in-app assistant (Claude) with eight read-only tools. Each answer streams the reads it ran (what, how long, what came back), data cards built from those reads, linked sources and up to three follow-ups; it cannot trade
