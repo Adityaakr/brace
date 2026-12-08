@@ -154,12 +154,6 @@
 .item > span:last-child {
   margin-left: auto;
 }
-.dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--surface-3);
-}
 .view {
   padding: 1px 6px;
   border: 1px solid var(--line-strong);

@@ -200,8 +200,8 @@
   letter-spacing: -0.01em;
 }
 .tagChip :global(.live-dot) {
-  width: 6px;
-  height: 6px;
+  width: 10px;
+  height: 10px;
 }
 .tagText {
   background: var(--grad-brand);
@@ -588,19 +588,6 @@
   font-size: 13px;
   color: var(--text-2);
   white-space: nowrap;
-}
-.status span {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #2bd46c;
-}
-.status span[data-dot="watch"] {
-  background: var(--watch);
-}
-.status span[data-dot="danger"],
-.status span[data-dot="critical"] {
-  background: #e54848;
 }
 
 /* ---------- Problem bento (Features) ---------- */
@@ -1198,12 +1185,9 @@
   font-family: var(--font-head);
   font-size: 15px;
 }
-.phoneTip i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #eafffe;
-  box-shadow: 0 0 8px #6effff;
+.phoneTip :global(.live-dot) {
+  width: 10px;
+  height: 10px;
 }
 
 /* Ticket card (template "Fast Sign-In") */
@@ -2991,12 +2975,9 @@ a.roadItem:focus-visible .roadGo {
   background: var(--grad-tag);
   box-shadow: inset 0 0 0 1px var(--line);
 }
-.wkLive {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--cyan);
-  box-shadow: 0 0 8px rgb(64 241 240 / 0.7);
+.wkCount svg {
+  flex: none;
+  color: var(--cyan);
 }
 .wkDays {
   list-style: none;
@@ -3221,7 +3202,7 @@ a.roadItem:focus-visible .roadGo {
   .wkNum {
     font-size: 18px;
   }
-  /* Too narrow for labels: each event becomes a dot in its impact colour. */
+  /* Too narrow for labels: each event becomes a short tick in its impact colour. */
   .wkPills {
     flex-direction: row;
     flex-wrap: wrap;
@@ -3231,10 +3212,10 @@ a.roadItem:focus-visible .roadGo {
     margin-top: 2px;
   }
   .wkPill {
-    width: 7px;
-    height: 7px;
+    width: 3px;
+    height: 12px;
     padding: 0;
-    border-radius: 50%;
+    border-radius: 2px;
     font-size: 0;
     background: var(--text-3);
   }
@@ -3467,13 +3448,13 @@ a.roadItem:focus-visible .roadGo {
   box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.35);
 }
 .stepState[data-state="live"]::before {
-  /* Live is the one state with a dot: it says the thing is running now. */
+  /* Live carries the live mark, the Brace star (globals.css): running now. */
   content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+  width: 10px;
+  height: 10px;
   background: var(--cyan);
-  box-shadow: 0 0 8px rgb(64 241 240 / 0.6);
+  -webkit-mask: var(--brace-star) center / contain no-repeat;
+  mask: var(--brace-star) center / contain no-repeat;
 }
 .stepState[data-state="next"] {
   color: #ffb4a4;

@@ -101,9 +101,8 @@
   white-space: nowrap;
 }
 .pill :global(.live-dot) {
-  width: 6px;
-  height: 6px;
-  box-shadow: 0 0 0 2px var(--accent-bg), 0 0 8px rgb(64 241 240 / 0.5);
+  width: 9px;
+  height: 9px;
 }
 .pillVenues {
   color: var(--text-2);
@@ -516,9 +515,9 @@
   color: var(--text-3);
 }
 .stepEnd .stepLive {
-  width: 6px;
-  height: 6px;
-  margin: 0 5px;
+  width: 10px;
+  height: 10px;
+  margin: 0 3px;
 }
 
 /* ---------- answer prose ---------- */
@@ -571,14 +570,12 @@
 .position a:hover {
   text-decoration-color: var(--cyan);
 }
-/* Where the streaming text is growing: the app's live dot, inline. */
+/* Where the streaming text is growing: the app's live mark (the Brace star), inline. */
 .md .caret {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
+  width: 10px;
+  height: 10px;
   margin-left: 6px;
-  vertical-align: 0.1em;
-  box-shadow: 0 0 0 2px var(--accent-bg);
+  vertical-align: -0.05em;
 }
 .tableWrap {
   overflow-x: auto;

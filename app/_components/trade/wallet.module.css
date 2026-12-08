@@ -66,14 +66,13 @@
   border-color: var(--watch);
   color: var(--text);
 }
+/* Scheduled steps show a clock; a step that is due rings its bell. */
 .alertDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--calm);
+  display: grid;
+  color: var(--calm);
 }
 .alert[data-due] .alertDot {
-  background: var(--watch);
+  color: var(--watch);
   animation: blink 1.2s ease-in-out infinite;
 }
 @keyframes blink {

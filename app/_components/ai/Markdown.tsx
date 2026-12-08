@@ -7,7 +7,7 @@ import s from "./ai.module.css";
 
 /**
  * An answer's markdown as React elements (lib/ai/markdown parses it; links
- * there are already checked). While the answer streams, a live dot sits at
+ * there are already checked). While the answer streams, the live mark (the Brace star) sits at
  * the end of the last line, so the reader sees where the text is growing.
  */
 

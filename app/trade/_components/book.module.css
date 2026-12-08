@@ -83,15 +83,15 @@ button.row:hover {
 .row[data-side="ask"]::before {
   background: var(--sell-bg);
 }
+/* Your own order at this level: a cyan edge, not a dot. */
 .row[data-mine]::after {
   content: "";
   position: absolute;
-  left: 3px;
-  top: 50%;
-  width: 4px;
-  height: 4px;
-  margin-top: -2px;
-  border-radius: 50%;
+  left: 0;
+  top: 3px;
+  bottom: 3px;
+  width: 2px;
+  border-radius: 2px;
   background: var(--cyan);
 }
 @media (prefers-reduced-motion: reduce) {

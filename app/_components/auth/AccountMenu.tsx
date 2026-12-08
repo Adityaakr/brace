@@ -225,7 +225,7 @@ export function AccountMenu() {
                 >
                   {/* Wallet icons are data: URIs from the wallet itself. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {w.icon ? <img src={w.icon} alt="" width={16} height={16} /> : <span className={s.dot} />}
+                  {w.icon ? <img src={w.icon} alt="" width={16} height={16} /> : <Icon name="wallet" size={16} />}
                   <span>{w.name}</span>
                   <span className="num tiny faint">{short(w.address)}</span>
                 </button>

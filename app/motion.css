@@ -27,6 +27,8 @@
  *   [data-reveal-once]  a page whose .reveal / .stagger content plays once on
  *                    entry instead of following the scroll (<RevealOnce>)
  *   .sheen           a light band crosses a primary button on hover
+ *   .live-dot        the live mark (the Brace star) twinkles: it shrinks a
+ *                    little and turns a quarter, so the loop is seamless
  */
 
 :root {
@@ -591,5 +593,31 @@ div[aria-busy="true"]:empty::after {
   .sheen:hover::after {
     transform: translateX(110%);
     transition: transform 700ms var(--ease-out);
+  }
+}
+
+/* ---------- Live mark ---------- */
+
+/* The one loop outside skeletons: the Brace star (globals.css, .live-dot)
+ * says "running now". It dims, shrinks and turns 90 degrees per cycle; a
+ * four-point star a quarter turn on looks the same, so the loop has no seam.
+ * Transform and opacity only. */
+@keyframes m-live {
+  0% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.7) rotate(45deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(90deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .live-dot {
+    animation: m-live 2.6s var(--ease-out) infinite;
   }
 }

@@ -779,7 +779,7 @@ export function Week({ data, now }: { data: LandingData; now: number }) {
           </p>
           {upcoming.length ? (
             <span className={`num ${s.wkCount}`}>
-              <span className={s.wkLive} aria-hidden="true" />
+              <Icon name="calendar" size={14} />
               {plural(upcoming.length, "event")} on {busy} of the next 7 days
             </span>
           ) : null}
@@ -1032,7 +1032,7 @@ export function How({ data }: { data: LandingData }) {
                 })}
               </ul>
               <span className={s.phoneTip}>
-                <i /> live, worst side
+                <span className="live-dot" aria-hidden="true" /> live, worst side
               </span>
             </div>
           </div>

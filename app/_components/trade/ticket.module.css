@@ -31,23 +31,30 @@
 }
 .legs li {
   display: grid;
-  grid-template-columns: 10px minmax(0, 1fr) auto;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   font-size: 14px;
 }
-.legDot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  border: 2px solid var(--line-strong);
+/* A step's mark (LegMark.tsx): the trigger's icon, a check, a cross or the live star. */
+.legMark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  color: var(--text-2);
+  background: rgb(255 255 255 / 0.04);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
-.legs li[data-status="done"] .legDot {
-  background: var(--calm);
-  border-color: var(--calm);
+.legMark[data-status="done"] {
+  color: var(--calm);
+  background: color-mix(in srgb, var(--calm) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--calm) 45%, transparent);
 }
-.legs li[data-status="failed"] .legDot {
-  border-color: var(--critical);
+.legMark[data-status="failed"] {
+  color: var(--critical);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--critical) 45%, transparent);
 }
 .legs li[data-status="skipped"] {
   opacity: 0.55;

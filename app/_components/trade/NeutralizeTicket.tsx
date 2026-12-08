@@ -11,8 +11,10 @@ import type { BuildRequest, BuildResult, PlayKind, Ticket, Trigger } from "@/lib
 import { useWallet } from "@/lib/wallet/store";
 import { BAND_LABEL, band, cssPct, fmtDayEt, fmtDowEt, fmtEt, fmtLev, fmtPct, fmtPrice, fmtProb, fmtUsd } from "../../_lib/format";
 import { Countdown } from "../Countdown";
+import { Icon } from "../Icon";
 import { ModeledBadge } from "../Odds";
 import { ArmedPlays } from "./ArmedPlays";
+import { LegMark } from "./LegMark";
 import { CoverAction, CoverDetails, useCoverBuy } from "./CoverPanel";
 import {
   PLAYS,
@@ -567,7 +569,7 @@ export function NeutralizeTicket({
                     <ol className={s.legs} aria-label="Steps">
                       {legs.map((l) => (
                         <li key={l.id}>
-                          <span className={s.legDot} aria-hidden="true" />
+                          <LegMark trigger={l.trigger.kind} />
                           <span>{l.label}</span>
                           <span className="tiny faint num">{l.trigger.kind === "now" ? "now" : l.trigger.kind === "clock" ? fmtEt(iso(l.trigger.at)) : l.trigger.kind}</span>
                         </li>
@@ -744,7 +746,9 @@ function TimelineView({ tl }: { tl: Timeline }) {
       <ol className={n.tl} aria-label="Timeline">
         {tl.steps.map((st) => (
           <li key={st.key} data-k={st.key}>
-            <span className={n.tlDot} aria-hidden="true" />
+            <span className={n.tlDot} aria-hidden="true">
+              {st.key === "print" ? <span className="live-dot" /> : <Icon name={st.key === "act" ? "bolt" : "retry"} size={12} />}
+            </span>
             <span className={n.tlLabel}>{st.label}</span>
             <span className={`num ${n.tlTime}`}>{st.time}</span>
           </li>

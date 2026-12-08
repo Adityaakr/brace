@@ -6,6 +6,7 @@ import { boundRestore, nextLeg, planComplete, updateLeg, type Plan, type PlanLeg
 import type { BuildRequest } from "@/lib/trade/types";
 import { useWallet } from "@/lib/wallet/store";
 import { fmtEt } from "../../_lib/format";
+import { LegMark } from "./LegMark";
 import { TxReview } from "./TxReview";
 import { removePlan, upsertPlan, usePlans, useWakeClock } from "./usePlans";
 import { useLeg } from "./useLeg";
@@ -101,7 +102,7 @@ function PlanRow({ plan, now }: { plan: Plan; now: number }) {
       <ol className={s.legs}>
         {plan.legs.map((l) => (
           <li key={l.id} data-status={l.status}>
-            <span className={s.legDot} aria-hidden="true" />
+            <LegMark trigger={l.trigger.kind} status={l.status} />
             <span>{l.label}</span>
             <span className="tiny faint num">
               {l.status === "done" && l.signature ? (

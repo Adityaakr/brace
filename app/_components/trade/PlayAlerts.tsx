@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { nextLeg } from "@/lib/trade/plans";
+import { Icon } from "../Icon";
 import { usePlans, useWakeClock } from "./usePlans";
 import s from "./wallet.module.css";
 
@@ -32,7 +33,9 @@ export function PlayAlerts() {
       aria-label={due ? `A play step is due: ${target.symbol}. Open to sign.` : `${pending} armed play${pending > 1 ? "s" : ""}`}
       prefetch={false}
     >
-      <span className={s.alertDot} aria-hidden="true" />
+      <span className={s.alertDot} aria-hidden="true">
+        <Icon name={due ? "bell" : "clock"} size={14} />
+      </span>
       {due ? "Sign now" : `${pending} armed`}
     </Link>
   );

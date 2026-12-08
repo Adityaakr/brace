@@ -55,6 +55,8 @@
 
   /* Brand: Nebulink cyan, its coral partner and the warm amber light. */
   --cyan: #40f1f0;
+  /* The star from the Brace mark, as a mask: the live mark (.live-dot). */
+  --brace-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1C13.1 8 16 10.9 23 12C16 13.1 13.1 16 12 23C10.9 16 8 13.1 1 12C8 10.9 10.9 8 12 1Z'/%3E%3C/svg%3E");
   --cyan-hi: #6effff;
   --coral: #ff8b73;
   --amber: #eb9f2d;
@@ -971,27 +973,23 @@ select {
   }
 }
 
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.35;
-  }
-}
+/* The live mark: the four-point star where the Brace mark's counters meet
+ * (app/_lib/brand.ts, "the event the position is braced for"), drawn as a
+ * mask so it takes the state's colour. It stands wherever something is
+ * running now: Live chips, an event in its window, a streaming answer. No
+ * status dots: a state is a symbol (this star, an icon) or a word. Its
+ * twinkle is the motion primitive .live-dot in app/motion.css. */
 .live-dot {
   flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+  display: inline-block;
+  width: 11px;
+  height: 11px;
   background: var(--cyan);
-  box-shadow: 0 0 0 3px var(--accent-bg), 0 0 12px rgb(64 241 240 / 0.6);
-  animation: pulse 1.8s ease-in-out infinite;
+  -webkit-mask: var(--brace-star) center / contain no-repeat;
+  mask: var(--brace-star) center / contain no-repeat;
 }
 .live-dot[data-band="critical"] {
   background: var(--critical);
-  box-shadow: 0 0 0 3px var(--critical-bg);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1190,18 +1188,14 @@ body:has([data-marketing]:not([style*="display: none"])) .app-main {
 .online {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   color: var(--calm);
 }
 .online[data-online="0"] {
   color: var(--critical);
 }
-.online-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent);
+.online svg {
+  flex: none;
 }
 
 /* ---------- Source marks (app/_components/SourceBadge.tsx) ----------

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { Icon } from "../Icon";
 
 function subscribe(cb: () => void) {
   window.addEventListener("online", cb);
@@ -11,7 +12,7 @@ function subscribe(cb: () => void) {
   };
 }
 
-/** The status bar's connection light: the browser's own online state, no polling. */
+/** The status bar's connection state: the browser's own online state, no polling. A signal icon, struck through when offline. */
 export function OnlineDot() {
   const online = useSyncExternalStore(
     subscribe,
@@ -20,7 +21,7 @@ export function OnlineDot() {
   );
   return (
     <span className="online" data-online={online ? "1" : "0"} role="status">
-      <span className="online-dot" aria-hidden="true" />
+      <Icon name={online ? "signal" : "offline"} size={14} />
       {online ? "Online" : "Offline"}
     </span>
   );
