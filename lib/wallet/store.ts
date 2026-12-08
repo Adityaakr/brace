@@ -330,9 +330,10 @@ function signingAddress(): string | null {
 /** Refuse when the signer changed since the caller's checks (a sign-out or switch in between). */
 function expectSigner(expected: string | undefined): void {
   const now = signingAddress();
-  if (expected && now !== expected) {
-    throw signerError("wrong-wallet", now ? "The signing wallet changed. Review again with the wallet you want to use." : undefined);
-  }
+  if (!expected || now === expected) return;
+  // Signed out in between: connect again. Switched in between: the checks were for another wallet.
+  if (!now) throw signerError("no-wallet");
+  throw signerError("wrong-wallet", "The signing wallet changed. Review again with the wallet you want to use.");
 }
 
 /** The chains the active signer says it supports (empty when unknown). */

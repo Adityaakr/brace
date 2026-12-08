@@ -158,29 +158,42 @@ function Bridge() {
 
   // A signed-in account with no embedded wallet yet (created on first sign-in; this covers a
   // sign-in where Privy's automatic creation did not run): create it once.
+  // One automatic attempt per account: after a failure the trader retries ("Try again",
+  // retryCreateWallet), so a wallet that cannot be created is never asked for in a loop.
   const creating = useRef(false);
   const userId = user?.id ?? null;
   useEffect(() => {
     creating.current = false; // another account gets its own attempt
   }, [userId]);
+  // Privy returns a new createWallet on every render: read it through a ref, so a render never
+  // restarts the timer below.
+  const createRef = useRef(createWallet);
+  useEffect(() => {
+    createRef.current = createWallet;
+  }, [createWallet]);
   const needsWallet = ready && authenticated && walletsReady && !list.length;
   useEffect(() => {
     if (!needsWallet || creating.current) return;
     publishAuth({ creatingWallet: true });
+    let fired = false;
     // Give Privy's own create-on-login a head start, so the two never race.
     const t = setTimeout(() => {
+      fired = true;
       creating.current = true;
-      createWallet()
+      createRef
+        .current()
         .catch((e: unknown) => {
           const raw = e instanceof Error ? e.message : String(e);
           // "already has" means create-on-login finished first: not a failure.
           if (!/already/i.test(raw)) publishAuth({ error: `Could not create your Brace wallet: ${raw.slice(0, 120)}` });
-          creating.current = false; // "Try again" (retryCreateWallet) can run it again
         })
         .finally(() => publishAuth({ creatingWallet: false }));
     }, 4_000);
-    return () => clearTimeout(t);
-  }, [needsWallet, createWallet]);
+    return () => {
+      clearTimeout(t);
+      if (!fired) publishAuth({ creatingWallet: false });
+    };
+  }, [needsWallet]);
   useEffect(() => {
     if (list.length) publishAuth({ creatingWallet: false });
   }, [list.length]);

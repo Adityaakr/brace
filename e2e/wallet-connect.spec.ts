@@ -138,6 +138,13 @@ test.describe("wallets", () => {
     await expect(modal.getByTestId("connect-success")).toHaveCount(0);
     await expect(modal).toBeVisible();
     await expect(page.getByRole("banner").getByTestId("account").getByTestId("account-identity")).toHaveText(short(phantom));
+
+    // Picking Phantom again, the wallet already signing, and declining there: the decline shows, not success.
+    await setMockMode(page, "Phantom:connect", "reject");
+    await modal.getByTestId("wallet-phantom").click();
+    await expect(modal.getByTestId("connect-error")).toHaveText(/You declined in Phantom/);
+    await expect(modal.getByTestId("connect-success")).toHaveCount(0);
+    await expect(modal).toBeVisible();
   });
 
   test("on a phone with no wallet, each wallet opens Brace in its own app", async ({ page, isMobile }) => {

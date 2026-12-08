@@ -51,7 +51,9 @@ export default function ConnectModal() {
 
   // Close once the signer the trader asked for here is ready: the embedded wallet after email
   // sign-in, or the very browser wallet they picked (not whichever wallet was already signing).
-  const [armed, setArmed] = useState<null | { kind: "email" } | { kind: "wallet"; name: string }>(null);
+  // A wallet counts once its connect() resolved: a wallet already signing must not read as
+  // "You're in" before it answers (or after it declines).
+  const [armed, setArmed] = useState<null | { kind: "email" } | { kind: "wallet"; name: string; answered: boolean }>(null);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,7 +72,7 @@ export default function ConnectModal() {
     wallet.status === "connected" &&
     Boolean(wallet.address) &&
     (armed?.kind === "wallet"
-      ? wallet.kind === "browser" && wallet.browser?.name === armed.name && wallet.connecting !== armed.name
+      ? armed.answered && wallet.kind === "browser" && wallet.browser?.name === armed.name
       : armed?.kind === "email"
         ? wallet.kind === "embedded"
         : false);
@@ -141,9 +143,10 @@ export default function ConnectModal() {
             ) : null}
             <WalletList
               onStart={(name) => {
-                setArmed({ kind: "wallet", name });
+                setArmed({ kind: "wallet", name, answered: false });
                 setError(null);
               }}
+              onConnected={(name) => setArmed((a) => (a?.kind === "wallet" && a.name === name ? { ...a, answered: true } : a))}
               onError={(m) => {
                 if (m) setArmed(null);
                 setError(m);
@@ -366,7 +369,15 @@ function EmailSection({ onStart, creating, authError }: { onStart: () => void; c
   );
 }
 
-function WalletList({ onStart, onError }: { onStart: (name: string) => void; onError: (m: string | null) => void }) {
+function WalletList({
+  onStart,
+  onConnected,
+  onError,
+}: {
+  onStart: (name: string) => void;
+  onConnected: (name: string) => void;
+  onError: (m: string | null) => void;
+}) {
   const w = useWallet();
   const [mobile, setMobile] = useState(false);
   const [here, setHere] = useState("");
@@ -389,7 +400,7 @@ function WalletList({ onStart, onError }: { onStart: (name: string) => void; onE
     onError(null);
     onStart(name);
     try {
-      await connect(name);
+      if (await connect(name)) onConnected(name);
     } catch (e) {
       const err = toSignerError(e);
       onError(err.rejected ? `You declined in ${name}. Nothing was connected; choose a wallet to try again.` : err.code === "locked" ? `${name} is locked. Unlock it, then choose it again.` : err.message);
