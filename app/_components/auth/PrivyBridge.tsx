@@ -17,7 +17,7 @@
  */
 import { PrivyProvider, useLoginWithEmail, usePrivy, type User } from "@privy-io/react-auth";
 import { useCreateWallet, useExportWallet, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LOGIN_METHODS } from "@/lib/auth/config";
 import { preferredWallet, publishAuth, registerAuthActions, useAuth, type AuthUser, type AuthWallet } from "@/lib/auth/store";
 import { privyChain } from "@/lib/wallet/network";
@@ -25,7 +25,14 @@ import { attachExternalWallet } from "@/lib/wallet/store";
 import { BRAND_NAME } from "../../_lib/brand";
 import { HEADLINE } from "../../_lib/headline";
 
+/** Privy's own screens (signing confirmations) take the page's accent, so they follow the theme. */
+function themeAccent(): `#${string}` {
+  const v = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+  return /^#[0-9a-f]{6}$/i.test(v) ? (v as `#${string}`) : "#8b6cff";
+}
+
 export default function PrivyBridge({ appId, clientId }: { appId: string; clientId?: string | null }) {
+  const [accent] = useState(themeAccent);
   return (
     <PrivyProvider
       appId={appId}
@@ -34,7 +41,7 @@ export default function PrivyBridge({ appId, clientId }: { appId: string; client
         loginMethods: [...LOGIN_METHODS],
         appearance: {
           theme: "dark",
-          accentColor: "#8b6cff",
+          accentColor: accent,
           logo: "/brand/logo-dark.png",
           landingHeader: `Sign in to ${BRAND_NAME}`,
           loginMessage: HEADLINE,
