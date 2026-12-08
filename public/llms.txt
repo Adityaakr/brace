@@ -47,7 +47,7 @@ Terms used throughout:
 ## The model
 
 - [Model](https://bracemarkets.com/docs/MODEL.md): liquidation distance, touch probability through a release window (closed form), hold-through odds (seeded Monte Carlo), vol, jumps, the crowd-implied comparison, limits
-- [Backtest](https://bracemarkets.com/docs/BACKTEST.md): on Binance spot, 62 releases from Dec 2024 to Nov 2026, 102 touches against 92.2 expected (ratio 1.11, partly in sample; 1.25 on the 33 releases before 2026); on Phoenix marks, 32 releases from Dec 2025, 45 against 49.3
+- [Backtest](https://bracemarkets.com/docs/BACKTEST.md): CPI, jobs and Fed releases since Jan 2023 (124) on 39 markets' Binance spot, 489 touches against 387 expected (ratio 1.26, 0.96–1.62; 1.68 on the 61 releases before Dec 2024 that no fit saw; Fed windows 3.1×, as were their quiet controls); on Phoenix marks, 33 releases on 14 markets, 49 against 57.0; PCE, GDP and PPI scored apart; run Dec 8, 2026
 
 ## Integrations
 

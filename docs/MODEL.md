@@ -24,8 +24,9 @@ Code: `lib/odds/`, assumptions: `config/models.ts`. Every answer carries
 | Method | closed form + Simpson | window: same, mixed over V; hold: seeded Monte Carlo, 20,000 paths, exact Brownian-bridge steps per leg, common random numbers (monotone in distance, so solvers bisect on it) | `holdThroughTouch` |
 | Crowd | none | one implied touch vol fitted to the ladder's strikes with the model's own barrier formula, evaluated at the liq price over the hold; hidden under $10k volume or with no strike within 2× of the liq distance; `disagreement` above 2× | `lib/crowd/implied.ts` |
 
-**Backtest** (`docs/BACKTEST.md`, 62 releases on Binance spot, 32 on Phoenix
-marks, touches against expected, 95% intervals by release):
+**Backtest** (`docs/BACKTEST.md`). The December 5, 2026 run compared the
+model versions on BTC, ETH and SOL: 62 releases on Binance spot, 32 on
+Phoenix marks, touches against expected, 95% intervals by release:
 
 | | v1 | v2.0 | v2.1 |
 |---|---|---|---|
@@ -37,6 +38,14 @@ Quiet windows still run hot (41 touched against 18 expected on Binance at
 config vol): the backtest quotes SOL and BTC at config vol, which 2024–26
 exceeded. Live quotes use the EWMA of Phoenix's own marks (SOL ~135% on
 Dec 5, 2026), not config.
+
+The December 8, 2026 run widened it to every CPI, jobs and Fed release since
+January 2023 on 39 markets' Binance spot and 14 on Phoenix's mark, plus PCE,
+GDP and PPI. v2.1 on CPI, jobs and Fed: 489 touches against 387 expected on
+Binance (1.26, 0.96–1.62), 49 against 57.0 on Phoenix (0.86, 0.47–1.32);
+1.68 (1.09–2.37) on the 61 releases before December 2024 that no fit saw;
+Fed windows 3.10, with their quiet controls at the same clock 3.06, so the
+Fed miss is the hour's volatility rather than the jump; quiet windows 2.02.
 
 **Hold-through, worked.** A 10x SOL long (liquidation 8.16% away) held 4.3
 days into the Fed: at 70% vol the Gaussian closed form gives 26%

@@ -67,7 +67,7 @@ prediction markets. Every transaction is signed in the trader's own wallet.
 | Does it work end to end? | Reading and quoting, yes, on live mainnet data: 115 Phoenix markets, World's live rounds and Fed market, every Phoenix trader read from chain. Writing: every order and hedge is built, simulated and quoted live, but none has landed on mainnet yet | [Two-minute path](#judge-it-in-two-minutes) |
 | Why Solana? | Perps (Phoenix) and prediction markets (World) settle on the same chain and in the same wallet, so a hedge can sit next to the position it protects. Brace reads Phoenix's on-chain trader index, and its own program CPIs Phoenix's delegated orders (run on devnet against a stand-in venue, and against Phoenix's real binary on a local validator) | [Integrations](#how-brace-uses-solana-phoenix-world-and-jupiter) |
 | What is on chain? | The Timeout program, deployed and upgraded on devnet; 21 devnet transactions, including two full sign-once plays. Quote commitments by memo on mainnet are scheduled; none landed yet | [docs/ONCHAIN.md](docs/ONCHAIN.md) |
-| Is the number any good? | Backtested on 62 releases (Dec 2024 – Nov 2026): 102 touches against 92.2 expected on Binance spot (ratio 1.11, 95% interval 0.80–1.45; in sample for one factor, and 1.25 on the 33 releases before 2026, so it can run about a quarter low). On Phoenix marks, 32 releases: 45 against 49.3. The first live receipt (Dec 4 jobs report): 626 positions, 1 touched against 0.4 expected | [docs/BACKTEST.md](docs/BACKTEST.md) |
+| Is the number any good? | Backtested on every CPI, jobs and Fed release since Jan 2023 (124) across 39 markets on Binance spot: 489 touches against 387 expected (ratio 1.26, 95% interval 0.96–1.62); 1.68 (1.09–2.37) on the 61 releases before Dec 2024 that no fit saw, so it ran low out of sample, and Fed windows run 3.1×. On Phoenix marks, 33 releases on 14 markets: 49 against 57.0. PCE, GDP and PPI are scored apart. Run Dec 8, 2026. The first live receipt (Dec 4 jobs report): 626 positions, 1 touched against 0.4 expected | [docs/BACKTEST.md](docs/BACKTEST.md) |
 | How well is it built? | 884 unit tests, 140 Playwright runs, Rust program tests including Phoenix's real mainnet binary (run locally), CI on every push | [Testing proof](#testing-proof) |
 | What is not done? | No user trade relayed on mainnet yet, Timeout not on mainnet, first memo commitment pending, alerts not switched on in production, the Blink not registered with Dialect, no video. And Phoenix traders hold little leverage today (see [the problem](#what-phoenix-looks-like-today)) | [Limitations](#limitations) |
 
@@ -161,11 +161,11 @@ Phoenix as its leverage and open interest grow.
 </tr>
 <tr>
 <td><a href="docs/screens/readme-wallet-1440.jpg"><img src="docs/screens/readme-wallet-1440.jpg" alt="Read-only wallet view of a live Phoenix account with 14 positions"></a></td>
-<td><a href="docs/screens/readme-calibration-1440.jpg"><img src="docs/screens/readme-calibration-1440.jpg" alt="Accuracy page: backtest of quoted against touched on two years of releases"></a></td>
+<td><a href="docs/screens/readme-calibration-1440.jpg"><img src="docs/screens/readme-calibration-1440.jpg" alt="Accuracy page: backtest of quoted against touched on past releases"></a></td>
 </tr>
 <tr>
 <td><b>5. Any wallet, read-only.</b> <code>/w/&lt;address&gt;</code>: a live Phoenix account with equity, PnL, positions, histories and event risk. No sign-in needed.</td>
-<td><b>6. Receipts and accuracy.</b> Quotes frozen before each release and scored after (the Dec 4 jobs report: 626 positions, 1 touched against 0.4 expected), and the two-year backtest.</td>
+<td><b>6. Receipts and accuracy.</b> Quotes frozen before each release and scored after (the Dec 4 jobs report: 626 positions, 1 touched against 0.4 expected), and the backtest.</td>
 </tr>
 </table>
 
@@ -193,7 +193,7 @@ what to look for does not.
 | 4 | Open **[Neutralize on its SOL position](https://bracemarkets.com/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH/n/SOL-0?e=fed-2026-12-09)** | Four plays with odds before and after. Hedge shows a live World quote ("Hedge: the Fed's decision is “50+ bps increase” for $9.93" on Dec 8), re-quoted every 5 seconds (it loads in the browser, after the page). At this low risk the ticket says holding is reasonable; step 2 shows what a 20x position looks like. **Connect wallet** is the only way to act |
 | 5 | Open **[the Fed event page](https://bracemarkets.com/e/fed-2026-12-09)** | World's `WXFEDTARGET-26DEC` brackets with live prices, "Hedge your book through it", and the 115 Phoenix markets it moves |
 | 6 | Open **[the liquidation board](https://bracemarkets.com/board)** | Open interest by market, the next release, and modeled odds at 5x, 10x and 20x for longs and shorts |
-| 7 | Open **[Accuracy](https://bracemarkets.com/calibration)** | The backtest: 62 releases, quoted against touched by bucket, with sample sizes and 95% intervals |
+| 7 | Open **[Accuracy](https://bracemarkets.com/calibration)** | The backtest: 228 releases on 43 markets, quoted against touched by bucket with 95% intervals and counts, baselines, out-of-sample periods and where the model is weak |
 | 8 | Run `curl -s "https://bracemarkets.com/api/v1/odds?symbol=SOL&side=long&leverage=20" \| jq '{holdThrough, window, quiet, risk, inputs}'` | The same number as JSON, with every model input (`volSource: "realized"`, `modelVersion: "2.1.0"`) |
 
 To sign anything you need a wallet. Buying on World needs a non-restricted
@@ -381,28 +381,30 @@ quiet day. An independent 400,000-path simulation gave 9.64% and 0.068%
 
 ### Calibration
 
-Every jobs, CPI and Fed release from Dec 2024 to Nov 2026 was replayed minute
-by minute, and each quoted level was checked against the real price path.
-Intervals resample whole releases (cluster bootstrap, 2,000 draws, fixed seed).
+Every CPI, jobs and Fed release from January 2023 to December 4, 2026 was
+replayed minute by minute on 39 Phoenix crypto markets' Binance spot pairs,
+and since each listing on Phoenix's own mark for 14 markets; each quoted
+level was checked against the real price path. PCE, GDP advance estimates
+and PPI are scored apart. Intervals resample whole releases (cluster
+bootstrap, 2,000 draws, fixed seed). Run on December 8, 2026, model 2.1.0:
 
-| Source | Releases | Quotes | Touched / expected | Ratio (95% interval) |
+| CPI, jobs and Fed | Releases | Quotes | Touched / expected | Ratio (95% interval) |
 |---|---|---|---|---|
-| Binance spot, release windows | 62 | 3,224 | 102 / 92.2 | **1.11** (0.80–1.45) |
-| Phoenix mark, release windows | 32 | 2,482 | 45 / 49.3 | **0.91** (0.49–1.39) |
+| Binance spot, release windows | 124 | 38,372 | 489 / 387.1 | **1.26** (0.96–1.62) |
+| before Dec 2024, out of sample | 61 | 16,444 | 290 / 172.1 | 1.68 (1.09–2.37) |
+| Fed only | 31 | 9,614 | 133 / 42.9 | 3.10 (1.91–4.61) |
+| Binance spot, quiet windows | 122 | 37,734 | 174 / 86.1 | 2.02 (1.27–2.97) |
+| Phoenix mark, release windows | 33 | 3,702 | 49 / 57.0 | **0.86** (0.47–1.32) |
 
-| Quoted bucket | Binance: quoted → touched (n) | Phoenix: quoted → touched (n) |
-|---|---|---|
-| 1–5% | 2.2% → 2.6% (348) | 2.3% → 1.3% (233) |
-| 5–10% | 7.7% → 10.8% (241) | 7.4% → 7.8% (141) |
-| 10–25% | 17.5% → 18.1% (332) | 17.5% → 16.1% (174) |
-| 25–50% | 26.7% → 26.9% (26) | 26.3% → 25% (8) |
-
-Two cautions. The 1.3 touch factor on the fitted jumps was chosen on these
-windows, so 1.11 is partly in sample. On the 33 releases before 2026, which
-the jump fit never saw (though the 1.3 was chosen with them in view), the
-ratio is 1.25 (0.78–1.76): there the model ran about a quarter low. And quiet windows still run hot (41 touched against 18
-expected on Binance at config vol), so the "N× a quiet day" multiple is, if
-anything, high.
+What it shows: within noise on the headline releases in both sources, low
+out of sample, and low on quiet hours. Fed windows touched 3.1× as often as
+modeled, but so did their quiet controls at the same clock: relative to
+that hour the release added what the model said, so the miss is the hour's
+volatility, which a flat daily vol misses. The model beats the base rate and
+its own no-jump quote on Brier, and ties a hindsight lookup table of each
+market and leverage's touched share. `/calibration` shows each of these with
+its interval and count, and a test checks every number on it against the
+committed quotes.
 
 The live record has begun: the Dec 4 jobs report froze 626 Phoenix
 positions ($15.4M of open interest) 50 minutes before the print; the model
@@ -598,8 +600,8 @@ Stated plainly, so nobody has to find them.
   the liquidation fee are ignored over 90 minutes. Quiet windows run hotter
   than the model.
 - **The backtest is a backtest.** Prints are clustered: one release is one
-  draw for every position. Eleven releases per kind in 2026 cannot settle the
-  jump sizes.
+  draw for every position. Out of sample (2023–24) the model ran low (1.68),
+  and the stock, FX and commodity perps are mostly unscored.
 - **World is region-gated.** Buying is refused from World's restricted
   regions, enforced on the server.
 - **Usage is ours so far:** 2 wallets and 998 quotes in the seven days to
@@ -651,7 +653,7 @@ How each was read, and what was left out: [docs/PROOF-REFERENCES.md](docs/PROOF-
 | `lib/crowd/`, `lib/calendar/`, `lib/events/`, `lib/reactions/`, `lib/venues/` | Odds data, the release calendar and slate, past reactions, other venues' positions ([DATA.md](docs/DATA.md)) |
 | `lib/markets/` | The venue-agnostic odds engine (a dormant Kalshi ticket, off by default) and the region gate ([MARKETS.md](docs/MARKETS.md)) |
 | `lib/receipts/` | Venue scan, snapshots, memo commitments, receipts and the tally ([RECEIPTS.md](docs/RECEIPTS.md)) |
-| `lib/backtest/`, `scripts/backtest.mts`, `docs/calibration/` | The two-year backtest and its committed dataset ([BACKTEST.md](docs/BACKTEST.md)) |
+| `lib/backtest/`, `scripts/backtest.mts`, `docs/calibration/` | The backtest since Jan 2023 and its committed dataset ([BACKTEST.md](docs/BACKTEST.md)) |
 | `lib/trade/`, `lib/wallet/`, `lib/terminal/` | Neutralize plays, simulate-first transactions, wallet connect, the trade terminal ([TRADE.md](docs/TRADE.md)) |
 | `lib/timeout/`, `programs/timeout/`, `programs/stub-venue/` | The Timeout program (Pinocchio, SBPF v3), its client and keeper, and the devnet Phoenix stand-in ([TIMEOUT.md](docs/TIMEOUT.md)) |
 | `lib/alerts/` | Pre-release alerts by web push, email and Telegram ([MARKETS.md](docs/MARKETS.md#alerts)) |
@@ -710,7 +712,7 @@ browser wallet directly (Wallet Standard), so local development can still sign.
 | `pnpm test` | vitest unit tests |
 | `pnpm build && pnpm e2e` | production build + Playwright (desktop and mobile) |
 | `pnpm bench` | benchmarks: odds engine, parsers, receipts loop, World relay, alert fan-out |
-| `pnpm backtest` | replay the engine on every CPI, jobs and Fed release since Dec 2024; `--windows` re-scores offline |
+| `pnpm backtest` | replay the engine on every CPI, jobs, Fed, PCE, GDP and PPI release since Jan 2023; `--windows` re-scores offline |
 | `pnpm receipts quote <event-id>` | quote the live Phoenix book for a release; `snapshot`, `settle`, `tick`, `calibration` run the loop |
 | `pnpm timeout:test` | the Timeout program: fmt, clippy, unit and property tests, SBF build, mainnet-binary fork tests |
 | `pnpm timeout:fork` | the mainnet test plan on a local validator running Phoenix's mainnet binary |

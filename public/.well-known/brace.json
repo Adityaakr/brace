@@ -271,7 +271,7 @@
     },
     {
       "id": "backtest",
-      "claim": "Replayed on 62 jobs, CPI and Fed releases (Dec 2024 to Nov 2026), the model expected 92.2 touches on Binance spot and 102 happened (ratio 1.11, 95% interval 0.80-1.45). The 1.3 touch factor was chosen on these windows, so that is partly in sample; on the 33 releases before 2026 the ratio is 1.25 (0.78-1.76). On Phoenix marks, 32 releases from Dec 2025: 49.3 expected, 45 happened.",
+      "claim": "Replayed on every CPI, jobs and Fed release from Jan 2023 to Dec 4 2026 (124) on Binance spot for 39 Phoenix crypto markets, the model expected 387 touches and 489 happened (ratio 1.26, 95% interval 0.96-1.62). On the 61 releases before Dec 2024, which neither the jump fit nor the touch factor saw, it ran low: 1.68 (1.09-2.37). Fed windows ran 3.10 (1.91-4.61), as did their quiet controls at the same clock. On Phoenix marks, 33 releases on 14 markets: 57.0 expected, 49 happened (0.86, 0.47-1.32). PCE, GDP and PPI (104 releases) are scored apart. Run Dec 8 2026; the page's numbers are checked against the committed quotes by lib/backtest/view.test.ts.",
       "status": "historical",
       "evidence": [
         {
