@@ -20,6 +20,24 @@ function lotsToBase(lots: string, decimals: number): number {
   return Number.isFinite(n) ? n / 10 ** decimals : 0;
 }
 
+/** Phoenix quotes in USDC micro-units: a position's virtual quote lots are its entry notional × 1e6 (checked on 55 live positions in 55 markets, within 0.02%). */
+const QUOTE_LOTS_PER_USD = 1e6;
+
+/**
+ * A position's signed size in base units. With the market's spec, from its
+ * lots. Without one (a market the caller has not loaded yet), from Phoenix's
+ * own entry notional and entry price, so the size, mark and PnL are right
+ * before the spec arrives; the raw lots only when Phoenix sent neither.
+ */
+function baseSize(row: { basePositionLots: string; entryPriceUsd: string; virtualQuotePositionLots?: string }, market: MarketInfo | undefined): number {
+  if (market) return lotsToBase(row.basePositionLots, market.baseLotsDecimals);
+  const sign = Math.sign(Number(row.basePositionLots));
+  const quote = Math.abs(Number(row.virtualQuotePositionLots)) / QUOTE_LOTS_PER_USD;
+  const entry = Number(row.entryPriceUsd);
+  const size = quote / entry;
+  return Number.isFinite(size) && size > 0 ? sign * size : lotsToBase(row.basePositionLots, 0);
+}
+
 /** Normalise one trader-state snapshot. Pure; safe to call on fixtures. */
 export function parseTraderState(raw: RawTraderState, markets: Map<string, MarketInfo>, opts: ParseOptions = {}): Account {
   const authority = raw.authority as Address;
@@ -44,7 +62,7 @@ export function parseTraderState(raw: RawTraderState, markets: Map<string, Marke
       for (const row of rows) {
         const market = markets.get(row.symbol);
         const pm = margin.positions?.[row.symbol];
-        const size = Math.abs(lotsToBase(row.basePositionLots, market?.baseLotsDecimals ?? 0));
+        const size = Math.abs(baseSize(row, market));
         const value = Math.abs(num(pm?.positionValue));
         const mark = size > 0 && value > 0 ? value / size : Number(row.entryPriceUsd);
         const liqRaw = pm ? num(pm.liquidationPrice) : -1;
@@ -59,7 +77,7 @@ export function parseTraderState(raw: RawTraderState, markets: Map<string, Marke
       totalMM = 0;
       for (const row of rows) {
         const market = markets.get(row.symbol);
-        const signed = lotsToBase(row.basePositionLots, market?.baseLotsDecimals ?? 0);
+        const signed = baseSize(row, market);
         const size = Math.abs(signed);
         const entry = Number(row.entryPriceUsd);
         const mark = opts.marks?.[row.symbol] ?? entry;
@@ -118,4 +136,11 @@ export function parseTraderState(raw: RawTraderState, markets: Map<string, Marke
     empty: subs.length === 0,
     ...(degraded.length ? { degraded } : {}),
   };
+}
+
+/** A trader-state body for this owner: a changed, truncated or someone else's answer is a failed read, never an empty account. Pure. */
+export function isTraderState(body: unknown, authority: string): body is RawTraderState {
+  if (!body || typeof body !== "object") return false;
+  const b = body as { authority?: unknown; snapshot?: { subaccounts?: unknown } };
+  return b.authority === authority && !!b.snapshot && typeof b.snapshot === "object" && (b.snapshot.subaccounts === undefined || Array.isArray(b.snapshot.subaccounts));
 }

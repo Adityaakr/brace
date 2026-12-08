@@ -82,6 +82,24 @@ describe("trader state", () => {
     expect(a.cross).toBeNull();
   });
 
+  it("a position in a market the caller has no spec for still has its real size, mark and PnL", () => {
+    const known = parseTraderState(crossJson as unknown as RawTraderState, markets, { fetchedAt: 1 });
+    const blind = parseTraderState(crossJson as unknown as RawTraderState, new Map(), { fetchedAt: 1 });
+    expect(blind.positions).toHaveLength(known.positions.length);
+    for (const k of known.positions) {
+      const b = blind.positions.find((x) => x.id === k.id)!;
+      // Sized from Phoenix's entry notional instead of lots read at 0 decimals (which made PnL off by orders of magnitude).
+      expect(b.size / k.size).toBeCloseTo(1, 3);
+      expect(b.markPrice / k.markPrice).toBeCloseTo(1, 3);
+      // PnL here is value minus Phoenix's cost basis, which the tick-rounded entry price only approximates: within 0.1% of notional.
+      expect(Math.abs(b.unrealizedPnl - k.unrealizedPnl)).toBeLessThan(k.notional * 1e-3);
+    }
+    // No quote lots from Phoenix: the raw lots, as before, rather than dropping the position.
+    const raw = structuredClone(crossJson) as unknown as RawTraderState;
+    for (const sub of raw.snapshot.subaccounts) for (const r of sub.positions ?? []) delete r.virtualQuotePositionLots;
+    expect(parseTraderState(raw, new Map(), { fetchedAt: 1 }).positions).toHaveLength(known.positions.length);
+  });
+
   it("rebuilds margin when Phoenix returns marginError", () => {
     const raw = structuredClone(isoJson) as unknown as RawTraderState;
     const sub = raw.snapshot.subaccounts[1];
