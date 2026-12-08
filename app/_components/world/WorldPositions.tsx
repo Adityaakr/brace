@@ -10,7 +10,7 @@ import { SourceBadge } from "../SourceBadge";
 // Inline layout instead of a CSS module: the portfolio route loads no extra stylesheet for a list most wallets never show.
 const ROW: React.CSSProperties = { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", gap: "4px 14px", alignItems: "baseline", padding: "10px 0", borderTop: "1px solid var(--line)", fontSize: 14 };
 const LIST: React.CSSProperties = { display: "grid", margin: 0, padding: 0, listStyle: "none" };
-const INLINE: React.CSSProperties = { padding: 0, border: 0, background: "none", color: "var(--cyan)", font: "inherit", textDecoration: "underline", cursor: "pointer" };
+const INLINE: React.CSSProperties = { padding: 0, border: 0, background: "none", color: "var(--accent)", font: "inherit", textDecoration: "underline", cursor: "pointer" };
 
 /** World positions are re-read this often while the page is open. */
 const POLL_MS = 60_000;
