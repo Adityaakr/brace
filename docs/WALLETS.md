@@ -20,7 +20,8 @@ menu's **Signing wallet** picks which one signs, and the choice is kept on the
 device. Only one wallet signs at a time.
 
 The header shows the account (the email, or the wallet's short address), a
-wallet mark with a network dot, and the SOL balance (wide screens). The menu
+wallet mark with a network dot, and, at 1440 px and wider, the SOL balance
+(narrower, it is in the menu, so the header row never overflows). The menu
 shows the wallet type ("Brace wallet · Privy embedded" or "Phantom · browser
 wallet"), the network, the address with copy and an explorer link, SOL and
 USDC, a warning when SOL is too low to pay fees, deposit and withdraw,
