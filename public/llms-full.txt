@@ -47,7 +47,7 @@ Terms used throughout:
 ## The model
 
 - [Model](https://bracemarkets.com/docs/MODEL.md): liquidation distance, touch probability through a release window (closed form), hold-through odds (seeded Monte Carlo), vol, jumps, the crowd-implied comparison, limits
-- [Backtest](https://bracemarkets.com/docs/BACKTEST.md): CPI, jobs and Fed releases since Jan 2023 (124) on 39 markets' Binance spot, 489 touches against 387 expected (ratio 1.26, 0.96–1.62; 1.68 on the 61 releases before Dec 2024 that no fit saw; Fed windows 3.1×, as were their quiet controls); on Phoenix marks, 33 releases on 14 markets, 49 against 57.0; PCE, GDP and PPI scored apart; run Dec 8, 2026
+- [Backtest](https://bracemarkets.com/docs/BACKTEST.md): CPI, jobs and Fed releases since Jan 2023 (124) on 39 markets' Binance spot, 489 touches against 387 expected (ratio 1.26, 0.96–1.62; 1.68 on the 61 releases before Dec 2024 that no fit saw; Fed windows 3.1×, as were their quiet controls); on Phoenix marks, 33 releases on 14 markets, 49 against 57.0; PCE, GDP and PPI scored apart; run Dec 8, 2026. Charted release by release on [/proof](https://bracemarkets.com/proof#backtest) (cut by `pnpm backtest:charts`)
 
 ## Integrations
 
@@ -501,6 +501,15 @@ and can no longer be read: the receipt page no longer shows it. Details,
 v1 → v2.1 and every caveat: [MODEL.md](https://bracemarkets.com/docs/MODEL.md),
 [BACKTEST.md](https://bracemarkets.com/docs/BACKTEST.md). Reproduce offline:
 `pnpm backtest --windows`.
+
+[/proof](https://bracemarkets.com/proof#backtest) charts the same backtest
+release by release: the running record of touched against expected, a metric
+panel per price source, BTC, ETH and SOL at every release against their 20x
+liquidation prices, market × release type, and the worst misses linked to
+their candles. Market and event pages show each market's past release moves
+against every leverage's liquidation level. All of it is cut from the
+committed CSVs by `pnpm backtest:charts` and checked by a test
+([BACKTEST.md, Charts](https://bracemarkets.com/docs/BACKTEST.md#charts-proof-market-and-event-pages)).
 
 ## On-chain proof
 
@@ -1864,6 +1873,51 @@ rescored, or a hand-edited number, fails `pnpm test`.
   interval, buckets with intervals, and slices by kind, market, leverage,
   year and period, always with their sample sizes; `calibrationView()`
   (`lib/backtest/view.ts`) is what the page renders.
+
+### Charts: /proof, market and event pages
+
+The same backtest, drawn. `pnpm backtest:charts` (`scripts/backtest-charts.mts`,
+offline, under a second) cuts the two CSVs into what the charts draw:
+
+- `docs/calibration/proof.json`, for [/proof](https://bracemarkets.com/proof#backtest):
+  touched, expected (the sum of the quotes), quotes and squared error per
+  release and price source; BTC, ETH and SOL at every release with the
+  window's open, low, high and close and the 20x long and short quotes; each
+  market's ladder distances; touched against expected per market and release
+  type with a 95% interval (whole releases resampled, fixed seed); and the
+  release windows that touched most beyond their quotes, and those that
+  touched nothing against the most expected, each with its candles URL.
+- `docs/calibration/moves.json`, for the market and event pages: per market
+  and release type, how many windows fell in each move-size bin (largest
+  drop and largest rise from the open), the median and largest move, the
+  quiet control's median, and touched out of quoted at 5x, 10x, 20x and 50x.
+  Binance spot where the market has a pair, Phoenix's mark otherwise.
+
+What each page draws, all server-rendered SVG with HTML labels (no client
+JS, fixed heights, CSS-only tabs), every chart titled with its source,
+window, period, model version and run date:
+
+| Page | Charts |
+|---|---|
+| [/proof](https://bracemarkets.com/proof#backtest) | Headline strip; the running record (levels touched against touches expected, release by release, the fit periods shaded, each release's excess as a bar, CPI/jobs/Fed or all six types) with release statistics (releases with a touch, runs above and below expected, worst and most overstated release); the metric panel per price source (sample, outcome, Brier and log loss with intervals, Brier skill, Brier against the hindsight lookup and the no-jump quote, quote-weighted calibration error with and without the sub-1% quotes, CPI/jobs/Fed and out-of-sample ratios); BTC, ETH and SOL at every release (price, the window's range against the 20x liquidation prices, the quoted 20x odds with touches marked); market × release type; the worst misses either way, linked to their candles; the live receipts timeline from the receipts store |
+| [/markets/SOL](https://bracemarkets.com/markets/SOL) (any scored market) | How it moved through past releases, per release type: the move histogram against the liquidation distance of each leverage, and quoted against touched per leverage and side |
+| [/e/next](https://bracemarkets.com/e/next) (CPI, jobs, Fed, PCE, GDP, PPI) | Every past release of that type for the markets it moves, the same histogram and table |
+| [/calibration](https://bracemarkets.com/calibration#out-of-sample) | Through time: the running record on Binance spot and on Phoenix's mark |
+
+A tab needs at least 8 windows; fewer is an anecdote, not a distribution.
+The receipts timeline is the only live part: it reads the receipts store and
+says when a release has no receipt on record instead of drawing one.
+
+**Checked by tests.** `lib/backtest/proof.test.ts` rebuilds both files from
+the CSVs and requires them to match the committed copies, checks that the
+per-release totals add up to `backtest.json`'s (quotes, touches, expected
+and Brier, both sources and tiers), that the BTC/ETH/SOL paths and 20x
+quotes are the CSVs' and that a touch means the path reached the level,
+recounts the market × release-type cells and the level touches, and tests
+the calculations (running totals, runs, calibration error, heat steps, bins,
+miss ranking). `e2e/proof-board.spec.ts` checks the board, its tabs and
+candles links, that it never overflows sideways on desktop or phone, and the
+market page's section.
 
 ## Method
 

@@ -417,6 +417,15 @@ v1 → v2.1 and every caveat: [MODEL.md](docs/MODEL.md),
 [BACKTEST.md](docs/BACKTEST.md). Reproduce offline:
 `pnpm backtest --windows`.
 
+[/proof](https://bracemarkets.com/proof#backtest) charts the same backtest
+release by release: the running record of touched against expected, a metric
+panel per price source, BTC, ETH and SOL at every release against their 20x
+liquidation prices, market × release type, and the worst misses linked to
+their candles. Market and event pages show each market's past release moves
+against every leverage's liquidation level. All of it is cut from the
+committed CSVs by `pnpm backtest:charts` and checked by a test
+([BACKTEST.md, Charts](docs/BACKTEST.md#charts-proof-market-and-event-pages)).
+
 ## On-chain proof
 
 Every action, signature and explorer link: **[docs/ONCHAIN.md](docs/ONCHAIN.md)**.

@@ -71,6 +71,51 @@ rescored, or a hand-edited number, fails `pnpm test`.
   year and period, always with their sample sizes; `calibrationView()`
   (`lib/backtest/view.ts`) is what the page renders.
 
+### Charts: /proof, market and event pages
+
+The same backtest, drawn. `pnpm backtest:charts` (`scripts/backtest-charts.mts`,
+offline, under a second) cuts the two CSVs into what the charts draw:
+
+- `docs/calibration/proof.json`, for [/proof](https://bracemarkets.com/proof#backtest):
+  touched, expected (the sum of the quotes), quotes and squared error per
+  release and price source; BTC, ETH and SOL at every release with the
+  window's open, low, high and close and the 20x long and short quotes; each
+  market's ladder distances; touched against expected per market and release
+  type with a 95% interval (whole releases resampled, fixed seed); and the
+  release windows that touched most beyond their quotes, and those that
+  touched nothing against the most expected, each with its candles URL.
+- `docs/calibration/moves.json`, for the market and event pages: per market
+  and release type, how many windows fell in each move-size bin (largest
+  drop and largest rise from the open), the median and largest move, the
+  quiet control's median, and touched out of quoted at 5x, 10x, 20x and 50x.
+  Binance spot where the market has a pair, Phoenix's mark otherwise.
+
+What each page draws, all server-rendered SVG with HTML labels (no client
+JS, fixed heights, CSS-only tabs), every chart titled with its source,
+window, period, model version and run date:
+
+| Page | Charts |
+|---|---|
+| [/proof](https://bracemarkets.com/proof#backtest) | Headline strip; the running record (levels touched against touches expected, release by release, the fit periods shaded, each release's excess as a bar, CPI/jobs/Fed or all six types) with release statistics (releases with a touch, runs above and below expected, worst and most overstated release); the metric panel per price source (sample, outcome, Brier and log loss with intervals, Brier skill, Brier against the hindsight lookup and the no-jump quote, quote-weighted calibration error with and without the sub-1% quotes, CPI/jobs/Fed and out-of-sample ratios); BTC, ETH and SOL at every release (price, the window's range against the 20x liquidation prices, the quoted 20x odds with touches marked); market × release type; the worst misses either way, linked to their candles; the live receipts timeline from the receipts store |
+| [/markets/SOL](https://bracemarkets.com/markets/SOL) (any scored market) | How it moved through past releases, per release type: the move histogram against the liquidation distance of each leverage, and quoted against touched per leverage and side |
+| [/e/next](https://bracemarkets.com/e/next) (CPI, jobs, Fed, PCE, GDP, PPI) | Every past release of that type for the markets it moves, the same histogram and table |
+| [/calibration](https://bracemarkets.com/calibration#out-of-sample) | Through time: the running record on Binance spot and on Phoenix's mark |
+
+A tab needs at least 8 windows; fewer is an anecdote, not a distribution.
+The receipts timeline is the only live part: it reads the receipts store and
+says when a release has no receipt on record instead of drawing one.
+
+**Checked by tests.** `lib/backtest/proof.test.ts` rebuilds both files from
+the CSVs and requires them to match the committed copies, checks that the
+per-release totals add up to `backtest.json`'s (quotes, touches, expected
+and Brier, both sources and tiers), that the BTC/ETH/SOL paths and 20x
+quotes are the CSVs' and that a touch means the path reached the level,
+recounts the market × release-type cells and the level touches, and tests
+the calculations (running totals, runs, calibration error, heat steps, bins,
+miss ranking). `e2e/proof-board.spec.ts` checks the board, its tabs and
+candles links, that it never overflows sideways on desktop or phone, and the
+market page's section.
+
 ## Method
 
 **Releases.** 228 scheduled US releases from January 6, 2023 to December 4,
