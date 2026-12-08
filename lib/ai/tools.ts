@@ -152,7 +152,7 @@ export const TOOLS: Tool[] = [
   {
     name: "list_markets",
     description:
-      "Phoenix perp markets ranked by open interest, 24h volume, 24h move, or event risk (20x liq odds through the next event). Use it for market-wide questions: biggest markets, top movers, the markets most at risk into the next print.",
+      "Phoenix perp markets ranked by open interest, 24h volume, 24h move, or event risk (20x liq odds through the next event, or odds at the max leverage for a market capped under 20x). Use it for market-wide questions: biggest markets, top movers, the markets most at risk into the next print.",
     input_schema: {
       type: "object",
       properties: {
@@ -465,6 +465,7 @@ export async function runTool(name: string, input: unknown, data: AiData, reg: R
               odds10: l.odds.filter((o) => o.leverage <= Math.min(10, l.maxLeverage)).at(-1)?.p ?? null,
               odds20: l.odds20,
               safe: l.safe,
+              ...(l.maxLeverage < 20 ? { max: l.maxLeverage } : {}),
             })),
           });
         const facts = [d.crowd?.headline ? text(d.crowd.headline, 40) : undefined, d.marketsMoved ? `moves ${plural(d.marketsMoved, "market")}` : undefined].filter(Boolean);
@@ -485,7 +486,7 @@ export async function runTool(name: string, input: unknown, data: AiData, reg: R
                 openInterestUsd: Math.round(l.oiUsd),
                 typicalMovePct: pct(l.move),
                 liqOddsByLeverage: l.odds.map((o) => ({ leverage: o.leverage, pct: pct(o.p) })),
-                liqOdds20xPct: pct(l.odds20),
+                ...(l.maxLeverage < 20 ? { liqOddsAtMaxLeveragePct: pct(l.odds20) } : { liqOdds20xPct: pct(l.odds20) }),
                 safeLeverageUnder1Pct: l.safe,
                 maxLeverage: l.maxLeverage,
               })),

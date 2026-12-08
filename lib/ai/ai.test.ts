@@ -10,7 +10,7 @@ import { errorFor } from "./errors";
 import { aiLimiter, clientIp, hashKey } from "./limit";
 import { hypotheticalOdds } from "./odds";
 import { SYSTEM_PROMPT } from "./prompt";
-import { pct, relative, type MarketLike } from "./shape";
+import { marketCard, marketFacts, pct, relative, type MarketLike } from "./shape";
 import { MODEL_SOURCE, Registry, runTool, stepDetail, TOOL_LABEL, TOOL_PAST, TOOLS, type AiData, type EventDetail } from "./tools";
 import type { StreamEvent } from "./types";
 import { clean, LIMITS, parseChatRequest } from "./validate";
@@ -644,6 +644,18 @@ describe("steps", () => {
     reg.addSource("E", "http://plain.example");
     expect([...reg.sources]).toEqual(["A", "B", "C", "D", "E"]);
     expect(Object.fromEntries(reg.links)).toEqual({ A: "https://a.example/x", D: "/how-it-works" });
+  });
+});
+
+describe("capped markets", () => {
+  it("say the odds are at the max leverage when a market stops under 20x", () => {
+    const capped: MarketLike = { ...SOL, symbol: "CRWV", maxLeverage: 10 };
+    const facts = marketFacts(capped) as Record<string, unknown>;
+    expect(facts.liqOdds20xWorstSidePct).toBeUndefined();
+    expect(facts.liqOddsAtMaxLeverageWorstSidePct).toBeTypeOf("number");
+    expect(facts.maxLeverage).toBe(10);
+    expect((marketFacts(SOL) as Record<string, unknown>).liqOdds20xWorstSidePct).toBeTypeOf("number");
+    expect(marketCard(capped).maxLeverage).toBe(10);
   });
 });
 

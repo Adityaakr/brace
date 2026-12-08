@@ -79,7 +79,8 @@ export interface WorldCard {
 export interface MovesCard {
   kind: "moves";
   event: { id: string; title: string; href: string };
-  rows: { symbol: string; href: string; move: number; odds10: number | null; odds20: number; safe: number }[];
+  /** `max`: the market's max leverage when under 20; then `odds20` (and `odds10` under 10) is at the max. */
+  rows: { symbol: string; href: string; move: number; odds10: number | null; odds20: number; safe: number; max?: number }[];
 }
 
 export type Card = EventCard | MarketCard | OddsCard | WorldCard | MovesCard;

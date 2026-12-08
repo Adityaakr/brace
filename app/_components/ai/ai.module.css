@@ -611,6 +611,11 @@
 .tableWrap tr:last-child td {
   border-bottom: 0;
 }
+/* A market capped under the column's leverage: the odds are at its max. */
+.atMax {
+  color: var(--text-3);
+  font-size: 11px;
+}
 /* At phone widths a data table drops its derived column and tightens, so it fits without scrolling. */
 @media (max-width: 480px) {
   .tableWrap th,

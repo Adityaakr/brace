@@ -216,9 +216,11 @@ function MovesView({ c, onNav }: { c: MovesCard; onNav: () => void }) {
                 <td>±{(r.move * 100).toFixed(2).replace(/\.?0+$/, "")}%</td>
                 <td>
                   <Odds p={r.odds10} />
+                  {r.max !== undefined && r.max < 10 ? <span className={s.atMax}> at {fmtLev(r.max)}</span> : null}
                 </td>
                 <td>
                   <Odds p={r.odds20} />
+                  {r.max !== undefined ? <span className={s.atMax}> at {fmtLev(r.max)}</span> : null}
                 </td>
                 <td>{fmtLev(r.safe)}</td>
               </tr>

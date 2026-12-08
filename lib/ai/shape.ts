@@ -173,7 +173,10 @@ export function marketFacts(m: MarketLike, detail = false) {
               safeLeverageUnder1Pct: m.eventRisk.safeLeverage,
             },
           }
-        : { liqOdds20xWorstSidePct: pct(odds20(m) ?? 0) }
+        : m.maxLeverage < 20
+          ? // A market capped under 20x: the odds are at its max, and the key says so.
+            { liqOddsAtMaxLeverageWorstSidePct: pct(odds20(m) ?? 0) }
+          : { liqOdds20xWorstSidePct: pct(odds20(m) ?? 0) }
       : {}),
   };
 }
