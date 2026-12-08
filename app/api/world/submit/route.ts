@@ -31,6 +31,7 @@ const B64 = /^[A-Za-z0-9+/=]{100,6000}$/;
 export async function POST(req: NextRequest) {
   let expected: string | null = null;
   let relaying = false;
+  let changed: string[] = [];
   try {
     const body = (await readJson(req, 16_384)) as { signed?: unknown; wallet?: unknown; token?: unknown; order?: unknown };
     if (typeof body?.signed !== "string" || !B64.test(body.signed)) throw new BadRequest("signed must be a base64 transaction");
@@ -53,7 +54,8 @@ export async function POST(req: NextRequest) {
       },
     });
     expected = checked.signature;
-    if (checked.walletChanges.length) console.info("[world submit] wallet added", checked.walletChanges.join(", "));
+    changed = checked.walletChanges;
+    if (changed.length) console.info("[world submit] wallet added", changed.join(", "));
     // A newer blockhash lives about 150 blocks from now: an upper bound, so the buy is never called expired early.
     let lastValidBlockHeight: number | null | undefined;
     if (checked.blockhashChanged) {
@@ -71,6 +73,8 @@ export async function POST(req: NextRequest) {
       const message = err instanceof WorldError ? err.message : "World's Lander did not answer.";
       const status = err instanceof WorldError && err.status >= 400 ? err.status : 502;
       if (!(err instanceof WorldError)) console.error("[world submit]", err);
+      // Whether Lander co-signs an order a wallet changed is not documented: log its answer when it refuses one.
+      else if (changed.length) console.warn("[world submit] Lander refused an order the wallet changed", changed.join(", "), err.message);
       return Response.json({ error: message, code: "send-unknown", upstream: err instanceof WorldError ? err.code : null, expected }, { status, headers: NO_STORE });
     }
     return worldErrorResponse(err);
