@@ -10,11 +10,12 @@
  * remembered so the answer's cards can be built from what was actually read.
  */
 import type Anthropic from "@anthropic-ai/sdk";
+import { STATIC_ROWS } from "@/lib/calendar/calendar";
 import type { CalendarCategory, CalendarRow, Impact } from "@/lib/calendar/types";
 import type { CrowdMarket } from "@/lib/crowd/types";
 import { ROUND_ASSETS, type UpDownBoard } from "@/lib/world/updown";
-import type { Card, EventCard } from "./types";
-import { crowdFacts, eventCard, marketCard, marketFacts, odds20, pct, rowFacts, text, type MarketLike } from "./shape";
+import type { EventCard, MarketCard, MovesCard, OddsCard, WorldCard } from "./types";
+import { crowdFacts, eventCard, eventPath, marketCard, marketFacts, marketPath, odds20, pct, pctLabel, priceLabel, rowFacts, text, type MarketLike } from "./shape";
 
 /** A Phoenix market an event moves, with Brace's numbers through it. */
 export interface ImpactFacts {
@@ -213,6 +214,7 @@ export const TOOLS: Tool[] = [
   },
 ];
 
+/** What a step says while it runs. */
 export const TOOL_LABEL: Record<string, string> = {
   list_events: "Reading the event calendar",
   get_event: "Opening the event",
@@ -223,6 +225,36 @@ export const TOOL_LABEL: Record<string, string> = {
   liq_odds: "Running the liq-odds model",
   my_positions: "Reading your positions",
 };
+
+/** What a step says once it is done. */
+export const TOOL_PAST: Record<string, string> = {
+  list_events: "Read the event calendar",
+  get_event: "Opened the event",
+  get_market: "Read the market",
+  list_markets: "Scanned Phoenix markets",
+  get_crowd_odds: "Checked the crowd's odds",
+  get_world_markets: "Read World's live rounds",
+  liq_odds: "Ran the liq-odds model",
+  my_positions: "Read your positions",
+};
+
+/** The model as a source: its numbers are modeled, and the page says how. */
+export const MODEL_SOURCE = "Brace liq-odds model";
+const MODEL_HREF = "/how-it-works";
+
+const CATEGORY_NAME: Record<CalendarCategory, string> = {
+  rates: "rates",
+  inflation: "inflation",
+  "jobs-growth": "jobs and growth",
+  supply: "supply",
+  earnings: "earnings",
+  crypto: "crypto",
+  hours: "market hours",
+  commodities: "commodities",
+  politics: "politics",
+  sports: "sports",
+};
+const SORT_NAME = { open_interest: "open interest", volume: "24h volume", move: "24h move", event_risk: "event risk" } as const;
 
 // ---------- input validation ----------
 
@@ -260,19 +292,28 @@ function eventIdOf(v: unknown): string {
 
 export class Registry {
   readonly events = new Map<string, EventCard>();
-  readonly markets = new Map<string, Card>();
+  readonly markets = new Map<string, MarketCard>();
+  /** Data cards, one per read that returned them, in the order read. */
+  readonly odds: OddsCard[] = [];
+  readonly world = new Map<string, WorldCard>();
+  readonly moves = new Map<string, MovesCard>();
   /** Where this answer's data came from, in the order read: names the panel shows as source marks. */
   readonly sources = new Set<string>();
-  addSource(name: string | null | undefined) {
-    const n = name?.trim();
-    if (n) this.sources.add(n.slice(0, 60));
+  /** A link for a source, where Brace has one (https, or a Brace path). */
+  readonly links = new Map<string, string>();
+  addSource(name: string | null | undefined, url?: string | null) {
+    const n = name?.trim().slice(0, 60);
+    if (!n) return;
+    this.sources.add(n);
+    const u = url?.trim();
+    if (u && !this.links.has(n) && u.length <= 300 && (/^https:\/\/[^\s]+$/.test(u) || /^\/(?!\/)[^\s]*$/.test(u))) this.links.set(n, u);
   }
   addEvent(c: EventCard) {
     if (!this.events.has(c.id) || c.crowd || c.lead) this.events.set(c.id, c);
   }
   addMarket(m: MarketLike) {
     this.markets.set(m.symbol, marketCard(m));
-    this.addSource("phoenix");
+    this.addSource("phoenix", "https://phoenix.trade");
   }
 }
 
@@ -284,7 +325,58 @@ const MAX_RESULT_CHARS = 14_000;
 export interface ToolOutcome {
   content: string;
   isError: boolean;
+  /** For the panel's step: what was read ("Fed decision", "SOL 20x long"), and what came back ("12 events"). */
+  detail?: string;
+  summary?: string;
 }
+
+/**
+ * What a step reads, from its input alone, before it runs: "SOL", "next 7 days · high impact",
+ * "SOL 20x long". Only values that pass the same checks runTool applies; anything else, nothing.
+ */
+export function stepDetail(name: string, input: unknown): string | undefined {
+  try {
+    const a = obj(input);
+    switch (name) {
+      case "list_events": {
+        const ahead = optInt(a.days_ahead, "days_ahead", 0, 60, 7);
+        const back = optInt(a.days_back, "days_back", 0, 30, 0);
+        const cat = optEnum(a.category, "category", CATEGORIES);
+        const imp = optEnum(a.min_impact, "min_impact", IMPACTS);
+        const sym = a.symbol === undefined || a.symbol === null || a.symbol === "" ? undefined : symbolOf(a.symbol);
+        const span = back ? `last ${back} to next ${ahead} days` : ahead === 1 ? "next day" : `next ${ahead} days`;
+        return [span, cat ? CATEGORY_NAME[cat] : undefined, imp === "high" ? "high impact" : imp === "medium" ? "medium+ impact" : undefined, sym].filter(Boolean).join(" · ");
+      }
+      case "get_event": {
+        // The title when the static slate knows the id ("Fed decision"), else the id itself.
+        const id = eventIdOf(a.event_id);
+        return STATIC_ROWS.find((r) => r.id === id)?.title ?? id;
+      }
+      case "get_market":
+        return symbolOf(a.symbol);
+      case "list_markets": {
+        const cls = optEnum(a.asset_class, "asset_class", ["crypto", "equities", "fx", "commodities"] as const);
+        const sort = optEnum(a.sort, "sort", ["open_interest", "volume", "move", "event_risk"] as const) ?? "open_interest";
+        return [`by ${SORT_NAME[sort]}`, cls].filter(Boolean).join(" · ");
+      }
+      case "get_crowd_odds":
+        return optEnum(a.key, "key", CROWD_KEYS);
+      case "get_world_markets":
+        return optEnum(a.asset, "asset", ROUND_ASSETS);
+      case "liq_odds": {
+        const side = optEnum(a.side, "side", ["long", "short"] as const);
+        const lev = typeof a.leverage === "number" ? a.leverage : Number(a.leverage);
+        return side && Number.isFinite(lev) && lev >= 1 && lev <= 200 ? `${symbolOf(a.symbol)} ${Math.round(lev * 10) / 10}x ${side}` : undefined;
+      }
+      default:
+        return undefined;
+    }
+  } catch {
+    return undefined;
+  }
+}
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 function out(v: unknown, source: string, now: number): ToolOutcome {
   const head = { source, readAt: new Date(now).toISOString() };
@@ -339,25 +431,44 @@ export async function runTool(name: string, input: unknown, data: AiData, reg: R
         rows = rows.slice(0, limit);
         for (const r of rows) {
           reg.addEvent(eventCard(r, undefined, undefined));
-          reg.addSource(r.source.name);
+          reg.addSource(r.source.name, r.source.url);
         }
-        return out({ count: rows.length, totalMatching: total, events: rows.map((r) => rowFacts(r, now)) }, "Brace calendar (official schedules: Fed, BLS, BEA, Treasury, central banks, company and Phoenix metadata, DefiLlama, EIA, leagues)", now);
+        return {
+          ...out({ count: rows.length, totalMatching: total, events: rows.map((r) => rowFacts(r, now)) }, "Brace calendar (official schedules: Fed, BLS, BEA, Treasury, central banks, company and Phoenix metadata, DefiLlama, EIA, leagues)", now),
+          summary: total > rows.length ? `${rows.length} of ${plural(total, "event")}` : plural(rows.length, "event"),
+        };
       }
       case "get_event": {
         const id = eventIdOf(a.event_id);
         const d = await data.event(id);
-        if (!d) return { content: JSON.stringify({ error: `No event with id ${id}. Use list_events to find ids.` }), isError: true };
-        reg.addEvent(eventCard(d.row, d.crowd?.headline, leadOf(d)));
-        reg.addSource(d.row.source.name);
-        reg.addSource(d.crowd?.source);
-        reg.addSource("phoenix");
+        if (!d) return { content: JSON.stringify({ error: `No event with id ${id}. Use list_events to find ids.` }), isError: true, summary: "no such event" };
+        const card = eventCard(d.row, d.crowd?.headline, leadOf(d));
+        reg.addEvent(card);
+        reg.addSource(d.row.source.name, d.row.source.url);
+        reg.addSource(d.crowd?.source, d.crowd?.url);
+        reg.addSource("phoenix", "https://phoenix.trade");
+        if (d.impact.length) reg.addSource(MODEL_SOURCE, MODEL_HREF);
         if (d.history) reg.addSource("Binance");
         const ms = await data.markets();
         for (const l of d.impact.slice(0, 6)) {
           const m = ms.find((x) => x.symbol === l.symbol);
           if (m) reg.addMarket(m);
         }
-        return out(
+        if (d.impact.length && !reg.moves.has(card.id))
+          reg.moves.set(card.id, {
+            kind: "moves",
+            event: { id: card.id, title: card.title, href: card.href },
+            rows: d.impact.slice(0, 5).map((l) => ({
+              symbol: l.symbol,
+              href: marketPath(l.symbol),
+              move: l.move,
+              odds10: l.odds.filter((o) => o.leverage <= Math.min(10, l.maxLeverage)).at(-1)?.p ?? null,
+              odds20: l.odds20,
+              safe: l.safe,
+            })),
+          });
+        const facts = [d.crowd?.headline ? text(d.crowd.headline, 40) : undefined, d.marketsMoved ? `moves ${plural(d.marketsMoved, "market")}` : undefined].filter(Boolean);
+        const res = out(
           {
             event: rowFacts(d.row, now),
             crowd: d.crowd ? crowdFacts(d.crowd) : null,
@@ -401,6 +512,7 @@ export async function runTool(name: string, input: unknown, data: AiData, reg: R
           "Brace event page (calendar + Polymarket/Hyperliquid + Phoenix markets + Brace odds model)",
           now,
         );
+        return { ...res, detail: card.title, ...(facts.length ? { summary: facts.join(" · ") } : {}) };
       }
       case "get_market": {
         const sym = symbolOf(a.symbol);
@@ -408,17 +520,26 @@ export async function runTool(name: string, input: unknown, data: AiData, reg: R
         const m = ms.find((x) => x.symbol === sym);
         if (!m) {
           const near = ms.filter((x) => x.symbol.startsWith(sym.slice(0, 2))).slice(0, 6).map((x) => x.symbol);
-          return { content: JSON.stringify({ error: `No Phoenix market ${sym}.`, ...(near.length ? { didYouMean: near } : {}) }), isError: true };
+          return { content: JSON.stringify({ error: `No Phoenix market ${sym}.`, ...(near.length ? { didYouMean: near } : {}) }), isError: true, summary: "no such market" };
         }
         reg.addMarket(m);
+        if (m.eventRisk) reg.addSource(MODEL_SOURCE, MODEL_HREF);
         const rows = (await data.calendar(now - 2 * 3600_000, now + 14 * DAY)).filter((r) => r.moves.symbols.includes(sym) || r.moves.classes.includes(m.assetClass));
         const upcoming = rows.filter((r) => r.impact !== "low").slice(0, 8);
         for (const r of upcoming) reg.addEvent(eventCard(r, undefined, undefined));
-        return out(
-          { market: marketFacts(m, true), upcomingEvents: upcoming.map((r) => ({ id: r.eventId ?? r.id, title: text(r.title, 80), page: `/e/${encodeURIComponent(r.eventId ?? r.id)}`, at: new Date(r.at).toISOString(), impact: r.impact })) },
-          "Phoenix market data + Brace odds model + Brace calendar",
-          now,
-        );
+        const facts = [
+          m.mark !== null ? `mark ${priceLabel(m.mark)}` : undefined,
+          m.change24h !== null ? `${m.change24h >= 0 ? "+" : ""}${(m.change24h * 100).toFixed(1)}% 24h` : undefined,
+          plural(upcoming.length, "event") + " ahead",
+        ].filter(Boolean);
+        return {
+          ...out(
+            { market: marketFacts(m, true), upcomingEvents: upcoming.map((r) => ({ id: r.eventId ?? r.id, title: text(r.title, 80), page: `/e/${encodeURIComponent(r.eventId ?? r.id)}`, at: new Date(r.at).toISOString(), impact: r.impact })) },
+            "Phoenix market data + Brace odds model + Brace calendar",
+            now,
+          ),
+          summary: facts.join(" · "),
+        };
       }
       case "list_markets": {
         const cls = optEnum(a.asset_class, "asset_class", ["crypto", "equities", "fx", "commodities"] as const);
@@ -433,23 +554,44 @@ export async function runTool(name: string, input: unknown, data: AiData, reg: R
         };
         ms = [...ms].sort((x, y) => key[sort](y) - key[sort](x)).slice(0, limit);
         for (const m of ms) reg.addMarket(m);
-        return out({ sort, count: ms.length, markets: ms.map((m) => marketFacts(m)) }, "Phoenix market data + Brace odds model", now);
+        if (ms.some((m) => m.eventRisk)) reg.addSource(MODEL_SOURCE, MODEL_HREF);
+        const top = ms.slice(0, 3).map((m) => m.symbol);
+        return {
+          ...out({ sort, count: ms.length, markets: ms.map((m) => marketFacts(m)) }, "Phoenix market data + Brace odds model", now),
+          summary: ms.length ? `${plural(ms.length, "market")}, led by ${top.join(", ")}` : "no markets",
+        };
       }
       case "get_crowd_odds": {
         const key = optEnum(a.key, "key", CROWD_KEYS);
         if (!key) throw new BadInput("key is required");
         const c = await data.crowd(key);
-        if (!c) return out({ key, available: false, note: "No enabled prediction market answers this question right now." }, "Jupiter / Polymarket / Hyperliquid", now);
-        reg.addSource(c.source);
-        return out({ key, ...crowdFacts(c, 10) }, c.source, now);
+        if (!c) return { ...out({ key, available: false, note: "No enabled prediction market answers this question right now." }, "Jupiter / Polymarket / Hyperliquid", now), summary: "no market answers this now" };
+        reg.addSource(c.source, c.url);
+        const q = text(c.title, 80);
+        const h = text(c.headline, 48);
+        return { ...out({ key, ...crowdFacts(c, 10) }, c.source, now), ...(q ? { detail: q } : {}), ...(h ? { summary: h } : {}) };
       }
       case "get_world_markets": {
         const asset = optEnum(a.asset, "asset", ROUND_ASSETS);
         if (!asset) throw new BadInput("asset is required");
         const b = data.world ? await data.world(asset) : null;
-        if (!b) return out({ asset, available: false, note: "World's rounds are not available on this deployment right now." }, "World", now);
-        reg.addSource("world");
-        return out(
+        if (!b) return { ...out({ asset, available: false, note: "World's rounds are not available on this deployment right now." }, "World", now), summary: "World is off on this deployment" };
+        reg.addSource("world", "https://world.xyz");
+        if (b.rounds.length && !reg.world.has(asset))
+          reg.world.set(asset, {
+            kind: "world",
+            asset,
+            href: `/trade/${asset}`,
+            rounds: b.rounds.slice(0, 3).map((r) => ({
+              window: r.windowMin === 60 ? "1 hour" : `${r.windowMin} min`,
+              priceToBeat: r.priceToBeat,
+              up: r.up,
+              upAsk: r.yesAsk,
+              downAsk: r.noAsk,
+              closesAt: new Date(r.closeTime).toISOString(),
+            })),
+          });
+        const res = out(
           {
             asset,
             venue: "World (world.xyz): trade from Brace's trade page, signed in your own wallet",
@@ -468,6 +610,7 @@ export async function runTool(name: string, input: unknown, data: AiData, reg: R
           "World (api.world.xyz)",
           now,
         );
+        return { ...res, summary: b.rounds.length ? `${plural(b.rounds.length, "open round")}` : "no open rounds" };
       }
       case "liq_odds": {
         const sym = symbolOf(a.symbol);
@@ -477,11 +620,26 @@ export async function runTool(name: string, input: unknown, data: AiData, reg: R
         if (!Number.isFinite(lev) || lev < 1 || lev > 200) throw new BadInput("leverage must be between 1 and 200");
         const eventId = a.event_id === undefined || a.event_id === null || a.event_id === "" ? undefined : eventIdOf(a.event_id);
         const r = await data.odds({ symbol: sym, side, leverage: lev, ...(eventId ? { eventId } : {}) });
-        if ("error" in r) return { content: JSON.stringify(r), isError: true };
+        if ("error" in r) return { content: JSON.stringify(r), isError: true, summary: "no such market or event" };
         const ms = await data.markets();
         const m = ms.find((x) => x.symbol === sym);
         if (m) reg.addMarket(m);
-        return out(
+        reg.addSource(MODEL_SOURCE, MODEL_HREF);
+        const evTitle = r.event ? (text(r.event.title, 80) ?? "the event") : null;
+        if (reg.odds.length < 6)
+          reg.odds.push({
+            kind: "odds",
+            symbol: r.symbol,
+            href: marketPath(r.symbol),
+            side: r.side,
+            asked: r.leverage,
+            leverage: r.usedLeverage,
+            distance: r.distance,
+            withEvent: r.withEvent,
+            quiet: r.quiet,
+            event: r.event ? { id: r.event.id, title: evTitle!, href: eventPath({ id: r.event.id }), at: new Date(r.event.at).toISOString() } : null,
+          });
+        const res = out(
           {
             position: { symbol: r.symbol, side: r.side, leverageAsked: r.leverage, leverageUsed: r.usedLeverage, marginMode: "isolated" },
             maintenanceMarginRatePct: pct(r.maintenanceRate),
@@ -499,16 +657,23 @@ export async function runTool(name: string, input: unknown, data: AiData, reg: R
           "Brace odds model (lib/odds) with Phoenix margin tiers",
           now,
         );
+        return {
+          ...res,
+          detail: `${r.symbol} ${r.usedLeverage}x ${r.side}`,
+          summary: evTitle ? `${pctLabel(r.withEvent)} through ${evTitle}` : `${pctLabel(r.quiet)} in a quiet window`,
+        };
       }
       case "my_positions": {
         const b = await data.book();
-        if (!b) return out({ signedIn: false, note: "No wallet is saved on this device. The user can sign in or paste an address on Portfolio." }, "Brace", now);
+        if (!b) return { ...out({ signedIn: false, note: "No wallet is saved on this device. The user can sign in or paste an address on Portfolio." }, "Brace", now), summary: "not signed in" };
         const ms = await data.markets();
         for (const p of b.positions) {
           const m = ms.find((x) => x.symbol === p.symbol);
           if (m) reg.addMarket(m);
         }
-        return out(
+        reg.addSource("phoenix", "https://phoenix.trade");
+        if (b.positions.some((p) => p.next)) reg.addSource(MODEL_SOURCE, MODEL_HREF);
+        const res = out(
           {
             signedIn: true,
             wallet: `${b.address.slice(0, 4)}…${b.address.slice(-4)}`,
@@ -534,12 +699,13 @@ export async function runTool(name: string, input: unknown, data: AiData, reg: R
           "Phoenix trader state (public, read-only) + Brace odds model",
           now,
         );
+        return { ...res, summary: b.positions.length ? plural(b.positions.length, "open position") : "no open positions" };
       }
       default:
-        return { content: JSON.stringify({ error: `Unknown tool ${name}.` }), isError: true };
+        return { content: JSON.stringify({ error: `Unknown tool ${name}.` }), isError: true, summary: "unknown read" };
     }
   } catch (err) {
-    if (err instanceof BadInput) return { content: JSON.stringify({ error: `Invalid input: ${err.message}` }), isError: true };
-    return { content: JSON.stringify({ error: "That data source did not answer. Say the number is unavailable rather than guessing." }), isError: true };
+    if (err instanceof BadInput) return { content: JSON.stringify({ error: `Invalid input: ${err.message}` }), isError: true, summary: "invalid input" };
+    return { content: JSON.stringify({ error: "That data source did not answer. Say the number is unavailable rather than guessing." }), isError: true, summary: "the source did not answer" };
   }
 }

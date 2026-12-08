@@ -49,6 +49,17 @@ export function pct(f: number): number {
 }
 const usd = (x: number) => Math.round(x);
 
+/** A price as the panel shows it: "47,541", "66.81", "0.0123". */
+export function priceLabel(v: number): string {
+  return v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: 0 }) : v >= 1 ? v.toFixed(2) : v.toPrecision(3);
+}
+
+/** A fraction as people read it: "9.9%", "0.04%", "<0.01%" (step summaries; the panel formats cards the same way). */
+export function pctLabel(f: number): string {
+  if (!Number.isFinite(f) || f < 0.0001) return "<0.01%";
+  return f < 0.01 ? `${(f * 100).toFixed(2)}%` : f < 0.1 ? `${(f * 100).toFixed(1)}%` : `${Math.round(f * 100)}%`;
+}
+
 const ET = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const ET_DAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric" });
 
@@ -120,12 +131,17 @@ export function oddsLadder(odds: { leverage: number; long: number; short: number
   return odds.map((o) => ({ leverage: o.leverage, longPct: pct(o.long), shortPct: pct(o.short) }));
 }
 
-/** Odds at 20x, or the market max when lower, worst side. */
-export function odds20(m: Pick<MarketLike, "eventRisk" | "maxLeverage">): number | null {
+/** Odds at `leverage`, or the market max when lower, worst side. */
+export function oddsAt(m: Pick<MarketLike, "eventRisk" | "maxLeverage">, leverage: number): number | null {
   if (!m.eventRisk) return null;
-  const lev = Math.min(20, m.maxLeverage);
+  const lev = Math.min(leverage, m.maxLeverage);
   const pick = m.eventRisk.odds.filter((o) => o.leverage <= lev).at(-1) ?? m.eventRisk.odds[0];
   return pick ? Math.max(pick.long, pick.short) : null;
+}
+
+/** Odds at 20x, or the market max when lower, worst side. */
+export function odds20(m: Pick<MarketLike, "eventRisk" | "maxLeverage">): number | null {
+  return oddsAt(m, 20);
 }
 
 /** One market for the model. */
@@ -185,6 +201,7 @@ export function marketCard(m: MarketLike): MarketCard {
     name: text(m.name, 40) ?? m.symbol,
     mark: m.mark,
     change24h: m.change24h,
+    odds10: oddsAt(m, 10),
     odds20: odds20(m),
     ...(m.nextEvent ? { nextEvent: { id: m.nextEvent.id, title: text(m.nextEvent.title, 60) ?? "", at: new Date(m.nextEvent.releaseAt).toISOString() } } : {}),
   };

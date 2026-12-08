@@ -7,8 +7,9 @@
  *    only entry point they render. It carries `data-ask-brace="event"`,
  *    `data-ask-id` (calendar row id) and `data-ask-title` on the element.
  *  - With `BRACE_AI_ENABLED` on (lib/ai/config) it is a button that opens the
- *    Brace AI drawer about that event, with `askPrompt(about)` in the input
- *    (nothing is sent until the reader presses Send). See docs/AI.md.
+ *    Brace AI drawer about that event, with `askPrompt(about)` as its first
+ *    suggestion (nothing is sent until the reader picks it or types a
+ *    question). See docs/AI.md.
  *  - Off, it renders a quiet "Soon" chip that does nothing.
  *  - Citations name their source with `<SourceBadge source={name} />`
  *    (app/_components/SourceBadge.tsx), the official mark beside the name, as

@@ -3,10 +3,10 @@ import { contextFromPath } from "./bus";
 
 /**
  * The question each page starts Brace AI with. Opening the assistant from the
- * header, the phone button or a page's own "Ask" slot fills its input with one
- * question about the page the user is on ("What does this release do to my
- * book?" on an event page). It is never sent until the user presses send, and
- * it never replaces a draft the user typed (AskPanel keeps that rule).
+ * header, the phone button or a page's own "Ask" slot offers one question about
+ * the page the user is on ("What does this release do to my book?" on an event
+ * page) as the first suggestion, with three more under it. Nothing is typed in
+ * for the user and nothing is sent until they pick one or ask their own.
  *
  * Every question is answerable from Brace AI's tools: events, markets, crowd
  * odds, liq odds and the signed-in user's own positions. Pure and tiny (a few
@@ -15,7 +15,7 @@ import { contextFromPath } from "./bus";
 export interface PageQuestions {
   /** What the panel's context chip says ("Portfolio", "SOL", "This event"). */
   label: string;
-  /** The question placed in the input. */
+  /** The first suggestion. */
   prompt: string;
   /** Three more one-tap questions for the empty panel. */
   more: string[];

@@ -4,13 +4,14 @@ import type { CalendarRow } from "@/lib/calendar/types";
 import type { CrowdMarket } from "@/lib/crowd/types";
 import type { EventDef } from "@/lib/types";
 import { buildParams, echoable, FALLBACK_BETA, MAX_CALLS_PER_ROUND, MAX_RESULT_CHARS, pickCards, runChat, toMessages, type CallModel } from "./agent";
+import { followUps } from "./followups";
 import { aiConfig, aiEnabled, DEFAULT_MODEL } from "./config";
 import { errorFor } from "./errors";
 import { aiLimiter, clientIp, hashKey } from "./limit";
 import { hypotheticalOdds } from "./odds";
 import { SYSTEM_PROMPT } from "./prompt";
 import { pct, relative, type MarketLike } from "./shape";
-import { Registry, runTool, TOOLS, type AiData, type EventDetail } from "./tools";
+import { MODEL_SOURCE, Registry, runTool, stepDetail, TOOL_LABEL, TOOL_PAST, TOOLS, type AiData, type EventDetail } from "./tools";
 import type { StreamEvent } from "./types";
 import { clean, LIMITS, parseChatRequest } from "./validate";
 
@@ -371,16 +372,43 @@ describe("runChat", () => {
       seen,
     );
     const { events, stats } = await collect(call);
-    expect(events.filter((e) => e.t === "tool").map((e) => (e as { label: string }).label)).toEqual(["Opening the event", "Reading the market"]);
+    // One step per read that ran, opened before it runs and closed with its timing and what came back.
+    const steps = events.filter((e): e is Extract<StreamEvent, { t: "step" }> => e.t === "step");
+    expect(steps.map((e) => [e.tool, e.label, e.past, e.detail])).toEqual([
+      ["get_event", "Opening the event", "Opened the event", "Fed decision"],
+      ["get_market", "Reading the market", "Read the market", "SOL"],
+    ]);
+    const done = events.filter((e): e is Extract<StreamEvent, { t: "step_done" }> => e.t === "step_done");
+    expect(done.map((e) => e.id).sort()).toEqual(steps.map((e) => e.id).sort());
+    expect(done.every((e) => e.ok && Number.isInteger(e.ms) && e.ms >= 0)).toBe(true);
+    const ev = done.find((e) => e.id === steps[0]!.id)!;
+    expect(ev.detail).toBe("Fed decision");
+    expect(ev.summary).toBe("25 bps increase 94% · moves 115 markets");
+    expect(done.find((e) => e.id === steps[1]!.id)!.summary).toMatch(/^mark 66\.81 · \+1\.5% 24h · \d+ events? ahead$/);
+    // Each step closes after it opens, and every step comes before the answer's text.
+    for (const st of steps) expect(events.indexOf(done.find((e) => e.id === st.id)!)).toBeGreaterThan(events.indexOf(st));
+    expect(events.findIndex((e) => e.t === "text")).toBeGreaterThan(events.indexOf(done.at(-1)!));
     const text = events.filter((e) => e.t === "text").map((e) => (e as { d: string }).d).join("");
     expect(text).toMatch(/^The \[Fed decision\]/);
+    // The answer has no table, so the markets the event moves come as a card first, then the links.
     const cards = events.find((e) => e.t === "cards") as { cards: { kind: string }[] };
-    expect(cards.cards.map((c) => c.kind)).toEqual(["event", "market"]);
+    expect(cards.cards.map((c) => c.kind)).toEqual(["moves", "event", "market"]);
     // Where the data came from, for the panel's source marks: the event's issuer first, then Phoenix.
-    const sources = events.find((e) => e.t === "sources") as { sources: string[] };
+    const sources = events.find((e) => e.t === "sources") as Extract<StreamEvent, { t: "sources" }>;
     expect(sources.sources[0]).toBe("Federal Reserve");
     expect(sources.sources).toContain("phoenix");
+    expect(sources.sources).toContain(MODEL_SOURCE);
     expect(new Set(sources.sources).size).toBe(sources.sources.length);
+    // ...and the same list with links where Brace has one.
+    expect(sources.refs!.map((r) => r.name)).toEqual(sources.sources);
+    expect(sources.refs![0]).toEqual({ name: "Federal Reserve", url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" });
+    expect(sources.refs!.find((r) => r.name === "polymarket")?.url).toBe("https://polymarket.com/event/fed-decision-in-december");
+    expect(sources.refs!.find((r) => r.name === "Binance")).toEqual({ name: "Binance" });
+    // Follow-ups about what it read, never the question just asked.
+    const next = events.find((e) => e.t === "next") as Extract<StreamEvent, { t: "next" }>;
+    expect(next.questions.length).toBeGreaterThan(0);
+    expect(next.questions.length).toBeLessThanOrEqual(3);
+    expect(next.questions[0]).toMatch(/^Fed decision: /);
     expect(events.at(-1)).toEqual({ t: "done", stop: "end" });
     expect(stats).toMatchObject({ rounds: 2, tools: ["get_event", "get_market"], stop: "end" });
     expect(stats.usage).toEqual({ input: 200, output: 40, cacheRead: 100, cacheWrite: 20 });
@@ -468,6 +496,20 @@ describe("runChat", () => {
     expect(sent.filter((r) => r.is_error === true && /share of data/.test(String(r.content))).length).toBeGreaterThan(0);
   });
 
+  it("shows only the reads that ran, and closes a read whose result was not sent", async () => {
+    const many = Array.from({ length: MAX_CALLS_PER_ROUND + 2 }, (_, i) => ({ type: "tool_use", id: `t${i}`, name: "get_market", input: { symbol: "SOL" } }));
+    const { events } = await collect(scripted([message(many, "tool_use"), message([{ type: "text", text: "ok" }], "end_turn")]));
+    expect(events.filter((e) => e.t === "step")).toHaveLength(MAX_CALLS_PER_ROUND);
+    expect(events.filter((e) => e.t === "step_done")).toHaveLength(MAX_CALLS_PER_ROUND);
+
+    const rows60 = Array.from({ length: 60 }, (_, i) => row({ id: `ev-${i}`, eventId: undefined, title: `Event ${i} ${"with a long title ".repeat(4)}`, note: "n".repeat(160), at: NOW + (i + 1) * H }));
+    const step = (r: number) => message([0, 1, 2].map((j) => ({ type: "tool_use", id: `b${r}-${j}`, name: "list_events", input: { days_ahead: 60, limit: 40 } })), "tool_use");
+    const big = await collect(scripted([step(0), step(1), step(2), message([{ type: "text", text: "ok" }], "end_turn")]), fakeData({ calendar: async () => rows60 }));
+    const closed = big.events.filter((e): e is Extract<StreamEvent, { t: "step_done" }> => e.t === "step_done");
+    expect(closed.some((e) => !e.ok && /budget/.test(e.summary ?? ""))).toBe(true);
+    expect(big.events.filter((e) => e.t === "step")).toHaveLength(closed.length);
+  });
+
   it("keeps no cards with a declined answer", async () => {
     const { events } = await collect(
       scripted([
@@ -477,6 +519,7 @@ describe("runChat", () => {
     );
     expect(events.some((e) => e.t === "cards")).toBe(false);
     expect(events.some((e) => e.t === "sources")).toBe(false);
+    expect(events.some((e) => e.t === "next")).toBe(false);
     expect(events.at(-1)).toEqual({ t: "done", stop: "refusal" });
   });
 
@@ -525,8 +568,94 @@ describe("pickCards", () => {
     reg.addMarket(NVDA);
     reg.addEvent({ kind: "event", id: "fed-2026-12-09", href: "/e/fed-2026-12-09", title: "Fed", at: "", timeKnown: true, impact: "high", category: "rates" });
     const cards = pickCards("[NVDA](/trade/NVDA) then [Fed](/e/fed-2026-12-09) and [SOL](/markets/SOL) again [SOL](/markets/SOL) [x](/e/unknown)", reg, []);
-    expect(cards.map((c) => (c.kind === "event" ? c.id : c.symbol))).toEqual(["NVDA", "fed-2026-12-09", "SOL"]);
+    expect(cards.map((c) => (c.kind === "event" ? c.id : c.kind === "market" ? c.symbol : c.kind))).toEqual(["NVDA", "fed-2026-12-09", "SOL"]);
     expect(pickCards("no links", reg, ["m:SOL"]).map((c) => c.kind)).toEqual(["market"]);
+  });
+
+  it("puts the data the reads returned first: liq odds, World's rounds, and the markets an event moves unless the answer has a table", async () => {
+    const reg = new Registry();
+    const data = fakeData({
+      world: async (asset) => ({
+        asset,
+        asOf: NOW,
+        rounds: [{ asset, windowMin: 5, ticker: "x", eventTicker: "y", openTime: NOW, closeTime: NOW + 300_000, priceToBeat: 66.5, yesBid: 0.5, yesAsk: 0.55, noBid: 0.44, noAsk: 0.47, up: 0.52, volumeUsd: 1, openInterestUsd: 1, settlement: null, url: "https://world.xyz/x" }],
+      }),
+    });
+    await runTool("get_event", { event_id: "fed-2026-12-09" }, data, reg, NOW);
+    await runTool("liq_odds", { symbol: "SOL", side: "long", leverage: 20 }, data, reg, NOW);
+    await runTool("get_world_markets", { asset: "SOL" }, data, reg, NOW);
+    const cards = pickCards("Plain text, no links.", reg, ["e:fed-2026-12-09"]);
+    expect(cards.map((c) => c.kind)).toEqual(["odds", "world", "moves", "event"]);
+    const odds = cards[0]!;
+    expect(odds).toMatchObject({ kind: "odds", symbol: "SOL", side: "long", asked: 20, leverage: 20, href: "/markets/SOL" });
+    expect(cards[1]).toMatchObject({ kind: "world", asset: "SOL", href: "/trade/SOL", rounds: [{ window: "5 min", priceToBeat: 66.5, up: 0.52, upAsk: 0.55, downAsk: 0.47 }] });
+    expect(cards[2]).toMatchObject({ kind: "moves", event: { id: "fed-2026-12-09", href: "/e/fed-2026-12-09" }, rows: [{ symbol: "SOL", move: 0.017, odds20: 0.099, safe: 14 }] });
+    // The answer laid the figures out as a table already: no second table as a card.
+    const table = "| Market | 20x |\n|---|---|\n| SOL | 9.9% |";
+    expect(pickCards(table, reg, []).map((c) => c.kind)).toEqual(["odds", "world"]);
+  });
+});
+
+describe("steps", () => {
+  it("names what a read reads from its checked input, and nothing from a bad one", () => {
+    expect(stepDetail("list_events", {})).toBe("next 7 days");
+    expect(stepDetail("list_events", { days_ahead: 14, category: "jobs-growth", min_impact: "high", symbol: "sol" })).toBe("next 14 days · jobs and growth · high impact · SOL");
+    expect(stepDetail("list_events", { days_back: 3 })).toBe("last 3 to next 7 days");
+    expect(stepDetail("get_market", { symbol: "sol-perp" })).toBe("SOL");
+    expect(stepDetail("get_event", { event_id: "/e/FED-2026-12-09" })).toBe("Fed decision");
+    expect(stepDetail("get_event", { event_id: "not-on-the-slate-2026-12-01" })).toBe("not-on-the-slate-2026-12-01");
+    expect(stepDetail("list_markets", { sort: "event_risk", asset_class: "crypto" })).toBe("by event risk · crypto");
+    expect(stepDetail("liq_odds", { symbol: "SOL", side: "short", leverage: 12.5 })).toBe("SOL 12.5x short");
+    expect(stepDetail("get_world_markets", { asset: "BTC" })).toBe("BTC");
+    expect(stepDetail("get_crowd_odds", { key: "fed" })).toBe("fed");
+    expect(stepDetail("get_market", { symbol: "<img src=x>" })).toBeUndefined();
+    expect(stepDetail("liq_odds", { symbol: "SOL", side: "up", leverage: 5 })).toBeUndefined();
+    expect(stepDetail("my_positions", {})).toBeUndefined();
+    expect(stepDetail("nope", {})).toBeUndefined();
+    for (const t of TOOLS) {
+      expect(TOOL_LABEL[t.name]).toBeTruthy();
+      expect(TOOL_PAST[t.name]).toBeTruthy();
+    }
+  });
+
+  it("says what came back, from the result itself", async () => {
+    const reg = new Registry();
+    expect((await runTool("list_events", { days_ahead: 7, min_impact: "high" }, fakeData(), reg, NOW)).summary).toBe("2 events");
+    expect((await runTool("list_events", { days_ahead: 60, limit: 1 }, fakeData(), reg, NOW)).summary).toBe("1 of 4 events");
+    const odds = await runTool("liq_odds", { symbol: "SOL", side: "long", leverage: 20 }, fakeData(), reg, NOW);
+    expect(odds.detail).toBe("SOL 20x long");
+    expect(odds.summary).toMatch(/^\S+% in a quiet window$/);
+    expect((await runTool("list_markets", { sort: "move" }, fakeData(), reg, NOW)).summary).toBe("2 markets, led by NVDA, SOL");
+    expect((await runTool("my_positions", {}, fakeData(), reg, NOW)).summary).toBe("not signed in");
+    expect((await runTool("get_world_markets", { asset: "SOL" }, fakeData(), reg, NOW)).summary).toBe("World is off on this deployment");
+    const crowd = await runTool("get_crowd_odds", { key: "fed" }, fakeData(), reg, NOW);
+    expect(crowd.summary).toBe("25 bps increase 94%");
+    expect(crowd.detail!.length).toBeLessThanOrEqual(80);
+    expect((await runTool("get_event", { event_id: "nope-1" }, fakeData(), reg, NOW)).summary).toBe("no such event");
+    expect((await runTool("get_market", { symbol: "<x>" }, fakeData(), reg, NOW)).summary).toBe("invalid input");
+  });
+
+  it("keeps only https or Brace-path links for sources", () => {
+    const reg = new Registry();
+    reg.addSource("A", "https://a.example/x");
+    reg.addSource("B", "javascript:alert(1)");
+    reg.addSource("C", "//evil.example");
+    reg.addSource("D", "/how-it-works");
+    reg.addSource("E", "http://plain.example");
+    expect([...reg.sources]).toEqual(["A", "B", "C", "D", "E"]);
+    expect(Object.fromEntries(reg.links)).toEqual({ A: "https://a.example/x", D: "/how-it-works" });
+  });
+});
+
+describe("followUps", () => {
+  const ev = { kind: "event" as const, id: "fed-2026-12-09", href: "/e/fed-2026-12-09", title: "Fed decision", at: "", timeKnown: true, impact: "high" as const, category: "rates" };
+  it("asks about what the answer read, at most three, never what was asked", () => {
+    const qs = followUps({ cards: [ev], tools: ["get_event"], asked: ["Fed decision: what else lands that day?"], signedIn: false });
+    expect(qs).toEqual(["Fed decision: what are 10x and 20x liq odds on the markets it moves?", "Fed decision: how did markets move after past releases?", "Which markets are most at risk into the next print?"]);
+    const odds = { kind: "odds" as const, symbol: "SOL", href: "/markets/SOL", side: "long" as const, asked: 20, leverage: 20, distance: 0.03, withEvent: 0.1, quiet: 0.001, event: null };
+    expect(followUps({ cards: [odds], tools: ["liq_odds"], asked: [], signedIn: false })[0]).toBe("What about a 20x SOL short?");
+    expect(followUps({ cards: [], tools: [], asked: [], signedIn: false })).toEqual(["Which markets are most at risk into the next print?", "What are the riskiest events for leveraged positions this week?"]);
+    expect(followUps({ cards: [], tools: ["my_positions"], asked: [], signedIn: true })[0]).toBe("Which of my positions is closest to liquidation?");
   });
 });
 

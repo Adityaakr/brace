@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { SourceBadge } from "../SourceBadge";
-import { formatElapsed, OPENING_PHRASES, scrambleFrame, summaryLine } from "./reasoning";
+import { formatElapsed, scrambleFrame } from "./reasoning";
 import t from "./thinking.module.css";
 
 /**
- * Brace AI's thinking indicator: what the panel shows while an answer is
- * pending, and the quiet line it collapses to once the answer is done.
+ * Brace AI's progress text: the shimmering label with a live clock the
+ * panel's agent activity shows while an answer is pending (Activity.tsx), and
+ * a line of reasoning that changes phrase with a transition.
  * No dependencies; every transition is CSS or one requestAnimationFrame loop,
  * and all of them stand still under prefers-reduced-motion.
  */
@@ -145,54 +145,5 @@ export function ReasoningText({
         {text}
       </span>
     </span>
-  );
-}
-
-/** While an answer is pending: "Thinking 4.2s" over the step being read now. */
-export function ThinkingLive({ since, steps, writing }: { since: number; steps: readonly string[]; writing: boolean }) {
-  const phrases = steps.length ? steps : OPENING_PHRASES;
-  return (
-    <div className={t.live}>
-      <AgentProgress label={writing ? "Writing" : "Thinking"} since={since} />
-      {writing ? null : <ReasoningText phrases={phrases} hold={steps.length > 0} variant="cascade" />}
-    </div>
-  );
-}
-
-/**
- * Once the answer is done: one quiet line, "Used 3 sources · 9.5s", that
- * opens to the steps read and the sources' official marks.
- */
-export function ThinkingSummary({ steps, sources, ms }: { steps: readonly string[]; sources: readonly string[]; ms?: number }) {
-  const line = summaryLine(sources.length, steps.length, ms);
-  if (!line) return null;
-  if (!steps.length && !sources.length) return <p className={t.summary}>{line}</p>;
-  return (
-    <details className={t.details}>
-      <summary className={t.summary}>
-        {line}
-        <svg className={t.chev} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-          <path d="M4.5 3 7.5 6l-3 3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </summary>
-      <div className={t.trail}>
-        {steps.length ? (
-          <ol className={t.stepList} aria-label="What Brace AI read">
-            {steps.map((s, i) => (
-              <li key={i}>{s}</li>
-            ))}
-          </ol>
-        ) : null}
-        {sources.length ? (
-          <ul className={t.sourceList} aria-label="Sources">
-            {sources.map((s) => (
-              <li key={s}>
-                <SourceBadge source={s} />
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
-    </details>
   );
 }

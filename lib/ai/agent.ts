@@ -1,6 +1,6 @@
 /**
- * Brace AI's loop: one question in, a stream of text, tool progress and
- * cards out. A manual tool loop over the Messages API (streaming), so every
+ * Brace AI's loop: one question in, a stream of text, steps (one per data
+ * read, timed), cards, sources and follow-up questions out. A manual tool loop over the Messages API (streaming), so every
  * tool call is validated, bounded and logged here, and the browser only
  * ever sees answer text.
  *
@@ -16,9 +16,10 @@
  */
 import Anthropic from "@anthropic-ai/sdk";
 import type { AiConfig } from "./config";
+import { followUps } from "./followups";
 import { preface, SYSTEM_PROMPT } from "./prompt";
-import { Registry, runTool, TOOL_LABEL, TOOLS, type AiData } from "./tools";
-import type { Card, ChatContext, ChatRequest, StreamEvent } from "./types";
+import { Registry, runTool, stepDetail, TOOL_LABEL, TOOL_PAST, TOOLS, type AiData } from "./tools";
+import type { Card, ChatContext, ChatRequest, EventCard, MarketCard, SourceRef, StreamEvent } from "./types";
 
 type Params = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
 type Message = Anthropic.Beta.Messages.BetaMessage;
@@ -91,12 +92,25 @@ export function toMessages(req: ChatRequest, now: number, signedIn: boolean): Me
 }
 
 const LINK = /\]\((\/(?:e|markets|trade)\/[^)\s#?]+)/g;
+/** A markdown table's separator row: the answer already lays figures out as a table. */
+const TABLE = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/m;
 
-/** Cards for the events and markets the answer links to (in order, at most four), else the ones it opened. */
+/**
+ * The answer's cards: first the data its reads returned (liq-odds results, World's rounds, and the
+ * markets an event moves unless the answer already has a table), then the events and markets it
+ * links to (in order, at most four), else the ones it opened.
+ */
 export function pickCards(answer: string, reg: Registry, focus: string[]): Card[] {
+  const data: Card[] = [...reg.odds.slice(-3), ...[...reg.world.values()].slice(0, 2)];
+  const moves = [...reg.moves.values()][0];
+  if (moves && !TABLE.test(answer)) data.push(moves);
+  return [...data, ...linkCards(answer, reg, focus)];
+}
+
+function linkCards(answer: string, reg: Registry, focus: string[]): (EventCard | MarketCard)[] {
   const seen = new Set<string>();
-  const cards: Card[] = [];
-  const add = (c: Card | undefined) => {
+  const cards: (EventCard | MarketCard)[] = [];
+  const add = (c: EventCard | MarketCard | undefined) => {
     if (!c) return;
     const k = c.kind === "event" ? `e:${c.id}` : `m:${c.symbol}`;
     if (seen.has(k) || cards.length >= 4) return;
@@ -161,11 +175,24 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, emit: (e: Stream
   };
 
   let resultChars = 0;
+  let steps = 0;
   const finish = (stop: RunStats["stop"]) => {
     stats.stop = stop;
     const cards = stop === "refusal" ? [] : pickCards(answer, reg, focus);
     if (cards.length) emit({ t: "cards", cards });
-    if (stop !== "refusal" && stop !== "aborted" && reg.sources.size) emit({ t: "sources", sources: [...reg.sources].slice(0, 6) });
+    if (stop !== "refusal" && stop !== "aborted") {
+      if (reg.sources.size) {
+        const sources = [...reg.sources].slice(0, 6);
+        const refs: SourceRef[] = sources.map((name) => {
+          const url = reg.links.get(name);
+          return url ? { name, url } : { name };
+        });
+        emit({ t: "sources", sources, refs });
+      }
+      const asked = req.messages.filter((m) => m.role === "user").map((m) => m.content);
+      const next = followUps({ cards, tools: stats.tools, asked, signedIn });
+      if (next.length) emit({ t: "next", questions: next });
+    }
     if (stop !== "aborted") emit({ t: "done", stop: stop === "end" ? "end" : stop });
     return stats;
   };
@@ -209,18 +236,25 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, emit: (e: Stream
     // Append the turn (thinking and fallback blocks kept in place), then every result in one user turn.
     messages.push({ role: "assistant", content });
     if (msg.stop_reason === "pause_turn") continue;
-    const run = uses.slice(0, MAX_CALLS_PER_ROUND);
-    const labels = [...new Set(run.map((t) => TOOL_LABEL[t.name] ?? "Reading Brace data"))];
-    for (const label of labels) emit({ t: "tool", name: run.find((t) => (TOOL_LABEL[t.name] ?? "Reading Brace data") === label)!.name, label });
     const refuse = (id: string, text: string) => ({ type: "tool_result" as const, tool_use_id: id, content: text, is_error: true });
     const results = await Promise.all(
       uses.map(async (t, i) => {
         if (i >= MAX_CALLS_PER_ROUND) return refuse(t.id, `Not run: at most ${MAX_CALLS_PER_ROUND} calls per step. Ask for fewer at a time.`);
         if (resultChars >= MAX_RESULT_CHARS) return refuse(t.id, SPENT);
         stats.tools.push(t.name);
+        // Every read the panel shows is one that ran: its step opens here and closes with its timing.
+        const id = `s${++steps}`;
+        const detail = stepDetail(t.name, t.input);
+        emit({ t: "step", id, tool: t.name, label: TOOL_LABEL[t.name] ?? "Reading Brace data", past: TOOL_PAST[t.name] ?? "Read Brace data", ...(detail ? { detail } : {}) });
+        const t0 = performance.now();
         const r = await runTool(t.name, t.input, data, reg, now);
-        if (resultChars + r.content.length > MAX_RESULT_CHARS) return refuse(t.id, SPENT);
+        const ms = Math.round(performance.now() - t0);
+        if (resultChars + r.content.length > MAX_RESULT_CHARS) {
+          emit({ t: "step_done", id, ms, ok: false, summary: "not sent: this question's data budget is spent" });
+          return refuse(t.id, SPENT);
+        }
         resultChars += r.content.length;
+        emit({ t: "step_done", id, ms, ok: !r.isError, ...(r.detail ? { detail: r.detail } : {}), ...(r.summary ? { summary: r.summary } : {}) });
         if (!r.isError && (t.name === "get_event" || t.name === "get_market")) {
           const inp = t.input as Record<string, unknown>;
           const key = t.name === "get_event" ? `e:${String(inp.event_id ?? "").trim().toLowerCase().replace(/^\/?e\//, "")}` : `m:${String(inp.symbol ?? "").trim().toUpperCase()}`;

@@ -11,7 +11,7 @@ export interface OpenRequest {
   context?: ChatContext | null;
   /** Human label for the context chip ("Fed decision", "SOL"). */
   label?: string;
-  /** Text to place in the input (never sent without the user pressing send). */
+  /** The opener's question: the panel offers it first among its suggestions, and never types it in or sends it. */
   prompt?: string;
 }
 

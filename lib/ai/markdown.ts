@@ -22,6 +22,8 @@ export type Block =
 const HOSTS = [
   "brace-beta.vercel.app",
   "phoenix.trade",
+  "world.xyz",
+  "jup.ag",
   "polymarket.com",
   "hyperliquid.xyz",
   "federalreserve.gov",

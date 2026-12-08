@@ -72,7 +72,7 @@ export function AskBraceButton() {
   );
 }
 
-/** "Ask Brace AI about this" on an event or market page; with a prompt, it waits in the input for the user to send. */
+/** "Ask Brace AI about this" on an event or market page; with a prompt, the panel offers it as the first suggestion. */
 export function AskAbout({
   context,
   label,
