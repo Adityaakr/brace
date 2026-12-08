@@ -9,11 +9,34 @@ the server, then signed in the trader's own wallet.
 | Way in | What happens | Who holds the key |
 |---|---|---|
 | **Email** (Privy) | A six-digit code by email, entered in Brace's own connect modal. The first sign-in creates a Solana wallet for the account (an embedded wallet). | Privy's isolated iframe. Brace never sees it; the trader approves each transaction in Privy's confirmation screen, and can export the key from the account menu. |
-| **Phantom, Solflare, Backpack** or any Wallet Standard wallet | Connected directly from the same modal (`standard:connect`), not through Privy: the Brace Markets Privy app has Solana wallet sign-in off. | The wallet. |
+| **Phantom, Solflare, Backpack, MetaMask, Nightly** or any Wallet Standard wallet | Connected directly from the same modal's wallet step (`standard:connect`), not through Privy: the Brace Markets Privy app has Solana wallet sign-in off. | The wallet. |
 
 On a phone without a wallet extension, the Phantom, Solflare and Backpack
 rows open Brace inside that wallet's own browser (its browse universal link,
-`lib/wallet/deeplinks.ts`), where it connects like an extension.
+`lib/wallet/deeplinks.ts`), where it connects like an extension. MetaMask and
+Nightly link to their install pages.
+
+### The connect modal
+
+Every **Sign in** and **Connect wallet** opens one modal
+(`app/_components/auth/ConnectModal.tsx`), a centered card on desktop and a
+bottom sheet on phones:
+
+1. **Log in or sign up**: the Brace Markets wordmark, an email field and
+   **Continue**, which stays disabled until the address is valid. The
+   6-digit code is entered in the same modal, with a back arrow, a resend
+   timer and **Use another email**.
+2. **Continue with Wallet** opens the wallet step (back arrow returns, the
+   typed email kept): Phantom, Solflare, Backpack, MetaMask and Nightly with
+   their own marks, each **Detected** when this browser has it, otherwise
+   **Install** (or **Open in app** on a phone), then any other Wallet
+   Standard wallet found.
+
+The footer links the [Terms of Service](https://bracemarkets.com/terms) and says Brace never holds
+the trader's keys. Without a Privy app id, or when the account menu asks for
+a wallet (**Switch wallet**), the modal opens on the wallet step. There is no
+Google button: Google login is off in the Brace Markets Privy app (see
+Configuration).
 
 A trader can have both: an email account and a browser wallet. The account
 menu's **Signing wallet** picks which one signs, and the choice is kept on the
@@ -128,7 +151,9 @@ It costs the network fee (5,000 lamports) on that cluster. The route allows
 | `NEXT_PUBLIC_TIMEOUT_NETWORK` | `mainnet` (default), `devnet` or `fork` |
 
 The Privy app (dashboard.privy.io) is set up as: email login on; Google, X and
-Solana wallet sign-in off; Solana embedded wallets created on login for all
+Solana wallet sign-in off (Google is under **User management → Authentication
+→ Socials**; turning it on is the first step to a "Continue with Google"
+button, which Brace would then add through Privy's OAuth login); Solana embedded wallets created on login for all
 users; Ethereum off; no fiat on-ramp. Privy loads only on the origins in
 **Allowed origins** (for this app, `https://bracemarkets.com` and
 `https://www.bracemarkets.com`). On any other origin, including localhost,
@@ -145,7 +170,11 @@ session, so read-only pages never download it.
   signing relay's validation (`lib/wallet/check.test.ts`).
 - **e2e** (`e2e/wallet-connect.spec.ts`, desktop and phone): scripted Wallet
   Standard wallets named Phantom and Solflare (`e2e/fixtures/mock-wallet.ts`)
-  that sign with a real Ed25519 key. Connecting from the modal; header,
+  that sign with a real Ed25519 key. The modal's first step (Continue
+  disabled until the email is valid; Continue with Wallet and back, the email
+  kept; it runs only in a build with a Privy app id) and its wallet step
+  (all five wallets, Detected or Install, the Terms link); connecting from
+  the modal; header,
   wallet type, network and SOL; copy; switching to Solflare, and a declined
   switch that leaves Phantom signing; staying connected after a reload;
   disconnecting; a declined connect and a retry;
