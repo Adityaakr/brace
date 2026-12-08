@@ -4,6 +4,7 @@
  * the UI's door to provider code for these screens; pages render the shapes
  * below and never see wire payloads.
  */
+import { cacheLife, cacheTag } from "next/cache";
 import { getPredictionBoard, GROUP_LABEL, type BoardEvent, type BoardGroup } from "@/lib/markets/kalshi/board";
 import { kalshiPublicDisplay } from "@/lib/crowd/config";
 import { calendarEvents, eventMoves } from "@/lib/events";
@@ -62,6 +63,27 @@ function nextEarnings(dates: { date: string; time?: string }[] | undefined, now:
  * (lib/phoenix/board.ts), sorted by open interest.
  */
 export async function getMarketsView(now: number): Promise<MarketsView> {
+  const shared = await sharedMarketsView().catch(() => null);
+  // The shared view is at most a few seconds behind; a much older one (an idle region) is rebuilt here.
+  if (shared && Math.abs(now - shared.builtAt) < 120_000) return shared.view;
+  return buildMarketsView(now);
+}
+
+/**
+ * One markets view per region, shared by every instance through Vercel's
+ * runtime cache: a cold instance answers from it instead of fetching 245 KB
+ * of Phoenix markets and stats and pricing ~115 markets' event risk before its
+ * first paint (2-6 s on the live deploy). Rebuilt in the background every 15 s.
+ */
+async function sharedMarketsView(): Promise<{ view: MarketsView; builtAt: number }> {
+  "use cache: remote";
+  cacheLife({ stale: 15, revalidate: 15, expire: 300 });
+  cacheTag("markets-view");
+  const builtAt = Date.now();
+  return { view: await buildMarketsView(builtAt), builtAt };
+}
+
+async function buildMarketsView(now: number): Promise<MarketsView> {
   const [board, markets] = await Promise.all([getMarketBoard({ now }), getMarkets()]);
   const rows: MarketRow[] = board.rows.map((r) => ({
     symbol: r.symbol,

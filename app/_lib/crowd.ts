@@ -18,7 +18,7 @@ export const LADDER_ASSETS = new Set(["SOL", "BTC", "ETH"]);
  * assets nobody lists, or when every source fails.
  */
 export async function crowdLadders(asset: string): Promise<Ladder[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife({ stale: 30, revalidate: 60, expire: 900 });
   cacheTag("crowd", `crowd:ladders:${asset}`);
   if (!LADDER_ASSETS.has(asset.toUpperCase())) return [];
@@ -32,7 +32,7 @@ export async function crowdLadders(asset: string): Promise<Ladder[]> {
 
 /** The crowd's market for a catalog key ("fed", "cpi", "payrolls"), best source first; null when none answers. */
 export async function crowdFor(key: string): Promise<CrowdMarket | null> {
-  "use cache";
+  "use cache: remote";
   cacheLife({ stale: 30, revalidate: 60, expire: 900 });
   cacheTag("crowd", `crowd:key:${key}`);
   try {
@@ -47,7 +47,7 @@ let pm: PolymarketSource | null = null;
 
 /** One outcome token's price history (hourly over a week), oldest first; [] when Polymarket does not answer. */
 export async function crowdHistory(tokenId: string): Promise<PricePoint[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife({ stale: 120, revalidate: 300, expire: 3600 });
   cacheTag("crowd", "crowd:history");
   pm ??= new PolymarketSource();

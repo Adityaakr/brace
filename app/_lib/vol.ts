@@ -10,7 +10,7 @@ import { measureVol, volChoice, type VolChoice, type VolEstimate } from "@/lib/p
 import type { AssetClass } from "@/lib/types";
 
 async function cachedVol(symbol: string): Promise<VolEstimate | null> {
-  "use cache";
+  "use cache: remote";
   cacheLife({ stale: 300, revalidate: 1800, expire: 21_600 });
   cacheTag("vol", `vol:${symbol}`);
   return measureVol(symbol);

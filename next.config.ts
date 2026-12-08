@@ -5,7 +5,12 @@ const nextConfig: NextConfig = {
   // "use cache" entries are served stale until they expire while Next refreshes
   // them in the background, instead of making the first visitor after each
   // revalidate window wait on Phoenix and the crowd sources (lib/cache/swr-handler.cjs).
-  cacheHandlers: { default: require.resolve("./lib/cache/swr-handler.cjs") },
+  // "use cache: remote" (the upstream reads every instance shares) is Vercel's
+  // runtime cache on Vercel; elsewhere it gets the same stale-while-revalidate store.
+  cacheHandlers: {
+    default: require.resolve("./lib/cache/swr-handler.cjs"),
+    ...(process.env.VERCEL ? {} : { remote: require.resolve("./lib/cache/swr-handler.cjs") }),
+  },
   partialPrefetching: true,
   // Keep the repo free of the auto-generated AGENTS.md block.
   agentRules: false,

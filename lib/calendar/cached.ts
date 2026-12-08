@@ -21,7 +21,7 @@ export async function cachedCalendar(q: CalendarQuery = {}): Promise<CalendarRow
 }
 
 async function calendarFor(q: CalendarQuery): Promise<CalendarRow[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
   cacheTag("calendar");
   return liveCalendar(q);

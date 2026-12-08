@@ -13,7 +13,7 @@ const HOUR = 3600_000;
 
 /** Hourly mark closes for the last 24 h, oldest first; [] when Phoenix does not answer. */
 export async function spark24h(symbol: string): Promise<number[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife({ stale: 120, revalidate: 300, expire: 3600 });
   cacheTag("spark", `spark:${symbol}`);
   const to = Math.floor(Date.now() / HOUR) * HOUR + HOUR;

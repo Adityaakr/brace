@@ -9,7 +9,7 @@ import { eventOdds } from "./service";
 import type { EventOdds } from "./types";
 
 export async function liveEventOdds(id: string, kind: EventKind, releaseAt: number): Promise<EventOdds | null> {
-  "use cache";
+  "use cache: remote";
   cacheLife({ stale: 30, revalidate: 15, expire: 600 });
   cacheTag(`odds:${id}`);
   return eventOdds({ id, kind, releaseAt });
