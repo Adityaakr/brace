@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { authorized } from "./auth";
+import { authorized, cronSecrets } from "./auth";
 
 const S = "s3cret-s3cret-s3cret";
 
@@ -16,5 +16,11 @@ describe("authorized", () => {
     expect(authorized("Bearer x", [undefined])).toBe(false);
     expect(authorized("Bearer short", ["short"])).toBe(false);
     expect(authorized(null, [], true)).toBe(true);
+  });
+  it("lets the cron routes take either the Vercel cron secret or the scheduler's own", () => {
+    const env = { CRON_SECRET: S, BRACE_SCHEDULER_SECRET: "sched-sched-sched-1" };
+    expect(authorized(`Bearer ${S}`, cronSecrets(env))).toBe(true);
+    expect(authorized("Bearer sched-sched-sched-1", cronSecrets(env))).toBe(true);
+    expect(authorized("Bearer sched-sched-sched-1", cronSecrets({ CRON_SECRET: S }))).toBe(false);
   });
 });

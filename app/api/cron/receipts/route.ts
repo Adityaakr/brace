@@ -1,4 +1,4 @@
-import { authorized, isLocalDev } from "@/lib/receipts/auth";
+import { authorized, cronSecrets, isLocalDev } from "@/lib/receipts/auth";
 import { productionDeps } from "@/lib/receipts/deps";
 import { tick } from "@/lib/receipts/tick";
 
@@ -11,7 +11,7 @@ import { tick } from "@/lib/receipts/tick";
 export const maxDuration = 300;
 
 export async function GET(request: Request) {
-  if (!authorized(request.headers.get("authorization"), [process.env.CRON_SECRET], isLocalDev())) {
+  if (!authorized(request.headers.get("authorization"), cronSecrets(), isLocalDev())) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   const started = Date.now();

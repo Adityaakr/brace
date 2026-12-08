@@ -19,3 +19,11 @@ export function authorized(header: string | null, secrets: Array<string | undefi
 }
 
 export const isLocalDev = () => process.env.NODE_ENV !== "production" && !process.env.VERCEL;
+
+/**
+ * Secrets the /api/cron/* routes accept: Vercel Cron's `CRON_SECRET`, and
+ * `BRACE_SCHEDULER_SECRET` for the external scheduler (the Railway cron
+ * service in project brace-storage, docs/RECEIPTS.md#triggers), so that
+ * caller never needs the secret Vercel and GitHub hold.
+ */
+export const cronSecrets = (env: Record<string, string | undefined> = process.env) => [env.CRON_SECRET, env.BRACE_SCHEDULER_SECRET];

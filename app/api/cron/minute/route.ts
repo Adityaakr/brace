@@ -1,6 +1,6 @@
 import { runMinute } from "@/lib/jobs/minute";
 import { minuteDeps } from "@/lib/jobs/production";
-import { authorized, isLocalDev } from "@/lib/receipts/auth";
+import { authorized, cronSecrets, isLocalDev } from "@/lib/receipts/auth";
 
 /**
  * The minute job (lib/jobs/minute.ts): alert rules and Timeout restore links.
@@ -11,7 +11,7 @@ import { authorized, isLocalDev } from "@/lib/receipts/auth";
 export const maxDuration = 120;
 
 export async function GET(request: Request) {
-  if (!authorized(request.headers.get("authorization"), [process.env.CRON_SECRET], isLocalDev())) {
+  if (!authorized(request.headers.get("authorization"), cronSecrets(), isLocalDev())) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   try {

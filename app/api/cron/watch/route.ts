@@ -1,4 +1,4 @@
-import { authorized, isLocalDev } from "@/lib/receipts/auth";
+import { authorized, cronSecrets, isLocalDev } from "@/lib/receipts/auth";
 import { RECEIPT_EVENTS } from "@/lib/receipts/events";
 import { sendOpsAlert } from "@/lib/receipts/ops";
 import { preflight } from "@/lib/receipts/preflight";
@@ -23,7 +23,7 @@ export const maxDuration = 60;
 const MISSED_DEDUPE_MS = 24 * 3600_000;
 
 export async function GET(req: Request) {
-  if (!authorized(req.headers.get("authorization"), [process.env.CRON_SECRET], isLocalDev())) {
+  if (!authorized(req.headers.get("authorization"), cronSecrets(), isLocalDev())) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   const url = new URL(req.url);
