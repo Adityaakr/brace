@@ -100,6 +100,13 @@ describe("worldBrief: a round against the trader's book", () => {
     expect(lev.facts.find((f) => f.label === "Liquidation price")?.value).toMatch(/^\$9\d\.\d\d$/);
   });
 
+  it("says when the hedge costs nearly what it pays", () => {
+    const sure = worldBrief({ view: round({ noAsk: 0.99, yesAsk: 0.02 }), now: NOW, positions: [solLong20x()] });
+    expect(sure.hedge.verdict).toBe("hedges");
+    expect(sure.hedge.note).toMatch(/At 99¢ a share, Down costs nearly what it pays/);
+    expect(worldBrief({ view: round(), now: NOW, positions: [solLong20x()] }).hedge.note).not.toMatch(/nearly what it pays/);
+  });
+
   it("matches a Fed bracket to the side of the book it hurts", () => {
     const def = { ...JOBS_TEST_EVENT, id: "fed-2026-12-09", kind: "fomc" as const, title: "FOMC decision", short: "Fed", releaseAt: Date.UTC(2026, 11, 9, 19) };
     const view = round({ kind: "event", asset: null, windowMin: null, yesLabel: "Yes", noLabel: "No", question: "50+ bps increase", title: "Fed Decision — December 2026", priceToBeat: null, braceEventId: "fed-2026-12-09", yesAsk: 0.03 });

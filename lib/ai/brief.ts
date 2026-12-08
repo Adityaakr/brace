@@ -123,6 +123,14 @@ function lossIn3Sigma(p: Position, minutes: number, event: EventDef | null): num
   return stress >= distance ? p.collateral : p.notional * stress;
 }
 
+/**
+ * When the hedge's own price is near $1 it costs almost what it pays: the
+ * market already prices the outcome as near certain, so the cover adds little.
+ */
+function pricey(ask: number | null, what: string): string {
+  return ask !== null && ask >= 0.9 ? ` At ${c(ask)} a share, ${what} costs nearly what it pays: World already prices it as near certain, so it adds little cover.` : "";
+}
+
 /** A liquidation price, or plain words when the margin puts it beyond any price the asset could reach (a long under 1x). */
 function liqPriceLine(price: number, mark: number): string {
   const reachable = Number.isFinite(price) && price > mark * 0.02 && price < mark * 50;
@@ -185,7 +193,7 @@ export function worldBrief(i: WorldBriefInputs): Omit<Brief, "state" | "summary"
         buy,
         payoutUsd: payout,
         costUsd: ask !== null ? Math.round(payout * ask * 100) / 100 : null,
-        note: `${buy} pays if ${view.asset} closes the round ${down ? "below" : "at or above"} the price to beat, the direction that hurts your ${down ? "long" : "short"}. Sized to the collateral a 3σ move over the round would take.`,
+        note: `${buy} pays if ${view.asset} closes the round ${down ? "below" : "at or above"} the price to beat, the direction that hurts your ${down ? "long" : "short"}. Sized to the collateral a 3σ move over the round would take.${pricey(ask, buy)}`,
       };
       risks.push("It pays on direction only: a small move the wrong way pays in full, and a move that liquidates you pays the same fixed amount.");
       if (worst.w.odds < 0.001) risks.push(`At these odds the position is unlikely to be liquidated inside the round; the hedge buys protection against the move, not against liquidation.`);
@@ -209,7 +217,7 @@ export function worldBrief(i: WorldBriefInputs): Omit<Brief, "state" | "summary"
             buy: `Yes on “${view.question}”`,
             payoutUsd: payout,
             costUsd: view.yesAsk !== null ? Math.round(payout * view.yesAsk * 100) / 100 : null,
-            note: `“${view.question}” is the outcome that hurts a ${net >= 0 ? "net long" : "net short"} book. Sized to the collateral a 3σ release move would take.`,
+            note: `“${view.question}” is the outcome that hurts a ${net >= 0 ? "net long" : "net short"} book. Sized to the collateral a 3σ release move would take.${pricey(view.yesAsk, `Yes on “${view.question}”`)}`,
           }
         : {
             verdict: "wrong-side",
@@ -262,7 +270,7 @@ export function eventBrief(i: EventBriefInputs): Omit<Brief, "state" | "summary"
         buy: `Yes on “${against}” on World`,
         payoutUsd: payout,
         costUsd: ask !== null ? Math.round(payout * ask * 100) / 100 : null,
-        note: `For a ${net >= 0 ? "net long" : "net short"} book the outcome that hurts is “${against}”. Sized to the collateral a 3σ release move would take.`,
+        note: `For a ${net >= 0 ? "net long" : "net short"} book the outcome that hurts is “${against}”. Sized to the collateral a 3σ release move would take.${pricey(ask, `Yes on “${against}”`)}`,
       };
       risks.push("A World hedge pays on the decision, not on the price move.");
     } else {
