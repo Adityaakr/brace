@@ -31,9 +31,11 @@ test("the accuracy page shows the backtest's reliability, baselines, slices, lat
   for (const l of ["5x", "10x", "20x"]) await expect(lev).toContainText(l);
   await expect(page.locator("section#markets table").first()).toContainText("BTC");
 
-  // Latest releases link the public candles each quote was checked on.
+  // Latest releases link the public candles each quote was checked on. The
+  // table streams in with the live record (it links live receipts), so wait.
   const latest = page.locator("section#latest");
   const candles = latest.getByRole("link", { name: "Candles" });
+  await expect(candles.first()).toBeVisible();
   expect(await candles.count()).toBeGreaterThan(3);
   await expect(candles.first()).toHaveAttribute("href", /^https:\/\/(data-api\.binance\.vision|perp-api\.phoenix\.trade)\//);
 
