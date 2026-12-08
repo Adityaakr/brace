@@ -20,8 +20,8 @@
  *   .fill / .fill-y  a bar or meter grows to its value on entry
  *   .swap            content that replaces other content (tab, filter) eases in
  *   .strike / .flip-slot  a word is crossed out by a drawn marker mark,
- *                    then the words after it roll through phrasings on a drum
- *                    (the landing headline)
+ *                    then the words after it roll through phrasings in a
+ *                    clipped window (the landing headline)
  *   .shimmer         skeleton block; [aria-busy=true]:empty boxes get it free
  *   <Ticker>         app/_components/motion/Ticker.tsx, odometer digits
  *   <Countdown>      changed digits roll in (app/_components/Countdown.tsx)
@@ -41,6 +41,8 @@
   --dur-4: 600ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  /* The headline's roll: slow in and out, so the words and the re-centring glide move as one. */
+  --flip-ease: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 /* ---------- Route change ---------- */
@@ -286,12 +288,18 @@ button.chip:active,
  * Then the fresh copy fades, and the word is left crossed out. Generated
  * content stays out of copy, find and textContent.
  *
- * .flip-slot holds one word that changes: .flip-in rolls the new word up on a
- * drum (rotateX about an axis behind the text) while .flip-out rolls the old
- * one away over it; .flip-land is the first arrival, after the strike, with
- * --flip-delay. A hidden .flip-size child holds the slot's room, so a new word
- * never changes the layout (no layout shift); the page re-centres the line by
- * setting a translate on .flip-glide pieces, which ease to it.
+ * .flip-slot holds one word that changes, in a window clipped to its line
+ * (top and bottom only, so a wider word is never cut at the sides; a little
+ * deeper below, for descenders; the top is the line's own, so a word leaving
+ * never crosses into the row above). The change is in sequence: .flip-out lifts
+ * the old word up out of the window and fades it in the first 45% of the
+ * flip, then .flip-in rises the new word into place from below, so the two
+ * are never on screen together. No rotation and no scaling: the letters keep
+ * their shape the whole way. .flip-land is the
+ * first arrival, after the strike, with --flip-delay. A hidden .flip-size
+ * child holds the slot's room, so a new word never changes the layout (no
+ * layout shift); the page re-centres the line by setting a translate on
+ * .flip-glide pieces, which ease to it on the same curve.
  *
  * Reduced motion shows the end state at once: the word crossed out, the line
  * in, and nothing flips (the page's script checks the same query). */
@@ -322,14 +330,19 @@ button.chip:active,
   inset: 0;
 }
 .flip-slot {
+  /* The window's top is the line box's own, so a word leaving never crosses into the row above
+   * (tall letters sit inside the box at the headline's line height); it reaches this far below,
+   * so g, p and y are not cut. */
+  --flip-pad-end: 0.26em;
   position: relative;
   display: inline-block;
+  overflow: visible clip;
+  padding-bottom: var(--flip-pad-end);
+  margin-bottom: calc(-1 * var(--flip-pad-end));
 }
 .flip-slot > * {
   display: inline-block;
   white-space: nowrap;
-  transform-origin: 50% 50% -0.4em;
-  backface-visibility: hidden;
 }
 /* The sizer keeps the slot's first word's room for good; the words that show sit over it. */
 .flip-slot > .flip-size {
@@ -358,13 +371,12 @@ button.chip:active,
     transform: translateX(100%);
   }
 }
+/* In sequence on one timeline: the old word is gone by 45%, the new one starts at 45%. */
 @keyframes m-flip-in {
-  from {
-    opacity: 0;
-    transform: perspective(6em) rotateX(-92deg);
-  }
+  0%,
   45% {
-    opacity: 1;
+    opacity: 0;
+    transform: translateY(0.62em);
   }
 }
 @keyframes m-flip-out {
@@ -372,17 +384,15 @@ button.chip:active,
     opacity: 1;
     transform: none;
   }
-  50% {
-    opacity: 0;
-  }
+  45%,
   to {
     opacity: 0;
-    transform: perspective(6em) rotateX(92deg);
+    transform: translateY(-0.5em);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .flip-glide {
-    transition: transform 760ms var(--spring);
+    transition: transform 760ms var(--flip-ease);
   }
   .strike::before {
     animation: m-recede 560ms var(--ease-out) var(--strike-recede, 900ms) backwards;
@@ -396,10 +406,10 @@ button.chip:active,
   }
   .flip-in,
   .flip-land {
-    animation: m-flip-in 720ms var(--spring) var(--flip-delay, 0ms) backwards;
+    animation: m-flip-in 760ms var(--flip-ease) var(--flip-delay, 0ms) backwards;
   }
   .flip-slot > .flip-out {
-    animation: m-flip-out 420ms var(--ease-in) var(--flip-delay, 0ms) both;
+    animation: m-flip-out 760ms var(--flip-ease) var(--flip-delay, 0ms) both;
   }
 }
 

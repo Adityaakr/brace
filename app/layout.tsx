@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Inter_Tight } from "next/font/google";
+import { Archivo, Geist, Inter_Tight } from "next/font/google";
 import { Suspense } from "react";
 import { aiEnabled } from "@/lib/ai/config";
 import { AskBraceHost } from "./_components/ai/AskBrace";
@@ -19,6 +19,11 @@ import "./motion.css";
 // body text, and without the preload Archivo arrives late enough to push LCP past one second.
 const display = Inter_Tight({ variable: "--font-display", subsets: ["latin"], display: "swap" });
 const body = Archivo({ variable: "--font-body", subsets: ["latin"], display: "swap" });
+// The landing headline's face (the hero h1 only): Geist, a precise grotesk for a risk product, one
+// variable file (700 for "Stay leveraged.", 600 for the line under it). Not preloaded: next/font would
+// add the preload to every route, and the h1 paints first in the metric-matched Arial fallback that
+// next/font generates, so the swap moves nothing but glyphs. Other routes never use it, so never fetch it.
+const hero = Geist({ variable: "--font-hero", subsets: ["latin"], display: "swap", preload: false });
 
 const SITE =
   process.env.NEXT_PUBLIC_SITE_URL ??
@@ -48,7 +53,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-theme="dark" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" data-theme="dark" className={`${display.variable} ${body.variable} ${hero.variable}`}>
       <body>
         <a href="#main" className="skip">
           Skip to content

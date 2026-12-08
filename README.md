@@ -916,7 +916,7 @@ with Brace:
   to name those integrations and sources.
 - Photos of people quoted on the site (`public/people/`) belong to their
   owners.
-- Fonts keep their own licenses. Newsreader is under the SIL Open Font License
-  ([`public/fonts/newsreader/OFL.txt`](public/fonts/newsreader/OFL.txt)).
+- Fonts keep their own licenses. Inter Tight, Archivo and Geist are under the
+  SIL Open Font License 1.1, self-hosted by `next/font`.
 - Dependencies keep their own licenses ([`package.json`](package.json),
   [`programs/timeout/Cargo.toml`](programs/timeout/Cargo.toml)).

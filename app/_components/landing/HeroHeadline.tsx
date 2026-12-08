@@ -9,13 +9,19 @@ import s from "./landing.module.css";
  *
  * Order on load (CSS, app/motion.css): "Survive" paints plainly with the rest
  * of the h1, a marker mark is drawn through it (from 260 ms), "Hedge" and "all
- * the news." roll in (from 820 ms) and the struck word recedes (900 ms). The
+ * the news." rise in (from 820 ms) and the struck word recedes (900 ms). The
  * flips start after the first full hold.
+ *
+ * Each slot is a window clipped above and below its line: the old word lifts
+ * out and fades, then the new one rises into place, so two words are never on
+ * screen together, and nothing is rotated or scaled (.flip-slot in motion.css).
  *
  * The layout never changes after first paint, so a flip is never a layout
  * shift: each slot keeps a hidden sizer holding its first word, and the words
  * that show sit over it. When a flip changes the line's width, the struck word
- * and both slots glide to re-centre it with a transform (.flip-glide).
+ * and both slots glide to re-centre it with a transform (.flip-glide), on the
+ * roll's curve. Every row is sized (landing.module.css) so its widest phrasing
+ * fits the screen, so re-centred it stays inside the gutters at any width.
  *
  * It pauses while the tab is hidden or the hero is off screen. With reduced
  * motion it never flips: the struck word and "Hedge all the news." stay. The
@@ -98,7 +104,7 @@ export function HeroHeadline() {
 
   return (
     <>
-      <span className={s.h1Grad}>{HERO_HEADLINE.first}</span> <br />
+      <span className={`${s.h1Grad} ${s.h1Lead}`}>{HERO_HEADLINE.first}</span> <br />
       <span ref={line} className={s.h1Line} aria-hidden="true">
         <span className={`${s.h1Struck} strike flip-glide`} data-word={HERO_HEADLINE.struck} data-move="">
           <span className={s.h1StruckWord}>{HERO_HEADLINE.struck}</span>
@@ -125,7 +131,7 @@ function centre(el: HTMLElement) {
     (slot.querySelector<HTMLElement>("[data-cur]")?.offsetWidth ?? 0) - (slot.querySelector<HTMLElement>(".flip-size")?.offsetWidth ?? 0);
   const dv = grow(verb);
   const dr = grow(rest);
-  // Below 600 px (and 810 to 879 px) the rest has its own row; elsewhere the three share one.
+  // Below 900 px the rest has its own row; from 900 px the three share one.
   const rows = getComputedStyle(wrap).display === "block";
   const shift = rows ? -dv / 2 : -(dv + dr) / 2;
   const x = (e: HTMLElement, dx: number) => (e.style.transform = Math.abs(dx) < 0.5 ? "" : `translateX(${dx.toFixed(1)}px)`);

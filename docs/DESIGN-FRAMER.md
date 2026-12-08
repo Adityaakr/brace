@@ -117,9 +117,9 @@ The nav pill is 88 px, the dashboard is 22 px and the coverage container is 32 p
 |---|---|---|---|
 | Headings, figures, numerals | Inter Tight 600 / 500 | Inter Tight, via `next/font/google`, preloaded | SIL Open Font License 1.1 |
 | Body | Archivo 400 / 500 | Archivo, via `next/font/google`, `preload: false` | SIL Open Font License 1.1 |
-| Landing headline (the hero h1 only) | — | Newsreader 500 and 500 italic (the flipping verb), display optical size. Self-hosted from `public/fonts/newsreader/` (61 KB roman, 68 KB italic, latin, versioned `.v1`, served immutable), declared in `landing.module.css` with a Times New Roman fallback carrying next/font's metric overrides. Only the landing preloads the roman (`preload()` in `Hero`): `next/font` attached the preload to every route | SIL Open Font License 1.1 (`public/fonts/newsreader/OFL.txt`) |
+| Landing headline (the hero h1 only) | — | Geist, one variable file via `next/font/google` with `preload: false` (next/font attaches a preload to every route; the h1 paints first in next/font's metric-matched Arial fallback, and only the landing ever fetches the file). 700 for "Stay leveraged.", 600 for the line under it, tracked −0.035em. Chosen Dec 9, 2026 over Inter Tight and Manrope, rendered in the real hero; it replaced Newsreader, which the captain rejected | SIL Open Font License 1.1 |
 
-Both families are OFL, which allows self-hosting and web use. `next/font` self-hosts them from the app's own origin, so nothing loads from Google at runtime.
+All three families are OFL, which allows self-hosting and web use. `next/font` self-hosts them from the app's own origin, so nothing loads from Google at runtime.
 
 The old faces were removed: Instrument Sans, Instrument Serif and JetBrains Mono. Numerals now use Inter Tight's tabular figures (`.num`).
 
@@ -129,7 +129,7 @@ Sizes are font size / line height in px, with tracking in brackets.
 
 | Style | ≥ 1440 | 810–1439 | < 810 | Notes |
 |---|---|---|---|---|
-| h1 (hero) | 76 / 76 (−1.52) | 60 | 40 (60 from 600 px) | Newsreader 500, the verb in its italic, sentence case on the landing |
+| h1 (hero) | 76 / 77.5 (−2.66) | 60 | 40 (60 from 600 px; under 390 px it shrinks with the screen) | Geist 700 then 600, sentence case on the landing; the second line is one row from 900 px and breaks after the verb below that |
 | h2 (section) | 64 / 76.8 (−1.5) | 48 | 32 | |
 | h3 (CTA) | 56 | 44 | 28 | |
 | h4 (feature row) | 48 / 57.6 | 40 | 32 | |
@@ -242,7 +242,7 @@ Every shared animation lives in one file, `app/motion.css`, with two small compo
 | `.toast-in` | a confirmation that appears after an action | Key it on the message, so each new message pops in |
 | `.enter` with `.e1`…`.e8` | a page's opening sequence | Each piece fades in and rises 14 px (`--enter-y`), one 80 ms step after the last. `.enter-each` on a row steps its children 45 ms apart (set `--k` on each). Leave the largest text out: Chrome reports a text paint under a running transform or fade only when the animation ends, so animating the headline moves LCP to the animation's last frame |
 | `[data-reveal-once]` with `<RevealOnce />` | a marketing page with many reveals | Mark the page root and render `<RevealOnce />` inside it. Its `.reveal*`, `.stagger` children, `.fill` bars and module bars stop following the scroll. After hydration, what starts below the fold waits off screen and plays a short entrance the first time it comes into view, never again. With no JavaScript, or with reduced motion, everything simply shows. The landing uses it |
-| `.strike`, `.flip-slot` | a word crossed out and replaced, then words that roll through phrasings (the landing headline) | `.strike` with `data-word` holds the struck word: its text is the receded look, `::before` lays a fresh copy over it that fades, and `.strike-mark` wipes a drawn mark in (the window and its content slide opposite ways, so only the reveal moves). A `.flip-slot` holds a hidden `.flip-size` sizer (its first word, so a flip never changes the layout) and the words that show over it: `.flip-in` rolls the new one up on a drum while `.flip-out` rolls the old one away; `.flip-land` is the first arrival, with `--flip-delay`. `.flip-glide` pieces ease to the translate the page sets to re-centre the line. With reduced motion the end state shows and the page does not flip |
+| `.strike`, `.flip-slot` | a word crossed out and replaced, then words that roll through phrasings (the landing headline) | `.strike` with `data-word` holds the struck word: its text is the receded look, `::before` lays a fresh copy over it that fades, and `.strike-mark` wipes a drawn mark in (the window and its content slide opposite ways, so only the reveal moves). A `.flip-slot` holds a hidden `.flip-size` sizer (its first word, so a flip never changes the layout) and the words that show over it, in a window clipped to the line above and below (never at the sides): `.flip-out` lifts the old word out and fades it in the first 45% of the flip, then `.flip-in` rises the new one into place, so the two are never on screen together, and nothing rotates or scales; `.flip-land` is the first arrival, with `--flip-delay`. `.flip-glide` pieces ease to the translate the page sets to re-centre the line. With reduced motion the end state shows and the page does not flip |
 | `.sheen` | a primary call to action | A soft band of light crosses the button once per hover. Only the band's `transform` moves |
 
 The rules of the layer:

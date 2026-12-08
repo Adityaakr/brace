@@ -72,6 +72,8 @@ const heroLine = (page: import("@playwright/test").Page) =>
     return [struck, ...words].join(" ");
   });
 
+const HERO_PHRASES = ["Hedge all the news.", "Protect your positions.", "Hedge every event.", "Neutralize the Fed.", "Hedge CPI.", "Hedge all the news."];
+
 // The hero's timers run on Playwright's clock, so these tests skip the real waits (about 4.3 s to the first flip).
 test("the hero strikes Survive, lands the line, then flips it while the heading reads one sentence", async ({ page }) => {
   await page.clock.install();
@@ -106,6 +108,73 @@ test("the hero stops flipping off screen and resumes when it is back", async ({ 
   await page.clock.runFor(2700);
   await expect.poll(() => heroLine(page)).toBe("Survive Protect your positions.");
 });
+
+/** Mid-flip, frozen: words that overlap (inside a slot, or one slot's word over another piece), scaled words, and pieces off screen. */
+const heroFrame = (page: import("@playwright/test").Page) =>
+  page.evaluate(() => {
+    const line = document.querySelector("h1 [data-flips]")!;
+    const vw = document.documentElement.clientWidth;
+    const bad: string[] = [];
+    const boxes: { t: string; owner: Element; l: number; r: number; top: number; bot: number }[] = [];
+    for (const el of line.querySelectorAll("[data-move]")) {
+      const box = el.getBoundingClientRect();
+      if (!el.matches("[data-slot]")) {
+        boxes.push({ t: el.textContent ?? "", owner: el, l: box.left, r: box.right, top: box.top, bot: box.bottom });
+        continue;
+      }
+      for (const w of el.querySelectorAll<HTMLElement>(":scope > *")) {
+        const m = new DOMMatrix(getComputedStyle(w).transform === "none" ? undefined : getComputedStyle(w).transform);
+        if (Math.abs(m.a - 1) > 1e-3 || Math.abs(m.d - 1) > 1e-3 || Math.abs(m.b) > 1e-3 || Math.abs(m.c) > 1e-3) bad.push(`scaled ${w.textContent}`);
+        if (w.matches(".flip-size") || Number(getComputedStyle(w).opacity) <= 0.1) continue;
+        // What shows of a word is what the slot's window lets through.
+        const r = w.getBoundingClientRect();
+        const top = Math.max(r.top, box.top);
+        const bot = Math.min(r.bottom, box.bottom);
+        if (bot - top > 0.5) boxes.push({ t: w.textContent ?? "", owner: el, l: r.left, r: r.right, top, bot });
+      }
+    }
+    for (const b of boxes) if (b.l < 0 || b.r > vw) bad.push(`off screen ${b.t} ${Math.round(b.l)}..${Math.round(b.r)} of ${vw}`);
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i];
+        const b = boxes[j];
+        const oy = Math.min(a.bot, b.bot) - Math.max(a.top, b.top);
+        const ox = Math.min(a.r, b.r) - Math.max(a.l, b.l);
+        if (oy > 2 && ox > 2) bad.push(`overlap ${a.t} / ${b.t}`);
+      }
+    return bad;
+  });
+
+// The captain's screenshot (Dec 8): "Hedge" drawn over "Protect", "your positions." squashed under
+// "all the news.", and the struck "Survive" off the left edge. Each flip is frozen at a quarter, half
+// and three quarters, at a phone, a tablet and a desktop width.
+for (const width of [360, 768, 1440]) {
+  test(`at ${width} px the hero's flips never overlap, squash or leave the screen`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.clock.install();
+    await page.goto("/");
+    await expect(page.locator("h1 [data-flips]")).toHaveAttribute("data-flips", "run");
+    await page.evaluate(() => document.fonts.ready);
+    let wait = 4400;
+    for (let k = 1; k < HERO_PHRASES.length; k++) {
+      await page.clock.runFor(wait);
+      wait = 2600;
+      await expect.poll(() => heroLine(page)).toBe(`Survive ${HERO_PHRASES[k]}`);
+      for (const at of [0.25, 0.5, 0.75]) {
+        await page.evaluate((f) => {
+          for (const a of document.querySelector("h1")!.getAnimations({ subtree: true })) {
+            a.pause();
+            const t = a.effect!.getComputedTiming();
+            a.currentTime = Number(t.delay ?? 0) + Number(t.duration) * f;
+          }
+        }, at);
+        expect(await heroFrame(page), `flip to "${HERO_PHRASES[k]}" at ${at * 100}%`).toEqual([]);
+      }
+      await page.evaluate(() => document.querySelector("h1")!.getAnimations({ subtree: true }).forEach((a) => a.finish()));
+      expect(await heroFrame(page), `"${HERO_PHRASES[k]}" at rest`).toEqual([]);
+    }
+  });
+}
 
 test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
