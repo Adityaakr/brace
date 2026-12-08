@@ -37,7 +37,7 @@ export function anthropicCaller(client: Anthropic): CallModel {
 }
 
 /** Models that take server-side refusal fallback (`fallbacks: "default"`). */
-const FALLBACK_MODELS = new Set(["claude-sonnet-5-5", "claude-opus-5-5", "claude-opus-5", "claude-fable-5-1", "claude-fable-5-2"]);
+export const FALLBACK_MODELS = new Set(["claude-sonnet-5-5", "claude-opus-5-5", "claude-opus-5", "claude-fable-5-1", "claude-fable-5-2"]);
 export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
 export interface RunStats {
