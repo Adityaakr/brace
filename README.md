@@ -5,7 +5,7 @@
 
 # Brace Markets
 
-**Stay leveraged. Hedge the news.** Brace is the event-risk desk for leveraged
+**Stay leveraged. Hedge all the news.** Brace is the event-risk desk for leveraged
 traders on Solana. Before the Fed, CPI
 or a jobs report, Brace shows each [Phoenix](https://phoenix.trade) perp
 position the modeled odds that it is liquidated before the release is over,

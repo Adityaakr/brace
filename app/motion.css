@@ -19,6 +19,8 @@
  *   .press           press-down for any tappable element
  *   .fill / .fill-y  a bar or meter grows to its value on entry
  *   .swap            content that replaces other content (tab, filter) eases in
+ *   .strike / .strike-in  a word is struck through, then its replacement
+ *                    arrives (the landing headline); plays once on load
  *   .shimmer         skeleton block; [aria-busy=true]:empty boxes get it free
  *   <Ticker>         app/_components/motion/Ticker.tsx, odometer digits
  *   <Countdown>      changed digits roll in (app/_components/Countdown.tsx)
@@ -267,6 +269,53 @@ button.chip:active,
 }
 .swap {
   animation: m-swap var(--dur-3) var(--ease-out) both;
+}
+
+/* ---------- Strike and replace ---------- */
+
+/* A word that is struck out and replaced ("~~Survive~~ Hedge"): the struck word
+ * is there from first paint, a line draws across it (the pseudo-element's
+ * scale, so no text paint waits on it), then .strike-in brings the new word up
+ * in the room it already holds, so nothing reflows. About 1.2 s, once per page
+ * load. Reduced motion shows the end state at once: the line drawn, the word in.
+ * --strike-color sets the line (default: the text colour). */
+.strike {
+  position: relative;
+  display: inline-block;
+}
+.strike::after {
+  content: "";
+  position: absolute;
+  left: -0.05em;
+  right: -0.05em;
+  top: calc(var(--strike-top, 0.56em) - var(--strike-h, 0.065em) / 2);
+  height: var(--strike-h, 0.065em);
+  border-radius: 1em;
+  background: var(--strike-color, currentColor);
+  transform-origin: left center;
+  pointer-events: none;
+}
+.strike-in {
+  display: inline-block;
+}
+@keyframes m-strike {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes m-strike-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.28em);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .strike::after {
+    animation: m-strike 460ms var(--ease-out) 240ms backwards;
+  }
+  .strike-in {
+    animation: m-strike-in 520ms var(--ease-out) 680ms backwards;
+  }
 }
 
 /* ---------- Skeletons ---------- */

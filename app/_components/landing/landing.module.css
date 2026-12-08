@@ -10,21 +10,34 @@
 /* ---------- Type ---------- */
 
 .h1 {
-  max-width: 860px;
+  max-width: 1120px;
   font-size: var(--t-h1);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.01em;
   text-align: center;
+  text-wrap: balance;
+}
+/* The hero headline: "Stay leveraged.", a break, then "~~Survive~~ Hedge" and
+ * "all the news." as two unbreakable pieces that share a row where it fits
+ * (768 px and up) and stack below that. */
+.h1Piece {
+  white-space: nowrap;
+}
+/* The headline's gradient ink, set per piece so the struck and accent words keep their own. */
+.h1Grad {
   background: var(--grad-text);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
-/* The hero's two-line headline: each line its own row, never split mid-line. */
-.h1Line {
-  display: block;
-  white-space: nowrap;
+/* The struck word: muted, with a violet line drawn through it (.strike in app/motion.css). */
+.h1Struck {
+  --strike-color: var(--violet);
+  color: var(--text-3);
+}
+.h1Word {
+  color: var(--violet);
 }
 .h2 {
   max-width: 820px;

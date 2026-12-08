@@ -5,9 +5,22 @@ import { BRAND_NAME } from "./brand";
  * other place that states what Brace is (page title, meta description, the
  * social card, the footer, the sign-in sheet). Change it here, nowhere else;
  * e2e/smoke.spec.ts checks the hero, footer, title and description agree.
+ *
+ * The hero sets it in two lines with one word struck out: "Stay leveraged." /
+ * "~~Survive~~ Hedge all the news." The struck word is visual only (hidden
+ * from screen readers); every plain-text place reads HEADLINE.
  */
-export const HEADLINE_LINES = ["Stay leveraged.", "Hedge the news."] as const;
-export const HEADLINE = HEADLINE_LINES.join(" ");
+export const HERO_HEADLINE = {
+  first: "Stay leveraged.",
+  struck: "Survive",
+  word: "Hedge",
+  rest: "all the news.",
+} as const;
+
+export const HEADLINE = `${HERO_HEADLINE.first} ${HERO_HEADLINE.word} ${HERO_HEADLINE.rest}`;
+
+/** The second line as plain text: "Hedge all the news." */
+export const HEADLINE_SECOND = `${HERO_HEADLINE.word} ${HERO_HEADLINE.rest}`;
 
 /** The line under the hero's h1, and the rest of the meta description. */
 export const SUBLINE =
