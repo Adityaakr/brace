@@ -128,7 +128,7 @@ was confirmed and fixed in the docs unless it says otherwise.
 | G21 | First memo commitment not yet on chain | Medium | Scheduled for Dec 8 12:30–13:10 UTC; [ONCHAIN.md](ONCHAIN.md#6-frozen-quotes-committed-before-each-release-mainnet) gets its signature when it lands | Open until it lands |
 | G22 | No demo video | Medium | Not in this pass | Open |
 | G23 | No `LICENSE` file | Low | An owner's choice; not added here | Open, owner decision |
-| G24 | The GitHub repo has no description, topics or homepage | Low | A repository setting, not a file | Open, owner action |
+| G24 | The GitHub repo is private, and has no topics | High for judging: a private repo hides every repo link in the README, `llms.txt` and the manifest (raw files answer 404 without access) | Make the repository public before submission; add topics. Its description and homepage (`brace-beta.vercel.app`) are set | Open, owner action |
 | G25 | The event page prints each release's time in ET and in IST for every visitor (`fmtIst` in `app/e/[event]/page.tsx`); a judge in the US or Europe sees "12:30 AM IST" | Low | App UI, outside this docs pass; show the visitor's own zone or UTC | Open, app |
 | G26 | On `/trade/SOL` the deck's leverage grid and the order ticket's risk card give different 90-minute window odds for the same position: on Dec 8 the grid read 1.7% for a 20x long and the card read 7.2%. Traced: the grid shows the market board's odds, priced at each market's stored 30-day vol (`volFor` in `lib/phoenix/board.ts`; SOL 0.70, and `/api/v1/markets?symbol=SOL` gives 0.0168 at 20x), while the card uses Phoenix's 1-minute EWMA live vol (121% that morning) | Medium | App, outside this docs pass; price the grid at live vol too, or label each with its vol | Open, app |
 | G27 | Phoenix traders hold little leverage today; the target user barely appears in Brace's own venue scan | High for "real product" | Stated in the README; nothing a document can fix. It changes as Phoenix's leverage and open interest grow, or with another venue | Open |
@@ -139,6 +139,12 @@ was confirmed and fixed in the docs unless it says otherwise.
 
 These are the gaps a strict judge will still mark down. None of them can be
 closed by writing documents.
+
+- **The repository is private.** A judge or agent without access sees none of
+  the code, and every repo link in the README, `llms.txt` and the manifest
+  answers 404. The site serves `llms.txt`, `llms-full.txt` (the README and the
+  main docs), the OpenAPI spec and the manifest, so the docs stay readable,
+  but the code does not. Making the repository public closes it.
 
 - **No real trade relayed yet.** Every buy and order path is built and tested
   against live quotes, but `/stats` counts 0 Phoenix orders and 0 World
