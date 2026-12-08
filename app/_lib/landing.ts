@@ -8,7 +8,8 @@
  * on Brace (lib/odds), computed once per market and release.
  */
 import type { CalendarRow } from "@/lib/calendar";
-import { getMarkets, type MarketInfo } from "@/lib/phoenix";
+import type { MarketInfo } from "@/lib/phoenix";
+import { sharedMarkets as getMarkets } from "./catalog";
 import { eventTouch, isolatedDistance, maintenanceRateFor, modelFor, quietTouch } from "@/lib/odds";
 import { classifySymbol } from "@/config/models";
 import type { VenueRisk } from "@/lib/phoenix/venue";

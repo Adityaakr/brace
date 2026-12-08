@@ -8,8 +8,8 @@
 import type { CalendarRow } from "@/lib/calendar";
 import { cachedCalendar } from "@/lib/calendar/cached";
 import type { CrowdMarket, CrowdSource } from "@/lib/crowd";
-import { getMarkets, type MarketInfo } from "@/lib/phoenix";
-import { getMarketsView, type MarketRow } from "./catalog";
+import type { MarketInfo } from "@/lib/phoenix";
+import { getMarketsView, sharedMarkets as getMarkets, type MarketRow } from "./catalog";
 import { crowdFor, crowdHistory, crowdSeries, type CrowdSeries } from "./crowd";
 import { getVenueScan } from "./data";
 import {

@@ -8,7 +8,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { getPredictionBoard, GROUP_LABEL, type BoardEvent, type BoardGroup } from "@/lib/markets/kalshi/board";
 import { kalshiPublicDisplay } from "@/lib/crowd/config";
 import { calendarEvents, eventMoves } from "@/lib/events";
-import { getHourBars, getMarketBoard, getMarkets, HISTORY_DAYS, moveAfter, type HourBar } from "@/lib/phoenix";
+import { getHourBars, getMarketBoard, getMarkets, HISTORY_DAYS, moveAfter, type HourBar, type MarketInfo } from "@/lib/phoenix";
 import type { AssetClass, EventKind, MarketBoardRow } from "@/lib/types";
 
 export interface MarketRow {
@@ -124,6 +124,27 @@ async function buildMarketsView(now: number): Promise<MarketsView> {
   return { rows, statsAt: board.statsAt, totals };
 }
 
+/**
+ * Phoenix's market list (tiers, margins, earnings dates: it changes a few
+ * times a day) shared by every instance through Vercel's runtime cache, so a
+ * cold instance does not fetch and parse the 245 KB list before its first
+ * paint. Falls back to the instance's own memo when the shared read fails.
+ */
+export async function sharedMarkets(): Promise<Map<string, MarketInfo>> {
+  try {
+    return await sharedMarketList();
+  } catch {
+    return getMarkets();
+  }
+}
+
+async function sharedMarketList(): Promise<Map<string, MarketInfo>> {
+  "use cache: remote";
+  cacheLife({ stale: 300, revalidate: 600, expire: 7200 });
+  cacheTag("phoenix-markets");
+  return getMarkets();
+}
+
 export interface ChartEvent {
   id: string;
   kind: EventKind;
@@ -143,7 +164,7 @@ export interface MarketDetail {
 
 /** One market's page: live row, 21 days of hourly mark, and every release that moves it. */
 export async function getMarketDetail(symbol: string, now: number): Promise<MarketDetail | null> {
-  const [view, markets, bars] = await Promise.all([getMarketsView(now), getMarkets(), getHourBars(symbol)]);
+  const [view, markets, bars] = await Promise.all([getMarketsView(now), sharedMarkets(), getHourBars(symbol)]);
   const row = view.rows.find((r) => r.symbol === symbol);
   const info = markets.get(symbol);
   if (!row || !info) return null;

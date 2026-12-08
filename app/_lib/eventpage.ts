@@ -17,10 +17,10 @@ import { rowFromEvent, rowMoves, type CalendarRow } from "@/lib/calendar";
 import { cachedCalendar } from "@/lib/calendar/cached";
 import type { CrowdMarket } from "@/lib/crowd";
 import { computeLiqOdds } from "@/lib/odds";
-import { getAccount, getMarkets, type MarketInfo } from "@/lib/phoenix";
+import { getAccount, type MarketInfo } from "@/lib/phoenix";
 import type { BoardAggregate } from "@/lib/receipts/model";
 import { toPositionOdds, toViewPosition } from "./adapt";
-import { getMarketsView, type MarketRow } from "./catalog";
+import { getMarketsView, sharedMarkets as getMarkets, type MarketRow } from "./catalog";
 import { crowdFor, crowdHistory, crowdSeries, type CrowdSeries } from "./crowd";
 import { getEvent, getEventBoard, getEventDef, hasReceipt } from "./data";
 import {

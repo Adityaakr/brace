@@ -39,7 +39,8 @@ export default function BoardPage() {
         </div>
       </header>
       <SectionTabs section="markets" path="/board" />
-      <Suspense fallback={<div className="box" style={{ minHeight: 520 }} aria-busy="true" />}>
+      {/* The heat table's own height (14 rows: 1,184-1,259 px from 1440 to 390), so the snapshots below do not jump when it lands. */}
+      <Suspense fallback={<div className="box" style={{ minHeight: 1184 }} aria-busy="true" />}>
         <Heat />
       </Suspense>
       <section className={s.snaps} aria-labelledby="snaps-h">
