@@ -169,8 +169,10 @@ Phoenix as its leverage and open interest grow.
 </table>
 
 Also live: the **liquidation board** (`/board`, open interest at risk into
-each release across all of Phoenix), **Brace AI** (an assistant whose every
-number comes from a read-only tool), an **embed card** for wallets and a
+each release across all of Phoenix), **Brace AI** (an assistant that shows
+each data read it runs, then answers with data cards built from those reads,
+linked sources and follow-up questions; every number comes from a read-only
+tool), an **embed card** for wallets and a
 **Blink** (it renders in the Dialect inspector; wallets and X unfurl it once
 the domain is registered with Dialect, not done yet). **Alerts** before a
 release by web push, email or Telegram are built, but no channel is
@@ -473,7 +475,7 @@ Brace is built to be read by agents as well as people.
 | OpenAPI 3.1 | [`/openapi.json`](https://brace-beta.vercel.app/openapi.json), [repo](docs/openapi.json) | The public read-only API, machine-readable |
 | `AGENTS.md` | [`/AGENTS.md`](https://brace-beta.vercel.app/AGENTS.md), [repo](AGENTS.md) | How to work in this repository: commands, layout, rules |
 | Every doc | [`/README.md`](https://brace-beta.vercel.app/README.md), [`/docs/MODEL.md`](https://brace-beta.vercel.app/docs/MODEL.md) and every other file in [`docs/`](docs) at the same path | The README and each doc as Markdown, built from the deployed commit with every link made absolute, so they read in full while the repository is private |
-| Brace AI | the **Ask AI** button | Claude with eight read-only tools over Brace's live data; it cannot trade ([AI.md](docs/AI.md)) |
+| Brace AI | the **Ask AI** button | Claude with eight read-only tools over Brace's live data. Each answer shows the reads it ran, with timings and results, then data cards, linked sources and follow-ups. It cannot trade ([AI.md](docs/AI.md)) |
 
 The public API is read-only, keyless and CORS-open (`Access-Control-Allow-Origin: *`):
 
@@ -714,7 +716,7 @@ browser wallet directly (Wallet Standard), so local development can still sign.
 | [PHOENIX.md](docs/PHOENIX.md), [WORLD.md](docs/WORLD.md), [DATA.md](docs/DATA.md) | Phoenix, World, and the odds data, calendar and venues |
 | [TRADE.md](docs/TRADE.md), [TIMEOUT.md](docs/TIMEOUT.md), [BLINKS.md](docs/BLINKS.md) | Neutralize, the Timeout program, the embed and Blink |
 | [RECEIPTS.md](docs/RECEIPTS.md), [JUDGING-WEEK.md](docs/JUDGING-WEEK.md) | The receipts loop, commitments, and the judging-week runbook |
-| [AI.md](docs/AI.md) | Brace AI: tools, grounding, safety |
+| [AI.md](docs/AI.md) | Brace AI: the panel, its stream, tools, grounding, safety |
 | [MARKETS.md](docs/MARKETS.md) | Alerts, Timeout restore links, the dormant venue-agnostic engine |
 | [PRODUCT-IA.md](docs/PRODUCT-IA.md), [DESIGN.md](docs/DESIGN.md), [DESIGN-FRAMER.md](docs/DESIGN-FRAMER.md), [DESIGN-REVIEW.md](docs/DESIGN-REVIEW.md), [BRAND.md](docs/BRAND.md) | Structure, design system, the design review, brand |
 | [PERF.md](docs/PERF.md) | Every performance measurement, with method |

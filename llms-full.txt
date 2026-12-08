@@ -55,7 +55,7 @@ Terms used throughout:
 - [Timeout program](https://brace-beta.vercel.app/docs/TIMEOUT.md): a Pinocchio program that CPIs Phoenix's delegated orders; devnet run and mainnet plan
 - [Receipts](https://brace-beta.vercel.app/docs/RECEIPTS.md): quotes frozen before each release, committed by Solana memo, scored after
 - [Blinks and embed](https://brace-beta.vercel.app/docs/BLINKS.md): the Solana Action and the wallet embed card
-- [Brace AI](https://brace-beta.vercel.app/docs/AI.md): an in-app assistant (Claude) with eight read-only tools; it cannot trade
+- [Brace AI](https://brace-beta.vercel.app/docs/AI.md): an in-app assistant (Claude) with eight read-only tools. Each answer streams the reads it ran (what, how long, what came back), data cards built from those reads, linked sources and up to three follow-ups; it cannot trade
 
 ## Code
 
@@ -248,8 +248,10 @@ Phoenix as its leverage and open interest grow.
 </table>
 
 Also live: the **liquidation board** (`/board`, open interest at risk into
-each release across all of Phoenix), **Brace AI** (an assistant whose every
-number comes from a read-only tool), an **embed card** for wallets and a
+each release across all of Phoenix), **Brace AI** (an assistant that shows
+each data read it runs, then answers with data cards built from those reads,
+linked sources and follow-up questions; every number comes from a read-only
+tool), an **embed card** for wallets and a
 **Blink** (it renders in the Dialect inspector; wallets and X unfurl it once
 the domain is registered with Dialect, not done yet). **Alerts** before a
 release by web push, email or Telegram are built, but no channel is
@@ -552,7 +554,7 @@ Brace is built to be read by agents as well as people.
 | OpenAPI 3.1 | [`/openapi.json`](https://brace-beta.vercel.app/openapi.json), [repo](https://brace-beta.vercel.app/openapi.json) | The public read-only API, machine-readable |
 | `AGENTS.md` | [`/AGENTS.md`](https://brace-beta.vercel.app/AGENTS.md), [repo](https://brace-beta.vercel.app/AGENTS.md) | How to work in this repository: commands, layout, rules |
 | Every doc | [`/README.md`](https://brace-beta.vercel.app/README.md), [`/docs/MODEL.md`](https://brace-beta.vercel.app/docs/MODEL.md) and every other file in [`docs/`](https://github.com/Adityaakr/brace/blob/main/docs) at the same path | The README and each doc as Markdown, built from the deployed commit with every link made absolute, so they read in full while the repository is private |
-| Brace AI | the **Ask AI** button | Claude with eight read-only tools over Brace's live data; it cannot trade ([AI.md](https://brace-beta.vercel.app/docs/AI.md)) |
+| Brace AI | the **Ask AI** button | Claude with eight read-only tools over Brace's live data. Each answer shows the reads it ran, with timings and results, then data cards, linked sources and follow-ups. It cannot trade ([AI.md](https://brace-beta.vercel.app/docs/AI.md)) |
 
 The public API is read-only, keyless and CORS-open (`Access-Control-Allow-Origin: *`):
 
@@ -793,7 +795,7 @@ browser wallet directly (Wallet Standard), so local development can still sign.
 | [PHOENIX.md](https://brace-beta.vercel.app/docs/PHOENIX.md), [WORLD.md](https://brace-beta.vercel.app/docs/WORLD.md), [DATA.md](https://brace-beta.vercel.app/docs/DATA.md) | Phoenix, World, and the odds data, calendar and venues |
 | [TRADE.md](https://brace-beta.vercel.app/docs/TRADE.md), [TIMEOUT.md](https://brace-beta.vercel.app/docs/TIMEOUT.md), [BLINKS.md](https://brace-beta.vercel.app/docs/BLINKS.md) | Neutralize, the Timeout program, the embed and Blink |
 | [RECEIPTS.md](https://brace-beta.vercel.app/docs/RECEIPTS.md), [JUDGING-WEEK.md](https://brace-beta.vercel.app/docs/JUDGING-WEEK.md) | The receipts loop, commitments, and the judging-week runbook |
-| [AI.md](https://brace-beta.vercel.app/docs/AI.md) | Brace AI: tools, grounding, safety |
+| [AI.md](https://brace-beta.vercel.app/docs/AI.md) | Brace AI: the panel, its stream, tools, grounding, safety |
 | [MARKETS.md](https://brace-beta.vercel.app/docs/MARKETS.md) | Alerts, Timeout restore links, the dormant venue-agnostic engine |
 | [PRODUCT-IA.md](https://brace-beta.vercel.app/docs/PRODUCT-IA.md), [DESIGN.md](https://brace-beta.vercel.app/docs/DESIGN.md), [DESIGN-FRAMER.md](https://brace-beta.vercel.app/docs/DESIGN-FRAMER.md), [DESIGN-REVIEW.md](https://brace-beta.vercel.app/docs/DESIGN-REVIEW.md), [BRAND.md](https://brace-beta.vercel.app/docs/BRAND.md) | Structure, design system, the design review, brand |
 | [PERF.md](https://brace-beta.vercel.app/docs/PERF.md) | Every performance measurement, with method |
@@ -3206,36 +3208,67 @@ What needs the deployed site (Blink clients only fetch public HTTPS URLs):
 
 # Brace AI
 
-An assistant inside the app. Users can ask it about markets, scheduled events, crowd odds, liq odds, their own positions and how Brace works. Every figure in an answer comes from Brace's own live data, with its source. It is **off by default**.
+An assistant inside the app, built as a small agent workspace. Users can ask it about markets, scheduled events, crowd odds, liq odds, their own positions and how Brace works. Each answer shows the work behind it: every data read the server ran, with what it read, what came back and how long it took. Figures come from Brace's own live data, laid out in data cards built from those reads, with the sources linked. It is **off by default**, and on at brace-beta.vercel.app (checked Dec 8 2026, 10:58 UTC).
 
-Screens: [ai-panel-desktop.jpg](https://github.com/Adityaakr/brace/raw/main/docs/screens/ai-panel-desktop.jpg), [ai-panel-phone.jpg](https://github.com/Adityaakr/brace/raw/main/docs/screens/ai-panel-phone.jpg), [ai-panel-empty-desktop.jpg](https://github.com/Adityaakr/brace/raw/main/docs/screens/ai-panel-empty-desktop.jpg), [ai-thinking-live.jpg](https://github.com/Adityaakr/brace/raw/main/docs/screens/ai-thinking-live.jpg), [ai-thinking-done.jpg](https://github.com/Adityaakr/brace/raw/main/docs/screens/ai-thinking-done.jpg).
+Screens, all from brace-beta on Dec 8 2026:
+- [ai-workspace-empty-desktop.jpg](https://github.com/Adityaakr/brace/raw/main/docs/screens/ai-workspace-empty-desktop.jpg): opened from the Fed decision page.
+- [ai-workspace-steps-live-desktop.jpg](https://github.com/Adityaakr/brace/raw/main/docs/screens/ai-workspace-steps-live-desktop.jpg): 2.5 s into an answer, two reads running.
+- [ai-workspace-activity-desktop.jpg](https://github.com/Adityaakr/brace/raw/main/docs/screens/ai-workspace-activity-desktop.jpg): the same answer done, with its activity open.
+- [ai-workspace-cards-desktop.jpg](https://github.com/Adityaakr/brace/raw/main/docs/screens/ai-workspace-cards-desktop.jpg): its cards, sources and follow-ups.
+- [ai-workspace-phone.jpg](https://github.com/Adityaakr/brace/raw/main/docs/screens/ai-workspace-phone.jpg): opened from `/markets/SOL` on a phone.
+
+The `ai-panel-*` and `ai-thinking-*` screens show the earlier panel, as [PERF.md](https://brace-beta.vercel.app/docs/PERF.md) recorded it.
 
 ## Where it is
 
 - **Header, every app page.** The **Ask AI** button sits next to search. On phones (under 480 px) the header has no room, so a floating button above the tab bar takes over. On `/trade` it sits higher, clear of the Buy/Sell bar.
-- **Every event surface.** Calendar rows and the featured event on `/events`, the event cards above `/markets`, and the event page all render one slot, `AskBrace` (contract in [app/_lib/ai.ts](https://github.com/Adityaakr/brace/blob/main/app/_lib/ai.ts)). With Brace AI on, it opens the panel about that event with a question filled in: what it means for Phoenix perps and your positions, and how markets moved after it before. Off, it is a quiet "Soon" chip.
+- **Every event surface.** Calendar rows and the featured event on `/events`, the event cards above `/markets`, and the event page all render one slot, `AskBrace` (contract in [app/_lib/ai.ts](https://github.com/Adityaakr/brace/blob/main/app/_lib/ai.ts)). With Brace AI on, it opens the panel about that event, with the opener's question first among the suggestions. Off, it is a quiet "Soon" chip.
 - **Market pages** (`/markets/[symbol]`). **Ask about SOL** opens it with that market as context.
-- A filled-in question is never sent on its own: nothing goes to the model until the user presses Send.
+- The composer always opens empty. Nothing goes to the model until the user picks a suggestion or types a question and sends it.
 
-**The panel.**
-- A 460 px slide-over, full screen on phones. Escape closes it.
-- Suggested questions per context.
-- Answers stream token by token. While one is pending, the panel shows "Thinking" with a live clock and, under it, the data read right now ("Opening the event", "Reading the market"), each new step replacing the line with a short letter-by-letter cascade ([Thinking.tsx](https://github.com/Adityaakr/brace/blob/main/app/_components/ai/Thinking.tsx): `AgentProgress` and `ReasoningText`, which also has swap and scramble variants). Once done, the steps collapse to one quiet line, "Used 3 sources · 9.5s", that opens to the steps and the sources' official marks. Every transition stands still under `prefers-reduced-motion`.
-- Mini-cards for the events and markets the answer links to.
-- A "Sources:" line under each finished answer: where its data came from (the event's issuer, Polymarket, Phoenix), each as its official mark through `SourceBadge`, one per brand.
-- Stop, retry and new-chat controls.
-- The conversation lasts for the browser session.
-- The panel's code (6.1 KB gz JS and 2.4 KB gz CSS) loads on the first open, or when the browser is idle.
+**The panel** ([AskPanel.tsx](https://github.com/Adityaakr/brace/blob/main/app/_components/ai/AskPanel.tsx)):
+- A side panel up to 480 px wide; under 640 px, a full-screen sheet that rises from the bottom. Escape closes it.
+- **Header.** "Brace AI" with a live pill: "Live · Phoenix + World" when `/api/world/status` says World is live, "Live · Phoenix" otherwise (just "Live" on a phone). Under it, the context ("About Fed decision · read-only"). Then new chat, the earlier chats from this browser session, and close.
+- **Empty state.** One line on what it reads ("Answers from live Phoenix markets, World's rounds, the event calendar and Brace's liq-odds model, with every source named"), source chips (Phoenix, World, Calendar, Liq-odds model, Odds data) and suggestions for the page, for example "What are 10x and 20x liq odds through the Fed decision?".
+- **Composer.** The page's context is a removable chip ("About Fed decision"), so a question can go without it. Enter sends, Shift+Enter adds a line, and Stop ends an answer. Under it: "Modeled numbers from live data, not financial advice. Brace AI can read, never trade."
+- **Agent activity** ([Activity.tsx](https://github.com/Adityaakr/brace/blob/main/app/_components/ai/Activity.tsx)). One row for each data read the server reports, with its source's mark, what it read ("SOL 20x long"), a one-line result ("1.7% through Fed decision") and its time. While reads run, the header shows the current one and a clock ("Running the liq-odds model · SOL 20x long 2.5s"). Once the text starts, it folds to one line ("Agent activity · 2 reads · 8.7s"), so the answer never jumps down the panel, and the reader can open it again. A row exists only because the server reported that read.
+- **The answer.** Markdown streamed with a live caret, then:
+  - **Data cards**, built from what the reads returned, not from the model's text ([Cards.tsx](https://github.com/Adityaakr/brace/blob/main/app/_components/ai/Cards.tsx)):
+    - **Liq odds** (Modeled): side and leverage, odds through the release window with the band and the multiple of a quiet day, the quiet-day odds, and the move to liquidation.
+    - **Markets it moves most** (Modeled): typical move, 10x and 20x odds, and the leverage under 1%. Left out when the answer already lays its figures out as a table.
+    - **World's open rounds**, with a link to trade them on Brace.
+    - **Event and market cards** for what the answer links to. Market cards carry 10x and 20x odds.
+  - **Sources** as chips with each source's mark and a link: the issuer's page, the Jupiter or Polymarket market, phoenix.trade, and `/how-it-works` for Brace's model.
+  - **Copy** and **Retry**.
+  - **Ask next**: up to three follow-up questions about what the answer read, skipping what it already covered and anything already asked ([lib/ai/followups.ts](https://github.com/Adityaakr/brace/blob/main/lib/ai/followups.ts)).
+- When the reader scrolls up, the view stays put, and a "Latest" button jumps back.
+- **Session.** The chat and up to eight earlier chats last for the browser session, in `sessionStorage` (`brace-ai:v2`; saved v1 chats are migrated). They are never sent anywhere.
+- **Motion.** Shared primitives only (swap, press, toast-in, live-dot), with no keyframes of its own. Hover styles apply only where the device can hover. Everything stands still under `prefers-reduced-motion`.
+- **Size.** The panel's code is 11.3 KB gz of JS (36.7 KB raw) and 4.4 KB gz of CSS, on brace-beta, Dec 8. It loads when the browser is idle, or on the first open.
+
+**One answer, live** (brace-beta, Dec 8 2026, 10:57 UTC, `claude-sonnet-5-5`):
+- Question, from the Fed decision page: "How risky is a 20x SOL long through the Fed decision?"
+- Two reads ran in parallel, 1.8 s each:
+  - "Opened the event · Fed decision": 25 bps increase 97% · moves 115 markets.
+  - "Ran the liq-odds model · SOL 20x long": 1.7% through Fed decision.
+- The full answer took 9.0 s. It gave the 1.7% (Watch band) against 0.88% on a quiet day, and a liquidation 3.06% from entry. It noted that 20x is above SOL's leverage under 1%, gave the crowd's 97% from Jupiter, and gave SOL's moves after 15 past Fed releases. It ended "Whether to hold the position is your decision."
+- Cards: liq odds for SOL 20x long, the five markets the Fed moves most, and the event.
+- Sources: Federal Reserve (its FOMC calendar), Jupiter (the market on jup.ag), Phoenix, Brace's liq-odds model and Binance.
+- Ask next: "What about a 20x SOL short?", "What's the highest leverage under 1% liq odds on SOL?", "Which markets are most at risk into the next print?".
 
 ## How it works
 
-**The endpoint.** `POST /api/ai/chat` ([route](https://github.com/Adityaakr/brace/blob/main/app/api/ai/chat/route.ts)) takes `{ messages, context? }` and streams NDJSON events:
-- `meta`
-- `tool` (a data read is running)
-- `text` (answer deltas)
-- `cards`
-- `sources` (where the data came from; none for a declined or stopped answer)
-- `done` or `error`
+**The endpoint.** `POST /api/ai/chat` ([route](https://github.com/Adityaakr/brace/blob/main/app/api/ai/chat/route.ts)) takes `{ messages, context? }` and streams NDJSON events ([lib/ai/types.ts](https://github.com/Adityaakr/brace/blob/main/lib/ai/types.ts)). The browser never sees model blocks, tool inputs or tool results. It gets:
+- `meta`: the answer's id and model
+- `step`: a read started, with its tool, a label ("Running the liq-odds model"), the past tense and what it reads ("SOL 20x long")
+- `step_done`: the read finished, with its time in ms, whether it answered, and a one-line summary of what came back
+- `text`: answer deltas
+- `cards`: data cards of kind `odds`, `moves`, `world`, `event` and `market`
+- `sources`: where the data came from, as names for the marks and `refs` with links. None for a declined or stopped answer
+- `next`: up to three follow-up questions
+- `done` (stop: `end`, `max_tokens`, `refusal` or `rounds`) or `error`
+
+In the live answer above, that was 1 `meta`, 2 `step`, 2 `step_done`, 120 `text`, 1 `cards`, 1 `sources`, 1 `next` and 1 `done`.
 
 **The model.** Claude via `@anthropic-ai/sdk`. The model id is `BRACE_AI_MODEL`, default `claude-sonnet-5-5`. Effort is `low`, and adaptive thinking is left on. A manual tool loop in [lib/ai/agent.ts](https://github.com/Adityaakr/brace/blob/main/lib/ai/agent.ts) runs at most 5 rounds, and independent tool calls run in parallel. Declined questions fall back server-side (`fallbacks: "default"`). After a mid-answer fallback, only the declined model's text goes back to the model: its thinking and tool calls are dropped, and the tool calls never run.
 
@@ -3246,12 +3279,17 @@ Screens: [ai-panel-desktop.jpg](https://github.com/Adityaakr/brace/raw/main/docs
 | `list_events` | the calendar (60 days ahead, 30 back), by category, impact or market |
 | `get_event` | one event: the crowd's outcomes, consensus/prior, the markets it moves with 1σ move and liq odds, how BTC, ETH and SOL moved in the hour after past releases of the same kind (the reactions study, where measured), same-day events, receipt |
 | `get_market` / `list_markets` | Phoenix markets: mark, 24h, OI, volume, funding, next event, event risk |
-| `get_crowd_odds` | a Polymarket/Hyperliquid question by catalog key |
+| `get_crowd_odds` | one question's odds by catalog key, as odds data only: Jupiter Prediction Markets first, then Polymarket and Hyperliquid |
 | `get_world_markets` | World's open Up/Down rounds for an asset (5 min, 15 min, 1 hour): price to beat, Up probability, asks, time left, settlement rule |
 | `liq_odds` | Brace's model for any market, side and leverage through an event: the same engine and margin tiers as the board |
 | `my_positions` | the signed-in device's saved wallet (the `brace_book` cookie), read-only: positions, liq distance, odds through the next event |
 
-**Grounding.** The system prompt ([lib/ai/prompt.ts](https://github.com/Adityaakr/brace/blob/main/lib/ai/prompt.ts)) requires every live number to come from a tool, with its source and read time. If a figure is missing, the model says so instead of estimating. Answers link to Brace pages (`/e/…`, `/markets/…`), and the panel turns those links into cards.
+**Grounding.** The system prompt ([lib/ai/prompt.ts](https://github.com/Adityaakr/brace/blob/main/lib/ai/prompt.ts)) requires every live number to come from a tool, with its source and read time. If a figure is missing, the model says so instead of estimating. The server builds the cards ([lib/ai/agent.ts](https://github.com/Adityaakr/brace/blob/main/lib/ai/agent.ts), `pickCards`):
+- first from what the reads returned: liq-odds results, World's rounds, and the markets an event moves;
+- then from the Brace pages the answer links to (`/e/…`, `/markets/…`), at most four;
+- else from what the reads opened.
+
+So a card's figures are the tool's, never the model's retelling. Each read's step summary is built from its result the same way.
 
 ## Safety
 
@@ -3310,12 +3348,15 @@ The flag is read in two places: the layout (header button and drawer host) reads
 
 ## Testing
 
-- **Unit tests:** `pnpm test`. [lib/ai/ai.test.ts](https://github.com/Adityaakr/brace/blob/main/lib/ai/ai.test.ts) and [lib/ai/markdown.test.ts](https://github.com/Adityaakr/brace/blob/main/lib/ai/markdown.test.ts) cover:
+- **Unit tests:** `pnpm test`. [lib/ai/ai.test.ts](https://github.com/Adityaakr/brace/blob/main/lib/ai/ai.test.ts), [lib/ai/markdown.test.ts](https://github.com/Adityaakr/brace/blob/main/lib/ai/markdown.test.ts) and [app/_components/ai/chat.test.ts](https://github.com/Adityaakr/brace/blob/main/app/_components/ai/chat.test.ts) cover:
   - config, validation and limits
   - every tool against fixtures, including an injection-style crowd title and oversized results
   - the odds model
   - link safety
-  - the agent loop against a scripted model: tool rounds, cache-stable params, refusal, round cap, retries and errors
+  - the agent loop against a scripted model: tool rounds, steps and their summaries, cards, sources, follow-ups, cache-stable params, refusal, round cap, retries and errors
+  - follow-ups that skip what the answer covered
+  - how the panel assembles an answer from the stream, and closes reads when an answer stops or breaks
+  - saved chats: limits, and the move from v1 to v2
 - **Browser:** [e2e/ai.spec.ts](https://github.com/Adityaakr/brace/blob/main/e2e/ai.spec.ts) drives the panel against a scripted stream. It skips where the flag is off. Run it with `BRACE_AI_ENABLED=1 pnpm build && BRACE_AI_ENABLED=1 pnpm start`, then `E2E_BASE_URL=http://localhost:3000 pnpm e2e e2e/ai.spec.ts`.
 - **Live model (opt-in, a few cents):** `BRACE_AI_LIVE=1 pnpm vitest run lib/ai/live`. It reads `ANTHROPIC_API_KEY` from the environment or the untracked `.env.local`. It checks:
   - tool use

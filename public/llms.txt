@@ -55,7 +55,7 @@ Terms used throughout:
 - [Timeout program](https://brace-beta.vercel.app/docs/TIMEOUT.md): a Pinocchio program that CPIs Phoenix's delegated orders; devnet run and mainnet plan
 - [Receipts](https://brace-beta.vercel.app/docs/RECEIPTS.md): quotes frozen before each release, committed by Solana memo, scored after
 - [Blinks and embed](https://brace-beta.vercel.app/docs/BLINKS.md): the Solana Action and the wallet embed card
-- [Brace AI](https://brace-beta.vercel.app/docs/AI.md): an in-app assistant (Claude) with eight read-only tools; it cannot trade
+- [Brace AI](https://brace-beta.vercel.app/docs/AI.md): an in-app assistant (Claude) with eight read-only tools. Each answer streams the reads it ran (what, how long, what came back), data cards built from those reads, linked sources and up to three follow-ups; it cannot trade
 
 ## Code
 
