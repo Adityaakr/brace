@@ -91,13 +91,27 @@ function Bridge() {
 
   const embedded = useMemo(() => embeddedAddresses(user), [user]);
   // Only embedded wallets sign through Privy; browser wallets sign through Wallet Standard.
+  // Privy hands back new arrays on renders where nothing changed: key the list on its content
+  // so the effects below run only when a wallet actually comes or goes.
+  const listKey = wallets
+    .filter((w) => embedded.has(w.address) || w.standardWallet.name === "Privy")
+    .map((w) => `${w.address}|${w.standardWallet.icon}`)
+    .join(",");
   const list: AuthWallet[] = useMemo(
     () =>
-      wallets
-        .filter((w) => embedded.has(w.address) || w.standardWallet.name === "Privy")
-        .map((w) => ({ address: w.address, name: "Brace wallet", icon: w.standardWallet.icon, kind: "embedded" as const })),
-    [wallets, embedded],
+      listKey
+        ? listKey.split(",").map((e) => {
+            const [address, icon] = e.split("|");
+            return { address, name: "Brace wallet", icon, kind: "embedded" as const };
+          })
+        : [],
+    [listKey],
   );
+  // The latest wallet objects, read when signing (not a reason to re-attach the signer).
+  const walletsRef = useRef(wallets);
+  useEffect(() => {
+    walletsRef.current = wallets;
+  }, [wallets]);
 
   // Session and wallets → the store.
   useEffect(() => {
@@ -141,20 +155,23 @@ function Bridge() {
   // The chosen embedded wallet is a signer in the wallet store.
   useEffect(() => {
     if (!ready) return;
-    const w = authenticated ? wallets.find((x) => x.address === active && list.some((l) => l.address === x.address)) : undefined;
+    const w = authenticated ? walletsRef.current.find((x) => x.address === active && list.some((l) => l.address === x.address)) : undefined;
     if (w) {
       const chain = privyChain();
       attachExternalWallet({
         name: "Brace wallet",
         icon: w.standardWallet.icon,
         address: w.address,
-        signTransaction: async (tx) => (await signTransaction({ transaction: tx, wallet: w, chain })).signedTransaction,
+        signTransaction: async (tx) => {
+          const wallet = walletsRef.current.find((x) => x.address === w.address) ?? w;
+          return (await signTransaction({ transaction: tx, wallet, chain })).signedTransaction;
+        },
         disconnect: () => logout(),
       });
     } else {
       attachExternalWallet(null);
     }
-  }, [ready, authenticated, wallets, list, active, signTransaction, logout]);
+  }, [ready, authenticated, list, active, signTransaction, logout]);
 
   // Actions, once the SDK is ready.
   useEffect(() => {

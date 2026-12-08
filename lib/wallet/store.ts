@@ -118,20 +118,15 @@ function publish(patch: Partial<WalletState> = {}) {
   const browser: SignerSource | null = current ? { kind: "browser", address: current.account.address, name: current.wallet.name, icon: current.wallet.icon } : null;
   const active = kind === "embedded" ? embedded : kind === "browser" ? browser : null;
   const status = patch.status ?? (active ? "connected" : state.status === "connecting" ? "connecting" : state.status === "error" ? "error" : "idle");
-  set({
-    ...patch,
-    status,
-    kind,
-    embedded,
-    browser,
-    name: active?.name ?? null,
-    icon: active?.icon ?? null,
-    address: active?.address ?? null,
-  });
+  const next = { ...patch, status, kind, embedded, browser, name: active?.name ?? null, icon: active?.icon ?? null, address: active?.address ?? null };
+  // Nothing changed: no update, so a caller that publishes on every render cannot loop.
+  if ((Object.keys(next) as (keyof WalletState)[]).every((k) => JSON.stringify(state[k]) === JSON.stringify(next[k]))) return;
+  set(next);
 }
 
 /** Attach (or with null, detach) the signed-in trader's embedded wallet. */
 export function attachExternalWallet(w: ExternalWallet | null): void {
+  if (!w && !external) return;
   if (w && external && w.address === external.address && w.name === external.name && w.signTransaction === external.signTransaction) return;
   external = w;
   publish({ error: null });

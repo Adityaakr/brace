@@ -83,8 +83,15 @@ function emit() {
   for (const l of listeners) l();
 }
 
-/** The Privy bridge publishes here. */
+function same(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== "object" || typeof b !== "object" || !a || !b) return false;
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** The Privy bridge publishes here. A patch that changes nothing is dropped, so effects that publish on every render cannot loop. */
 export function publishAuth(patch: Partial<AuthState>): void {
+  if ((Object.keys(patch) as (keyof AuthState)[]).every((k) => same(state[k], patch[k]))) return;
   state = { ...state, ...patch };
   if (patch.authenticated !== undefined) {
     try {
