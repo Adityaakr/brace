@@ -28,6 +28,7 @@
     "world:mock": "tsx scripts/world-mock.ts",
     "llms": "tsx scripts/llms.mts",
     "onchain:devnet": "tsx scripts/onchain-devnet.ts",
+    "onchain:audit": "tsx scripts/timeout-audit-devnet.ts",
     "onchain:phoenix-sim": "tsx scripts/onchain-phoenix-sim.ts"
   },
   "dependencies": {
