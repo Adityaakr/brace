@@ -118,7 +118,7 @@ export function StatusBar() {
         <OnlineDot />
         <span className={s.statusSep} aria-hidden="true" />
         <span>
-          <SourceBadge source="phoenix" label="Phoenix perps" /> · <SourceBadge source="solana" label="Solana mainnet" />
+          <SourceBadge source="phoenix" label="Phoenix perps" /> · <SourceBadge source="world" label="World markets" /> · <SourceBadge source="solana" label="Solana mainnet" />
         </span>
         <span className={s.statusHide}>Modeled odds, not advice. You sign every transaction.</span>
       </div>

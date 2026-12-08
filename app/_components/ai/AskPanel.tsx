@@ -471,7 +471,7 @@ export default function AskPanel({ open, request, onClose }: { open: boolean; re
         </span>
         <span className={s.headText}>
           <strong>Brace AI</strong>
-          <span>Live Phoenix and calendar data · read-only</span>
+          <span>Live Phoenix and World data · read-only</span>
         </span>
         <button type="button" className={s.iconBtn} onClick={reset} aria-label="New chat" title="New chat">
           <Icon name="plus" size={18} />

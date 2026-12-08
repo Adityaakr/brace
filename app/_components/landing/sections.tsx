@@ -2226,7 +2226,7 @@ export function Roadmap() {
 const FAQ = [
   {
     q: "What is Brace Markets?",
-    a: "A place to trade Phoenix perps on Solana (crypto, stocks, FX and commodities) with every scheduled event that moves them on one calendar, and the odds each event liquidates your position.",
+    a: "A place to trade Phoenix perps (crypto, stocks, FX and commodities) and World prediction markets on Solana, with every scheduled event that moves them on one calendar, and the odds each event liquidates your position.",
   },
   {
     q: "How do I start?",

@@ -112,7 +112,7 @@ export function Frame({ eyebrow, children, footer, line = HEADLINE }: { eyebrow:
           color: C.text3,
         }}
       >
-        {footer ?? <div style={{ display: "flex" }}>Phoenix perps on Solana</div>}
+        {footer ?? <div style={{ display: "flex" }}>Phoenix perps · World markets · Solana</div>}
         {line ? <div style={{ display: "flex" }}>{line}</div> : null}
       </div>
     </div>
