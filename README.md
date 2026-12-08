@@ -480,8 +480,9 @@ external audit; no third party has audited Brace.
   - A crank refuses any delegate that is not the play's own PDA (Low).
   - A keeper's dry run no longer gives the RPC a signed transaction it
     could broadcast (Low).
-- **Re-reviewed:** a separate reviewer read the fix code and found no bug
-  or bypass; the four risks it raised are handled, as the doc lists.
+- **Re-reviewed:** a separate reviewer read the fix code twice, before and
+  after its first points were handled, and found no bug or bypass; what it
+  raised is handled or accepted, as the doc lists.
 - **Accepted, with reasons in the doc:** wide default price bounds with
   permissionless keepers, and a single-key upgrade authority on devnet, to be
   a multisig before mainnet.

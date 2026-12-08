@@ -194,7 +194,7 @@
       "id": "security-review",
       "claim": "The Timeout program, its keeper and the server paths that sign or hold a secret had an internal security review on Dec 8 2026. Four issues were fixed (one Medium, three Low), each proven by a test that failed before the fix, and a separate reviewer then re-read the fix code; the rest are accepted with reasons. It is not an external audit.",
       "status": "local-test",
-      "observed": "Before the fixes, the two new fork tests and five new keeper tests failed; after, pnpm timeout:test passed (15 unit and property tests, golden, 9 fork tests on Phoenix's mainnet binary) and the lib/timeout vitest suite passed (36 tests). The devnet deployment predates the fixes.",
+      "observed": "Each fix's new fork or keeper tests failed on the code before it; after, pnpm timeout:test passed (15 unit and property tests, golden, 9 fork tests on Phoenix's mainnet binary) and the lib/timeout vitest suite passed (35 tests). The devnet deployment predates the fixes.",
       "evidence": [
         {
           "label": "Security review",

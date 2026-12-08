@@ -561,8 +561,9 @@ external audit; no third party has audited Brace.
   - A crank refuses any delegate that is not the play's own PDA (Low).
   - A keeper's dry run no longer gives the RPC a signed transaction it
     could broadcast (Low).
-- **Re-reviewed:** a separate reviewer read the fix code and found no bug
-  or bypass; the four risks it raised are handled, as the doc lists.
+- **Re-reviewed:** a separate reviewer read the fix code twice, before and
+  after its first points were handled, and found no bug or bypass; what it
+  raised is handled or accepted, as the doc lists.
 - **Accepted, with reasons in the doc:** wide default price bounds with
   permissionless keepers, and a single-key upgrade authority on devnet, to be
   a multisig before mainnet.
@@ -2688,9 +2689,8 @@ What the program enforces on every crank (`src/policy.rs`, property-tested):
     outcome checker ships yet; `TIMEOUT_ATTEST_POLICY=sign-when-due` signs the
     due legs of the plays named in `TIMEOUT_ATTEST_PLAYS`, for rehearsals
     only.
-- **Dry runs send nothing.** Without `--send` the keeper simulates each leg
-  with its signatures zeroed, so the RPC never holds a transaction it could
-  land.
+- **Dry runs sign nothing.** Without `--send` the keeper simulates each leg
+  unsigned, so the RPC never holds a transaction it could land.
 - **Keepers.** Anyone can crank. A keeper chooses only *when* within the
   window, and earns the per-leg tip the owner pre-funded in the play account.
 - **Exit.** The owner can `cancel` at any time. The client pairs it with a
@@ -3020,7 +3020,8 @@ What was reviewed and found sound is listed too, so a reader can see what
    current code, make the smallest fix, and watch it pass.
 3. Re-run the whole program suite and the app's tests.
 4. Have a separate reviewer, which did not write the fixes, read the fix
-   code for bugs and bypasses; act on what it found (below).
+   code for bugs and bypasses; act on what it found, then have the changes
+   that made read the same way (below).
 
 Program tests run in LiteSVM against **Phoenix's real mainnet binary**
 (`programs/timeout/tests/fork.rs`, fetched read-only). The deployed devnet
@@ -3041,7 +3042,7 @@ program was not changed during the review.
 | B7-09 | Info | `lib/markets/attest.ts`, `lib/world/land.ts` | One secret, `BRACE_ATTEST_SECRET`, signs both the residence cookie and World order tokens. | **Accepted.** The inputs cannot collide: order-token inputs start with `world-order.`, and cookie payloads are base64url, which has no `.`. Give each token an explicit prefix if a third type is added. |
 | B7-10 | Info | `programs/stub-venue` | Devnet test venue: anyone can move the mark (by design); the permission account's discriminator is not checked; market orders do not check the trader's asset against the orderbook's; position arithmetic is unchecked. | **Accepted.** Devnet only, it holds no value and is not an exchange. Timeout's own checks (orderbook owner and discriminant, the trader's asset id, the measured fill) cover the flows that matter. |
 | B7-11 | Info | `programs/timeout/scripts/test.sh` | `pnpm timeout:test` skipped the golden encoder test and the devnet-build lint, though TIMEOUT.md says it runs them. | **Fixed.** Both now run. |
-| B7-12 | Low | `lib/timeout/server/tx.ts`, the keeper's dry run | A dry run (no `--send`) still gave the RPC the fully signed transaction to simulate, with the attester's signature on attested legs. The RPC, or anyone it passes the transaction to, could broadcast it, so a rehearsal could land a leg nobody chose to send. Found by the independent re-review. | **Fixed.** A dry run simulates the same message with every signature zeroed and signature checks off. Only a real send gives the RPC a signed transaction. |
+| B7-12 | Low | `lib/timeout/server/tx.ts`, the keeper's dry run | A dry run (no `--send`) still gave the RPC the fully signed transaction to simulate, with the attester's signature on attested legs. The RPC, or anyone it passes the transaction to, could broadcast it, so a rehearsal could land a leg nobody chose to send. Found by the independent re-review. | **Fixed.** A dry run never signs: it simulates the same message unsigned, with signature checks off, and reports no signature. Only a real send asks a key to sign. |
 
 ## Independent re-review
 
@@ -3059,6 +3060,22 @@ each is now handled:
 It also suggested tightening some tests: the re-arm error, an over-funded
 play address, the 60k arm compute limit, and proof that the delegate is
 refused before Phoenix is called. Those are now in the fork tests.
+
+A second pass read those follow-ups. It also found no bug. Its points, all
+handled:
+
+| Point raised | What was done |
+|---|---|
+| A dry run still signed, zeroing the signatures only in what it sent, and returned the real fee-payer signature: if anything logged it, a single-signer leg was landable | A dry run no longer signs at all (B7-12), and a test spies on both keys |
+| The permission pre-fund test tried only an amount below rent | It now also tries one far above rent, checks Phoenix owns the account, and cuts through it |
+| A round whose every leg was declined still fetched a blockhash; a slow policy aged the round's one blockhash for later legs | The blockhash is fetched per leg, after its approval (the RPC client caches it for 10 s) |
+| `TIMEOUT_ATTEST_PLAYS` entries were not checked to be addresses; a policy with no attester key was dropped silently | Invalid entries are refused; the CLI says when the key is missing |
+| The re-arm test matched an error both `CreateAccount` and `Allocate` log; the `maxActions` test never filled the budget early | The test matches `CreateAccount`'s message; a fourth leg proves later legs are never asked |
+
+Still true and accepted: the smoke script's Path B guard probe
+(`scripts/timeout-smoke.ts`) simulates a signed owner transaction even
+without `--send`. It is a devnet script, the transaction only reads, and
+landing it costs one fee.
 
 ## Reviewed and sound
 
@@ -3107,8 +3124,9 @@ Run on Dec 8 2026, UTC times.
 | The new tests on the old code (12:00, 12:01) | `prefunded_play_address_cannot_block_arm` **fails**: `Create Account: account … already in use`. `crank_rejects_a_substituted_delegate` **fails**: Phoenix answers `IncorrectAuthority` from inside the CPI, not Timeout's 6012. Three keeper tests **fail**: the keeper simulated and signed the attested leg with no policy. |
 | After the fixes (12:01) | `pnpm timeout:test`: fmt clean; clippy `-D warnings` clean on the mainnet and devnet builds; 15 unit and property tests; golden encoder test; SBPF v3 build, 42,720 bytes; **8 of 8 fork tests** on Phoenix's mainnet binary, including the two above |
 | After the re-review (12:17) | `pnpm timeout:test` again: all of the above, now **9 of 9 fork tests**. The two new keeper tests (approval timing, dry run) **fail** on the committed keeper and pass after (12:16). |
+| After the second pass (12:30) | `pnpm timeout:test`: **9 of 9 fork tests**, same compute. Three keeper tests **fail** on the previous commit (a dry run asked both keys to sign; a declined round fetched a blockhash; a bad play address was accepted) and pass after. |
 | Compute, after the fixes (fork tests) | arm 24,922 CU · cut 61,647 · restore 58,409 (before: 25,025 · 60,098 · 56,860) |
-| TS client | `pnpm vitest run lib/timeout`: 36 tests pass, including the keeper tests above and the rehearsal policy's |
+| TS client | `pnpm vitest run lib/timeout`: 35 tests pass, including the keeper tests above and the rehearsal policy's |
 | Devnet build | `cargo build-sbf --arch v3 --features stub-venue` compiles (40,952 bytes) |
 
 Reproduce:

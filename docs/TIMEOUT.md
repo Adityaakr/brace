@@ -118,9 +118,8 @@ What the program enforces on every crank (`src/policy.rs`, property-tested):
     outcome checker ships yet; `TIMEOUT_ATTEST_POLICY=sign-when-due` signs the
     due legs of the plays named in `TIMEOUT_ATTEST_PLAYS`, for rehearsals
     only.
-- **Dry runs send nothing.** Without `--send` the keeper simulates each leg
-  with its signatures zeroed, so the RPC never holds a transaction it could
-  land.
+- **Dry runs sign nothing.** Without `--send` the keeper simulates each leg
+  unsigned, so the RPC never holds a transaction it could land.
 - **Keepers.** Anyone can crank. A keeper chooses only *when* within the
   window, and earns the per-leg tip the owner pre-funded in the play account.
 - **Exit.** The owner can `cancel` at any time. The client pairs it with a
