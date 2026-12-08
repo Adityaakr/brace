@@ -63,6 +63,8 @@ export function parseMarketStatsList(body: { markets?: RawMarketStats[] } | RawM
 }
 
 export const STATS_TTL_MS = 15_000;
+/** Past the TTL, stats up to this old are served at once while one refresh runs behind them. */
+export const STATS_SWR_MS = 120_000;
 const COOLDOWN_MS = 30_000;
 let failedUntil = 0;
 let lastStats: IoStats | undefined;
@@ -74,7 +76,7 @@ const statsMemo = memo(async () => {
     retries: 1,
   });
   return parseMarketStatsList(body);
-}, STATS_TTL_MS);
+}, STATS_TTL_MS, Date.now, { swrMs: STATS_SWR_MS });
 
 /** Live stats by symbol, or null when Phoenix is unavailable and nothing is cached. Never throws. */
 export async function getMarketStats(stats?: IoStats): Promise<Map<string, MarketStats> | null> {

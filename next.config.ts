@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // "use cache" entries are served stale until they expire while Next refreshes
+  // them in the background, instead of making the first visitor after each
+  // revalidate window wait on Phoenix and the crowd sources (lib/cache/swr-handler.cjs).
+  cacheHandlers: { default: require.resolve("./lib/cache/swr-handler.cjs") },
   partialPrefetching: true,
   // Keep the repo free of the auto-generated AGENTS.md block.
   agentRules: false,

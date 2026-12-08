@@ -62,7 +62,7 @@ const marketsMemo = memo(async () => {
     retries: 2,
   });
   return parseMarkets(raws);
-}, MARKETS_TTL_MS);
+}, MARKETS_TTL_MS, Date.now, { swrMs: 30 * 60_000 });
 
 /** After a failed markets fetch with nothing cached, wait this long before asking Phoenix again. */
 export const MARKETS_RETRY_COOLDOWN_MS = 30_000;

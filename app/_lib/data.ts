@@ -151,22 +151,40 @@ export async function getWalletView(address: string, now: number, opts: { track?
 /* ---------- receipts store (short memo: one storage read per burst) ---------- */
 
 const STORE_TTL_MS = 30_000;
-const storeMemo = new Map<string, { at: number; p: Promise<unknown> }>();
+const storeMemo = new Map<string, { at: number; p: Promise<unknown>; value?: unknown; settled?: boolean }>();
+/** Past the TTL, a stored value this old is still served at once while one re-read runs behind it. */
+const STORE_SWR_MS = 10 * 60_000;
 
 async function readStore<T>(key: string): Promise<T | null> {
   const hit = storeMemo.get(key);
   const t = Date.now();
-  if (hit && t - hit.at < STORE_TTL_MS) return hit.p as Promise<T | null>;
-  const p = (async () => {
-    try {
-      return await getStore().getJSON<T>(key);
-    } catch {
-      return null; // storage not configured or unreachable: callers show their empty state
-    }
-  })();
-  storeMemo.set(key, { at: t, p });
-  if (storeMemo.size > 200) storeMemo.delete(storeMemo.keys().next().value!);
-  return p;
+  // Fresh: the value, or the read in flight. A refresh in flight still answers with the value it replaces.
+  if (hit && t - hit.at < STORE_TTL_MS) return hit.settled ? (hit.value as T | null) : (hit.p as Promise<T | null>);
+  const load = () => {
+    const entry: { at: number; p: Promise<unknown>; value?: unknown; settled?: boolean } = { at: t, p: Promise.resolve(null), value: hit?.value, settled: hit?.settled };
+    entry.p = (async () => {
+      try {
+        const v = await getStore().getJSON<T>(key);
+        entry.value = v;
+        entry.settled = true;
+        return v;
+      } catch {
+        // Storage not configured or unreachable: a recent value beats the empty state.
+        if (hit?.settled) return hit.value as T | null;
+        return null;
+      }
+    })();
+    storeMemo.delete(key);
+    storeMemo.set(key, entry);
+    if (storeMemo.size > 200) storeMemo.delete(storeMemo.keys().next().value!);
+    return entry.p as Promise<T | null>;
+  };
+  // Stale but recent (the blob read takes ~0.5 s): answer with it and re-read once behind it.
+  if (hit?.settled && t - hit.at < STORE_TTL_MS + STORE_SWR_MS) {
+    void load();
+    return hit.value as T | null;
+  }
+  return load();
 }
 
 export async function getReceipt(slug: string): Promise<Result<Receipt> | null> {
@@ -246,7 +264,9 @@ export async function getVenueScan(now: number): Promise<VenueRisk | null> {
     try {
       after(async () => {
         try {
-          if (await refreshVenueRisk()) storeMemo.delete(VENUE_KEY);
+          // Mark the cached scan stale, not gone: the next read answers with it and re-reads the new one.
+          const h = (await refreshVenueRisk()) ? storeMemo.get(VENUE_KEY) : undefined;
+          if (h) h.at = Date.now() - STORE_TTL_MS;
         } catch (err) {
           console.error("venue risk refresh failed", err);
         }

@@ -60,6 +60,38 @@ export interface TerminalData {
   now: number;
 }
 
+/**
+ * The first paint's market data within a budget. The browser goes live on
+ * Phoenix's WebSocket as soon as it loads, so a snapshot a minute old paints
+ * the same terminal: when the fresh read is slower than `budgetMs`, the last
+ * one for this market (at most `maxAgeMs` old) answers instead, and the fresh
+ * one still lands in the cache for the next view. Phoenix's candles, book and
+ * fills calls take 0.2-2.6 s when it is slow (docs/PERF.md, terminal), which
+ * was the whole of /trade's server time.
+ */
+const lastSnap = new Map<string, { at: number; value: unknown }>();
+export async function withinBudget<T>(key: string, fresh: Promise<T>, budgetMs: number, maxAgeMs: number, now = Date.now()): Promise<T> {
+  const keep = fresh.then((v) => {
+    lastSnap.set(key, { at: Date.now(), value: v });
+    if (lastSnap.size > 600) lastSnap.delete(lastSnap.keys().next().value!);
+    return v;
+  });
+  const last = lastSnap.get(key);
+  if (!last || now - last.at > maxAgeMs) return keep;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<T>((resolve) => {
+    timer = setTimeout(() => resolve(last.value as T), budgetMs);
+  });
+  try {
+    return await Promise.race([keep, late]);
+  } finally {
+    clearTimeout(timer);
+    keep.catch(() => {});
+  }
+}
+
+const BUDGET_MS = 150;
+
 export async function getTerminalData(symbol: string, now: number): Promise<TerminalData | null> {
   const sym = symbol.toUpperCase();
   const [view, markets] = await Promise.all([getMarketsView(now), getMarkets()]);
@@ -68,9 +100,9 @@ export async function getTerminalData(symbol: string, now: number): Promise<Term
   if (!row || !info) return null;
 
   const [candles, book, trades, vol, ladders] = await Promise.all([
-    getCandles(sym, { timeframe: DEFAULT_TF, limit: 300 }, now).catch(() => [] as Candle[]),
-    getOrderbook(sym, 60).catch(() => null),
-    getTrades(sym, 40).catch(() => []),
+    withinBudget(`c:${sym}`, getCandles(sym, { timeframe: DEFAULT_TF, limit: 300 }, now), BUDGET_MS, 120_000).catch(() => [] as Candle[]),
+    withinBudget(`b:${sym}`, getOrderbook(sym, 60), BUDGET_MS, 60_000).catch(() => null),
+    withinBudget(`t:${sym}`, getTrades(sym, 40), BUDGET_MS, 60_000).catch(() => []),
     // A cold estimate gets 2.5 s; after that the page paints on config vol (labelled) and the next view is live.
     liveVolFor(sym, info.assetClass ?? row.assetClass, 2_500),
     crowdLadders(sym).catch(() => [] as Ladder[]),
