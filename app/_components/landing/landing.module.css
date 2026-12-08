@@ -78,9 +78,10 @@
   overflow: visible;
   filter: drop-shadow(0 0 0.06em rgb(139 108 255 / 0.75)) drop-shadow(0 0 0.22em rgb(139 108 255 / 0.4));
 }
+/* No text-shadow: LCP measures a word by its painted area, glow included, and a
+ * glowing "Neutralize" flipping in at 11 s outsized the h1 and became the LCP. */
 .h1Word {
   color: var(--violet);
-  text-shadow: 0 0 0.6em rgb(139 108 255 / 0.3);
 }
 .h2 {
   max-width: 820px;
