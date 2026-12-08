@@ -62,6 +62,30 @@ test("a route change lands on the new page, fully visible", async ({ page }) => 
   await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => String((a as CSSAnimation).animationName).startsWith("m-page")).length), { timeout: 3000 }).toBe(0);
 });
 
+/** The hero's second line as shown: the struck word, then each slot's current word (not one rolling away). */
+const heroLine = (page: import("@playwright/test").Page) =>
+  page.evaluate(() => {
+    const line = document.querySelector("h1 [data-slot]")?.parentElement;
+    if (!line) return "";
+    const struck = line.querySelector(".strike")?.textContent ?? "";
+    const words = [...line.querySelectorAll("[data-slot]")].map((s) => s.querySelector("[data-cur]")?.textContent ?? "");
+    return [struck, ...words].join(" ");
+  });
+
+test("the hero strikes Survive, lands the line, then flips it while the heading reads one sentence", async ({ page }) => {
+  await page.goto("/");
+  const h1 = page.getByRole("heading", { level: 1 });
+  expect(await heroLine(page)).toBe("Survive Hedge all the news.");
+  // The first flip comes after the opening (about 1.7 s) and one hold (2.6 s).
+  await expect.poll(() => heroLine(page), { timeout: 9000 }).toBe("Survive Protect your positions.");
+  await expect(h1).toHaveAccessibleName("Brace Markets: Stay leveraged. Hedge all the news.");
+  // Nothing below the headline moves while it flips.
+  const sub = page.locator("h1 + p");
+  const y = await sub.evaluate((e) => e.getBoundingClientRect().top);
+  await expect.poll(() => heroLine(page), { timeout: 6000 }).toBe("Survive Hedge every event.");
+  expect(await sub.evaluate((e) => e.getBoundingClientRect().top)).toBe(y);
+});
+
 test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
@@ -74,5 +98,12 @@ test.describe("reduced motion", () => {
     expect(opacities.every((o) => o === "1")).toBe(true);
     // Below-fold tickers are never set back to zero.
     expect(await page.locator(".tk[data-armed]").count()).toBe(0);
+  });
+
+  test("the hero shows the struck word and the first line, and never flips", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForTimeout(5500);
+    expect(await heroLine(page)).toBe("Survive Hedge all the news.");
+    expect(await page.locator("h1 .flip-out").count()).toBe(0);
   });
 });

@@ -92,9 +92,8 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
 test("one headline everywhere: hero, footer, title, description and social card", async ({ page, request }) => {
   const line = "Stay leveraged. Hedge all the news.";
   await page.goto("/");
-  // The hero strikes "Survive" before "Hedge"; the struck word is visual only, so readers hear the line.
+  // The hero strikes "Survive" before "Hedge", then flips the line; that is visual only, so readers hear the line.
   await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(`Brace Markets: ${line}`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Brace Markets: Stay leveraged. Survive Hedge all the news.`);
   await expect(page.locator("footer").getByText(line, { exact: true })).toBeVisible();
   await expect(page).toHaveTitle(`Brace Markets: ${line}`);
   for (const sel of ['meta[name="description"]', 'meta[property="og:description"]', 'meta[name="twitter:description"]']) {

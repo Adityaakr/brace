@@ -36,9 +36,10 @@ import { BACKTEST, pooled } from "../../_lib/backtest";
 import { getLanding, rungAt, venueNow, type Ladder, type LandingData } from "../../_lib/landing";
 import { eventHref, tradeHref } from "../../_lib/links";
 import { sparks } from "../../_lib/spark";
-import { HEADLINE, HERO_HEADLINE, SUBLINE } from "../../_lib/headline";
+import { HEADLINE, SUBLINE } from "../../_lib/headline";
 import { requestNow } from "../../_lib/time";
 import { EVENT_TYPES, movesSummary, weekDays } from "../../_lib/week";
+import { HeroHeadline } from "./HeroHeadline";
 import s from "./landing.module.css";
 
 
@@ -123,17 +124,10 @@ export function Hero() {
         </Suspense>
         <h1 id="hero-h" className={s.h1}>
           <span className="sr-only">Brace Markets: </span>
-          {/* Line 1, then "~~Survive~~ Hedge" and "all the news.", which wrap as two pieces where the
-              row is too narrow for both. Inline pieces, not blocks, so the h1 stays one text paint (the
-              page's LCP). The struck word is visual only: readers hear the HEADLINE. */}
-          <span className={s.h1Grad}>{HERO_HEADLINE.first}</span> <br />
-          <span className={s.h1Piece}>
-            <span className={`${s.h1Struck} strike`} aria-hidden="true">
-              {HERO_HEADLINE.struck}
-            </span>{" "}
-            <span className={`${s.h1Word} strike-in`}>{HERO_HEADLINE.word}</span>
-          </span>{" "}
-          <span className={`${s.h1Piece} ${s.h1Grad}`}>{HERO_HEADLINE.rest}</span>
+          {/* "Stay leveraged." / "~~Survive~~ Hedge all the news.", whose verb and rest then flip
+              (HeroHeadline.tsx). Server-rendered in its first state, so the h1 is one text paint
+              (the page's LCP); readers hear HEADLINE. */}
+          <HeroHeadline />
         </h1>
         <p className={s.heroSub}>{SUBLINE}</p>
         <Suspense fallback={<p className={s.heroLive} aria-hidden="true" />}>

@@ -7,8 +7,10 @@ import { BRAND_NAME } from "./brand";
  * e2e/smoke.spec.ts checks the hero, footer, title and description agree.
  *
  * The hero sets it in two lines with one word struck out: "Stay leveraged." /
- * "~~Survive~~ Hedge all the news." The struck word is visual only (hidden
- * from screen readers); every plain-text place reads HEADLINE.
+ * "~~Survive~~ Hedge all the news." Then the verb and the rest of the line
+ * flip through HERO_FLIPS. The struck word and the flips are visual only
+ * (hidden from screen readers, who hear HEADLINE); every plain-text place
+ * reads HEADLINE.
  */
 export const HERO_HEADLINE = {
   first: "Stay leveraged.",
@@ -16,6 +18,23 @@ export const HERO_HEADLINE = {
   word: "Hedge",
   rest: "all the news.",
 } as const;
+
+/**
+ * The pairs the hero's second line flips through after "~~Survive~~": the verb
+ * (violet) and the rest (the gradient ink), about 2.6 s each, then back to the
+ * first. The first is the line itself. Each reads as a sentence on its own,
+ * and each names something Brace does: hedge on World, protect (shield, floor)
+ * and neutralize (the ticket) a position, through the releases on its calendar.
+ * Keep the widest pair ("Protect your positions.") the widest: the hero's row
+ * breaks in landing.module.css are set from it.
+ */
+export const HERO_FLIPS: readonly { verb: string; rest: string }[] = [
+  { verb: HERO_HEADLINE.word, rest: HERO_HEADLINE.rest },
+  { verb: "Protect", rest: "your positions." },
+  { verb: "Hedge", rest: "every event." },
+  { verb: "Neutralize", rest: "the Fed." },
+  { verb: "Hedge", rest: "CPI." },
+];
 
 export const HEADLINE = `${HERO_HEADLINE.first} ${HERO_HEADLINE.word} ${HERO_HEADLINE.rest}`;
 
