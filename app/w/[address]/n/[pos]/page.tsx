@@ -112,7 +112,7 @@ async function Ticket({ params, searchParams }: Pick<Props, "params" | "searchPa
         serverNow={now}
         events={upcoming}
         initialPlay={PLAYS.find((x) => x === sp.play)}
-        initialTarget={typeof sp.lev === "string" && Number(sp.lev) >= 1 ? Number(sp.lev) : undefined}
+        initialTarget={typeof sp.lev === "string" && sp.lev !== "" && Number(sp.lev) >= 0 ? Number(sp.lev) : undefined}
       />
     </div>
   );

@@ -89,8 +89,9 @@ export function NeutralizeTicket({
   const curLev = p.collateral > 0 ? p.notional / p.collateral : 0;
 
   const defaultTarget = Math.max(1, Math.min(5, Math.floor(curLev / 2) || 1));
+  // 0 is "Flat": close the whole position before the print and reopen it after (the Hedge section's "Go flat").
   const [target, setTarget] = useState(() =>
-    initialTarget && initialTarget >= 1 && initialTarget < curLev ? Math.floor(initialTarget) : defaultTarget,
+    initialTarget === 0 ? 0 : initialTarget && initialTarget >= 1 && initialTarget < curLev ? Math.floor(initialTarget) : defaultTarget,
   );
   const [cutWhen, setCutWhen] = useState<CutWhen>(serverNow > release - 5 * MIN ? "now" : "t-5");
   const [restoreWhen, setRestoreWhen] = useState<RestoreWhen>("window-end");
@@ -432,19 +433,19 @@ export function NeutralizeTicket({
                   </span>
                   <input
                     type="range"
-                    min={1}
+                    min={0}
                     max={Math.max(1, Math.floor(curLev))}
                     step={0.5}
                     value={target}
                     onChange={(e) => setTarget(Number(e.target.value))}
-                    aria-valuetext={`${target}x`}
+                    aria-valuetext={target === 0 ? "flat, 0x" : `${target}x`}
                   />
                   <span className={n.presets}>
-                    {[2, 3, 5, 10]
+                    {[0, 2, 3, 5, 10]
                       .filter((x) => x < curLev)
                       .map((x) => (
                         <button key={x} type="button" className={n.preset} aria-pressed={target === x} onClick={() => setTarget(x)}>
-                          {x}x
+                          {x === 0 ? "Flat" : `${x}x`}
                         </button>
                       ))}
                   </span>

@@ -116,6 +116,10 @@ test.describe("Neutralize dialog: a small cross SOL long", () => {
     // A preset reprices in place.
     await d.getByRole("button", { name: "2x", exact: true }).click();
     await expect(bar).toContainText("Cut SOL to 2x");
+    // Flat is a 0x target: close it all before the print, reopen after (the Hedge section's "Go flat").
+    await d.getByRole("button", { name: "Flat", exact: true }).click();
+    await expect(bar).toContainText("Cut SOL to 0x");
+    await expect(table.getByRole("row", { name: /Size through the print/ })).toContainText("0%");
 
     expect(errors).toEqual([]);
   });

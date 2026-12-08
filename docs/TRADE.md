@@ -25,7 +25,7 @@ wallet `solana:signTransaction` ─▶ POST /api/trade/send (allowlist, rebroadc
 
 | Play | What it does | Executes |
 |---|---|---|
-| **Timeout** | Reduce-only market cut to a target leverage before the print, and a buy-back after the window. | Yes. The cut is one tap. The restore is armed in the browser and is bounded by what the cut actually filled. |
+| **Timeout** | Reduce-only market cut to a target leverage before the print, and a buy-back after the window. A 0x target ("Flat") closes the whole position and reopens it after. | Yes. The cut is one tap. The restore is armed in the browser and is bounded by what the cut actually filled. |
 | **Shield** | Moves free cross margin into an isolated position for the window, then moves it back. No trading fees. | Yes. Both are Phoenix collateral transfers. It is blocked for cross positions or when no cross margin is free. |
 | **Hedge** | Buys the event outcome that hurts the position, on World. | Through brace-markets: an in-app wallet signature, or a venue deep link. It is quote-only where the jurisdiction gate says no. |
 | **Floor** | Buys a price ladder or touch contract that pays near liquidation. | Same as Hedge. Falls back to a touch contract when no ladder trades. |
