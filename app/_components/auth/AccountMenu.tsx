@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { inPrivyUi } from "@/lib/auth/privy-layer";
 import { exportWallet, signIn } from "@/lib/auth/store";
 import { refreshBalances } from "@/lib/wallet/balance";
 import { runWalletCheck, type CheckStep } from "@/lib/wallet/check-client";
@@ -109,7 +110,8 @@ export function AccountMenu() {
   useEffect(() => {
     if (!open) return;
     if (signer) void refreshBalances(signer.address, { maxAgeMs: 10_000 });
-    const onDoc = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
+    // Privy's signing confirmation (Test signing) is not "outside": the menu stays open to show the result.
+    const onDoc = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && !inPrivyUi(e.target) && setOpen(false);
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", onDoc);
     document.addEventListener("keydown", onKey);

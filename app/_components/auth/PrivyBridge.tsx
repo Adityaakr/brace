@@ -16,9 +16,11 @@
  * Brace Markets Privy app.
  */
 import { PrivyProvider, useLoginWithEmail, usePrivy, type User } from "@privy-io/react-auth";
+import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
 import { useCreateWallet, useExportWallet, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LOGIN_METHODS } from "@/lib/auth/config";
+import { withPrivyAbove } from "@/lib/auth/privy-layer";
 import { preferredWallet, publishAuth, registerAuthActions, useAuth, type AuthUser, type AuthWallet } from "@/lib/auth/store";
 import { privyChain } from "@/lib/wallet/network";
 import { attachExternalWallet } from "@/lib/wallet/store";
@@ -31,8 +33,26 @@ function themeAccent(): `#${string}` {
   return /^#[0-9a-f]{6}$/i.test(v) ? (v as `#${string}`) : "#8b6cff";
 }
 
+/**
+ * Privy's signing screen reads the chain it signs for (fee and balance display) and throws
+ * without an RPC for it. It runs in the browser, so it gets the public cluster endpoints:
+ * the private SOLANA_RPC_URL stays on the server, which builds, simulates and relays.
+ */
+function publicRpcs() {
+  const rpc = (http: string, ws: string, blockExplorerUrl: string) => ({
+    rpc: createSolanaRpc(http),
+    rpcSubscriptions: createSolanaRpcSubscriptions(ws),
+    blockExplorerUrl,
+  });
+  return {
+    "solana:mainnet": rpc("https://api.mainnet-beta.solana.com", "wss://api.mainnet-beta.solana.com", "https://solscan.io"),
+    "solana:devnet": rpc("https://api.devnet.solana.com", "wss://api.devnet.solana.com", "https://explorer.solana.com/?cluster=devnet"),
+  };
+}
+
 export default function PrivyBridge({ appId, clientId }: { appId: string; clientId?: string | null }) {
   const [accent] = useState(themeAccent);
+  const [rpcs] = useState(publicRpcs);
   return (
     <PrivyProvider
       appId={appId}
@@ -47,6 +67,7 @@ export default function PrivyBridge({ appId, clientId }: { appId: string; client
           loginMessage: HEADLINE,
           walletChainType: "solana-only",
         },
+        solana: { rpcs },
         embeddedWallets: {
           solana: { createOnLogin: "all-users" },
           ethereum: { createOnLogin: "off" },
@@ -171,7 +192,16 @@ function Bridge() {
         address: w.address,
         signTransaction: async (tx) => {
           const wallet = walletsRef.current.find((x) => x.address === w.address) ?? w;
-          return (await signTransaction({ transaction: tx, wallet, chain })).signedTransaction;
+          // Privy shows its confirmation, then a "signed" screen; the signature comes back when
+          // the trader closes that screen, so it says what closing it does.
+          const uiOptions = {
+            description: "Brace built and simulated this transaction. Approve to sign it with your Brace wallet.",
+            buttonText: "Approve",
+            successHeader: "Signed",
+            successDescription: "Close this and Brace sends it to Solana.",
+            isCancellable: true,
+          };
+          return (await withPrivyAbove(() => signTransaction({ transaction: tx, wallet, chain, options: { uiOptions } }))).signedTransaction;
         },
         disconnect: () => logout(),
       });

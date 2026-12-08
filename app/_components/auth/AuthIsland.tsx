@@ -2,14 +2,30 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 import { privyAppId, privyClientId } from "@/lib/auth/config";
 import { hasSessionHint, onLoadRequest, publishAuth, useAuth } from "@/lib/auth/store";
-import { useWallet } from "@/lib/wallet/store";
+import { attachExternalWallet, useWallet } from "@/lib/wallet/store";
 import { rememberBook } from "../shell/SideNav";
 
 // The SDK loads as its own chunk, only when needed.
 const PrivyBridge = dynamic(() => import("./PrivyBridge"), { ssr: false });
+
+/** A failure inside Privy's SDK takes down email sign-in, never the page: wallets keep working. */
+class PrivyBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(e: unknown) {
+    const raw = e instanceof Error ? e.message : String(e);
+    attachExternalWallet(null);
+    publishAuth({ phase: "ready", error: `Email sign-in stopped working (${raw.slice(0, 120)}). Reload the page to try again; browser wallets still connect.` });
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 // The connect modal loads the first time someone opens it.
 const ConnectModal = dynamic(() => import("./ConnectModal"), { ssr: false });
 
@@ -67,7 +83,11 @@ export function AuthIsland() {
 
   return (
     <>
-      {appId && load ? <PrivyBridge appId={appId} clientId={privyClientId()} /> : null}
+      {appId && load ? (
+        <PrivyBoundary>
+          <PrivyBridge appId={appId} clientId={privyClientId()} />
+        </PrivyBoundary>
+      ) : null}
       {modalUsed ? <ConnectModal /> : null}
     </>
   );
