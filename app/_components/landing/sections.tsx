@@ -6,6 +6,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { cache, Suspense } from "react";
+import { preload } from "react-dom";
 import { BraceMark, Wordmark } from "../Brand";
 import { Spark } from "../charts/Spark";
 import { Countdown } from "../Countdown";
@@ -111,6 +112,8 @@ const pctMove = (d: number) => `${(d * 100).toFixed(1)}%`;
 /* ---------- Hero ---------- */
 
 export function Hero() {
+  // The headline's roman (landing.module.css): preloaded here so only the landing fetches it early.
+  preload("/fonts/newsreader/newsreader-display-500.v1.woff2", { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
   return (
     <section className={s.hero} aria-labelledby="hero-h">
       <div className={s.heroLights} aria-hidden="true">

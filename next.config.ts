@@ -26,6 +26,10 @@ const nextConfig: NextConfig = {
     "/api/actions/odds/image": ["./app/_og/fonts/*.woff"],
   },
   reactStrictMode: true,
+  // Self-hosted fonts in public/fonts carry a version in their names (.v1), so they can be cached for good.
+  async headers() {
+    return [{ source: "/fonts/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }];
+  },
   // Old sections fold into the new ones; links people shared keep working.
   async redirects() {
     return [

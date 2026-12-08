@@ -117,6 +117,7 @@ The nav pill is 88 px, the dashboard is 22 px and the coverage container is 32 p
 |---|---|---|---|
 | Headings, figures, numerals | Inter Tight 600 / 500 | Inter Tight, via `next/font/google`, preloaded | SIL Open Font License 1.1 |
 | Body | Archivo 400 / 500 | Archivo, via `next/font/google`, `preload: false` | SIL Open Font License 1.1 |
+| Landing headline (the hero h1 only) | — | Newsreader 500 and 500 italic (the flipping verb), display optical size. Self-hosted from `public/fonts/newsreader/` (61 KB roman, 68 KB italic, latin, versioned `.v1`, served immutable), declared in `landing.module.css` with a Times New Roman fallback carrying next/font's metric overrides. Only the landing preloads the roman (`preload()` in `Hero`): `next/font` attached the preload to every route | SIL Open Font License 1.1 (`public/fonts/newsreader/OFL.txt`) |
 
 Both families are OFL, which allows self-hosting and web use. `next/font` self-hosts them from the app's own origin, so nothing loads from Google at runtime.
 
@@ -128,7 +129,7 @@ Sizes are font size / line height in px, with tracking in brackets.
 
 | Style | ≥ 1440 | 810–1439 | < 810 | Notes |
 |---|---|---|---|---|
-| h1 (hero) | 76 / 76 (−0.76) | 60 | 40 | Inter Tight 600, sentence case on the landing |
+| h1 (hero) | 76 / 76 (−1.52) | 60 | 40 (60 from 600 px) | Newsreader 500, the verb in its italic, sentence case on the landing |
 | h2 (section) | 64 / 76.8 (−1.5) | 48 | 32 | |
 | h3 (CTA) | 56 | 44 | 28 | |
 | h4 (feature row) | 48 / 57.6 | 40 | 32 | |
