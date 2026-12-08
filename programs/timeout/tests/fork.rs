@@ -617,7 +617,12 @@ fn prefunded_play_address_cannot_block_arm() {
         let err = h
             .send(h.arm_ixs(&data)[..1].to_vec(), &owner_seed)
             .expect_err("a live play must never be re-initialized");
-        assert!(err.contains("already in use"), "{err}");
+        // CreateAccount's refusal, not Allocate's: a live play never
+        // reaches the pre-funded path.
+        assert!(
+            err.contains("Create Account: account") && err.contains("already in use"),
+            "{err}"
+        );
         assert_eq!(h.play(play_id).status, PlayStatus::Armed as u8);
     }
 
@@ -640,27 +645,37 @@ fn prefunded_permission_address_cannot_block_arm() {
     let owner_seed = h.owner.seed.clone();
     let keeper_seed = h.keeper.seed.clone();
     let keeper = h.pk(&h.keeper.pubkey);
-    let play_id = 13;
-    let (play, _) = h.play_address(play_id);
-    let (delegate, _) = Harness::delegate_address(&play);
-    let permission = h.permission_address(&delegate);
-    h.send(
-        vec![solana_system_interface::instruction::transfer(
-            &keeper,
-            &permission,
-            1_000_000,
-        )],
-        &keeper_seed,
-    )
-    .expect("pre-fund the permission address");
-    let data = h.arm_data(play_id, 0);
-    h.send(h.arm_ixs(&data), &owner_seed)
-        .expect("arm must succeed on a pre-funded permission address");
-    assert_eq!(h.play(play_id).status, PlayStatus::Armed as u8);
-    assert!(
-        h.lamports(&permission) > 1_000_000,
-        "Phoenix funded it to rent"
-    );
+
+    // Below Phoenix's rent for the account, and well above it: the griefer
+    // picks the amount.
+    for (play_id, prefund) in [(13u64, 1_000_000u64), (15, 50_000_000)] {
+        let (play, _) = h.play_address(play_id);
+        let (delegate, _) = Harness::delegate_address(&play);
+        let permission = h.permission_address(&delegate);
+        h.send(
+            vec![solana_system_interface::instruction::transfer(
+                &keeper,
+                &permission,
+                prefund,
+            )],
+            &keeper_seed,
+        )
+        .expect("pre-fund the permission address");
+        let data = h.arm_data(play_id, 0);
+        h.send(h.arm_ixs(&data), &owner_seed)
+            .expect("arm must succeed on a pre-funded permission address");
+        assert_eq!(h.play(play_id).status, PlayStatus::Armed as u8);
+        let account = h.ctx.svm.get_account(&permission).expect("permission");
+        assert_eq!(account.owner, *PHOENIX_PROGRAM_ID, "Phoenix owns it");
+        assert!(account.lamports >= prefund);
+    }
+
+    // And the permission works: the cut lands through it.
+    let data = h.arm_data(13, 0);
+    h.set_time(data.window_start - 300);
+    h.send(vec![h.crank_ix(Tag::Cut, 13, 0, false)], &keeper_seed)
+        .expect("cut");
+    assert_eq!(h.position(), (SOL_ASSET_LOTS - CUT_LOTS) as i64);
 }
 
 /// Audit B7-03. The delegate slot of a crank must be the play's own delegate
