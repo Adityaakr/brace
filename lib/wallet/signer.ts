@@ -75,11 +75,26 @@ export function signerMode(): "sign" | "sign-and-send" | null {
 }
 
 /**
+ * `preflight`, but a "not enough SOL" from a balance read before a deposit is
+ * checked once more against a fresh read before the trader is refused.
+ */
+async function preflightFresh(opts: SignOptions): Promise<string> {
+  try {
+    return preflight(opts);
+  } catch (e) {
+    const address = walletSnapshot().address;
+    if (!(e instanceof SignerError) || e.code !== "insufficient-sol" || !address) throw e;
+    await refreshBalances(address);
+    return preflight(opts);
+  }
+}
+
+/**
  * Sign one serialized transaction with the active wallet; returns the signed
  * wire bytes for the server to relay. Throws `SignerError`.
  */
 export async function signWithBrace(tx: Uint8Array, opts: SignOptions = {}): Promise<Uint8Array> {
-  const address = preflight(opts);
+  const address = await preflightFresh(opts);
   if (!canSignCurrent().sign) throw signerError("unsupported", `${walletSnapshot().name ?? "This wallet"} can only sign and send by itself, which this step does not allow. Use another wallet.`);
   try {
     const signed = await withTimeout(signTransaction(tx), opts.timeoutMs ?? SIGN_TIMEOUT_MS);
@@ -96,7 +111,7 @@ export async function signWithBrace(tx: Uint8Array, opts: SignOptions = {}): Pro
  * Returns the signature bytes. No timeout: a late answer may still land.
  */
 export async function signAndSendWithBrace(tx: Uint8Array, opts: SignOptions = {}): Promise<Uint8Array> {
-  const address = preflight(opts);
+  const address = await preflightFresh(opts);
   try {
     const sig = await signAndSendTransaction(tx);
     setTimeout(() => void refreshBalances(address), 8_000);

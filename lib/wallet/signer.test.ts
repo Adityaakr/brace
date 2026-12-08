@@ -15,6 +15,9 @@ const wallet = {
   send: vi.fn(async () => new Uint8Array([9, 9])),
 };
 let sol: number | null = 1;
+/** What a fresh balance read finds (null: the read changes nothing). */
+let freshSol: number | null = null;
+let reads = 0;
 
 vi.mock("./store", () => ({
   walletSnapshot: () => ({ status: wallet.status, address: wallet.address, name: wallet.name }),
@@ -25,7 +28,10 @@ vi.mock("./store", () => ({
 }));
 vi.mock("./balance", () => ({
   knownSol: () => sol,
-  refreshBalances: async () => undefined,
+  refreshBalances: async () => {
+    reads++;
+    if (freshSol !== null) sol = freshSol;
+  },
 }));
 
 const { signWithBrace, signAndSendWithBrace, preflight, MIN_FEE_SOL } = await import("./signer");
@@ -41,6 +47,8 @@ beforeEach(() => {
   wallet.sign.mockReset().mockImplementation(async (tx: Uint8Array) => new Uint8Array([...tx, 1]));
   wallet.send.mockReset().mockImplementation(async () => new Uint8Array([9, 9]));
   sol = 1;
+  freshSol = null;
+  reads = 0;
 });
 
 describe("signWithBrace", () => {
@@ -69,6 +77,14 @@ describe("signWithBrace", () => {
     await expect(signWithBrace(TX)).rejects.toMatchObject({ code: "insufficient-sol" });
 
     expect(wallet.sign).not.toHaveBeenCalled();
+  });
+
+  it("reads the balance again before refusing, so a deposit just made counts", async () => {
+    sol = 0;
+    freshSol = 0.02;
+    await expect(signWithBrace(TX, { owner: OWNER })).resolves.toEqual(new Uint8Array([1, 2, 3, 1]));
+    expect(reads).toBe(1);
+    expect(wallet.sign).toHaveBeenCalledOnce();
   });
 
   it("does not block on an unknown balance", async () => {
