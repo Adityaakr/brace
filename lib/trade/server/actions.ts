@@ -407,22 +407,23 @@ async function planTransfer(req: Extract<BuildRequest, { action: "transfer" }>, 
   if (req.fromSubaccount === req.toSubaccount) throw new TradeError("Source and destination are the same.");
   checkSub(req.fromSubaccount);
   checkSub(req.toSubaccount);
-  const { buildTransferCollateralFlow } = await import("@ellipsis-labs/rise");
   await exchangeSnapshot(ctx.px, ctx.phx);
   const atoms = usdAtoms(req.amount);
-  const flow = await buildTransferCollateralFlow(
-    {
-      authority: ctx.authority as never,
-      traderPdaIndex: 0,
-      srcSubaccountIndex: req.fromSubaccount,
-      dstSubaccountIndex: req.toSubaccount,
-      amount: atoms,
-    },
-    ctx.px.client.ixs as never,
-  );
+  // The client's own builder. `buildTransferCollateralFlow` wants a client with
+  // `.addresses`, which `client.ixs` is not: every transfer threw before it was
+  // simulated (found by scripts/onchain-phoenix-sim.ts, Dec 8 2026). The flow
+  // only adds a ReallocTrader, a no-op for the existing subaccounts the app
+  // moves margin between (a new isolated position is opened by placeIsolated*).
+  const ix = await ctx.px.client.ixs.buildTransferCollateral({
+    authority: ctx.authority as never,
+    traderPdaIndex: 0,
+    srcSubaccountIndex: req.fromSubaccount,
+    dstSubaccountIndex: req.toSubaccount,
+    amount: atoms,
+  });
   const amt = (Number(atoms) / 1e6).toFixed(2);
   return plan({
-    ixs: flow.instructions as Instruction[],
+    ixs: [ix as Instruction],
     cuLimit: CU_LIMIT.transfer,
     summary:
       req.toSubaccount === 0

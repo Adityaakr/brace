@@ -93,6 +93,29 @@ describe("Phoenix API instructions", () => {
   });
 });
 
+describe("transfer between subaccounts", () => {
+  // Before Dec 8 2026 this went through buildTransferCollateralFlow with
+  // `client.ixs`, which has no `.addresses`: every transfer threw before it
+  // was simulated (scripts/onchain-phoenix-sim.ts, check P7).
+  it("builds one TransferCollateral with the client's own builder, in USDC atoms", async () => {
+    const seen: unknown[] = [];
+    const ix = { programAddress: "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih", data: new Uint8Array([1]) };
+    const px = {
+      snapshot: Promise.resolve({}),
+      snapshotAt: Date.now(),
+      client: { ixs: { buildTransferCollateral: async (p: unknown) => (seen.push(p), ix) } },
+    };
+    const ctx = { authority: A, config: readTradeConfig({}), px: px as never, phx: { calls: 0 }, routed: false };
+    const into = await planFor({ action: "transfer", authority: A, fromSubaccount: 0, toSubaccount: 2, amount: 12.5 }, ctx);
+    expect(seen[0]).toEqual({ authority: A, traderPdaIndex: 0, srcSubaccountIndex: 0, dstSubaccountIndex: 2, amount: BigInt(12_500_000) });
+    expect(into.ixs).toEqual([ix]);
+    expect(into.cuLimit).toBe(CU_LIMIT.transfer);
+    expect(into.summary).toMatch(/12\.50 USDC from cross into isolated subaccount 2/);
+    const back = await planFor({ action: "transfer", authority: A, fromSubaccount: 2, toSubaccount: 0, amount: 1 }, ctx);
+    expect(back.summary).toMatch(/subaccount 2 back to cross/);
+  });
+});
+
 describe("parseBuildRequest for terminal actions", () => {
   const base = { action: "order", authority: A, symbol: "SOL", side: "buy", size: 1, subaccountIndex: 0, slippageBps: 50, reduceOnly: false };
   it("accepts limit orders with post-only and triggers", () => {
