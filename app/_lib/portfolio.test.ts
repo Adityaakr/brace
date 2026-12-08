@@ -61,4 +61,22 @@ describe("portfolio parsers", () => {
     expect(volumeSince(fills, since, false)).toEqual({ usd: 1156.211929, partial: true });
     expect(volumeSince(fills, since, true).partial).toBe(false);
   });
+
+
+  it("reads a changed or truncated answer as no rows, never a crash", () => {
+    for (const bad of [null, {}, { data: null }, { data: "x" }, { data: [null, 1, "row"] }, { data: { 0: FILL } }]) {
+      expect(parseFills(bad as never)).toEqual([]);
+      expect(parseTransfers(bad as never)).toEqual([]);
+      expect(parseOrders(bad as never)).toEqual([]);
+    }
+    expect(parseFunding({ events: "nope" } as never)).toEqual([]);
+    expect(parsePnl({ not: "an array" })).toBeNull();
+    expect(parsePnl([null, "x"])).toBeNull();
+  });
+
+  it("keeps good rows next to junk ones, with numbers it cannot read as 0", () => {
+    const rows = parseFills({ data: [null, FILL, { ...FILL, price: "NaN", fees: undefined, timestamp: "garbage" }] });
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toMatchObject({ symbol: "SNDK", price: 0, fee: 0, at: 0 });
+  });
 });

@@ -82,6 +82,7 @@ export async function liveDataFor(address: string, now: number) {
     events = upcoming.filter((e) => keep.has(e.id));
   }
   return {
+    address,
     owner: account?.authority ?? address,
     seed: account ? seedFromAccount(account) : null,
     specs,
@@ -89,4 +90,20 @@ export async function liveDataFor(address: string, now: number) {
     events,
     now,
   };
+}
+
+/**
+ * Specs, asset classes and next releases for markets the page was not sent
+ * (a position opened after it loaded, or a server read that missed it), so
+ * the browser can price that position instead of hiding it. Symbols Phoenix
+ * does not list come back in `unknown`.
+ */
+export async function liveMarketsFor(symbols: string[], now: number) {
+  const markets = await getMarkets();
+  const want = new Set(symbols.filter((s) => markets.has(s)));
+  const { specs, classes } = specRows(markets.values(), want);
+  const upcoming = liveEvents(now, markets.values(), { back: 1 / 24, ahead: 30 });
+  const keep = new Set<string>();
+  for (const sym of want) for (const e of eventsFor(sym, classes[sym] ?? "crypto", upcoming, now).slice(0, EVENTS_PER_MARKET)) keep.add(e.id);
+  return { specs, classes, events: upcoming.filter((e) => keep.has(e.id)), unknown: symbols.filter((s) => !markets.has(s)) };
 }

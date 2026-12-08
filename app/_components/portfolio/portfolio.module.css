@@ -270,3 +270,31 @@
 .review dd {
   text-align: right;
 }
+
+/* The signed-in trader's other wallets, each with what it holds on Phoenix. */
+.others {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px 0;
+}
+.others ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.others li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.otherName {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

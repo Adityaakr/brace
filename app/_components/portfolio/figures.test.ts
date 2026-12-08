@@ -4,7 +4,7 @@ import type { RawTraderState } from "@/lib/phoenix/api";
 import { parseTerminalAccount, type MarketSpec } from "@/lib/terminal/account";
 import { signedPct, signedUsd, usd } from "@/lib/terminal/format";
 import { fmtUsd } from "../../_lib/format";
-import { figuresOf, fundsBlocked, positionView, subsOf, type WindowStats } from "./figures";
+import { figuresOf, fundsBlocked, playStep, positionView, settled, stateSummary, subsOf, type WindowStats } from "./figures";
 
 const SOL: MarketSpec = {
   symbol: "SOL",
@@ -91,3 +91,44 @@ describe("no signed zero", () => {
     expect(signedPct(-0.000001, 1)).toBe("0.0%");
   });
 });
+
+describe("other wallets: what a raw trader state holds", () => {
+  it("counts open positions in every subaccount and sums equity", () => {
+    const sum = stateSummary(raw)!;
+    expect(sum.positions).toBe(1);
+    expect(sum.equity).toBeCloseTo(0.958288, 6);
+    expect(sum.active).toBe(true);
+  });
+  it("reads a wallet Phoenix has never seen as no account, and junk as nothing", () => {
+    expect(stateSummary({ authority: "x", snapshot: { capabilities: { state: "uninitialized" }, subaccounts: [] } })).toEqual({ positions: 0, equity: 0, active: false });
+    expect(stateSummary(null)).toBeNull();
+    expect(stateSummary({ snapshot: "x" })).toBeNull();
+    expect(stateSummary({ snapshot: { subaccounts: [null, { positions: [{ basePositionLots: "abc" }, { basePositionLots: "0" }, { basePositionLots: "-5" }] }] } })).toMatchObject({ positions: 1 });
+  });
+});
+
+describe("after a transaction: has Phoenix shown it yet?", () => {
+  const acct = (fetchedAt: number, slot: number) => ({ fetchedAt, account: { slot } });
+  it("waits for a read at or past the slot it confirmed in", () => {
+    expect(settled({ slot: 100, since: 1_000 }, acct(2_000, 99))).toBe(false);
+    expect(settled({ slot: 100, since: 1_000 }, acct(2_000, 100))).toBe(true);
+    // A read from before the transaction never counts, whatever its slot.
+    expect(settled({ slot: 100, since: 1_000 }, acct(900, 120))).toBe(false);
+  });
+  it("without a slot (the wallet sent it), takes a read a few seconds later", () => {
+    expect(settled({ slot: null, since: 1_000 }, acct(2_000, 5))).toBe(false);
+    expect(settled({ slot: null, since: 1_000 }, acct(4_000, 5))).toBe(true);
+  });
+});
+
+describe("Timeout plays, in words", () => {
+  it("says what each phase does next", () => {
+    expect(playStep({ phase: "waiting-cut", opensAt: "1796760000" })).toMatch(/^cuts from Dec \d+, .* ET$/);
+    expect(playStep({ phase: "cut-due", closesAt: "1796760000" })).toMatch(/^cutting now, until/);
+    expect(playStep({ phase: "waiting-restore", opensAt: "1796760000" })).toMatch(/^cut; restores from/);
+    expect(playStep({ phase: "restore-due", closesAt: "1796760000" })).toMatch(/^restoring now/);
+    expect(playStep({ phase: "done" })).toBe("done");
+    expect(playStep({ phase: "expired" })).toBe("expired");
+  });
+});
+

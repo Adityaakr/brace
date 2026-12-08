@@ -34,5 +34,6 @@ export function seedFromAccount(a: Account): TerminalAccount {
     triggers: {},
     funding: {},
     fetchedAt: a.fetchedAt,
+    partial: true,
   };
 }

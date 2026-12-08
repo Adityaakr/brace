@@ -7,13 +7,15 @@
  * its frames schedule a re-read (debounced, at most one per 1.5 s), so the
  * terminal never has to merge deltas and can never drift from Phoenix.
  */
-import { parseTraderState } from "@/lib/phoenix/parse";
+import { isTraderState, parseTraderState } from "@/lib/phoenix/parse";
 import type { MarketInfo } from "@/lib/phoenix/markets";
 import type { RawTraderState } from "@/lib/phoenix/api";
 import type { Account, Position } from "@/lib/types";
 import { feed, type Feed } from "./feed";
 import { PHOENIX_API } from "@/lib/phoenix/api";
 import { slice, type Slice } from "./store";
+
+export { isTraderState };
 
 /** What the terminal needs per market to read trader state (sent once by the server). */
 export interface MarketSpec {
@@ -70,6 +72,8 @@ export interface TerminalAccount {
   /** Settled funding per position (`symbol:subaccount`), USD; positive = received. */
   funding: Record<string, number>;
   fetchedAt: number;
+  /** Built from the server's parsed snapshot: orders, triggers and funding are not read yet (the first browser read brings them). */
+  partial?: boolean;
 }
 
 export type AccountStatus =
@@ -218,13 +222,19 @@ export interface AccountHandle {
   status: Slice<AccountStatus>;
   /** Start reading and listening; returns the stop function. Idempotent per start. */
   start(): () => void;
-  /** Re-read now (after a confirmed transaction). */
+  /** Re-read now (after a confirmed transaction). Waits out a throttle backoff. */
   refresh(): void;
+  /** A trader's "Retry": read now even inside a backoff (still at most one read per 1.5 s). */
+  retry(): void;
+  /** Parse the last body again with the specs as they are now (after missing markets' specs arrived). */
+  reparse(): void;
 }
 
 const MIN_GAP_MS = 1_500;
 const DEBOUNCE_MS = 600;
 const POLL_MS = 20_000;
+/** A read that has not answered by now is abandoned, so one hung request can never freeze the account. */
+export const READ_TIMEOUT_MS = 10_000;
 /** Backoff after a throttled or failed read: 2 s, 4 s, 8 s … capped at the poll interval. */
 const BACKOFF_MS = 2_000;
 
@@ -238,6 +248,11 @@ export class PhoenixHttpError extends Error {
     this.name = "PhoenixHttpError";
   }
 }
+
+/** Shown over a copy kept on this device while the first read is in flight. */
+export const RESTORED_MESSAGE = "Refreshing from Phoenix…";
+/** Shown when Phoenix did not answer the browser and Brace's server answered with an older copy. */
+export const SERVER_COPY_MESSAGE = "Phoenix is not answering right now; this is the last copy Brace's server read. Retrying.";
 
 /** What a trader should read for a failed account read (never a bare "429"). */
 export function phoenixMessage(status: number | null): string {
@@ -262,28 +277,78 @@ export function nextDelay(failures: number, retryAfter: number | null): number {
   return Math.min(60_000, Math.max(exp, retryAfter ?? 0));
 }
 
+/** What a second source (Brace's server) answered: Phoenix's raw body, when it was read, and whether it is an older copy. */
+export interface FallbackRead {
+  state: RawTraderState;
+  fetchedAt: number;
+  stale: boolean;
+}
+
 export interface AccountHandleOptions {
   /** A snapshot the server already read: shown at once, and the first browser read waits for the poll. */
   seed?: TerminalAccount | null;
   /** Read at once even with a fresh seed (the seed lacks orders, triggers and funding). */
   readNow?: boolean;
   feed?: () => Feed;
+  /**
+   * The last good copy kept on this device, painted (marked as a saved copy)
+   * when there is no seed, so a reload while Phoenix is slow or throttled
+   * never shows an empty account. Called in start(), never in render.
+   */
+  restore?: () => TerminalAccount | null;
+  /** Called with every good read, to keep that copy. */
+  persist?: (a: TerminalAccount) => void;
+  /**
+   * A second source for the same raw trader state (Brace's server, another
+   * IP), asked when the browser's own read fails: a blocked or throttled
+   * browser still sees its positions. Null when it has nothing either.
+   */
+  fallback?: () => Promise<FallbackRead | null>;
 }
 
 /**
  * A handle on one trader's account. Creating it has no side effects (safe in
  * render); `start()` reads the state and listens for changes until stopped.
+ *
+ * Positions never silently disappear: a failed read keeps the last good
+ * account on screen (status "error" with `last`), a hung read is abandoned
+ * after READ_TIMEOUT_MS, an optional second source is asked before giving
+ * up, and an optional saved copy paints while the first read is in flight.
  */
 export function accountHandle(authority: string | null, specs: Map<string, MarketSpec>, f: (() => Feed) | AccountHandleOptions = feed): AccountHandle {
   const opts: AccountHandleOptions = typeof f === "function" ? { feed: f } : f;
   const subscribeFeed = opts.feed ?? feed;
   const seed = opts.seed && authority && opts.seed.authority === authority ? opts.seed : null;
-  const status = slice<AccountStatus>(seed ? { phase: "ready", data: seed } : authority ? { phase: "loading", authority } : { phase: "signed-out" });
+  // A seed the server served from its stale cache is labelled as such from the first paint (server and browser agree).
+  const first: AccountStatus = seed
+    ? seed.account.stale
+      ? { phase: "error", authority: seed.authority, message: RESTORED_MESSAGE, last: seed }
+      : { phase: "ready", data: seed }
+    : authority
+      ? { phase: "loading", authority }
+      : { phase: "signed-out" };
+  const status = slice<AccountStatus>(first);
   let kick: () => void = () => undefined;
+  let force: () => void = () => undefined;
+  /** The last body parsed, so new specs can re-price it without another read. */
+  let lastBody: { raw: RawTraderState; at: number; stale: boolean } | null = null;
+
+  const lastGood = (): TerminalAccount | null => {
+    const cur = status.get();
+    return cur.phase === "ready" ? cur.data : cur.phase === "error" ? cur.last : null;
+  };
+
   return {
     authority,
     status,
     refresh: () => kick(),
+    retry: () => force(),
+    reparse() {
+      if (!lastBody || !authority) return;
+      const data = parseTerminalAccount(lastBody.raw, specs, lastBody.at);
+      const cur = status.get();
+      status.set(cur.phase === "error" ? { ...cur, last: data } : { phase: "ready", data });
+    },
     start() {
       if (!authority) return () => undefined;
       let stopped = false;
@@ -306,6 +371,34 @@ export function accountHandle(authority: string | null, specs: Map<string, Marke
         }, ms);
       };
 
+      /** The browser's own read of Phoenix, abandoned after READ_TIMEOUT_MS. */
+      const direct = async (): Promise<RawTraderState> => {
+        const ac = new AbortController();
+        const t = setTimeout(() => ac.abort(), READ_TIMEOUT_MS);
+        try {
+          const r = await fetch(`${PHOENIX_API}/v1/trader/state/${authority}`, { cache: "no-store", signal: ac.signal });
+          if (!r.ok) throw new PhoenixHttpError(r.status, retryAfterMs(r.headers.get("retry-after")));
+          const body = (await r.json()) as RawTraderState | { error?: string };
+          // Phoenix's edge sometimes answers a throttle as 200 {"error":"rate_limited"}.
+          if ("error" in body && body.error) throw new PhoenixHttpError(body.error === "rate_limited" ? 429 : 502, null);
+          if (!isTraderState(body, authority)) throw new PhoenixHttpError(502, null);
+          return body;
+        } finally {
+          clearTimeout(t);
+        }
+      };
+
+      const accept = (raw: RawTraderState, at: number, stale: boolean) => {
+        lastBody = { raw, at, stale };
+        const data = parseTerminalAccount(raw, specs, at);
+        if (stale) {
+          status.set({ phase: "error", authority, message: SERVER_COPY_MESSAGE, last: data });
+        } else {
+          status.set({ phase: "ready", data });
+          opts.persist?.(data);
+        }
+      };
+
       const read = async () => {
         if (stopped) return;
         if (inflight) {
@@ -316,21 +409,21 @@ export function accountHandle(authority: string | null, specs: Map<string, Marke
         lastAt = Date.now();
         wait = null;
         try {
-          const r = await fetch(`${PHOENIX_API}/v1/trader/state/${authority}`, { cache: "no-store" });
-          if (!r.ok) throw new PhoenixHttpError(r.status, retryAfterMs(r.headers.get("retry-after")));
-          const body = (await r.json()) as RawTraderState | { error?: string };
-          // Phoenix's edge sometimes answers a throttle as 200 {"error":"rate_limited"}.
-          if ("error" in body && body.error) throw new PhoenixHttpError(body.error === "rate_limited" ? 429 : 502, null);
+          const body = await direct();
           failures = 0;
-          if (!stopped) status.set({ phase: "ready", data: parseTerminalAccount(body as RawTraderState, specs) });
+          if (!stopped) accept(body, Date.now(), false);
         } catch (e) {
           failures++;
           const http = e instanceof PhoenixHttpError ? e : null;
           wait = nextDelay(failures, http?.retryAfterMs ?? null);
-          const cur = status.get();
-          const last = cur.phase === "ready" ? cur.data : cur.phase === "error" ? cur.last : null;
-          if (!stopped) {
-            status.set({ phase: "error", authority, message: phoenixMessage(http?.status ?? null), last });
+          // Before saying Phoenix failed, ask the second source (it reads from another IP).
+          const alt = opts.fallback && !stopped ? await opts.fallback().catch(() => null) : null;
+          if (!stopped && alt && isTraderState(alt.state, authority) && (!lastBody || alt.fetchedAt >= lastBody.at)) {
+            accept(alt.state, alt.fetchedAt, alt.stale);
+            // A fresh answer from the server: the account is current, keep polling at the normal pace.
+            if (!alt.stale) wait = Math.max(MIN_GAP_MS, Math.min(wait, POLL_MS));
+          } else if (!stopped) {
+            status.set({ phase: "error", authority, message: phoenixMessage(http?.status ?? null), last: lastGood() });
           }
         } finally {
           inflight = false;
@@ -347,7 +440,21 @@ export function accountHandle(authority: string | null, specs: Map<string, Marke
       };
 
       kick = () => schedule(0);
-      if (seed && !opts.readNow && Date.now() - seed.fetchedAt < POLL_MS) {
+      force = () => {
+        if (stopped) return;
+        wait = null;
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        schedule(0);
+      };
+      // No seed: paint the copy kept on this device while the first read is in flight.
+      if (status.get().phase === "loading" && opts.restore) {
+        const saved = opts.restore();
+        if (saved && saved.authority === authority) status.set({ phase: "error", authority, message: RESTORED_MESSAGE, last: saved });
+      }
+      if (seed && !seed.account.stale && !opts.readNow && Date.now() - seed.fetchedAt < POLL_MS) {
         lastAt = seed.fetchedAt;
         poll = setTimeout(() => schedule(0), Math.max(MIN_GAP_MS, POLL_MS - (Date.now() - seed.fetchedAt)));
       } else {
@@ -357,6 +464,7 @@ export function accountHandle(authority: string | null, specs: Map<string, Marke
       return () => {
         stopped = true;
         kick = () => undefined;
+        force = () => undefined;
         off();
         if (timer) clearTimeout(timer);
         if (poll) clearTimeout(poll);

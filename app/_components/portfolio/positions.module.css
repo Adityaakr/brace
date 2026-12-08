@@ -18,6 +18,32 @@
   color: var(--text);
   font-size: 12.5px;
 }
+/* After a transaction: confirmed on Solana, then shown by Phoenix. */
+.sync {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 12.5px;
+}
+.sync[data-state="shown"] {
+  border-color: var(--up);
+}
+.sync[data-state="late"] {
+  border-color: var(--watch);
+}
+/* A text-sized action inside a status line. */
+.inline {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cyan);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
 .card {
   display: grid;
   gap: 14px;
@@ -166,6 +192,7 @@
   color: var(--critical);
 }
 .none {
+  margin: 0;
   color: var(--text-3);
   font-size: 12px;
 }

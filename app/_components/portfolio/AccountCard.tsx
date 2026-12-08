@@ -4,6 +4,7 @@ import { signedUsd, usd } from "@/lib/terminal/format";
 import { figuresOf, subsOf, type FundsMode, type WindowStats } from "./figures";
 import { FundsButtons } from "./FundsButtons";
 import { useLive, useLiveAccount } from "./live";
+import { RetryButton } from "./Retry";
 import s from "./portfolio.module.css";
 
 const pct = (f: number) => `${(f * 100).toFixed(1)}%`;
@@ -85,7 +86,7 @@ export function AccountCard({ stats, wallet, initial }: { stats: WindowStats; wa
 }
 
 /** The PnL chart's empty state, from the live account so it never contradicts the card beside it. */
-export function PnlEmpty({ readOnly }: { readOnly: boolean }) {
+export function PnlEmpty({ readOnly, failed = false }: { readOnly: boolean; failed?: boolean }) {
   const { acct, status } = useLiveAccount();
   const [title, body] = !acct
     ? status.phase === "error"
@@ -93,14 +94,18 @@ export function PnlEmpty({ readOnly }: { readOnly: boolean }) {
       : ["Reading your Phoenix account…", "The chart appears once Phoenix publishes this account's hourly PnL."]
     : acct.state === "missing"
       ? ["No Phoenix account yet.", readOnly ? "This wallet has never deposited on Phoenix." : "Deposit USDC to activate your account and start trading."]
-      : [
-          "Your PnL chart starts after the first full hour.",
-          `Phoenix publishes PnL hourly once an account has traded for a full hour. Until then: ${usd(acct.account.totalEquity)} equity, ${signedUsd(acct.unrealizedPnl)} unrealized, and the card shows PnL since your first deposit.`,
-        ];
+      : failed
+        ? // The history read failed: say so, never "starts after the first hour" for an account that has traded for months.
+          ["PnL history could not be read right now.", `Phoenix did not answer for this account's hourly PnL. Now: ${usd(acct.account.totalEquity)} equity, ${signedUsd(acct.unrealizedPnl)} unrealized.`]
+        : [
+            "Your PnL chart starts after the first full hour.",
+            `Phoenix publishes PnL hourly once an account has traded for a full hour. Until then: ${usd(acct.account.totalEquity)} equity, ${signedUsd(acct.unrealizedPnl)} unrealized, and the card shows PnL since your first deposit.`,
+          ];
   return (
-    <div className="empty" data-testid="pnl-empty">
+    <div className="empty" data-testid="pnl-empty" data-failed={failed && acct && acct.state !== "missing" ? "" : undefined}>
       <strong>{title}</strong>
       <p>{body}</p>
+      {failed && acct && acct.state !== "missing" ? <RetryButton /> : null}
     </div>
   );
 }

@@ -8,4 +8,8 @@
  */
 export { AccountCard, PnlEmpty } from "./AccountCard";
 export { LiveAccount, PositionCount } from "./live";
+export { LiveOrders } from "./LiveOrders";
+export { OtherWallets } from "./OtherWallets";
 export { PositionCards } from "./PositionCards";
+export { Protection } from "./Protection";
+export { RetryButton } from "./Retry";

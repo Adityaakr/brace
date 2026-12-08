@@ -8,11 +8,11 @@ import { fmtPrice, fmtUsd, fmtUsdCompact, shortAddr } from "../../_lib/format";
 import { liveDataFor } from "../../_lib/live";
 import { tradeHref } from "../../_lib/links";
 import type { EventExposure, Position } from "../../_lib/model";
-import { getFills, getFunding, getOrders, getSummary, getTransfers, RANGES, volumeSince, type Range } from "../../_lib/portfolio";
+import { getFills, getFunding, getOrders, getSummary, getTransfers, RANGES, volumeSince, type Fill, type Range, type Read } from "../../_lib/portfolio";
 import { RiskMatrix } from "../book/RiskMatrix";
 import { PnlChart } from "../charts/PnlChart";
 import type { WindowStats } from "./AccountCard";
-import { AccountCard, LiveAccount, PnlEmpty, PositionCards, PositionCount } from "./client";
+import { AccountCard, LiveAccount, LiveOrders, OtherWallets, PnlEmpty, PositionCards, PositionCount, Protection, RetryButton } from "./client";
 import { VenuePositions } from "./VenuePositions";
 import { WorldPositions } from "../world/WorldPositions";
 import type { FundsMode } from "./figures";
@@ -52,7 +52,7 @@ function when(ms: number): string {
  * wallet) drop the funds buttons and Neutralize actions.
  */
 export async function Portfolio({ address, now, tab, range, base, readOnly, action }: { address: string; now: number; tab: Tab; range: Range; base: string; readOnly: boolean; action?: FundsMode | null }) {
-  const [view, account, summary, bal, fills] = await Promise.all([
+  const [view, account, summary, bal, fillsRead] = await Promise.all([
     getWalletView(address, now),
     // null = Phoenix did not answer (throttled or down), not "no account": the browser reads it live then.
     getAccount(address).catch(() => null),
@@ -60,6 +60,7 @@ export async function Portfolio({ address, now, tab, range, base, readOnly, acti
     readOnly ? Promise.resolve(null) : walletBalances(address),
     getFills(address, 200),
   ]);
+  const fills = fillsRead?.data ?? null;
   const positions: Position[] = view.ok ? view.data.wallet.positions : [];
   const exposures: EventExposure[] = view.ok ? view.data.exposures : [];
   const pnl = summary.pnl;
@@ -117,7 +118,7 @@ export async function Portfolio({ address, now, tab, range, base, readOnly, acti
               {pnl && pnl.length > 1 ? (
                 <PnlChart points={pnl} />
               ) : (
-                <PnlEmpty readOnly={readOnly} />
+                <PnlEmpty readOnly={readOnly} failed={summary.pnlFailed} />
               )}
             </div>
           </div>
@@ -134,7 +135,9 @@ export async function Portfolio({ address, now, tab, range, base, readOnly, acti
           </nav>
           {tab === "positions" ? (
             <>
+              {readOnly ? null : <OtherWallets current={address} />}
               <PositionCards emptyHint={readOnly ? "This wallet holds nothing on Phoenix right now." : undefined} />
+              <Protection />
               <WorldPositions address={address} />
               <Suspense fallback={null}>
                 <VenuePositions address={address} now={now} />
@@ -155,8 +158,10 @@ export async function Portfolio({ address, now, tab, range, base, readOnly, acti
             </div>
           ) : tab === "balances" ? (
             <Balances account={account} bal={bal} totals={summary.totals} />
+          ) : tab === "orders" ? (
+            <LiveOrders fallback={<History tab={tab} address={address} fills={fillsRead} />} />
           ) : (
-            <History tab={tab} address={address} fills={fills} />
+            <History tab={tab} address={address} fills={fillsRead} />
           )}
         </section>
       </div>
@@ -164,12 +169,23 @@ export async function Portfolio({ address, now, tab, range, base, readOnly, acti
   );
 }
 
-function Empty({ title, body }: { title: string; body: string }) {
+function Empty({ title, body, retry = false }: { title: string; body: string; retry?: boolean }) {
   return (
-    <div className="empty">
+    <div className="empty" role={retry ? "alert" : undefined}>
       <strong>{title}</strong>
       <p>{body}</p>
+      {retry ? <RetryButton /> : null}
     </div>
+  );
+}
+
+/** Over a history table served from the last good copy while Phoenix is failing: say when it was read. */
+function AsOf({ read }: { read: Read<unknown> }) {
+  if (!read.stale) return null;
+  return (
+    <p className="tiny faint" role="status" style={{ padding: "10px 14px", margin: 0 }} data-testid="history-stale">
+      Phoenix is not answering right now; this is the copy read at {when(read.at)} ET. <RetryButton label="Retry" />
+    </p>
   );
 }
 
@@ -216,13 +232,15 @@ function Balances({ account, bal, totals }: { account: Account | null; bal: { so
   );
 }
 
-async function History({ tab, address, fills }: { tab: Tab; address: string; fills: Awaited<ReturnType<typeof getFills>> }) {
-  const failed = <Empty title="Phoenix did not answer." body="History is read live from Phoenix; it shows again on the next refresh." />;
+async function History({ tab, address, fills: fillsRead }: { tab: Tab; address: string; fills: Read<Fill[]> | null }) {
+  const failed = <Empty title="Phoenix did not answer." body="History is read live from Phoenix, and this server has no recent copy. Retry, or it loads on the next visit." retry />;
   if (tab === "trades") {
-    if (!fills) return failed;
+    if (!fillsRead) return failed;
+    const fills = fillsRead.data;
     if (!fills.length) return <Empty title="No trades yet." body="Fills appear here as they happen." />;
     return (
       <Table
+        read={fillsRead}
         caption="Trade history"
         head={["Time", "Market", "Side", "Size", "Price", "Value", "Fee", "Realized PnL", ""]}
         rows={fills.slice(0, 100).map((f) => [
@@ -249,11 +267,13 @@ async function History({ tab, address, fills }: { tab: Tab; address: string; fil
     );
   }
   if (tab === "funding") {
-    const rows = await getFunding(address);
-    if (!rows) return failed;
+    const read = await getFunding(address);
+    if (!read) return failed;
+    const rows = read.data;
     if (!rows.length) return <Empty title="No funding payments yet." body="Hourly funding on open positions shows here." />;
     return (
       <Table
+        read={read}
         caption="Funding history"
         head={["Time", "Market", "Position", "Rate (1h)", "Payment"]}
         rows={rows.map((f) => [
@@ -275,11 +295,13 @@ async function History({ tab, address, fills }: { tab: Tab; address: string; fil
     );
   }
   if (tab === "transfers") {
-    const rows = await getTransfers(address);
-    if (!rows) return failed;
+    const read = await getTransfers(address);
+    if (!read) return failed;
+    const rows = read.data;
     if (!rows.length) return <Empty title="No deposits or withdrawals yet." body="Every move of collateral in or out of Phoenix shows here." />;
     return (
       <Table
+        read={read}
         caption="Transfers"
         head={["Time", "Type", "Asset", "Subaccount", "Amount", ""]}
         rows={rows.map((t) => [
@@ -303,11 +325,13 @@ async function History({ tab, address, fills }: { tab: Tab; address: string; fil
     );
   }
   const open = tab === "orders";
-  const rows = await getOrders(address, open);
-  if (!rows) return failed;
+  const read = await getOrders(address, open);
+  if (!read) return failed;
+  const rows = read.data;
   if (!rows.length) return <Empty title={open ? "No open orders." : "No orders yet."} body={open ? "Resting limit orders and triggers show here, with cancel in the terminal." : "Every order you place shows here with its fill."} />;
   return (
     <Table
+      read={read}
       caption={open ? "Open orders" : "Order history"}
       head={["Placed", "Market", "Side", "Price", "Size", "Filled", "Status", ""]}
       rows={rows.map((o) => [
@@ -335,9 +359,10 @@ async function History({ tab, address, fills }: { tab: Tab; address: string; fil
   );
 }
 
-function Table({ caption, head, rows, right }: { caption: string; head: string[]; rows: React.ReactNode[][]; right: number[] }) {
+function Table({ read, caption, head, rows, right }: { read: Read<unknown>; caption: string; head: string[]; rows: React.ReactNode[][]; right: number[] }) {
   return (
     <div className="tbl-wrap">
+      <AsOf read={read} />
       <table className="tbl">
         <caption className="sr-only">{caption}</caption>
         <thead>

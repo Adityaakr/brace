@@ -131,3 +131,53 @@ export function positionView(p: Position, acct: TerminalAccount | null, maintena
   };
 }
 
+
+/** What one raw Phoenix trader state holds, without market specs: open positions (any subaccount) and total equity. Null for a body that is not a trader state. Pure. */
+export function stateSummary(raw: unknown): { positions: number; equity: number; active: boolean } | null {
+  const snap = (raw as { snapshot?: { subaccounts?: unknown; capabilities?: { state?: unknown } } } | null)?.snapshot;
+  if (!snap || typeof snap !== "object") return null;
+  const subs = Array.isArray(snap.subaccounts) ? (snap.subaccounts as { positions?: unknown; margin?: { effectiveCollateral?: { ui?: unknown } } | null; collateral?: unknown }[]) : [];
+  let positions = 0;
+  let equity = 0;
+  for (const sub of subs) {
+    if (!sub || typeof sub !== "object") continue;
+    if (Array.isArray(sub.positions)) positions += sub.positions.filter((p: { basePositionLots?: unknown }) => p && Number(p.basePositionLots) !== 0 && Number.isFinite(Number(p.basePositionLots))).length;
+    const ui = Number(sub.margin?.effectiveCollateral?.ui);
+    const cash = Number(sub.collateral) / 1e6;
+    equity += Number.isFinite(ui) ? ui : Number.isFinite(cash) ? cash : 0;
+  }
+  return { positions, equity, active: subs.length > 0 && snap.capabilities?.state !== "uninitialized" };
+}
+
+/** True once a read includes a transaction: Phoenix's snapshot slot has reached the slot it confirmed in, or (sent by the wallet, no slot known) a read came well after it. Pure. */
+export function settled(p: { slot: number | null; since: number }, acct: { fetchedAt: number; account: { slot: number } }): boolean {
+  if (acct.fetchedAt <= p.since) return false;
+  return p.slot !== null ? acct.account.slot >= p.slot : acct.fetchedAt >= p.since + 3_000;
+}
+
+/** A Timeout play's phase as /api/timeout/plays returns it (bigints as strings). */
+export interface PlayPhaseJson {
+  phase: "waiting-cut" | "cut-due" | "waiting-restore" | "restore-due" | "done" | "expired";
+  opensAt?: string;
+  closesAt?: string;
+}
+
+const playTime = (secs?: string) => (secs ? new Date(Number(secs) * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "");
+
+/** What a Timeout play does next, in words. Pure. */
+export function playStep(p: PlayPhaseJson): string {
+  switch (p.phase) {
+    case "waiting-cut":
+      return `cuts from ${playTime(p.opensAt)}`;
+    case "cut-due":
+      return `cutting now, until ${playTime(p.closesAt)}`;
+    case "waiting-restore":
+      return `cut; restores from ${playTime(p.opensAt)}`;
+    case "restore-due":
+      return `restoring now, until ${playTime(p.closesAt)}`;
+    case "done":
+      return "done";
+    default:
+      return "expired";
+  }
+}

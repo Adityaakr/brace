@@ -34,19 +34,17 @@ export function FundsDialog({
   active: boolean;
   onClose(): void;
 }) {
-  const { refresh } = useLive();
+  const { settle } = useLive();
   const signer = useSigner(owner);
   const ref = useRef<HTMLDialogElement>(null);
   const [amount, setAmount] = useState("");
   const [from, setFrom] = useState(subs[0]?.index ?? 0);
   const [to, setTo] = useState(subs[1]?.index ?? 0);
   const [bal, setBal] = useState<WalletBalance | null>(wallet && wallet.usdc !== null && wallet.sol !== null ? { usdc: wallet.usdc, sol: wallet.sol } : null);
-  const leg = useLeg(() => {
-    // Phoenix and the RPC settle a moment after confirmation.
-    setTimeout(() => {
-      refresh();
-      void walletBalance(owner).then((b) => b && setBal(b));
-    }, 1200);
+  const leg = useLeg((req, _build, status) => {
+    // The account re-reads until Phoenix shows it; the wallet's own balance settles a moment after confirmation.
+    settle(req, status);
+    setTimeout(() => void walletBalance(owner).then((b) => b && setBal(b)), 1200);
   });
 
   useEffect(() => {

@@ -6,11 +6,13 @@ import { useState } from "react";
 import { px, priceDecimals, qty, signedPct, signedUsd, usd } from "@/lib/terminal/format";
 import { bandOf, holdReleases, leverageForHold, oddsByEvent } from "@/lib/terminal/risk";
 import { BAND_LABEL, fmtProb } from "../../_lib/format";
+import { explorerTx } from "@/lib/trade/client";
+import type { Position } from "@/lib/types";
 import { neutralizeHref, tradeHref } from "../../_lib/links";
 import { useNow } from "../../trade/_components/useNow";
 import { ClientTime } from "../ClientTime";
 import { positionView, type PositionView } from "./figures";
-import { useLive, useLiveAccount } from "./live";
+import { useLive, useLiveAccount, type Pending } from "./live";
 import s from "./positions.module.css";
 
 /**
@@ -22,52 +24,82 @@ import s from "./positions.module.css";
  * Neutralize opens the event ticket.
  */
 export function PositionCards({ limit, compact = false, emptyHint }: { limit?: number; compact?: boolean; emptyHint?: React.ReactNode }) {
-  const { owner, specs, classes, events, now: serverNow, readOnly } = useLive();
+  const { owner, specs, classes, events, now: serverNow, readOnly, retry, pending, specState, switching } = useLive();
   const { acct, status } = useLiveAccount();
   const now = useNow(60_000, serverNow);
   const [tpsl, setTpsl] = useState<string | null>(null);
 
   if (!acct) {
+    if (status.phase === "error") {
+      // Nothing read yet and Phoenix (and Brace's server) failing: say so, never an empty list.
+      return (
+        <div className="empty" role="alert" data-testid="positions-error">
+          <strong>Could not load your Phoenix positions.</strong>
+          <p>{status.message} Brace keeps trying on its own.</p>
+          <button type="button" className="btn btn-sm" onClick={retry} data-testid="positions-retry">
+            Retry now
+          </button>
+        </div>
+      );
+    }
     return (
       <div className={s.state} role="status" aria-live="polite" data-testid="positions-loading">
-        {status.phase === "error" ? status.message : "Reading your positions from Phoenix…"}
+        {switching ? `Switching to ${switching.slice(0, 4)}…${switching.slice(-4)}: reading its positions from Phoenix…` : "Reading your positions from Phoenix…"}
       </div>
     );
   }
+  const note = <SyncNote pending={pending} />;
   const rows = acct.account.positions;
   if (!rows.length) {
     // An empty last read while Phoenix is failing is not "no positions": say what is known.
     const failing = status.phase === "error";
     return (
-      <div className="empty" data-testid="positions-empty">
-        <strong>{failing ? "Checking your positions…" : "No open positions."}</strong>
-        <p>{failing ? `${status.message} The last read showed none.` : (emptyHint ?? "Open one from any market; it shows here with its liq odds through the next events.")}</p>
-        <Link href={tradeHref("SOL")} className="btn btn-sm btn-primary" prefetch={false}>
-          Trade
-        </Link>
-      </div>
+      <>
+        {note}
+        <div className="empty" data-testid="positions-empty">
+          <strong>{failing ? "Checking your positions…" : "No open positions."}</strong>
+          <p>
+            {failing ? (
+              <>
+                {status.message} The read from <ClientTime at={acct.fetchedAt} /> showed none.
+              </>
+            ) : (
+              (emptyHint ?? "Open one from any market; it shows here with its liq odds through the next events.")
+            )}
+          </p>
+          {failing ? (
+            <button type="button" className="btn btn-sm" onClick={retry}>
+              Retry now
+            </button>
+          ) : (
+            <Link href={tradeHref("SOL")} className="btn btn-sm btn-primary" prefetch={false}>
+              Trade
+            </Link>
+          )}
+        </div>
+      </>
     );
   }
-  // A position in a market whose spec has not arrived yet would be mis-sized: wait for the refresh LiveAccount asks for.
-  const known = rows.filter((p) => specs.has(p.symbol));
-  const shown = limit ? known.slice(0, limit) : known;
+  const shown = limit ? rows.slice(0, limit) : rows;
   return (
     <div className={s.list} data-compact={compact ? "" : undefined}>
       {status.phase === "error" ? (
-        <p className={s.stale} role="status">
-          {status.message} Showing the read from <ClientTime at={acct.fetchedAt} />.
+        <p className={s.stale} role="status" data-testid="positions-stale">
+          {status.message} Showing {rows.length === 1 ? "the position" : `all ${rows.length} positions`} as read at <ClientTime at={acct.fetchedAt} />.{" "}
+          <button type="button" className={s.inline} onClick={retry}>
+            Retry now
+          </button>
         </p>
       ) : null}
+      {note}
       {shown.map((p) => {
         const spec = specs.get(p.symbol);
-        const v = positionView(p, acct, spec?.maintenanceFactor ?? 0.5, oddsByEvent(p, classes[p.symbol] ?? "crypto", events, now, compact ? 2 : 3, {}, true));
-        return <Card key={p.id} v={v} owner={owner} readOnly={readOnly} compact={compact} tpslOpen={tpsl === p.id} onTpsl={(o) => setTpsl(o ? p.id : null)} />;
+        // A market this page has no spec for yet: show what Phoenix reports for it rather than hide it.
+        if (!spec) return <BasicCard key={p.id} p={p} state={specState(p.symbol)} />;
+        const v = positionView(p, acct, spec.maintenanceFactor, oddsByEvent(p, classes[p.symbol] ?? "crypto", events, now, compact ? 2 : 3, {}, true));
+        const syncing = pending && pending.key === v.key && pending.state !== "shown";
+        return <Card key={p.id} v={v} owner={owner} readOnly={readOnly} compact={compact} syncing={Boolean(syncing)} tpslOpen={tpsl === p.id} onTpsl={(o) => setTpsl(o ? p.id : null)} />;
       })}
-      {known.length < rows.length ? (
-        <p className={s.stale} role="status">
-          Loading {rows.length - known.length} new position{rows.length - known.length === 1 ? "" : "s"}…
-        </p>
-      ) : null}
       {limit && rows.length > limit ? (
         <Link href="/portfolio" className="link small" prefetch={false}>
           All {rows.length} positions ›
@@ -77,10 +109,80 @@ export function PositionCards({ limit, compact = false, emptyHint }: { limit?: n
   );
 }
 
+/** What happened to the last transaction: confirmed on Solana, then shown by Phoenix (or not yet). */
+function SyncNote({ pending }: { pending: Pending | null }) {
+  const { retry } = useLive();
+  if (!pending) return null;
+  const tx = (
+    <a href={explorerTx(pending.signature)} target="_blank" rel="noreferrer" className="link">
+      tx ↗
+    </a>
+  );
+  return (
+    <p className={s.sync} role="status" aria-live="polite" data-state={pending.state} data-testid="sync-note">
+      {pending.state === "shown" ? (
+        <>
+          {pending.label} confirmed ({tx}) and now shows on Phoenix.
+        </>
+      ) : pending.state === "late" ? (
+        <>
+          {pending.label} confirmed on Solana ({tx}); Phoenix has not shown it yet. It appears on the next read.{" "}
+          <button type="button" className={s.inline} onClick={retry}>
+            Read now
+          </button>
+        </>
+      ) : (
+        <>
+          {pending.label} {pending.slot !== null ? "confirmed on Solana" : "sent by your wallet"} ({tx}). Updating from Phoenix…
+        </>
+      )}
+    </p>
+  );
+}
+
+/**
+ * A position in a market whose lot size this page does not have: what
+ * Phoenix itself reports (market, side, value, entry, margin mode) and a
+ * link to the market, never a missing row. Its size, liq odds and actions
+ * appear once the spec arrives.
+ */
+function BasicCard({ p, state }: { p: Position; state: "ok" | "loading" | "missing" }) {
+  return (
+    <article className={s.card} data-side={p.side} aria-label={`${p.symbol} ${p.side} position`} data-testid="position-card" data-basic="">
+      <header className={s.top}>
+        <div className={s.id}>
+          <Link href={tradeHref(p.symbol)} className={s.sym} prefetch={false}>
+            {p.symbol}
+          </Link>
+          <span className={s.side} data-side={p.side}>
+            {p.side === "long" ? "Long" : "Short"}
+          </span>
+          <span className={s.mode}>{p.marginMode === "isolated" ? `Isolated #${p.subaccountIndex}` : "Cross"}</span>
+        </div>
+        <div className={s.pnl} data-up="">
+          <strong className="num">{usd(p.notional)}</strong>
+          <span className="num">value on Phoenix</span>
+        </div>
+      </header>
+      <p className={s.none}>
+        {state === "missing"
+          ? `Brace could not load ${p.symbol}'s market details, so its size, liquidation price and odds are not shown. The position is open on Phoenix.`
+          : `Loading ${p.symbol}'s market details for size, liquidation price and odds…`}{" "}
+        Entry {px(p.entryPrice, priceDecimals(p.entryPrice))}.
+      </p>
+      <div className={s.actions}>
+        <Link href={tradeHref(p.symbol)} className="btn btn-sm" prefetch={false}>
+          Open {p.symbol} ›
+        </Link>
+      </div>
+    </article>
+  );
+}
+
 /** Odds "Fix my odds" accepts through the hold from a card (the ticket lets the trader move the target). */
 const FIX_ACCEPT = 0.05;
 
-function Card({ v, owner, readOnly, compact, tpslOpen, onTpsl }: { v: PositionView; owner: string; readOnly: boolean; compact: boolean; tpslOpen: boolean; onTpsl: (open: boolean) => void }) {
+function Card({ v, owner, readOnly, compact, syncing, tpslOpen, onTpsl }: { v: PositionView; owner: string; readOnly: boolean; compact: boolean; syncing: boolean; tpslOpen: boolean; onTpsl: (open: boolean) => void }) {
   const { transact, events, classes, specs } = useLive();
   const router = useRouter();
   const { p } = v;
@@ -134,6 +236,11 @@ function Card({ v, owner, readOnly, compact, tpslOpen, onTpsl }: { v: PositionVi
             {long ? "Long" : "Short"} {Number.isFinite(p.leverage) ? `${p.leverage.toFixed(1)}x` : ""}
           </span>
           <span className={s.mode}>{p.marginMode === "isolated" ? `Isolated #${p.subaccountIndex}` : "Cross"}</span>
+          {syncing ? (
+            <span className={s.mode} data-testid="position-syncing">
+              Updating…
+            </span>
+          ) : null}
         </div>
         <div className={s.pnl} data-up={up ? "" : undefined}>
           <strong className="num">{signedUsd(p.unrealizedPnl)}</strong>
@@ -236,10 +343,15 @@ function Card({ v, owner, readOnly, compact, tpslOpen, onTpsl }: { v: PositionVi
             Fix my odds
           </button>
         ) : null}
-        {next && !readOnly ? (
-          <Link href={neutralizeHref(owner, p.id, next.event.id) ?? tradeHref(p.symbol)} className="btn btn-sm" prefetch={false}>
-            Neutralize
-          </Link>
+        {next && !readOnly && neutralizeHref(owner, p.id, next.event.id) ? (
+          <>
+            <Link href={neutralizeHref(owner, p.id, next.event.id)!} className="btn btn-sm" prefetch={false} data-testid="position-neutralize">
+              Neutralize
+            </Link>
+            <Link href={`${neutralizeHref(owner, p.id, next.event.id)!}&play=hedge`} className="btn btn-sm" prefetch={false} title={`Buy World's outcome that pays if ${next.event.short} goes against this position`} data-testid="position-hedge">
+              Hedge
+            </Link>
+          </>
         ) : null}
         <Link href={tradeHref(p.symbol)} className={`btn btn-sm btn-ghost ${s.trade}`} prefetch={false}>
           Trade {p.symbol} ›
