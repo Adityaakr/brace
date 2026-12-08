@@ -125,6 +125,10 @@ On Dec 8 2026 at 08:01 UTC this returned: 139 trader authorities read,
 read at mainnet slot `478916816`. Phoenix's own OI for the venue was $51.32M
 (it includes liquidity-provider inventory, which is not in the trader index).
 
+Each scan is a fresh read, so the counts move: at 09:10 UTC the same
+endpoint read 138 authorities, 87 with positions, 575 positions, at slot
+`478930308`.
+
 ## 6. Frozen quotes committed before each release (mainnet)
 
 Before each release, the receipts loop hashes the frozen quotes (SHA-256 of
@@ -152,8 +156,8 @@ by its signature (`/stats`).
 curl -s https://brace-market.vercel.app/stats | jq '{phoenixOrders, worldHedges, wallets, quotes}'
 ```
 
-On Dec 8 2026 at 08:14 UTC, the seven days to date showed
-`phoenixOrders: 0`, `worldHedges: 0`, `wallets: 2`, `quotes: 695`. No user
+On Dec 8 2026 at 09:07 UTC, the seven days to date showed
+`phoenixOrders: 0`, `worldHedges: 0`, `wallets: 2`, `quotes: 904`. No user
 trade has been relayed yet, and Brace does not claim one.
 
 ## Verify any signature yourself

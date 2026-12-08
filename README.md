@@ -384,7 +384,7 @@ Each was read back from public RPC on Dec 8 2026.
 | A keeper cuts, then restores, within the program's bounds | devnet | Cut [`XRedzs…AqdC`](https://explorer.solana.com/tx/XRedzsz9gyioBdNwgvtumCmyQP4f9US8tZiwYQo9th7Cpj6iyHkY9aRTM8MtTj9aGwPwJsJaJviA2E55revAqdC?cluster=devnet), restore [`61gCUu…ZdH`](https://explorer.solana.com/tx/61gCUuTYK4RuHRojayJr48ixEvWLpBtR9jWDpwJGtG2Dm3aL3SP1QuUfW7Ug4tnmMfvLnkRt1sJhHkg8PaW4yZdH?cluster=devnet), close [`3qrXKc…mX6b`](https://explorer.solana.com/tx/3qrXKcZJeKZzA2C4pAviuRpWMehVxU763zkEBSpb9N3QRSnd12hsGtH9EHUSC89Pu5ugK8jZ2HScYgSzQ84zmX6b?cluster=devnet) | Permissionless keepers; the trader trusts the program, not the keeper |
 | A pre-signed, guarded reduce order on a durable nonce | devnet | `AdvanceNonce` + `Timeout.Guard` + order: [`5crDJC…HKmp`](https://explorer.solana.com/tx/5crDJCea28GmHQfAYga1w7H6sp5VYaVKLxkUcutJfRatJjDLT27DravBGhJamThfM8UWX28q3sfAVBZsrZCRHKmp?cluster=devnet) | The fallback that delegates nothing works |
 | The same plan on Phoenix's **real mainnet binary** | local validator | `pnpm timeout:fork`: PASS 17/17, twice; 6 fork tests re-run Dec 8 | The CPI into Phoenix's real program works |
-| Every Phoenix trader read from chain | mainnet, read-only | `curl -s https://brace-market.vercel.app/api/v1/venue/risk \| jq .coverage` → 139 traders, 568 positions, slot `478916816` (Dec 8) | Venue-wide coverage with no wallet list |
+| Every Phoenix trader read from chain | mainnet, read-only | `curl -s https://brace-market.vercel.app/api/v1/venue/risk \| jq .coverage` → 139 traders, 568 positions, slot `478916816` (Dec 8, 08:01 UTC; later scans that day read 137–138) | Venue-wide coverage with no wallet list |
 | Frozen quotes committed by memo | mainnet | First scheduled Dec 8 12:30–13:10 UTC | **Pending**: no commitment has landed yet |
 | User trades relayed | mainnet | `/stats`: `phoenixOrders: 0`, `worldHedges: 0` (7 days to Dec 8) | None yet, and Brace does not claim any |
 
@@ -514,8 +514,8 @@ Stated plainly, so nobody has to find them.
   jump sizes.
 - **World is region-gated.** Buying is refused from World's restricted
   regions, enforced on the server.
-- **Usage is small:** 2 wallets and 695 quotes in the seven days to Dec 8
-  (`/stats`).
+- **Usage is small:** 2 wallets and 904 quotes in the seven days to Dec 8,
+  09:07 UTC ([`/stats`](https://brace-market.vercel.app/stats)).
 
 ## People who said this should exist
 

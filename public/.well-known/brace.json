@@ -114,7 +114,7 @@
       "id": "venue-wide-from-chain",
       "claim": "Every active Phoenix trader is read from Phoenix's on-chain Global Trader Index, with no wallet list, and quoted through each near-term release.",
       "status": "live",
-      "observed": "137-139 trader authorities, 568 positions, $17.37M of their open interest, Dec 8 2026",
+      "observed": "137 to 139 trader authorities and 568 to 575 positions across scans on Dec 8 2026, about $17.4M of their open interest",
       "evidence": [
         {
           "label": "Venue risk API",
@@ -289,7 +289,7 @@
       "id": "mainnet-user-trades",
       "claim": "User trades relayed by Brace on mainnet.",
       "status": "not-yet",
-      "observed": "phoenixOrders 0, worldHedges 0, 2 wallets and 784 quotes in the seven days to Dec 8 2026",
+      "observed": "phoenixOrders 0, worldHedges 0, 2 wallets and 904 quotes in the seven days to Dec 8 2026, 09:07 UTC",
       "evidence": [
         {
           "label": "Usage",
