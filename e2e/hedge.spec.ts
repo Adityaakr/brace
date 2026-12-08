@@ -75,7 +75,8 @@ test("Neutralize: Timeout and Go flat price on the sample; the sample's side rep
 
   // Short: the server reprices the sample; the heading and steps follow.
   await calc.getByRole("button", { name: "Short", exact: true }).click();
-  await expect(page).toHaveURL(/side=short/);
+  // The URL moves when the server's reprice commits: Phoenix reads, cold in CI.
+  await expect(page).toHaveURL(/side=short/, { timeout: 30_000 });
   await expect(calc.getByRole("heading", { level: 2 })).toContainText("SOL short", { timeout: 30_000 });
   await expect(page.getByTestId("hedge-action")).toContainText("nothing to sign");
 });
@@ -89,7 +90,7 @@ test("worked examples open in the calculator", async ({ page }) => {
   const href = await ex.getAttribute("href");
   expect(href).toMatch(/^\/hedge\/neutralize\?sym=[A-Z]+&side=(long|short)&lev=\d+/);
   await ex.click();
-  await expect(page).toHaveURL(/\/hedge\/neutralize\?sym=/);
+  await expect(page).toHaveURL(/\/hedge\/neutralize\?sym=/, { timeout: 30_000 });
   await expect(page.locator("#calculator")).toBeVisible({ timeout: 30_000 });
 });
 
