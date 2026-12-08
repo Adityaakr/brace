@@ -24,16 +24,15 @@ import s from "./rounds.module.css";
 
 type Link = "connecting" | "live" | "off";
 
-const loadTicket = () => import("./WorldRoundTicket").then((m) => m.Ticket);
-/** Quote and wallet code load on the first pick, not with the card. */
-const Ticket = dynamic(loadTicket, { ssr: false, loading: () => <p className="small muted">Asking World…</p> });
+const loadView = () => import("./market/WorldMarketDialog");
+/** The market view (ticket, book, chart, Brace AI) loads on the first pick, not with the card. */
+const MarketDialog = dynamic(loadView, { ssr: false });
 
 export function WorldRounds({ asset, initial, restricted, compact = false }: { asset: string; initial: UpDownBoard | null; restricted: string | null; compact?: boolean }) {
   const [board, setBoard] = useState<UpDownBoard | null>(initial);
   const [now, setNow] = useState(() => initial?.asOf ?? Date.now());
   const [link, setLink] = useState<Link>("connecting");
   const [pick, setPick] = useState<{ ticker: string; up: boolean } | null>(null);
-  const [payout, setPayout] = useState<number>(25);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const rolling = useRef(false);
 
@@ -110,9 +109,6 @@ export function WorldRounds({ asset, initial, restricted, compact = false }: { a
   }, [tickers]);
 
   const rounds = board?.rounds ?? [];
-  const chosen = pick ? rounds.find((r) => r.ticker === pick.ticker) ?? null : null;
-  // The round being bought closed: drop the ticket rather than quote a dead market.
-  if (pick && board && !chosen) setPick(null);
 
   return (
     <section className={s.wrap} data-compact={compact ? "" : undefined} aria-labelledby={`world-rounds-${asset}`} data-testid="world-rounds">
@@ -150,9 +146,10 @@ export function WorldRounds({ asset, initial, restricted, compact = false }: { a
         <p className={`${s.note} small`} role="note">
           {restricted}
         </p>
-      ) : chosen && pick ? (
-        <Ticket key={`${chosen.ticker}:${pick.up}`} r={chosen} up={pick.up} payout={payout} setPayout={setPayout} onClose={() => setPick(null)} />
       ) : null}
+      {/* The round's full view: chart, book, fills, the ticket and Brace AI. It keeps the round it opened on
+          even after the card rolls to the next one. */}
+      {pick ? <MarketDialog id={pick.ticker} outcome={pick.up ? "yes" : "no"} restricted={restricted} onClose={() => setPick(null)} /> : null}
 
       <p className={`${s.foot} tiny faint`}>
         {settlementLine(asset)}. Up wins if the close is at or above the open.
@@ -200,7 +197,7 @@ function Round({ r, now, restricted, pick, onPick }: { r: UpDownRound; now: numb
       <p className={`${s.beat} small`}>
         Price to beat <strong className="num">{r.priceToBeat !== null ? `$${beat(r.priceToBeat)}` : "—"}</strong>
       </p>
-      <div className={s.odds} onPointerEnter={restricted ? undefined : () => void loadTicket()} onFocus={restricted ? undefined : () => void loadTicket()}>
+      <div className={s.odds} onPointerEnter={() => void loadView()} onFocus={() => void loadView()}>
         <button
           type="button"
           className={s.up}

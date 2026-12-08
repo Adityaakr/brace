@@ -3,10 +3,11 @@ import { expect, test } from "@playwright/test";
 /**
  * World, Brace's prediction-market venue, on the trade page: the three open
  * Up/Down rounds with their price to beat and Chainlink settlement, live
- * prices from the server relay, and a ticket that quotes on a pick. Needs a
- * World key on the server under test; skipped without one.
+ * prices from the server relay, and a pick that opens the round's market view
+ * (e2e/world-market.spec.ts covers the view itself). Needs a World key on the
+ * server under test; skipped without one.
  */
-test("the trade page carries World's live SOL rounds and quotes a pick", async ({ page }) => {
+test("the trade page carries World's live SOL rounds and opens a pick in the market view", async ({ page }) => {
   const status = (await (await page.request.get("/api/world/status")).json()) as { configured: boolean };
   test.skip(!status.configured, "no World key on this server");
 
@@ -25,9 +26,11 @@ test("the trade page carries World's live SOL rounds and quotes a pick", async (
   await expect(page.getByRole("link", { name: /^Odds data from/ }).first()).toBeVisible();
 
   await card.locator("[data-testid=world-round] button:enabled").first().click();
-  const ticket = page.getByTestId("world-ticket");
-  await expect(ticket).toBeVisible();
-  await expect(ticket).toContainText(/Chainlink 60-second average|World|country/i, { timeout: 20_000 });
+  const dialog = page.getByTestId("world-market-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId("world-market-ticket")).toBeVisible({ timeout: 20_000 });
+  await expect(dialog.getByTestId("world-rules")).toHaveCount(0);
+  await expect(dialog).toContainText(/Price to beat/);
 });
 
 test("the relay streams World prices as server-sent events", async ({ request }) => {
