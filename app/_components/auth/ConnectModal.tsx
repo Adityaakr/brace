@@ -2,52 +2,76 @@
 
 /**
  * Brace's connect modal, the one way in for every "Sign in" and "Connect
- * wallet" in the app:
+ * wallet" in the app. Two steps in one dialog:
  *
- * - **Email** (when this deployment has a Privy app id): a one-time code,
- *   entered here, signs the trader in through Privy; a Solana wallet is
- *   created for them on first sign-in, its key held in Privy's enclave.
- * - **Wallets**: Phantom, Solflare, Backpack and any other Solana wallet in
- *   this browser, connected directly through Wallet Standard. On a phone
- *   without one, each opens Brace inside the wallet's own browser.
+ * - **Log in or sign up** (when this deployment has a Privy app id): email,
+ *   then a 6-digit code entered here, signs the trader in through Privy; a
+ *   Solana wallet is created for them on first sign-in, its key held in
+ *   Privy's enclave. "Continue with Wallet" opens the second step.
+ * - **Connect a wallet**: Phantom, Solflare, Backpack, MetaMask, Nightly and
+ *   any other Solana wallet in this browser, connected directly through
+ *   Wallet Standard. On a phone without one, each opens Brace inside the
+ *   wallet's own browser. With no Privy app id (CI, forks), or when the app
+ *   asks for a wallet ("Switch wallet"), the modal opens here.
  *
- * Every step keeps the same footprint, so nothing below moves while codes
- * send or wallets connect. It closes itself once a signer is ready.
+ * A centered card on desktop, a bottom sheet on phones. It closes itself once
+ * the signer the trader asked for is ready.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { closeConnect, retryCreateWallet, sendEmailCode, useAuth, verifyEmailCode } from "@/lib/auth/store";
 import { braceNetwork } from "@/lib/wallet/network";
 import { MOBILE_WALLETS, inWalletBrowser, isMobileUA } from "@/lib/wallet/deeplinks";
 import { toSignerError } from "@/lib/wallet/errors";
 import { connect, selectSigner, useWallet, walletSnapshot } from "@/lib/wallet/store";
+import { Wordmark } from "../Brand";
 import { Icon } from "../Icon";
 import s from "./connect.module.css";
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const RESEND_S = 30;
+/** A mouse or trackpad: focusing a field will not raise a keyboard over the sheet. */
+const fine = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
 interface Featured {
-  id: "phantom" | "solflare" | "backpack";
+  id: "phantom" | "solflare" | "backpack" | "metamask" | "nightly";
   name: string;
-  logo: string | null;
+  /** Brand files in public/brands: each wallet's own icon (its Wallet Standard / adapter icon). */
+  logo: string;
   install: string;
 }
 const FEATURED: Featured[] = [
   { id: "phantom", name: "Phantom", logo: "/brands/phantom.svg", install: "https://phantom.com/download" },
   { id: "solflare", name: "Solflare", logo: "/brands/solflare.svg", install: "https://solflare.com/download" },
-  { id: "backpack", name: "Backpack", logo: null, install: "https://backpack.app/download" },
+  { id: "backpack", name: "Backpack", logo: "/brands/backpack.png", install: "https://backpack.app/download" },
+  { id: "metamask", name: "MetaMask", logo: "/brands/metamask.svg", install: "https://metamask.com/download" },
+  { id: "nightly", name: "Nightly", logo: "/brands/nightly.svg", install: "https://nightly.app/download" },
 ];
 
-type EmailStep = { step: "email" } | { step: "sending" } | { step: "code"; email: string; sentAt: number } | { step: "verifying"; email: string; sentAt: number };
+// "signed": the code was accepted (the account then signs in and gets its wallet).
+type EmailStep =
+  | { step: "email" }
+  | { step: "sending" }
+  | { step: "code"; email: string; sentAt: number }
+  | { step: "verifying"; email: string; sentAt: number }
+  | { step: "signed"; email: string; sentAt: number };
+type Step = "start" | "wallets";
 
 export default function ConnectModal() {
   const auth = useAuth();
   const wallet = useWallet();
   const ref = useRef<HTMLDialogElement>(null);
   const open = auth.modal !== null;
-  const view = auth.modal ?? "all";
+  // The view it was opened with, kept while it fades out (closing sets auth.modal to null).
+  const [lastView, setLastView] = useState<"all" | "wallets">(auth.modal ?? "all");
+  if (auth.modal && auth.modal !== lastView) setLastView(auth.modal);
+  const view = auth.modal ?? lastView;
   const emailOn = auth.configured && view === "all";
+
+  const [step, setStep] = useState<Step>(emailOn ? "start" : "wallets");
+  const [email, setEmail] = useState<EmailStep>({ step: "email" });
+  // The address typed so far: kept across steps, so Back from the wallets finds it again.
+  const [address, setAddress] = useState("");
 
   // Close once the signer the trader asked for here is ready: the embedded wallet after email
   // sign-in, or the very browser wallet they picked (not whichever wallet was already signing).
@@ -57,16 +81,58 @@ export default function ConnectModal() {
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Each opening starts fresh, reset in the same render that opens it (not one render later, so
+  // the first frame never shows the last visit's step). A code still awaited, or one being sent or
+  // checked, stays; a finished sign-in goes back to an empty email field. An email sign-in still
+  // under way (a code being checked, or the account's wallet being set up) stays armed, so the
+  // modal still closes when that wallet is ready.
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      const settingUp = auth.authenticated && (auth.creatingWallet || !wallet.embedded);
+      setError(null);
+      setDone(false);
+      setArmed(emailOn && (email.step === "verifying" || settingUp) ? { kind: "email" } : null);
+      setStep(emailOn ? "start" : "wallets");
+      if (email.step === "signed") {
+        setAddress("");
+        setEmail({ step: "email" });
+      }
+    }
+  }
+
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open && !d.open) {
       d.showModal();
-      setError(null);
-      setDone(false);
-      setArmed(null);
+      // With a mouse, start in the email field; on touch screens the keyboard would cover the sheet.
+      if (fine()) d.querySelector<HTMLInputElement>("#connect-email, #connect-code")?.focus();
     } else if (!open && d.open) d.close();
   }, [open]);
+
+  // Moving between steps moves focus into the new step (the control that was used is gone).
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    const sel = focusNext.current;
+    focusNext.current = null;
+    if (sel) ref.current?.querySelector<HTMLElement>(sel)?.focus();
+  }, [step, email.step]);
+  const toWallets = () => {
+    focusNext.current = "[data-wallet-row]";
+    setError(null);
+    setStep("wallets");
+  };
+  const toStart = () => {
+    focusNext.current = '[data-testid="connect-wallets"]';
+    setError(null);
+    setStep("start");
+  };
+  const toEmail = () => {
+    focusNext.current = fine() ? "#connect-email" : null;
+    setEmail({ step: "email" });
+  };
 
   const signerReady =
     wallet.status === "connected" &&
@@ -88,11 +154,37 @@ export default function ConnectModal() {
   }, [done]);
 
   const net = braceNetwork();
-  const title = done ? "You're in" : view === "wallets" ? (auth.authenticated ? "Sign with a wallet" : "Connect a wallet") : "Sign in to Brace";
-  const lede =
-    view === "wallets" && auth.authenticated
-      ? "Sign Brace transactions with Phantom, Solflare or Backpack instead of your Brace wallet. You can switch back from the account menu."
-      : "Trade on Phoenix and World. You approve every transaction yourself; Brace never holds a key.";
+  const creating = auth.creatingWallet || (auth.authenticated && !wallet.embedded);
+  // A code is awaited (not once the account is signed in and its wallet is being set up).
+  const codeStep = (email.step === "code" || email.step === "verifying" || email.step === "signed") && !(auth.authenticated && creating);
+  const onWallets = step === "wallets";
+
+  let title: string;
+  let lede: ReactNode = null;
+  const codeTo = email.step === "code" || email.step === "verifying" || email.step === "signed" ? email.email : "";
+  if (done) {
+    title = "You're in";
+    lede = "Your wallet is ready to sign.";
+  } else if (onWallets) {
+    title = view === "wallets" && auth.authenticated ? "Sign with a wallet" : "Connect a wallet";
+    lede =
+      view === "wallets" && auth.authenticated
+        ? "Sign with a browser wallet. Switch back from the account menu."
+        : "Phantom, Solflare and other Solana wallets. You approve every transaction in your wallet.";
+  } else if (auth.authenticated && creating) {
+    title = "Setting up your wallet";
+  } else if (codeStep) {
+    title = "Check your email";
+    lede = (
+      <>
+        Enter the 6-digit code we sent to <b>{codeTo}</b>.
+      </>
+    );
+  } else {
+    title = "Log in or sign up";
+  }
+  // Back: from wallets to email (when email is offered), or from the code to the email field.
+  const back: "start" | "email" | null = done ? null : onWallets && emailOn ? "start" : !onWallets && email.step === "code" ? "email" : null;
 
   return (
     <dialog
@@ -101,6 +193,7 @@ export default function ConnectModal() {
       aria-labelledby="connect-title"
       data-testid="connect-modal"
       data-connect=""
+      data-step={done ? "done" : onWallets ? "wallets" : codeStep ? "code" : "start"}
       onCancel={(e) => {
         e.preventDefault();
         closeConnect();
@@ -110,39 +203,49 @@ export default function ConnectModal() {
       }}
     >
       <div className={s.card}>
+        <span className={s.grab} aria-hidden="true" />
         <header className={s.head}>
-          <div className={s.mark} aria-hidden="true" />
-          <div className={s.titles}>
-            <h2 id="connect-title" className={s.title}>
-              {title}
-            </h2>
-            <p className={s.lede}>{done ? "Your wallet is ready to sign." : lede}</p>
-          </div>
-          <button type="button" className={s.x} onClick={() => closeConnect()} aria-label="Close">
-            <Icon name="close" size={18} />
+          {back ? (
+            <button type="button" className={`${s.round} press`} onClick={() => (back === "start" ? toStart() : toEmail())} aria-label="Back" data-testid="connect-back">
+              <span className={s.backIcon}>
+                <Icon name="arrow" size={17} />
+              </span>
+            </button>
+          ) : (
+            <span className={s.roundSpacer} aria-hidden="true" />
+          )}
+          <span className={s.lockup}>
+            <Wordmark size={19} />
+          </span>
+          <button type="button" className={`${s.round} press`} onClick={() => closeConnect()} aria-label="Close">
+            <Icon name="close" size={16} />
           </button>
         </header>
 
+        <div key={`${done}-${step}-${codeStep}`} className={`${s.titles} swap`}>
+          <h2 id="connect-title" className={s.title}>
+            {title}
+          </h2>
+          {onWallets && !done ? (
+            // On the wallet step a failed connect takes the lede's place, in the same two lines.
+            <div className={s.ledeSlot}>
+              {error ? (
+                <p key={error} className={`${s.lede} ${s.ledeErr} toast-in`} role="alert" data-testid="connect-error">
+                  {error}
+                </p>
+              ) : (
+                <p className={s.lede}>{lede}</p>
+              )}
+            </div>
+          ) : lede ? (
+            <p className={s.lede}>{lede}</p>
+          ) : null}
+        </div>
+
         {done ? (
           <Success />
-        ) : (
-          <div className={s.body}>
-            {emailOn ? (
-              <>
-                <EmailSection
-                  onStart={() => {
-                    setArmed({ kind: "email" });
-                    setError(null);
-                  }}
-                  creating={auth.creatingWallet || (auth.authenticated && !wallet.embedded)}
-                  canRetry={auth.authenticated && auth.phase === "ready" && !auth.creatingWallet && auth.wallets.length === 0}
-                  authError={auth.error}
-                />
-                <div className={s.or} role="separator">
-                  <span>or connect a wallet</span>
-                </div>
-              </>
-            ) : null}
+        ) : onWallets ? (
+          <div key="wallets" className={`${s.body} swap`}>
             <WalletList
               onStart={(name) => {
                 setArmed({ kind: "wallet", name, answered: false });
@@ -154,21 +257,64 @@ export default function ConnectModal() {
                 setError(m);
               }}
             />
-            {error ? (
-              <p key={error} className={`${s.alert} toast-in`} role="alert" data-testid="connect-error">
-                {error}
-              </p>
-            ) : null}
             {!auth.configured && view === "all" ? <p className={s.note}>Email sign-in is off on this deployment; connect a wallet instead.</p> : null}
+          </div>
+        ) : (
+          <div key="start" className={`${s.body} swap`}>
+            <EmailSection
+              st={email}
+              setSt={setEmail}
+              address={address}
+              setAddress={setAddress}
+              onStart={() => {
+                setArmed({ kind: "email" });
+                setError(null);
+              }}
+              onAnotherEmail={() => toEmail()}
+              creating={creating}
+              canRetry={auth.authenticated && auth.phase === "ready" && !auth.creatingWallet && auth.wallets.length === 0}
+              authError={auth.error}
+            />
+            {codeStep ? null : (
+              <>
+                <div className={s.or} role="separator">
+                  <span>or</span>
+                </div>
+                <button type="button" className={`${s.alt} press`} onClick={toWallets} data-testid="connect-wallets">
+                  <span className={s.altIcon} aria-hidden="true">
+                    <Icon name="wallet" size={18} />
+                  </span>
+                  <span className={s.altLabel}>Continue with Wallet</span>
+                  <span className={s.stack} aria-hidden="true">
+                    {FEATURED.slice(0, 3).map((f) => (
+                      <span key={f.id} className={s.stackTile}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={f.logo} alt="" width={14} height={14} />
+                      </span>
+                    ))}
+                  </span>
+                </button>
+              </>
+            )}
           </div>
         )}
 
         <footer className={s.foot}>
-          <span className={s.net} data-test={net.test ? "true" : undefined}>
-            <span className={s.netDot} aria-hidden="true" />
-            {net.label}
-          </span>
-          <span>Brace never holds keys</span>
+          <p className={s.terms}>
+            By continuing, you agree to the{" "}
+            <a href="/terms" target="_blank" rel="noopener">
+              Terms of Service
+            </a>
+            .
+          </p>
+          <p className={s.keys}>
+            <span className={s.net} data-test={net.test ? "true" : undefined}>
+              <span className={s.netDot} aria-hidden="true" />
+              {net.label}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>Brace never holds your keys</span>
+          </p>
         </footer>
       </div>
     </dialog>
@@ -178,7 +324,7 @@ export default function ConnectModal() {
 function Success() {
   const w = useWallet();
   return (
-    <div className={s.success} role="status" data-testid="connect-success">
+    <div className={`${s.success} swap`} role="status" data-testid="connect-success">
       <span className={s.check} aria-hidden="true">
         <Icon name="check" size={22} />
       </span>
@@ -191,25 +337,33 @@ function Success() {
 }
 
 function EmailSection({
+  st,
+  setSt,
+  address: email,
+  setAddress: setEmail,
   onStart,
+  onAnotherEmail,
   creating,
   canRetry,
   authError,
 }: {
+  st: EmailStep;
+  setSt: (s: EmailStep) => void;
+  address: string;
+  setAddress: (v: string) => void;
   onStart: () => void;
+  onAnotherEmail: () => void;
   creating: boolean;
   canRetry: boolean;
   authError: string | null;
 }) {
   const auth = useAuth();
-  const [st, setSt] = useState<EmailStep>({ step: "email" });
-  const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const codeRef = useRef<HTMLInputElement>(null);
 
-  const waitingCode = st.step === "code" || st.step === "verifying";
+  const waitingCode = st.step === "code" || st.step === "verifying" || st.step === "signed";
   useEffect(() => {
     if (!waitingCode) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -250,6 +404,7 @@ function EmailSection({
       await verifyEmailCode(value);
       // Signing in with email here means the Brace wallet signs, even if a browser wallet was signing.
       selectSigner("embedded");
+      setSt({ step: "signed", email: st.email, sentAt: st.sentAt });
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
       setCode("");
@@ -260,11 +415,14 @@ function EmailSection({
   // Signed in: the wallet is being created (or restored) and the modal closes when it is ready.
   if (auth.authenticated && creating) {
     return (
-      <section className={s.email} aria-live="polite">
+      <section key="creating" className={`${s.email} swap`} aria-live="polite">
         <div className={s.working} data-testid="creating-wallet">
           {canRetry ? null : <span className="live-dot" aria-hidden="true" />}
-          <span>
-            Signed in as <b>{auth.user?.label}</b>. {canRetry ? "Your Brace wallet is not ready yet." : "Creating your Brace wallet…"}
+          <span className={s.workText}>
+            <span>
+              Signed in as <b>{auth.user?.label}</b>
+            </span>
+            <span className={s.workState}>{canRetry ? "Your Brace wallet is not ready yet." : "Creating your Brace wallet…"}</span>
           </span>
         </div>
         <p className={s.hint}>A Solana wallet secured by Privy. Only you can approve its transactions.</p>
@@ -274,7 +432,7 @@ function EmailSection({
           </p>
         ) : null}
         {canRetry ? (
-          <button type="button" className="btn btn-sm" onClick={() => void retryCreateWallet()} data-testid="retry-create-wallet">
+          <button type="button" className={`${s.cta} press`} onClick={() => void retryCreateWallet()} data-testid="retry-create-wallet">
             Try again
           </button>
         ) : null}
@@ -282,19 +440,20 @@ function EmailSection({
     );
   }
 
-  if (st.step === "code" || st.step === "verifying") {
+  if (st.step === "code" || st.step === "verifying" || st.step === "signed") {
     const wait = Math.max(0, RESEND_S - Math.floor((now - st.sentAt) / 1000));
+    const verifying = st.step !== "code";
     return (
-      <section className={s.email} aria-live="polite">
+      <section key="code" className={`${s.email} swap`} aria-live="polite">
         <form
-          className={s.row}
+          className={s.form}
           onSubmit={(e) => {
             e.preventDefault();
             void verify(code);
           }}
         >
-          <label className="sr-only" htmlFor="connect-code">
-            Code sent to {st.email}
+          <label className={s.label} htmlFor="connect-code">
+            Code
           </label>
           <input
             ref={codeRef}
@@ -306,7 +465,8 @@ function EmailSection({
             maxLength={6}
             placeholder="000000"
             value={code}
-            disabled={st.step === "verifying"}
+            disabled={verifying}
+            aria-describedby="connect-code-hint"
             onChange={(e) => {
               const v = e.target.value.replace(/\D/g, "").slice(0, 6);
               setCode(v);
@@ -314,45 +474,47 @@ function EmailSection({
             }}
             data-testid="email-code"
           />
-          <button type="submit" className="btn btn-primary" disabled={st.step === "verifying" || code.length !== 6}>
-            {st.step === "verifying" ? "Checking…" : "Verify"}
+          <button type="submit" className={`${s.cta} press`} disabled={verifying || code.length !== 6}>
+            {verifying ? "Checking…" : "Verify"}
           </button>
         </form>
-        <p className={s.hint}>
-          Code sent to <b>{st.email}</b>.{" "}
-          <button type="button" className={s.textBtn} onClick={() => setSt({ step: "email" })} disabled={st.step === "verifying"}>
-            Change
-          </button>
-          {" · "}
+        <p className={s.hint} id="connect-code-hint">
           {wait > 0 ? (
             <span className="num">Resend in {wait}s</span>
           ) : (
-            <button type="button" className={s.textBtn} onClick={() => void send(st.email)} disabled={st.step === "verifying"}>
+            <button type="button" className={s.textBtn} onClick={() => void send(st.email)} disabled={verifying}>
               Resend code
             </button>
           )}
+          {" · "}
+          <button type="button" className={s.textBtn} onClick={onAnotherEmail} disabled={verifying}>
+            Use another email
+          </button>
         </p>
-        {err ? (
-          <p key={err} className={`${s.fieldErr} toast-in`} role="alert">
-            {err}
-          </p>
-        ) : null}
+        <div className={s.slotOne}>
+          {err ? (
+            <p key={err} className={`${s.fieldErr} toast-in`} role="alert">
+              {err}
+            </p>
+          ) : null}
+        </div>
       </section>
     );
   }
 
   const sending = st.step === "sending";
+  const valid = EMAIL_RE.test(email.trim());
   return (
-    <section className={s.email}>
+    <section key="email" className={s.email}>
       <form
-        className={s.row}
+        className={s.form}
         onSubmit={(e) => {
           e.preventDefault();
           void send(email.trim());
         }}
         noValidate
       >
-        <label className="sr-only" htmlFor="connect-email">
+        <label className={s.label} htmlFor="connect-email">
           Email
         </label>
         <input
@@ -367,16 +529,19 @@ function EmailSection({
           onChange={(e) => setEmail(e.target.value)}
           data-testid="email-input"
         />
-        <button type="submit" className="btn btn-primary" disabled={sending || !email.trim()}>
-          {sending ? "Sending…" : "Continue"}
+        <button type="submit" className={`${s.cta} press`} disabled={sending || !valid}>
+          {sending ? "Sending code…" : "Continue"}
         </button>
       </form>
-      <p className={s.hint}>We email you a 6-digit code. New accounts get a Solana wallet secured by Privy.</p>
-      {err ? (
-        <p key={err} className={`${s.fieldErr} toast-in`} role="alert">
-          {err}
-        </p>
-      ) : null}
+      <div className={s.slot}>
+        {err ? (
+          <p key={err} className={`${s.fieldErr} toast-in`} role="alert">
+            {err}
+          </p>
+        ) : (
+          <p className={s.hint}>We email you a 6-digit code. New accounts get a Solana wallet secured by Privy.</p>
+        )}
+      </div>
     </section>
   );
 }
@@ -391,15 +556,9 @@ function WalletList({
   onError: (m: string | null) => void;
 }) {
   const w = useWallet();
-  const [mobile, setMobile] = useState(false);
-  const [here, setHere] = useState("");
-
-  useEffect(() => {
-    // Read the UA after mount so server and first client render agree.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMobile(isMobileUA(navigator.userAgent) && !inWalletBrowser(navigator.userAgent));
-    setHere(window.location.href);
-  }, []);
+  // The modal is client-only (dynamic, ssr: false in AuthIsland), so the browser is known at first render.
+  const [mobile] = useState(() => isMobileUA(navigator.userAgent) && !inWalletBrowser(navigator.userAgent));
+  const here = typeof window === "undefined" ? "" : window.location.href;
 
   const rows = useMemo(() => {
     const byName = new Map(w.wallets.map((x) => [x.name.toLowerCase(), x]));
@@ -427,22 +586,19 @@ function WalletList({
   return (
     <ul className={s.wallets} aria-label="Wallets">
       {rows.featured.map(({ f, found }) => {
-        const icon = found?.icon ?? f.logo;
         const busy = w.connecting === f.name || (found ? w.connecting === found.name : false);
         const isOn = browserConnected?.toLowerCase() === f.name.toLowerCase();
-        const logo = icon ? (
-          // Wallet icons are data: URIs from the wallet itself, or Brace's own brand files.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={icon} alt="" width={28} height={28} className={s.logo} />
-        ) : (
-          <span className={s.logoText} aria-hidden="true">
-            {f.name[0]}
+        const logo = (
+          <span className={s.tile} aria-hidden="true">
+            {/* The wallet's own mark, from public/brands. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={f.logo} alt="" width={22} height={22} />
           </span>
         );
         if (found) {
           return (
             <li key={f.id}>
-              <button type="button" className={`${s.wallet} press`} onClick={() => void pick(found.name)} disabled={Boolean(w.connecting)} aria-busy={busy} data-testid={`wallet-${f.id}`}>
+              <button type="button" className={`${s.wallet} press`} onClick={() => void pick(found.name)} disabled={Boolean(w.connecting)} aria-busy={busy} data-testid={`wallet-${f.id}`} data-wallet-row="">
                 {logo}
                 <span className={s.wname}>{f.name}</span>
                 <span className={s.tag} data-tone={isOn ? "on" : busy ? "busy" : "ready"}>
@@ -460,6 +616,7 @@ function WalletList({
               href={m ? m.browse(here, origin) : f.install}
               {...(m ? {} : { target: "_blank", rel: "noreferrer" })}
               data-testid={`wallet-${f.id}`}
+              data-wallet-row=""
             >
               {logo}
               <span className={s.wname}>{f.name}</span>
@@ -473,9 +630,11 @@ function WalletList({
       {rows.others.map((x) => (
         <li key={x.name}>
           <button type="button" className={`${s.wallet} press`} onClick={() => void pick(x.name)} disabled={Boolean(w.connecting)} aria-busy={w.connecting === x.name}>
-            {/* Wallet icons are data: URIs from the wallet itself. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={x.icon} alt="" width={28} height={28} className={s.logo} />
+            <span className={s.tile} data-own="" aria-hidden="true">
+              {/* Another wallet's icon: the data: URI the wallet registered. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={x.icon} alt="" width={34} height={34} />
+            </span>
             <span className={s.wname}>{x.name}</span>
             <span className={s.tag} data-tone={browserConnected === x.name ? "on" : w.connecting === x.name ? "busy" : "ready"}>
               {w.connecting === x.name ? "Connecting…" : browserConnected === x.name ? "Connected" : x.canSign || x.canSignAndSend ? "Detected" : "View only"}
