@@ -1,6 +1,6 @@
 /*
  * Trade terminal layout. Brace's Framer language (near-black page, graphite
- * panels, cyan→coral accent, Inter Tight figures) tightened for a dense
+ * panels, logo-violet accent, Inter Tight figures) tightened for a dense
  * trading screen: 10px panel radius, 1px hairlines, 6px gutters, every
  * figure tabular so columns never jitter while the book streams.
  */
@@ -11,12 +11,12 @@
 
 .terminal {
   --gap: 6px;
-  --panel: #111112;
-  --panel-2: #171718;
+  --panel: #111015;
+  --panel-2: #17161b;
   --hair: rgb(255 255 255 / 0.07);
-  --buy: #3ee0c5;
+  --buy: var(--up);
   --sell: #ff6b6b;
-  --buy-bg: rgb(62 224 197 / 0.12);
+  --buy-bg: rgb(var(--calm-rgb) / 0.12);
   --sell-bg: rgb(255 107 107 / 0.12);
   display: grid;
   gap: var(--gap);

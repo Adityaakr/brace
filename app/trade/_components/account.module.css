@@ -22,8 +22,8 @@
 .tier {
   padding: 3px 8px;
   border-radius: 99px;
-  background: rgb(64 241 240 / 0.12);
-  color: var(--cyan);
+  background: rgb(var(--calm-rgb) / 0.12);
+  color: var(--calm);
   font: 650 10.5px/1 var(--font-head);
   text-transform: capitalize;
 }
@@ -35,7 +35,7 @@
 .tier[data-tier="danger"],
 .tier[data-tier="liquidatable"],
 .tier[data-tier="critical"] {
-  background: rgb(255 139 115 / 0.14);
+  background: rgb(var(--danger-rgb) / 0.14);
   color: var(--danger);
 }
 .equity {

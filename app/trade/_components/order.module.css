@@ -66,9 +66,9 @@
   opacity: 0.35;
 }
 .kinds button[aria-selected="true"] {
-  background: rgb(64 241 240 / 0.1);
-  color: var(--cyan);
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.3);
+  background: rgb(var(--accent-rgb) / 0.1);
+  color: var(--accent-hi);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.3);
 }
 .levBox {
   display: flex;
@@ -82,7 +82,7 @@
   font: 650 13px var(--font-head);
 }
 .levBox:focus-within {
-  border-color: rgb(64 241 240 / 0.5);
+  border-color: rgb(var(--accent-rgb) / 0.5);
 }
 .levBox input {
   width: 100%;
@@ -104,7 +104,7 @@
   width: 100%;
   height: 4px;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--cyan) 0, var(--coral) var(--fill), rgb(255 255 255 / 0.08) var(--fill));
+  background: linear-gradient(90deg, var(--violet) 0, var(--lavender) var(--fill), rgb(255 255 255 / 0.08) var(--fill));
   margin: 4px 0;
 }
 .slider::-webkit-slider-thumb {
@@ -146,7 +146,7 @@
   transition: border-color 0.15s var(--ease);
 }
 .field:focus-within {
-  border-color: rgb(64 241 240 / 0.5);
+  border-color: rgb(var(--accent-rgb) / 0.5);
 }
 .field > span:first-child {
   color: var(--text-3);
@@ -217,7 +217,7 @@
   cursor: pointer;
 }
 .checks input {
-  accent-color: var(--cyan);
+  accent-color: var(--accent-hi);
 }
 .tpsl {
   display: grid;
@@ -269,8 +269,8 @@
   gap: 6px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: linear-gradient(180deg, rgb(64 241 240 / 0.07), rgb(64 241 240 / 0.015));
-  border: 1px solid rgb(64 241 240 / 0.2);
+  background: linear-gradient(180deg, rgb(var(--calm-rgb) / 0.07), rgb(var(--calm-rgb) / 0.015));
+  border: 1px solid rgb(var(--calm-rgb) / 0.2);
 }
 .risk[data-band="watch"] {
   background: linear-gradient(180deg, rgb(235 159 45 / 0.1), rgb(235 159 45 / 0.02));
@@ -278,8 +278,8 @@
 }
 .risk[data-band="danger"],
 .risk[data-band="critical"] {
-  background: linear-gradient(180deg, rgb(255 139 115 / 0.12), rgb(255 139 115 / 0.02));
-  border-color: rgb(255 139 115 / 0.4);
+  background: linear-gradient(180deg, rgb(var(--danger-rgb) / 0.12), rgb(var(--danger-rgb) / 0.02));
+  border-color: rgb(var(--danger-rgb) / 0.4);
 }
 .riskHead {
   display: flex;
@@ -296,8 +296,8 @@
   padding: 3px 7px;
   border-radius: 99px;
   font: 650 10.5px/1 var(--font-head);
-  background: rgb(64 241 240 / 0.14);
-  color: var(--cyan);
+  background: var(--calm-bg);
+  color: var(--calm);
 }
 .chip[data-band="watch"] {
   background: rgb(235 159 45 / 0.16);
@@ -305,7 +305,7 @@
 }
 .chip[data-band="danger"],
 .chip[data-band="critical"] {
-  background: rgb(255 139 115 / 0.16);
+  background: rgb(var(--danger-rgb) / 0.16);
   color: var(--danger);
 }
 .riskMain {
@@ -481,7 +481,7 @@
   font: 550 12.5px var(--font-head);
 }
 .summary dd[data-tone="warn"] {
-  color: var(--coral);
+  color: var(--danger);
 }
 .err,
 .warn {
@@ -500,7 +500,7 @@
   border-radius: 10px;
   font: 700 14px/1 var(--font-head);
   background: var(--text);
-  color: #0e0e0e;
+  color: #0d0c10;
   transition: filter 0.15s var(--ease), opacity 0.15s var(--ease);
 }
 .cta[data-tone="buy"] {
@@ -585,12 +585,12 @@
   justify-self: start;
   padding: 6px 10px;
   border-radius: 6px;
-  background: rgb(64 241 240 / 0.12);
-  color: var(--cyan);
+  background: rgb(var(--accent-rgb) / 0.12);
+  color: var(--accent-hi);
   font: 650 11.5px/1 var(--font-head);
 }
 .fixBtn[aria-expanded="true"] {
-  background: rgb(64 241 240 / 0.2);
+  background: rgb(var(--accent-rgb) / 0.2);
 }
 .fix {
   display: grid;
@@ -613,8 +613,8 @@
   font: 600 11px/1 var(--font-head);
 }
 .fixTargets button[aria-checked="true"] {
-  background: rgb(64 241 240 / 0.18);
-  color: var(--cyan);
+  background: rgb(var(--accent-rgb) / 0.18);
+  color: var(--accent-hi);
 }
 .fixRow {
   display: flex;

@@ -196,7 +196,7 @@ export function RiskCard(p: RiskCardProps) {
 }
 
 const YEAR_MS = 365.25 * 24 * 3600_000;
-const BAND_COLOR: Record<string, string> = { calm: "var(--cyan)", watch: "var(--watch)", danger: "var(--danger)", critical: "var(--danger)" };
+const BAND_COLOR: Record<string, string> = { calm: "var(--calm)", watch: "var(--watch)", danger: "var(--danger)", critical: "var(--danger)" };
 
 /** The odds as a ring: how much of the circle the hold's liquidation odds fill. */
 function Gauge({ p, band }: { p: number; band: string }) {
@@ -211,7 +211,7 @@ function Gauge({ p, band }: { p: number; band: string }) {
         cy="28"
         r={r}
         fill="none"
-        stroke={BAND_COLOR[band] ?? "var(--cyan)"}
+        stroke={BAND_COLOR[band] ?? "var(--calm)"}
         strokeWidth="6"
         strokeLinecap="round"
         strokeDasharray={`${Math.max(f * c, f > 0 ? 2 : 0)} ${c}`}

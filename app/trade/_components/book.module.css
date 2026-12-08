@@ -92,7 +92,7 @@ button.row:hover {
   bottom: 3px;
   width: 2px;
   border-radius: 2px;
-  background: var(--cyan);
+  background: var(--accent-hi);
 }
 @media (prefers-reduced-motion: reduce) {
   .row::before {

@@ -16,7 +16,7 @@
   white-space: nowrap;
 }
 .only input {
-  accent-color: var(--cyan);
+  accent-color: var(--accent-hi);
 }
 .scroll {
   overflow: auto;
@@ -107,7 +107,7 @@
   text-decoration: none;
 }
 a.sym:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .tag {
   padding: 2px 5px;
@@ -117,7 +117,7 @@ a.sym:hover {
   font-size: 10.5px;
 }
 .liq {
-  color: var(--coral);
+  color: var(--danger);
 }
 .risk {
   min-width: 0;
@@ -128,8 +128,8 @@ a.sym:hover {
   gap: 6px;
   padding: 4px 8px;
   border-radius: 6px;
-  background: rgb(64 241 240 / 0.07);
-  border: 1px solid rgb(64 241 240 / 0.2);
+  background: rgb(var(--calm-rgb) / 0.07);
+  border: 1px solid rgb(var(--calm-rgb) / 0.2);
   color: var(--text-2);
   font: 500 12px/1 var(--font-head);
   white-space: nowrap;
@@ -140,7 +140,7 @@ a.sym:hover {
 .riskBtn i {
   font-style: normal;
   font-size: 10.5px;
-  color: var(--cyan);
+  color: var(--calm);
 }
 .riskBtn[data-band="watch"] {
   background: rgb(235 159 45 / 0.08);
@@ -151,8 +151,8 @@ a.sym:hover {
 }
 .riskBtn[data-band="danger"],
 .riskBtn[data-band="critical"] {
-  background: rgb(255 139 115 / 0.1);
-  border-color: rgb(255 139 115 / 0.35);
+  background: rgb(var(--danger-rgb) / 0.1);
+  border-color: rgb(var(--danger-rgb) / 0.35);
 }
 .riskBtn[data-band="danger"] i,
 .riskBtn[data-band="critical"] i {
@@ -179,7 +179,7 @@ a.sym:hover {
   color: #0c0c0d;
 }
 .linkBtn {
-  color: var(--cyan);
+  color: var(--accent-hi);
   font: 600 11.5px var(--font-head);
 }
 .tx {
@@ -187,7 +187,7 @@ a.sym:hover {
   text-decoration: none;
 }
 .tx:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .more {
   padding: 8px 12px;
@@ -231,7 +231,7 @@ a.sym:hover {
   font: 600 13px var(--font-head);
 }
 .pop input:focus-visible {
-  border-color: rgb(64 241 240 / 0.5);
+  border-color: rgb(var(--accent-rgb) / 0.5);
 }
 .popHead {
   margin: 0;
@@ -254,6 +254,6 @@ a.sym:hover {
   padding: 8px 12px;
   font-size: 12px;
   color: var(--text-2);
-  background: rgb(64 241 240 / 0.05);
+  background: rgb(var(--accent-rgb) / 0.05);
   border-bottom: 1px solid var(--hair);
 }

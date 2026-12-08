@@ -20,7 +20,7 @@
   padding: 3px 7px;
   border-radius: 6px;
   background: var(--accent-bg);
-  color: var(--cyan);
+  color: var(--accent-hi);
   font: 650 12px/1 var(--font-head);
 }
 .stats {
@@ -128,7 +128,7 @@
 }
 .search:focus {
   outline: none;
-  border-color: rgb(64 241 240 / 0.5);
+  border-color: rgb(var(--accent-rgb) / 0.5);
 }
 .classes {
   display: flex;
@@ -146,7 +146,7 @@
 }
 .classes button[aria-pressed="true"] {
   background: var(--text);
-  color: #0e0e0e;
+  color: #0d0c10;
 }
 .head,
 .row {

@@ -81,7 +81,7 @@
   border: 1px solid var(--hair, rgb(255 255 255 / 0.07));
 }
 .field:focus-within {
-  border-color: rgb(64 241 240 / 0.5);
+  border-color: rgb(var(--accent-rgb) / 0.5);
 }
 .field input {
   flex: 1;

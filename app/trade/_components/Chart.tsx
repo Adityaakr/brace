@@ -42,7 +42,7 @@ import { useTerminal } from "./context";
 import c from "./chart.module.css";
 import { placeTags } from "./tagLayout";
 
-const UP = "#3ee0c5";
+const UP = "#44d39a";
 const DOWN = "#ff6b6b";
 const TF_KEY = "brace.chart.tf";
 /** The band drawn around each release: the odds' window, 30 minutes before to 60 after. */
@@ -412,13 +412,13 @@ export function Chart() {
         add(tr?.stopLoss, "#ebb02d", "SL");
       }
       for (const o of acct.orders.filter((q) => q.symbol === symbol).slice(0, 12)) {
-        add(o.price, o.side === "buy" ? "rgba(62,224,197,0.7)" : "rgba(255,107,107,0.7)", `${o.side === "buy" ? "Bid" : "Ask"} ${o.size.toPrecision(3)}`, LineStyle.Dotted);
+        add(o.price, o.side === "buy" ? "rgba(68,211,154,0.7)" : "rgba(255,107,107,0.7)", `${o.side === "buy" ? "Bid" : "Ask"} ${o.size.toPrecision(3)}`, LineStyle.Dotted);
       }
     }
     if (preview && preview.symbol === symbol) {
-      add(preview.price, "rgba(64,241,240,0.8)", "Limit", LineStyle.LargeDashed);
+      add(preview.price, "rgba(162,139,255,0.85)", "Limit", LineStyle.LargeDashed);
       add(preview.liq, "rgba(255,139,115,0.75)", "Liq if filled", LineStyle.LargeDashed);
-      add(preview.takeProfit, "rgba(62,224,197,0.6)", "TP", LineStyle.LargeDashed);
+      add(preview.takeProfit, "rgba(68,211,154,0.6)", "TP", LineStyle.LargeDashed);
       add(preview.stopLoss, "rgba(235,176,45,0.6)", "SL", LineStyle.LargeDashed);
     }
     return () => {
@@ -483,7 +483,7 @@ function toCandle(b: Bar, src: Source) {
 
 function volOf(b: Bar, src: Source) {
   const up = src === "mark" ? b.mc >= b.mo : b.c >= b.o;
-  return { time: localSec(b.t) as UTCTimestamp, value: b.v, color: up ? "rgba(62,224,197,0.28)" : "rgba(255,107,107,0.28)" };
+  return { time: localSec(b.t) as UTCTimestamp, value: b.v, color: up ? "rgba(68,211,154,0.28)" : "rgba(255,107,107,0.28)" };
 }
 
 function lastOHLC(bars: Bar[], src: Source) {

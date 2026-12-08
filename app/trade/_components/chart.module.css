@@ -53,7 +53,7 @@
 .evKey i {
   width: 10px;
   height: 12px;
-  background: linear-gradient(90deg, transparent 3px, var(--coral) 3px 4px, transparent 4px), rgb(255 139 115 / 0.18);
+  background: linear-gradient(90deg, transparent 3px, var(--danger) 3px 4px, transparent 4px), rgb(var(--danger-rgb) / 0.18);
   border-radius: 2px;
 }
 .loading {
@@ -101,8 +101,8 @@
 /* A release as a band over its odds window (30 min before to 60 after); the line marks the print. */
 .ev {
   --rel: 0px;
-  --tint: rgb(64 241 240 / 0.06);
-  --line: rgb(64 241 240 / 0.55);
+  --tint: rgb(var(--accent-rgb) / 0.06);
+  --line: rgb(var(--accent-rgb) / 0.55);
   position: absolute;
   top: 0;
   bottom: 0;
@@ -116,8 +116,8 @@
 }
 .ev[data-future="true"],
 .ev[data-live="true"] {
-  --tint: rgb(255 139 115 / 0.14);
-  --line: rgb(255 139 115 / 0.75);
+  --tint: rgb(var(--danger-rgb) / 0.14);
+  --line: rgb(var(--danger-rgb) / 0.75);
 }
 .evTag {
   position: absolute;
@@ -126,7 +126,7 @@
   padding: 3px 6px;
   border-radius: 5px;
   background: rgb(14 14 15 / 0.85);
-  border: 1px solid rgb(64 241 240 / 0.3);
+  border: 1px solid rgb(var(--accent-rgb) / 0.3);
   font: 600 10.5px/1 var(--font-head);
   color: var(--text);
   white-space: nowrap;
@@ -137,11 +137,11 @@
   display: none;
 }
 .ev[data-future="true"] .evTag {
-  border-color: rgb(255 139 115 / 0.45);
+  border-color: rgb(var(--danger-rgb) / 0.45);
 }
 .ev:hover .evTag,
 .ev:focus-visible .evTag {
-  border-color: var(--cyan);
+  border-color: var(--accent-hi);
 }
 /* The next release beyond the right edge, and the way back to the last bar. */
 .edge,
@@ -157,12 +157,12 @@
 .edge {
   top: 28px;
   right: 66px;
-  background: rgb(255 139 115 / 0.14);
-  border: 1px solid rgb(255 139 115 / 0.5);
+  background: rgb(var(--danger-rgb) / 0.14);
+  border: 1px solid rgb(var(--danger-rgb) / 0.5);
   color: var(--text);
 }
 .edge:hover {
-  border-color: var(--coral);
+  border-color: var(--danger);
 }
 .home {
   bottom: 8px;
