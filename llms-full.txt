@@ -3497,7 +3497,7 @@ Two read-only routes serve the portfolio. They are internal: not part of
   - live orders with Cancel
   - the two routes
 
-  On 2026-12-08 that suite and [`e2e/portfolio.spec.ts`](https://github.com/Adityaakr/brace/blob/main/e2e/portfolio.spec.ts) passed 29 of 29, desktop and mobile, against a local production build with no keys set.
+  On 2026-12-08 that suite and [`e2e/portfolio.spec.ts`](https://github.com/Adityaakr/brace/blob/main/e2e/portfolio.spec.ts) passed 31 of 31, desktop and mobile, against a local production build with no keys set.
 
 ## Limits
 
