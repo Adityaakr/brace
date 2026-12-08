@@ -211,3 +211,33 @@ export function worstOdds(odds: LiqOdds[]): LiqOdds | null {
   for (const o of odds) if (!worst || o.withEvent > worst.withEvent) worst = o;
   return worst;
 }
+
+/** Liq odds over a short window with no release in it (a World Up/Down round). */
+export interface WindowOdds {
+  /** Chance the mark touches the liquidation price within the window, 0–1. Modeled. */
+  odds: number;
+  minutes: number;
+  distance: number;
+  liquidationPrice: number;
+  inputs: { annualVol: number; tailDf: number; windowMinutes: number; method: "closed-form"; modelVersion: string };
+}
+
+/**
+ * The chance a position is liquidated within the next `minutes` on a quiet
+ * tape: the same barrier model as the release odds, with no release jump.
+ * The market view's Brace AI summary uses it for a World round's window.
+ */
+export function windowOdds(position: Position, minutes: number, opts: Pick<OddsOptions, "annualVol" | "tailDf" | "assetClass"> = {}): WindowOdds {
+  const assetClass = opts.assetClass ?? classifySymbol(position.symbol);
+  const annualVol = opts.annualVol ?? volFor(position.symbol, assetClass);
+  const tailDf = tailOf(opts.tailDf);
+  const distance = liqDistance(marginStateOf(position));
+  const m = Math.max(0, minutes);
+  return {
+    odds: m > 0 ? quietTouch(distance, position.side, annualVol, m, tailDf) : 0,
+    minutes: m,
+    distance,
+    liquidationPrice: liquidationPrice(position.markPrice, position.side, distance),
+    inputs: { annualVol, tailDf, windowMinutes: m, method: "closed-form", modelVersion: MODEL_VERSION },
+  };
+}
