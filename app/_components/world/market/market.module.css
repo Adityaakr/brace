@@ -380,6 +380,10 @@
   border-radius: 6px;
   white-space: nowrap;
 }
+.chartRefLabel[data-side="right"] {
+  left: auto;
+  right: 6px;
+}
 .chartLive {
   position: absolute;
   transform: translate(-100%, -130%);

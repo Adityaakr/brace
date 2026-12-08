@@ -97,7 +97,8 @@ export function MarketChart({
         </span>
       ))}
       {reference != null ? (
-        <span className={m.chartRefLabel} style={{ top: `${y(reference)}%` }}>
+        // On the side away from the live tag, so the two never cover each other.
+        <span className={m.chartRefLabel} data-side={x(end.t) < 55 ? "right" : undefined} style={{ top: `${y(reference)}%` }}>
           {referenceLabel ?? "Target"} {fmt(reference)}
         </span>
       ) : null}
