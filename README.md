@@ -48,7 +48,7 @@ prediction markets. Every transaction is signed in the trader's own wallet.
 - [What it does](#what-it-does)
 - [Judge it in two minutes](#judge-it-in-two-minutes)
 - [Architecture](#architecture)
-- [How Brace uses Solana, Phoenix, World and Jupiter](#how-brace-uses-solana-phoenix-world-and-jupiter)
+- [Integrations: Phoenix, World, wallets and odds data](#integrations)
 - [The model: liq odds](#the-model-liq-odds)
 - [On-chain proof](#on-chain-proof)
 - [Testing proof](#testing-proof)
@@ -65,7 +65,7 @@ prediction markets. Every transaction is signed in the trader's own wallet.
 | What is it? | Liquidation odds for every open perp position through every scheduled release, plus a one-ticket way to cut, shield or hedge that risk | [Live app](https://bracemarkets.com) |
 | Who is it for? | Active Phoenix traders who hold 10x+ through macro prints, then wallets and venues that embed the number | [Who it is for](#who-it-is-for) |
 | Does it work end to end? | Reading and quoting, yes, on live mainnet data: 115 Phoenix markets, World's live rounds and Fed market, every Phoenix trader read from chain. Writing: every order and hedge is built, simulated and quoted live, but none has landed on mainnet yet | [Two-minute path](#judge-it-in-two-minutes) |
-| Why Solana? | Perps (Phoenix) and prediction markets (World) settle on the same chain and in the same wallet, so a hedge can sit next to the position it protects. Brace reads Phoenix's on-chain trader index, and its own program CPIs Phoenix's delegated orders (run on devnet against a stand-in venue, and against Phoenix's real binary on a local validator) | [Integrations](#how-brace-uses-solana-phoenix-world-and-jupiter) |
+| Why Solana? | Perps (Phoenix) and prediction markets (World) settle on the same chain and in the same wallet, so a hedge can sit next to the position it protects. Brace reads Phoenix's on-chain trader index, and its own program CPIs Phoenix's delegated orders (run on devnet against a stand-in venue, and against Phoenix's real binary on a local validator) | [Integrations](#integrations) |
 | What is on chain? | The Timeout program, deployed and upgraded on devnet; 21 devnet transactions, including two full sign-once plays. Quote commitments by memo on mainnet are scheduled; none landed yet | [docs/ONCHAIN.md](docs/ONCHAIN.md) |
 | Is the number any good? | Backtested on every CPI, jobs and Fed release since Jan 2023 (124) across 39 markets on Binance spot: 489 touches against 387 expected (ratio 1.26, 95% interval 0.96–1.62); 1.68 (1.09–2.37) on the 61 releases before Dec 2024 that no fit saw, so it ran low out of sample, and Fed windows run 3.1×. On Phoenix marks, 33 releases on 14 markets: 49 against 57.0. PCE, GDP and PPI are scored apart. Run Dec 8, 2026. The first live receipt (Dec 4 jobs report): 626 positions, 1 touched against 0.4 expected | [docs/BACKTEST.md](docs/BACKTEST.md) |
 | How well is it built? | 884 unit tests, 140 Playwright runs, Rust program tests including Phoenix's real mainnet binary (run locally), CI on every push | [Testing proof](#testing-proof) |
@@ -306,27 +306,94 @@ sequenceDiagram
   end
 ```
 
-## How Brace uses Solana, Phoenix, World and Jupiter
+## Integrations
+
+Brace is built on two Solana venues:
+
+- **Phoenix** for perps.
+- **World** ([world.xyz](https://world.xyz)) for event markets, Up/Down rounds
+  and hedges.
+
+Traders sign in by email through Privy, which creates an embedded Solana
+wallet, or connect Phantom, Solflare or another Wallet Standard wallet
+directly. Every transaction is signed in that wallet, through one signer path
+(`signWithBrace`).
+
+For the crowd's odds, Brace also reads data from other sources: Jupiter
+Prediction Markets, Polymarket and Hyperliquid outcome markets, plus Jupiter
+Perps positions read-only. That is data only, and nothing is bought there.
+World is shown first wherever it lists the same question. Hedges are sized
+from the Phoenix position's margin at risk and priced on World's own book.
+
+The full map, with every file, function, failure path and proof, is
+[docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
 | Integration | What Brace uses, concretely | Code and docs |
 |---|---|---|
-| **Phoenix perps** (venue) | REST: `/v1/trader/state/{owner}`, `/v1/markets/stats/latest`, `/v1/candles_v2/{symbol}`, `/v1/view/exchange/keys`; the WebSocket for the live book and tape. Program `EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih`. Orders and collateral transfers built with the Rise SDK, simulated, then signed by the trader. Margin math from Phoenix's tiers (maintenance at half of initial) | `lib/phoenix`, `lib/trade`, `lib/terminal`<br>[PHOENIX.md](docs/PHOENIX.md), [TRADE.md](docs/TRADE.md) |
-| **Phoenix Global Trader Index** (on chain) | An on-chain red-black tree of every active trader, decoded in `discovery.ts`; owners resolved with `getMultipleAccounts` (32-byte `dataSlice` at offset 56). This is how the board and receipts cover the whole venue with no wallet list | `lib/receipts/discovery.ts`<br>[RECEIPTS.md](docs/RECEIPTS.md) |
-| **Phoenix delegated orders** (on chain) | The Timeout program creates a Phoenix permission (PDA `["permission", authority, delegate]`, bit 13 `POSITION_AUTHORITY`: trade, never withdraw), then CPIs `PlaceMarketOrderDelegated` to cut and restore. Tested against Phoenix's real mainnet binary | `programs/timeout`<br>[TIMEOUT.md](docs/TIMEOUT.md) |
-| **World** (venue) | REST `api.world.xyz` (rounds `WX{ASSET}{5,15,60}M`, the Fed market `WXFEDTARGET-26DEC`, positions), the price websocket `wss://api.world.xyz/api/v1/ws` relayed as SSE, quote API `/order`, Lander `sendTransaction`. Outcome tokens settle in CASH; rounds settle on the Chainlink 60-second average. The API key stays on the server | `lib/world`, `app/api/world`<br>[WORLD.md](docs/WORLD.md) |
-| **Jupiter Prediction Markets** (odds data) | `api.jup.ag/prediction/v1` `/events/search` and `/events/{id}?includeMarkets=true`, the first source of the crowd's odds (Polymarket's books on Solana). Labelled as data, never bought | `lib/crowd/jupiter.ts`<br>[DATA.md](docs/DATA.md) |
+| **Phoenix perps** (venue) | REST: `/v1/trader/state/{owner}`, `/v1/view/exchange/markets`, `/v1/markets/stats/latest`, `/v1/candles_v2/{symbol}`, `/v1/view/orderbook/{symbol}`, `/v1/view/exchange/keys`; the WebSocket for the live book and tape. Program `EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih`. Orders, cancels, TP/SL, deposits, withdrawals and margin moves are built with the Rise SDK (`@ellipsis-labs/rise`), simulated on the exact bytes, then signed by the trader. Builder fees through Phoenix Flight are off unless `BRACE_BUILDER_AUTHORITY` is set | `lib/phoenix`, `lib/trade`, `lib/terminal`<br>[PHOENIX.md](docs/PHOENIX.md), [TRADE.md](docs/TRADE.md) |
+| **Phoenix Global Trader Index** (on chain) | An on-chain red-black tree of every active trader, decoded in `discovery.ts`. Owners are resolved with `getMultipleAccounts` (32-byte `dataSlice` at offset 56). This is how the board and receipts cover the whole venue without a wallet list | `lib/receipts/discovery.ts`<br>[RECEIPTS.md](docs/RECEIPTS.md) |
+| **Phoenix delegated orders** (on chain) | The trader's arm transaction creates a Phoenix permission (PDA `["permission", authority, delegate]`, bit 13 `POSITION_AUTHORITY`: trade, never withdraw). The Timeout program then CPIs `PlaceMarketOrderDelegated` to cut and restore. Tested against Phoenix's real mainnet binary. Devnet only | `programs/timeout`<br>[TIMEOUT.md](docs/TIMEOUT.md) |
+| **World** (venue) | REST `api.world.xyz`: rounds `WX{ASSET}{5,15,60}M`, the Fed market `WXFEDTARGET-26DEC`, positions. The price websocket `wss://api.world.xyz/api/v1/ws` is relayed to browsers as SSE. Orders go through the quote API `/order` and Lander `sendTransaction`. Hedges pay in USDC and settle in CASH; rounds settle on the Chainlink 60-second average. The API key stays on the server, and every buy path is region-gated on the server | `lib/world`, `app/api/world`<br>[WORLD.md](docs/WORLD.md) |
+| **Jupiter Prediction Markets** (odds data) | `api.jup.ag/prediction/v1` `/events/search` and `/events/{id}?includeMarkets=true`: the first odds-data source. It covers releases World does not list (CPI, jobs, PPI); where World lists the same question, World is shown first, and in the crowd strip World's line replaces it. It carries Polymarket's books on Solana. Also a wallet's prediction positions on My risk. Labelled as data, never bought | `lib/crowd/jupiter.ts`, `lib/venues/prediction.ts`<br>[DATA.md](docs/DATA.md) |
+| **Polymarket, Hyperliquid** (odds data) | Polymarket Gamma and CLOB: odds when Jupiter does not answer, price ladders for the crowd's liq odds, and odds history for charts. Hyperliquid HIP-4 outcome markets (`/info` `outcomeMeta`, `allMids`): a further read on the same questions. Data only | `lib/crowd`<br>[DATA.md](docs/DATA.md) |
 | **Jupiter Perps** (read-only) | A wallet's Jupiter Perps positions, priced by the same engine from Jupiter's own liquidation price | `lib/venues`<br>[DATA.md](docs/DATA.md) |
-| **Solana memo** (on chain) | `brace:quotes:v1:<eventId>:<sha256>`: the hash of every frozen quote, sent before the release; the receipt page re-hashes the committed JSON in the browser and checks it against the chain | `lib/receipts/commit.ts`<br>[RECEIPTS.md](docs/RECEIPTS.md#committed-on-solana) |
-| **Solana Actions (Blink)** | `/actions.json` and `/api/actions/odds`: a wallet's liq odds, a one-tap reduce-only cut and a World hedge. Renders in the Dialect inspector; wallets and X unfurl it after Dialect registration (not done yet) | `app/api/actions`<br>[BLINKS.md](docs/BLINKS.md) |
-| **Wallets** | Email sign-in through Privy, with an embedded Solana wallet created at first sign-in, and Phantom, Solflare, Backpack or any Wallet Standard wallet connected directly. Every signature goes through one signer path (`signWithBrace`) that names each failure: declined, wrong wallet, wrong network, no SOL, expired, locked. Brace asks the wallet to sign (`solana:signTransaction`) and relays the transaction itself; a wallet that only offers `solana:signAndSendTransaction` sends it directly. Brace never holds a key | `lib/wallet`, `lib/auth`<br>[WALLETS.md](docs/WALLETS.md) |
+| **Solana memo** (on chain) | `brace:quotes:v1:<eventId>:<sha256>`: the hash of every frozen quote, sent before the release. The receipt page re-hashes the committed JSON in the browser and checks it against the chain | `lib/receipts/commit.ts`<br>[RECEIPTS.md](docs/RECEIPTS.md#committed-on-solana) |
+| **Solana Actions (Blink)** | `/actions.json` and `/api/actions/odds`: a wallet's liq odds, a one-tap reduce-only cut, and a link to the World hedge ticket. Renders in the Dialect inspector. Wallets and X unfurl it after Dialect registration, which is not done yet | `app/api/actions`<br>[BLINKS.md](docs/BLINKS.md) |
+| **Wallets** | Email sign-in through Privy, with an embedded Solana wallet created at first sign-in, and Phantom, Solflare, Backpack or any Wallet Standard wallet connected directly. Every signature goes through one signer path (`signWithBrace`) that names each failure: declined, wrong wallet, wrong network, no SOL, expired, locked. Brace asks the wallet to sign (`solana:signTransaction`) and relays the transaction itself; a wallet that only offers `solana:signAndSendTransaction` sends it directly. Brace never holds a key | `lib/wallet`, `lib/auth`<br>[WALLETS.md](docs/WALLETS.md), [INTEGRATIONS.md](docs/INTEGRATIONS.md#wallets-privy-phantom-solflare) |
 
-**Why it belongs on Solana.** The position and its hedge live on the same
-chain, in the same wallet, settled in seconds: a Phoenix perp and a World
-outcome token can be bought minutes before a print and unwound minutes
-after. Phoenix's trader state and trader index are public on chain, so the
-risk of the whole venue can be priced without anyone's permission. Phoenix's
-delegated orders let a small program act on a trader's behalf within bounds
-it enforces, which no custodial exchange allows.
+### Connect a wallet
+
+```mermaid
+flowchart LR
+  U["Trader"] --> M["Brace connect modal"]
+  M -->|email, when a Privy app id is set| P["Privy: code by email"]
+  P --> E["Embedded Solana wallet,<br/>created at first sign-in"]
+  M -->|wallet| WS["Wallet Standard, connected directly<br/>Phantom · Solflare · Backpack"]
+  E & WS --> S["signWithBrace(tx, { owner })<br/>lib/wallet/signer.ts"]
+  S --> T["Every ticket: Phoenix, World, Timeout"]
+```
+
+### Trade a Phoenix perp, hedge on World
+
+Both flows are in [the trade and hedge sequence](#the-trade-and-hedge-sequence)
+above:
+
+- **Phoenix.** `/api/trade/build` builds with the Rise SDK and simulates the
+  exact bytes. The wallet signs. `/api/trade/send` checks the program
+  allowlist and every signature, then sends and confirms.
+- **World.** `/api/world/quote` and `/api/world/order` gate the region and
+  re-quote for the wallet. The wallet signs. `/api/world/submit` checks
+  Brace's two-minute token and the signature, then World's Lander lands it.
+
+[INTEGRATIONS.md](docs/INTEGRATIONS.md#trade-a-phoenix-perp) has each step,
+with its file.
+
+### Neutralize: which venue each play uses
+
+```mermaid
+flowchart LR
+  N["Neutralize ticket<br/>on a Phoenix position"] --> TO["Timeout<br/>reduce-only cut, then restore"] --> PX["Phoenix"]
+  N --> SH["Shield<br/>cross → isolated margin"] --> PX
+  N --> HE["Hedge<br/>Fed bracket that hurts the position"] --> W["World"]
+  N --> FL["Floor<br/>release-hour Down round<br/>(Up for a short)"] --> W
+  HE -.->|no World market for the release| MK["Fallback quote<br/>/api/markets/*"]
+  FL -.->|asset has no World rounds| MK
+```
+
+On mainnet each Timeout leg is a Phoenix order the trader signs. The sign-once
+Timeout program runs on devnet only.
+
+**Why Solana.**
+
+- **One wallet.** The position and its hedge are on the same chain, in the
+  same wallet: a Phoenix perp and a World outcome token can both be bought
+  minutes before a print.
+- **Public trader data.** Phoenix's trader state and Global Trader Index are
+  public on chain, so Brace prices every open position on the venue without
+  any wallet list.
+- **Bounded delegation.** Phoenix's delegated orders let a program trade on a
+  trader's behalf within bounds the program enforces; that is how the Timeout
+  program works.
 
 ## The model: liq odds
 
@@ -767,6 +834,7 @@ local development can still sign.
 | [brief.md](docs/brief.md) | The original product brief: pitch, problem, first user, the math (written before Kalshi was dropped) |
 | [MODEL.md](docs/MODEL.md), [BACKTEST.md](docs/BACKTEST.md) | The liq-odds model, its inputs, limits and calibration |
 | [API.md](docs/API.md), [openapi.json](docs/openapi.json) | The public API |
+| [INTEGRATIONS.md](docs/INTEGRATIONS.md) | Every integration in one place: Phoenix, World, Privy and wallets, Timeout, odds data; code paths, signing, failure handling, tests and proofs |
 | [PHOENIX.md](docs/PHOENIX.md), [WORLD.md](docs/WORLD.md), [DATA.md](docs/DATA.md) | Phoenix, World, and the odds data, calendar and venues |
 | [TRADE.md](docs/TRADE.md), [HEDGE.md](docs/HEDGE.md), [TIMEOUT.md](docs/TIMEOUT.md), [BLINKS.md](docs/BLINKS.md) | Neutralize, the Hedge and Neutralize section, the Timeout program, the embed and Blink |
 | [SECURITY.md](docs/SECURITY.md) | The internal security review: scope, findings and fixes, test evidence, program ids and upgrade authority |

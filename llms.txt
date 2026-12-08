@@ -5,7 +5,7 @@
 Facts an agent should get right:
 
 - Live app: https://bracemarkets.com, deployed from `main` of https://github.com/Adityaakr/brace. https://brace-beta.vercel.app serves the same deploy. The repository is private for now: the site serves the README, AGENTS.md and every doc at their repo paths (`/README.md`, `/docs/MODEL.md`), built from the deployed commit, and every link below points there.
-- Venues Brace trades on: **Phoenix** (perps) and **World** (prediction markets; outcome tokens on Solana, settled in CASH). Odds data only, never traded: Jupiter Prediction Markets, Polymarket, Hyperliquid. Kalshi is off.
+- Venues Brace trades on: **Phoenix** (perps) and **World** (world.xyz prediction markets: event markets and Up/Down rounds, outcome tokens on Solana, settled in CASH). Wallets: email sign-in through Privy (an embedded Solana wallet) or a Wallet Standard wallet such as Phantom or Solflare, connected directly; every transaction is signed in that wallet through one signer path. Odds data only, never traded: Jupiter Prediction Markets, Polymarket, Hyperliquid, and Jupiter Perps positions read-only. When World lists the same question, World's figure is shown. Kalshi is off.
 - **Liq odds are modeled** (model 2.1.0), and every number carries its inputs. Positions, prices, books, World quotes and the crowd's odds are live reads.
 - On chain: the Timeout program (`tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82`) is deployed and was run on **devnet** (21 transactions, Dec 4, 2026). It is **not** on mainnet. Brace reads Phoenix's on-chain Global Trader Index on mainnet. No user trade has been relayed on mainnet yet, and no quote commitment memo has landed yet.
 - Brace never holds keys. Every write is a transaction built and simulated on the server, then signed in the user's wallet.
@@ -30,7 +30,7 @@ Terms used throughout:
 - [On-chain proof](https://bracemarkets.com/docs/ONCHAIN.md): every on-chain action with its signature, explorer link and what it proves
 - [On-chain actions, tested end to end](https://bracemarkets.com/docs/ONCHAIN-PROOF.md): every write a user can make, with its code path, program per network and signer. The Timeout and receipts actions go through the app's routes on devnet (19/19, signatures linked). Phoenix actions are simulated on mainnet (13/13, nothing sent). World is not tested on chain
 - [Security review](https://bracemarkets.com/docs/SECURITY.md): the internal review of the Timeout program, keeper and signing paths (not an external audit): scope, findings, fixes and their tests, program ids and upgrade authority
-- [Everything in one file](https://bracemarkets.com/llms-full.txt): the README and the main docs concatenated (about 250 KB; fetch it in parts if your tool truncates)
+- [Everything in one file](https://bracemarkets.com/llms-full.txt): the README and the main docs concatenated (about 390 KB; fetch it in parts if your tool truncates)
 
 ## Public API
 
@@ -51,6 +51,7 @@ Terms used throughout:
 
 ## Integrations
 
+- [All integrations](https://bracemarkets.com/docs/INTEGRATIONS.md): Phoenix, World, Privy and wallets (Phantom, Solflare), the Timeout program and the odds data in one page. Each entry gives the code path, the signing flow, what happens on failure, how World is put first, what each data source adds, and the tests and proofs
 - [Phoenix](https://bracemarkets.com/docs/PHOENIX.md): REST, WebSocket, trader state, margin tiers and vol
 - [World](https://bracemarkets.com/docs/WORLD.md): rounds, the Fed market, the price relay, quotes, order tokens, Lander submit, the region gate
 - [Data](https://bracemarkets.com/docs/DATA.md): the crowd's odds, the release calendar, past reactions, other venues' positions

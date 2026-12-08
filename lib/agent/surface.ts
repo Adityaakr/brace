@@ -34,6 +34,7 @@ export const FULL_SOURCES = [
   "docs/MODEL.md",
   "docs/BACKTEST.md",
   "docs/API.md",
+  "docs/INTEGRATIONS.md",
   "docs/PHOENIX.md",
   "docs/WORLD.md",
   "docs/DATA.md",

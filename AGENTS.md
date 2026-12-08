@@ -47,6 +47,25 @@ No keys are needed: with no `.env`, every page renders from live public data.
 
 The full map is in the README, [Repository map](README.md#repository-map).
 
+## Integrations
+
+Brace is built on **Phoenix** (perps) and **World** (world.xyz: event markets,
+Up/Down rounds, Hedge and Floor). Traders sign with a **Privy** email account
+(an embedded Solana wallet) or a Wallet Standard wallet such as **Phantom** or
+**Solflare**, connected directly. Jupiter Prediction Markets, Polymarket,
+Hyperliquid and Jupiter Perps positions are read for data only. Every file,
+flow, failure path and proof is in
+[docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
+
+| Integration | Lives in | Keep true |
+|---|---|---|
+| Phoenix reads | `lib/phoenix`, `lib/terminal`, `lib/receipts/discovery.ts` | Server reads go through `fetchJson` (`lib/receipts/io.ts`), which shares Phoenix's token bucket; only the order-book and mark-price reads in `lib/trade/server/phoenix.ts` use their own fetch. A failed read shows a dated stale copy or an empty state, never invented data |
+| Phoenix writes | `lib/trade/server/{actions,build,send}.ts`, `app/api/trade/*` | Build with the Rise SDK and simulate the exact bytes. `signAndRelay` refuses a failed simulation. `/api/trade/send` relays only programs in `ALLOWED_PROGRAMS`, and only after verifying every signature |
+| World | `lib/world`, `app/api/world/*`, `app/_components/world` | `WORLD_API_KEY` stays in server code (`lib/world/{config,client,stream}.ts`, `lib/markets/registry.ts`, `lib/markets/world/provider.ts`). Run the region gate (`gate()` in `lib/markets/geo.ts`) on quote, order and submit. `/submit` relays only bytes bound to an `/order` token (`inspectWorldSigned`) |
+| Wallets | `lib/wallet/{signer,account,store,errors}.ts`, `lib/auth`, `app/_components/auth` | All user signing goes through `signWithBrace` (`lib/wallet/signer.ts`), and every failure maps to one `SignerError` code. Privy (email only) loads lazily and only with `NEXT_PUBLIC_PRIVY_APP_ID` set. Browser wallets connect directly through Wallet Standard. See [docs/WALLETS.md](docs/WALLETS.md) |
+| Timeout | `programs/timeout`, `lib/timeout` | Devnet only. No UI button arms it yet, and the keeper runs from `scripts/timeout-keeper.ts` |
+| Odds data | `lib/crowd`, `lib/venues` | Never bought, and labelled "Odds data". World's line wins when World lists the same question (`mergeTicker` in `lib/world/ticker.ts`). A source that fails returns nothing and never fails the page. The liq-odds engine takes no crowd input |
+
 ## Rules
 
 - **Never hold a key.** Every write is a transaction built and simulated on the
