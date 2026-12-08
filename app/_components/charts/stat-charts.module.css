@@ -1,0 +1,260 @@
+/* Statistical charts (DistributionChart, EventPnlChart, CorrelationMatrix):
+   shapes in a stretched SVG, every label in HTML placed by percentage, so text
+   stays at its real size from phone to desktop and nothing reflows when the
+   numbers change. Theme tokens only. --gutter is the room for the value
+   labels on the left, --plot-h the plot's height. */
+
+.fig {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
+.plot {
+  position: relative;
+  height: var(--plot-h, 170px);
+  margin: 16px 6px 0 var(--gutter, 40px);
+}
+.plot + .plot {
+  margin-top: 10px;
+}
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* Horizontal rule with its value in the left gutter. */
+.rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--text) 11%, transparent) 0 2px, transparent 2px 6px);
+}
+.rule[data-zero] {
+  background: color-mix(in srgb, var(--text) 26%, transparent);
+}
+.rule i {
+  position: absolute;
+  right: calc(100% + 6px);
+  top: -8px;
+  color: var(--text-3);
+  font-family: var(--font-head);
+  font-size: 11px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.xAxis {
+  position: relative;
+  height: 18px;
+  margin: 0 6px 0 var(--gutter, 40px);
+}
+.xAxis span {
+  position: absolute;
+  top: 3px;
+  translate: -50% 0;
+  color: var(--text-3);
+  font-family: var(--font-head);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+.xAxis span[data-edge="start"] {
+  translate: 0 0;
+}
+.xAxis span[data-edge="end"] {
+  translate: -100% 0;
+}
+
+/* Bars: event-window counts (filled) and the quiet controls (outline). */
+.bar {
+  fill: color-mix(in srgb, var(--accent) 62%, transparent);
+}
+.bar[data-risk] {
+  fill: color-mix(in srgb, var(--critical) 72%, transparent);
+}
+.overlay {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 55%, transparent);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+/* A vertical marker with its label on top (stacked by --row). */
+.marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dashed currentColor;
+  color: var(--text-3);
+}
+.marker[data-tone="risk"] {
+  color: var(--critical);
+}
+.marker[data-tone="accent"] {
+  color: var(--accent-hi);
+}
+.marker b {
+  position: absolute;
+  top: calc(-15px + var(--row, 0) * 14px);
+  left: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 13px;
+  white-space: nowrap;
+}
+.marker[data-side="end"] b {
+  left: auto;
+  right: 4px;
+}
+
+/* Per-event P&L: held (neutral) and with the play (accent). */
+.held {
+  fill: color-mix(in srgb, var(--text) 30%, transparent);
+}
+.with {
+  fill: var(--accent);
+}
+.liq {
+  fill: var(--critical);
+}
+.line {
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.line[data-k="held"] {
+  stroke: color-mix(in srgb, var(--text) 50%, transparent);
+}
+.line[data-k="with"] {
+  stroke: var(--accent);
+}
+.area {
+  fill: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.plotLabel {
+  position: absolute;
+  top: -15px;
+  left: 0;
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-left: var(--gutter, 40px);
+  color: var(--text-2);
+  font-size: 12px;
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend i {
+  display: inline-block;
+  width: 12px;
+  height: 10px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text) 30%, transparent);
+}
+.legend [data-k="with"] i,
+.legend [data-k="bar"] i {
+  background: color-mix(in srgb, var(--accent) 75%, transparent);
+}
+.legend [data-k="risk"] i {
+  background: color-mix(in srgb, var(--critical) 72%, transparent);
+}
+.legend [data-k="overlay"] i {
+  height: 0;
+  border-top: 1.5px dashed color-mix(in srgb, var(--text) 55%, transparent);
+  background: none;
+}
+.legend [data-k="liq"] i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--critical);
+}
+
+/* Correlation matrix: a table whose cells are tinted by the value. */
+.matrixWrap {
+  overflow-x: auto;
+  min-width: 0;
+}
+.matrix {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.matrix th {
+  padding: 4px 6px;
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+}
+.matrix tbody th {
+  text-align: left;
+}
+.matrix th[data-base] {
+  color: var(--accent-hi);
+  font-weight: 600;
+}
+.matrix td {
+  min-width: 46px;
+  padding: 8px 4px;
+  border-radius: 6px;
+  color: var(--text);
+  text-align: center;
+  background: color-mix(in srgb, var(--cell, var(--accent)) var(--a, 0%), color-mix(in srgb, var(--text) 3%, transparent));
+}
+.matrix td[data-neg] {
+  --cell: var(--danger);
+}
+.matrix td[data-self] {
+  color: var(--text-3);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.matrix td[data-base] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.scale {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-3);
+  font-size: 11px;
+}
+.scale i {
+  display: block;
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--danger), color-mix(in srgb, var(--text) 6%, transparent) 50%, var(--accent));
+}
+/* A window that would have liquidated. */
+.dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--critical);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--critical) 25%, transparent);
+}
