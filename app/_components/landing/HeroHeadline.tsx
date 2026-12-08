@@ -66,6 +66,8 @@ export function HeroHeadline() {
         next = HOLD;
       }
       if (reduce.matches) setN(0);
+      // For tests and debugging: whether the line is flipping, waiting to be seen, or off for reduced motion.
+      el.dataset.flips = reduce.matches ? "off" : run ? "run" : "paused";
     };
     const io = new IntersectionObserver(([e]) => {
       inView = e.isIntersecting;

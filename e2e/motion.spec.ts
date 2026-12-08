@@ -72,18 +72,39 @@ const heroLine = (page: import("@playwright/test").Page) =>
     return [struck, ...words].join(" ");
   });
 
+// The hero's timers run on Playwright's clock, so these tests skip the real waits (about 4.3 s to the first flip).
 test("the hero strikes Survive, lands the line, then flips it while the heading reads one sentence", async ({ page }) => {
+  await page.clock.install();
   await page.goto("/");
   const h1 = page.getByRole("heading", { level: 1 });
+  const line = page.locator("h1 [data-flips]");
+  await expect(line).toHaveAttribute("data-flips", "run");
   expect(await heroLine(page)).toBe("Survive Hedge all the news.");
-  // The first flip comes after the opening (about 1.7 s) and one hold (2.6 s).
-  await expect.poll(() => heroLine(page), { timeout: 9000 }).toBe("Survive Protect your positions.");
+  // The first flip comes after the opening (1.7 s) and one hold (2.6 s).
+  await page.clock.runFor(4400);
+  await expect.poll(() => heroLine(page)).toBe("Survive Protect your positions.");
   await expect(h1).toHaveAccessibleName("Brace Markets: Stay leveraged. Hedge all the news.");
-  // Nothing below the headline moves while it flips.
+  // Nothing below the headline moves while it flips: the slots keep their first words' room.
   const sub = page.locator("h1 + p");
   const y = await sub.evaluate((e) => e.getBoundingClientRect().top);
-  await expect.poll(() => heroLine(page), { timeout: 6000 }).toBe("Survive Hedge every event.");
+  await page.clock.runFor(2600);
+  await expect.poll(() => heroLine(page)).toBe("Survive Hedge every event.");
   expect(await sub.evaluate((e) => e.getBoundingClientRect().top)).toBe(y);
+});
+
+test("the hero stops flipping off screen and resumes when it is back", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/");
+  const line = page.locator("h1 [data-flips]");
+  await expect(line).toHaveAttribute("data-flips", "run");
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(line).toHaveAttribute("data-flips", "paused");
+  await page.clock.runFor(12_000);
+  expect(await heroLine(page)).toBe("Survive Hedge all the news.");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(line).toHaveAttribute("data-flips", "run");
+  await page.clock.runFor(2700);
+  await expect.poll(() => heroLine(page)).toBe("Survive Protect your positions.");
 });
 
 test.describe("reduced motion", () => {
@@ -101,8 +122,10 @@ test.describe("reduced motion", () => {
   });
 
   test("the hero shows the struck word and the first line, and never flips", async ({ page }) => {
+    await page.clock.install();
     await page.goto("/");
-    await page.waitForTimeout(5500);
+    await expect(page.locator("h1 [data-flips]")).toHaveAttribute("data-flips", "off");
+    await page.clock.runFor(12_000);
     expect(await heroLine(page)).toBe("Survive Hedge all the news.");
     expect(await page.locator("h1 .flip-out").count()).toBe(0);
   });
