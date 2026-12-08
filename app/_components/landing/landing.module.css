@@ -112,18 +112,18 @@
   top: -108px;
   width: 854px;
   height: 863px;
-  opacity: 0.1;
+  opacity: 0.075;
   filter: blur(100px);
   animation: light-in 1.6s 0.4s var(--spring) both;
 }
 .lightL {
   left: -247px;
-  background: var(--cyan);
+  background: var(--violet);
   transform: rotate(44deg);
 }
 .lightR {
   right: -247px;
-  background: var(--amber);
+  background: var(--lavender);
   transform: rotate(-44deg);
 }
 @keyframes light-in {
@@ -214,7 +214,7 @@
  * child falls out of a background-clip: text mask, so the countdown takes the
  * gradient's end colour as a solid instead. */
 .tagText :global(time) {
-  color: var(--coral);
+  color: var(--lavender);
 }
 .tagLink {
   display: inline-flex;
@@ -237,7 +237,7 @@
   --enter-y: 56px;
 }
 /* An anchor on the dashboard's top edge for the light that pools above it:
- * cyan left, warm right. The card itself carries no line on its edge. */
+ * violet left, lilac right. The card itself carries no line on its edge. */
 .dashGlow {
   position: absolute;
   left: calc(var(--gutter) + 26px);
@@ -257,11 +257,11 @@
 }
 .dashGlowL {
   left: 10%;
-  background: radial-gradient(60% 75% at 50% 100%, rgb(110 255 255 / 0.32), transparent 70%);
+  background: radial-gradient(60% 75% at 50% 100%, rgb(var(--accent-rgb) / 0.3), transparent 70%);
 }
 .dashGlowR {
   right: 10%;
-  background: radial-gradient(60% 75% at 50% 100%, rgb(255 244 218 / 0.22), transparent 70%);
+  background: radial-gradient(60% 75% at 50% 100%, rgb(var(--lilac-rgb) / 0.22), transparent 70%);
 }
 .dash {
   position: relative;
@@ -271,7 +271,7 @@
   padding: 16px;
   max-width: 1188px;
   border-radius: 22px;
-  background: linear-gradient(180deg, #161616 0%, #121212 100%);
+  background: linear-gradient(180deg, #16151a 0%, #121116 100%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
   -webkit-mask-image: linear-gradient(#000 78%, transparent 100%);
   mask-image: linear-gradient(#000 78%, transparent 100%);
@@ -333,7 +333,7 @@
   width: 56px;
   height: 56px;
   border-radius: 10px;
-  background: #121212;
+  background: #121116;
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .tileText {
@@ -466,7 +466,7 @@
   fill: rgb(255 255 255 / 0.55);
 }
 .chartEvent {
-  stroke: rgb(255 139 115 / 0.55);
+  stroke: rgb(var(--lilac-rgb) / 0.5);
   stroke-width: 1;
   stroke-dasharray: 2 4;
 }
@@ -478,10 +478,10 @@
   fill: #3a3a3a;
 }
 .candle[data-up] line {
-  stroke: #3fd7d6;
+  stroke: var(--up);
 }
 .candle[data-up] rect {
-  fill: #40f1f0;
+  fill: var(--up);
   fill-opacity: 0.85;
 }
 
@@ -547,9 +547,9 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, #2c5f6a, #11262a);
-  color: #b9fbfb;
-  box-shadow: inset 0 0 0 1px rgb(110 255 255 / 0.25);
+  background: radial-gradient(circle at 30% 30%, #3b3170, #17132b);
+  color: var(--lilac);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.3);
 }
 .historyIcon[data-kind="fomc"] {
   background: radial-gradient(circle at 30% 30%, #6a4a2c, #2a1d11);
@@ -559,7 +559,7 @@
 .historyIcon[data-kind="earnings"] {
   background: radial-gradient(circle at 30% 30%, #6a3a32, #2a1411);
   color: #ffc2b4;
-  box-shadow: inset 0 0 0 1px rgb(255 139 115 / 0.3);
+  box-shadow: inset 0 0 0 1px rgb(var(--danger-rgb) / 0.3);
 }
 .historyText {
   display: flex;
@@ -632,7 +632,7 @@
   overflow: hidden;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: #141414;
+  background: #141318;
 }
 .bentoTop {
   display: flex;
@@ -663,7 +663,7 @@
   white-space: nowrap;
 }
 .source:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .sourceSet {
   font-size: 13px;
@@ -675,8 +675,8 @@
   min-height: 300px;
   overflow: hidden;
   background:
-    radial-gradient(60% 70% at 30% 40%, rgb(64 241 240 / 0.07), transparent 70%),
-    radial-gradient(50% 60% at 70% 30%, rgb(255 139 115 / 0.05), transparent 70%);
+    radial-gradient(60% 70% at 30% 40%, rgb(var(--accent-rgb) / 0.07), transparent 70%),
+    radial-gradient(50% 60% at 70% 30%, rgb(var(--lilac-rgb) / 0.04), transparent 70%);
 }
 @media (min-width: 1024px) {
   .bentoArt {
@@ -707,8 +707,8 @@
   min-width: 138px;
   padding: 10px 12px 12px;
   border-radius: 8px;
-  background: linear-gradient(160deg, #1f5254 0%, #142c2e 55%, #15191a 100%);
-  box-shadow: inset 0 0 0 1px rgb(110 255 255 / 0.35);
+  background: linear-gradient(160deg, #2e2655 0%, #1c1834 55%, #16151a 100%);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.4);
   animation: float 6s ease-in-out infinite;
 }
 .flowCard:nth-child(2) {
@@ -731,7 +731,7 @@
 .flowVal {
   font-size: 22px;
   font-weight: 500;
-  color: #f3fefe;
+  color: #f7f5ff;
 }
 .flowPill {
   display: inline-flex;
@@ -741,8 +741,8 @@
   padding: 1px 7px;
   border-radius: 20px;
   font-size: 11px;
-  background: rgb(64 241 240 / 0.12);
-  color: #9ff;
+  background: rgb(var(--accent-rgb) / 0.12);
+  color: var(--lavender);
 }
 .flowPill[data-tone="hot"] {
   background: rgb(255 90 90 / 0.16);
@@ -777,7 +777,7 @@
   animation: bar-in 1.2s var(--spring) both;
 }
 .spikeBars span[data-hot] {
-  background: linear-gradient(180deg, #ff8b73, rgb(255 91 97 / 0.25));
+  background: linear-gradient(180deg, var(--danger), rgb(255 91 97 / 0.25));
   box-shadow: 0 0 30px rgb(255 120 100 / 0.35);
 }
 @keyframes bar-in {
@@ -793,14 +793,14 @@
   color: var(--text-3);
 }
 .spikePrint {
-  color: var(--coral);
+  color: var(--danger);
 }
 .spark {
   position: absolute;
   width: 26px;
   height: 26px;
   background: radial-gradient(circle, #fff 0 2px, transparent 3px);
-  filter: drop-shadow(0 0 8px #fff) drop-shadow(0 0 16px #6effff);
+  filter: drop-shadow(0 0 8px #fff) drop-shadow(0 0 16px var(--violet));
   animation: twinkle 3s ease-in-out infinite;
 }
 .spark::before,
@@ -857,7 +857,7 @@
 }
 .cmpTrack span[data-strong] {
   background: var(--grad-brand);
-  background: linear-gradient(90deg, #40f1f0 0%, #ff8b73 100%);
+  background: var(--grad-brand);
 }
 .cmpVal {
   text-align: right;
@@ -887,13 +887,13 @@
 }
 .scanBeamL {
   left: 0;
-  color: var(--cyan);
+  color: var(--accent-hi);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000);
   mask-image: linear-gradient(90deg, transparent, #000);
 }
 .scanBeamR {
   right: 0;
-  color: var(--coral);
+  color: var(--lilac);
   -webkit-mask-image: linear-gradient(270deg, transparent, #000);
   mask-image: linear-gradient(270deg, transparent, #000);
 }
@@ -906,21 +906,21 @@
   height: 190px;
   padding: 14px;
   border-radius: 26px;
-  background: #0c1414;
+  background: #0f0d17;
   border: 5px solid transparent;
   background-clip: padding-box;
   box-shadow:
-    0 0 0 5px rgb(64 241 240 / 0.85),
-    0 0 40px 6px rgb(64 241 240 / 0.45),
-    0 0 90px 30px rgb(255 139 115 / 0.18);
+    0 0 0 5px rgb(var(--accent-rgb) / 0.85),
+    0 0 40px 6px rgb(var(--accent-rgb) / 0.45),
+    0 0 90px 30px rgb(var(--lilac-rgb) / 0.12);
   animation: glow 4s ease-in-out infinite;
 }
 .scanBox i {
   border-radius: 2px;
-  background: rgb(64 241 240 / 0.12);
+  background: rgb(var(--accent-rgb) / 0.12);
 }
 .scanBox i[data-on] {
-  background: rgb(110 255 255 / 0.7);
+  background: rgb(var(--accent-rgb) / 0.75);
 }
 .scanCoin {
   position: absolute;
@@ -939,14 +939,14 @@
   color: var(--text);
   box-shadow:
     inset 0 0 0 1px var(--line-strong),
-    0 0 28px rgb(64 241 240 / 0.35);
+    0 0 28px rgb(var(--accent-rgb) / 0.35);
 }
 @keyframes glow {
   50% {
     box-shadow:
-      0 0 0 5px rgb(110 255 255 / 0.95),
-      0 0 60px 10px rgb(64 241 240 / 0.55),
-      0 0 120px 40px rgb(255 139 115 / 0.24);
+      0 0 0 5px rgb(var(--lilac-rgb) / 0.95),
+      0 0 60px 10px rgb(var(--accent-rgb) / 0.55),
+      0 0 120px 40px rgb(var(--lilac-rgb) / 0.14);
   }
 }
 
@@ -1040,7 +1040,7 @@
   top: -10%;
   width: 50%;
   height: 50%;
-  background: radial-gradient(circle, rgb(110 255 255 / 0.18), transparent 65%);
+  background: radial-gradient(circle, rgb(var(--accent-rgb) / 0.2), transparent 65%);
   filter: blur(20px);
 }
 .rowGlowTl {
@@ -1064,7 +1064,7 @@
   inset: 0;
   border-radius: inherit;
   padding: 2px 3px 0 0;
-  background: linear-gradient(225deg, #fff4da 0%, #ff8b73 10%, #6effff 22%, transparent 40%);
+  background: linear-gradient(225deg, #ffffff 0%, var(--lilac) 10%, var(--violet) 22%, transparent 40%);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -1108,7 +1108,7 @@
   width: min(420px, 100%);
   padding: 18px 22px 26px;
   border-radius: 34px;
-  background: linear-gradient(180deg, #1d1d1d, #141414);
+  background: linear-gradient(180deg, #1d1d1d, #141318);
   box-shadow: inset 0 0 0 5px #262626, inset 0 0 0 6px rgb(255 255 255 / 0.06), 0 40px 80px -30px #000;
 }
 .phoneNotch {
@@ -1261,11 +1261,11 @@
   overflow: hidden;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: #161616;
+  background: #16151a;
   transition: border-color 200ms, transform 300ms var(--spring);
 }
 .whoCard:hover {
-  border-color: rgb(64 241 240 / 0.3);
+  border-color: rgb(var(--accent-rgb) / 0.3);
   transform: translateY(-4px);
 }
 .whoTop {
@@ -1308,7 +1308,7 @@
 }
 .whoArt svg {
   margin-top: 8px;
-  filter: drop-shadow(0 10px 24px rgb(64 241 240 / 0.25));
+  filter: drop-shadow(0 10px 24px rgb(var(--accent-rgb) / 0.25));
   transition: transform 400ms var(--spring);
 }
 .whoCard:hover .whoArt svg {
@@ -1354,7 +1354,7 @@
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: rgb(220 255 252 / 0.55);
+  background: rgb(var(--lilac-rgb) / 0.55);
   box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.5), 0 6px 18px rgb(0 0 0 / 0.4);
   backdrop-filter: blur(4px);
   animation: float 5s ease-in-out infinite;
@@ -1370,7 +1370,7 @@
   border-radius: 20px;
   background: var(--noise), #151515;
   background-size: 160px, auto;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 -14px 60px -10px rgb(255 139 115 / 0.4);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 -14px 60px -10px rgb(var(--accent-rgb) / 0.4);
 }
 .chips {
   list-style: none;
@@ -1431,7 +1431,7 @@
   width: 72px;
   height: 72px;
   border-radius: 10px;
-  background: #171717;
+  background: #16151a;
   box-shadow: inset 0 0 0 1px var(--line);
   color: rgb(255 255 255 / 0.5);
 }
@@ -1546,14 +1546,14 @@
   border: 1px solid var(--line);
   background:
     var(--noise),
-    radial-gradient(70% 90% at 70% 100%, rgb(64 241 240 / 0.12), transparent 70%),
-    radial-gradient(60% 80% at 10% 0%, rgb(255 139 115 / 0.1), transparent 70%),
-    #121212;
+    radial-gradient(70% 90% at 70% 100%, rgb(var(--accent-rgb) / 0.12), transparent 70%),
+    radial-gradient(60% 80% at 10% 0%, rgb(var(--lilac-rgb) / 0.06), transparent 70%),
+    #121116;
   background-size: 160px, auto, auto, auto;
   transition: border-color 200ms;
 }
 .slideCard:hover {
-  border-color: rgb(64 241 240 / 0.3);
+  border-color: rgb(var(--accent-rgb) / 0.3);
 }
 .quote {
   max-width: 573px;
@@ -1570,9 +1570,9 @@
   width: 64px;
   height: 64px;
   border-radius: 8px;
-  background: linear-gradient(160deg, #1f5254, #142c2e);
-  color: #c4ffff;
-  box-shadow: inset 0 0 0 1px rgb(110 255 255 / 0.3);
+  background: linear-gradient(160deg, #2e2655, #1c1834);
+  color: var(--lilac);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.35);
 }
 /* ---------- Final CTA ---------- */
 
@@ -1694,8 +1694,8 @@
  * Trading-platform sections (Dec 2026): logo rows, live ticker, market
  * cards, the week ahead, step numbers, the terminal shot, the leverage
  * explainer, self-custody, data sources, roadmap and footer. Same card
- * language as the template: #161616 surfaces, 1px hairlines, 20px radius,
- * the cyan-to-coral brand gradient used once per block.
+ * language as the template: #16151a surfaces, 1px hairlines, 20px radius,
+ * the white-to-violet brand gradient used once per block.
  * ===================================================================== */
 
 /* "Built on" logo rows under the hero buttons: official marks at one 18px
@@ -1856,11 +1856,11 @@
   padding: 18px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: #161616;
+  background: #16151a;
   transition: border-color 200ms, transform 300ms var(--spring);
 }
 .mktCard:hover {
-  border-color: rgb(64 241 240 / 0.3);
+  border-color: rgb(var(--accent-rgb) / 0.3);
   transform: translateY(-3px);
 }
 .mktTop {
@@ -1923,10 +1923,10 @@
   padding: 16px;
   border-radius: 18px;
   border: 1px solid var(--line);
-  background: #161616;
+  background: #16151a;
 }
 .weekDay:first-child {
-  border-color: rgb(64 241 240 / 0.35);
+  border-color: rgb(var(--accent-rgb) / 0.35);
 }
 .weekHead {
   font-size: 14px;
@@ -1947,7 +1947,7 @@
   font-size: 14px;
 }
 .weekDay a:hover .weekTitle {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .weekTitle {
   overflow: hidden;
@@ -1972,7 +1972,7 @@
   font-weight: 600;
   font-size: 14px;
   color: #0b0b0b;
-  background: linear-gradient(135deg, #40f1f0, #ff8b73);
+  background: linear-gradient(135deg, #ffffff, var(--lilac) 45%, var(--violet));
 }
 .shot {
   position: relative;
@@ -2010,7 +2010,7 @@
   padding: clamp(20px, 3vw, 32px);
   border-radius: 24px;
   border: 1px solid var(--line);
-  background: radial-gradient(120% 80% at 0% 0%, rgb(64 241 240 / 0.07), transparent 60%), #141414;
+  background: radial-gradient(120% 80% at 0% 0%, rgb(var(--accent-rgb) / 0.07), transparent 60%), #141318;
 }
 .lxControls {
   display: grid;
@@ -2055,7 +2055,7 @@
 }
 .lxSlider input[type="range"] {
   width: 100%;
-  accent-color: #40f1f0;
+  accent-color: var(--violet);
   height: 28px;
   cursor: pointer;
 }
@@ -2122,7 +2122,7 @@
   padding: 18px 18px 18px 58px;
   border-radius: 18px;
   border: 1px solid var(--line);
-  background: #161616;
+  background: #16151a;
   font-size: 15px;
   line-height: 1.55;
   color: var(--text-2);
@@ -2141,7 +2141,7 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--text);
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.5);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.5);
 }
 .oddsSteps strong {
   color: var(--text);
@@ -2170,7 +2170,7 @@
   padding: 24px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: #161616;
+  background: #16151a;
 }
 .secCard p {
   margin: 0;
@@ -2184,9 +2184,9 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  color: #40f1f0;
-  background: rgb(64 241 240 / 0.08);
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.25);
+  color: var(--accent-hi);
+  background: rgb(var(--accent-rgb) / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.25);
 }
 .secGrid + .center {
   margin-top: 28px;
@@ -2226,7 +2226,7 @@
   padding: 22px 24px 8px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: var(--noise-soft), #161616;
+  background: var(--noise-soft), #16151a;
   background-size: 160px, auto;
 }
 .srcHead {
@@ -2236,7 +2236,7 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #40f1f0;
+  color: var(--accent-hi);
 }
 .srcHeadRow {
   display: flex;
@@ -2311,7 +2311,7 @@ a.srcRow:focus-visible .srcText {
   transition: color 0.15s ease, transform 0.15s ease;
 }
 a.srcRow:hover .srcGo {
-  color: var(--cyan);
+  color: var(--accent-hi);
   transform: translateX(2px);
 }
 .srcTiles {
@@ -2351,7 +2351,7 @@ a.srcRow:hover .srcGo {
   height: 34px;
   border-radius: 10px;
   overflow: hidden;
-  background: #0e0e0e;
+  background: #0d0c10;
   box-shadow: inset 0 0 0 1px var(--line-strong);
   transition: transform 0.15s ease;
 }
@@ -2373,9 +2373,9 @@ a.srcRow:hover .srcTile {
   transform: translateY(-2px);
 }
 .srcTile[data-icon] {
-  color: var(--cyan);
-  background: rgb(64 241 240 / 0.08);
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.25);
+  color: var(--accent-hi);
+  background: rgb(var(--accent-rgb) / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.25);
 }
 
 /* ---------- Proof: who has asked for this ---------- */
@@ -2440,7 +2440,7 @@ a.srcRow:hover .srcTile {
   padding: 24px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: var(--noise), radial-gradient(90% 70% at 100% 0%, rgb(64 241 240 / 0.05), transparent 70%), #161616;
+  background: var(--noise), radial-gradient(90% 70% at 100% 0%, rgb(var(--accent-rgb) / 0.05), transparent 70%), #16151a;
   background-size: 160px, auto, auto;
   color: inherit;
   text-decoration: none;
@@ -2448,7 +2448,7 @@ a.srcRow:hover .srcTile {
 }
 .refCard:hover,
 .refCard:focus-visible {
-  border-color: rgb(64 241 240 / 0.3);
+  border-color: rgb(var(--accent-rgb) / 0.3);
 }
 .refWho {
   display: flex;
@@ -2463,13 +2463,13 @@ a.srcRow:hover .srcTile {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: #0e0e0e;
+  background: #0d0c10;
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .refMark[data-photo] {
   overflow: hidden;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgb(110 255 255 / 0.3);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.35);
 }
 .refPhoto {
   display: block;
@@ -2526,14 +2526,14 @@ a.srcRow:hover .srcTile {
   transition: color 160ms, transform 200ms var(--ease);
 }
 .refCard:hover .refSource svg {
-  color: var(--cyan);
+  color: var(--accent-hi);
   transform: translate(2px, -2px);
 }
 
 /* ---------- Roadmap: a track of three stages ----------
  * A rail runs through one node per stage (across on desktop, down the left
  * on phones, apart from the cards), so no card carries an edge stripe. Live
- * is the cyan stage, Next coral, Later grey, as in "How it works". */
+ * is the violet stage, Next lilac, Later grey, as in "How it works". */
 
 .road {
   position: relative;
@@ -2551,7 +2551,7 @@ a.srcRow:hover .srcTile {
   bottom: 30px;
   width: 2px;
   border-radius: 2px;
-  background: linear-gradient(180deg, #40f1f0, #ff8b73 55%, rgb(255 255 255 / 0.12));
+  background: linear-gradient(180deg, var(--violet), var(--lilac) 55%, rgb(255 255 255 / 0.12));
 }
 .roadStage {
   display: grid;
@@ -2570,14 +2570,14 @@ a.srcRow:hover .srcTile {
   box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.22);
 }
 .roadNode[data-state="live"] {
-  background: radial-gradient(circle, #40f1f0 0 4px, var(--bg) 5px);
+  background: radial-gradient(circle, var(--violet) 0 4px, var(--bg) 5px);
   box-shadow:
-    inset 0 0 0 2px #40f1f0,
-    0 0 0 5px rgb(64 241 240 / 0.12),
-    0 0 18px rgb(64 241 240 / 0.55);
+    inset 0 0 0 2px var(--violet),
+    0 0 0 5px rgb(var(--accent-rgb) / 0.12),
+    0 0 18px rgb(var(--accent-rgb) / 0.55);
 }
 .roadNode[data-state="next"] {
-  box-shadow: inset 0 0 0 2px #ff8b73;
+  box-shadow: inset 0 0 0 2px var(--lilac);
 }
 .roadNode[data-state="later"] {
   background:
@@ -2590,7 +2590,7 @@ a.srcRow:hover .srcTile {
   position: absolute;
   inset: -6px;
   border-radius: 50%;
-  border: 1px solid rgb(64 241 240 / 0.5);
+  border: 1px solid rgb(var(--accent-rgb) / 0.5);
   animation: roadPulse 2.4s var(--ease) infinite;
 }
 @keyframes roadPulse {
@@ -2617,16 +2617,16 @@ a.srcRow:hover .srcTile {
   padding: 22px 20px 16px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: var(--noise), #161616;
+  background: var(--noise), #16151a;
   background-size: 160px, auto;
 }
 .roadCard[data-state="live"] {
-  border-color: rgb(64 241 240 / 0.35);
+  border-color: rgb(var(--accent-rgb) / 0.35);
   background:
     var(--noise),
-    radial-gradient(90% 70% at 0% 0%, rgb(64 241 240 / 0.1), transparent 70%),
-    radial-gradient(70% 60% at 100% 100%, rgb(255 139 115 / 0.06), transparent 70%),
-    #161616;
+    radial-gradient(90% 70% at 0% 0%, rgb(var(--accent-rgb) / 0.1), transparent 70%),
+    radial-gradient(70% 60% at 100% 100%, rgb(var(--lilac-rgb) / 0.04), transparent 70%),
+    #16151a;
   background-size: 160px, auto, auto, auto;
 }
 .roadTop {
@@ -2683,12 +2683,12 @@ a.roadItem:focus-visible {
   box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.25);
 }
 .roadTick[data-state="live"] {
-  color: #40f1f0;
-  background: rgb(64 241 240 / 0.12);
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.4);
+  color: var(--accent-hi);
+  background: rgb(var(--accent-rgb) / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.4);
 }
 .roadTick[data-state="next"] {
-  box-shadow: inset 0 0 0 1.5px rgb(255 139 115 / 0.75);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--lilac-rgb) / 0.75);
 }
 .roadTick[data-state="later"] {
   box-shadow: none;
@@ -2705,7 +2705,7 @@ a.roadItem:hover .roadGo,
 a.roadItem:focus-visible .roadGo {
   opacity: 1;
   transform: translateX(2px);
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .roadFoot {
   display: flex;
@@ -2732,7 +2732,7 @@ a.roadItem:focus-visible .roadGo {
     bottom: auto;
     width: auto;
     height: 2px;
-    background: linear-gradient(90deg, #40f1f0, #ff8b73 50%, rgb(255 255 255 / 0.12));
+    background: linear-gradient(90deg, var(--violet), var(--lilac) 50%, rgb(255 255 255 / 0.12));
   }
   .roadStage {
     grid-template-columns: minmax(0, 1fr);
@@ -2894,7 +2894,7 @@ a.roadItem:focus-visible .roadGo {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: var(--cyan);
+  color: var(--accent-hi);
   white-space: nowrap;
 }
 .stripLabel span {
@@ -2949,7 +2949,7 @@ a.roadItem:focus-visible .roadGo {
   border-radius: 20px;
   border: 1px solid var(--line);
   /* A large card: the soft grain, as in the app (full grain turns it grey). */
-  background: var(--noise-soft), #161616;
+  background: var(--noise-soft), #16151a;
   background-size: 160px, auto;
 }
 @media (min-width: 810px) {
@@ -2977,7 +2977,7 @@ a.roadItem:focus-visible .roadGo {
 }
 .wkCount svg {
   flex: none;
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .wkDays {
   list-style: none;
@@ -2999,8 +2999,8 @@ a.roadItem:focus-visible .roadGo {
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .wkDay[data-today] {
-  background: rgb(64 241 240 / 0.05);
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.45);
+  background: rgb(var(--accent-rgb) / 0.05);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.45);
 }
 .wkDow {
   font-size: 12px;
@@ -3010,7 +3010,7 @@ a.roadItem:focus-visible .roadGo {
   color: var(--text-3);
 }
 .wkDay[data-today] .wkDow {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .wkNum {
   font-family: var(--font-head);
@@ -3042,7 +3042,7 @@ a.roadItem:focus-visible .roadGo {
 }
 .wkPill[data-imp="high"] {
   color: #ffc2b5;
-  background: rgb(255 139 115 / 0.14);
+  background: rgb(var(--danger-rgb) / 0.14);
 }
 .wkPill[data-imp="medium"] {
   color: #f6cd8e;
@@ -3127,7 +3127,7 @@ a.roadItem:focus-visible .roadGo {
   color: var(--text);
 }
 .wkTitle:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .wkTime {
   font-size: 13px;
@@ -3156,7 +3156,7 @@ a.roadItem:focus-visible .roadGo {
 }
 .wkLogos > * {
   margin-left: -6px;
-  box-shadow: 0 0 0 2px #161616;
+  box-shadow: 0 0 0 2px #16151a;
 }
 .wkIn {
   align-self: start;
@@ -3178,7 +3178,7 @@ a.roadItem:focus-visible .roadGo {
 }
 .wkFoot svg {
   flex: none;
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 @media (max-width: 639px) {
   .wk {
@@ -3220,7 +3220,7 @@ a.roadItem:focus-visible .roadGo {
     background: var(--text-3);
   }
   .wkPill[data-imp="high"] {
-    background: var(--coral);
+    background: var(--danger);
   }
   .wkPill[data-imp="medium"] {
     background: var(--amber);
@@ -3284,7 +3284,7 @@ a.roadItem:focus-visible .roadGo {
   padding: 22px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: var(--noise), #161616;
+  background: var(--noise), #16151a;
   background-size: 160px, auto;
   transition: border-color 0.2s ease;
 }
@@ -3354,12 +3354,12 @@ a.roadItem:focus-visible .roadGo {
 }
 .typeCta {
   gap: 14px;
-  border-color: rgb(64 241 240 / 0.25);
-  background: radial-gradient(120% 90% at 100% 0%, rgb(64 241 240 / 0.13), transparent 62%), var(--noise), #161616;
+  border-color: rgb(var(--accent-rgb) / 0.25);
+  background: radial-gradient(120% 90% at 100% 0%, rgb(var(--accent-rgb) / 0.13), transparent 62%), var(--noise), #16151a;
   background-size: auto, 160px, auto;
 }
 .typeCta:hover {
-  border-color: rgb(64 241 240 / 0.45);
+  border-color: rgb(var(--accent-rgb) / 0.45);
 }
 .typeCtaN {
   margin: 0;
@@ -3444,21 +3444,21 @@ a.roadItem:focus-visible .roadGo {
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .stepState[data-state="live"] {
-  color: var(--cyan);
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.35);
+  color: var(--accent-hi);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.35);
 }
 .stepState[data-state="live"]::before {
   /* Live carries the live mark, the Brace star (globals.css): running now. */
   content: "";
   width: 10px;
   height: 10px;
-  background: var(--cyan);
+  background: var(--accent-hi);
   -webkit-mask: var(--brace-star) center / contain no-repeat;
   mask: var(--brace-star) center / contain no-repeat;
 }
 .stepState[data-state="next"] {
-  color: #ffb4a4;
-  box-shadow: inset 0 0 0 1px rgb(255 139 115 / 0.35);
+  color: var(--lilac);
+  box-shadow: inset 0 0 0 1px rgb(var(--lilac-rgb) / 0.3);
 }
 
 /* Try it in 60 seconds */
@@ -3468,8 +3468,8 @@ a.roadItem:focus-visible .roadGo {
   margin-top: clamp(40px, 6vw, 80px);
   padding: clamp(22px, 3vw, 36px);
   border-radius: 20px;
-  border: 1px solid rgb(64 241 240 / 0.25);
-  background: radial-gradient(80% 120% at 0% 0%, rgb(64 241 240 / 0.08), transparent 70%), #141414;
+  border: 1px solid rgb(var(--accent-rgb) / 0.25);
+  background: radial-gradient(80% 120% at 0% 0%, rgb(var(--accent-rgb) / 0.08), transparent 70%), #141318;
 }
 @media (min-width: 1024px) {
   .tryBox {
@@ -3503,7 +3503,7 @@ a.roadItem:focus-visible .roadGo {
   padding: 16px 16px 16px 54px;
   border-radius: 16px;
   border: 1px solid var(--line);
-  background: #161616;
+  background: #16151a;
   font-size: 15px;
   line-height: 1.55;
   color: var(--text-2);
@@ -3522,7 +3522,7 @@ a.roadItem:focus-visible .roadGo {
   font-size: 13px;
   font-weight: 600;
   color: #0b0b0b;
-  background: linear-gradient(135deg, #40f1f0, #ff8b73);
+  background: linear-gradient(135deg, #ffffff, var(--lilac) 45%, var(--violet));
 }
 
 .oddsFoot {
@@ -3574,7 +3574,7 @@ a.roadItem:focus-visible .roadGo {
   padding: 22px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: var(--noise), #161616;
+  background: var(--noise), #16151a;
   background-size: 160px, auto;
 }
 .pxTop {
@@ -3605,7 +3605,7 @@ a.roadItem:focus-visible .roadGo {
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .pxTitle:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .pxCard .local {
   display: inline;
@@ -3624,7 +3624,7 @@ a.roadItem:focus-visible .roadGo {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .pxCrowd {
   font-family: var(--font-head);
@@ -3643,7 +3643,7 @@ a.roadItem:focus-visible .roadGo {
   text-underline-offset: 3px;
 }
 .pxSrc:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .pxTbl {
   width: 100%;
@@ -3683,7 +3683,7 @@ a.roadItem:focus-visible .roadGo {
   font-weight: 500;
 }
 .pxSym:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .pxMore {
   margin-top: auto;
@@ -3712,11 +3712,11 @@ a.roadItem:focus-visible .roadGo {
   overflow: hidden;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: #161616;
+  background: #16151a;
   transition: border-color 200ms, transform 300ms var(--spring);
 }
 .tourCard:hover {
-  border-color: rgb(64 241 240 / 0.3);
+  border-color: rgb(var(--accent-rgb) / 0.3);
   transform: translateY(-4px);
 }
 .tourShot {
@@ -3725,7 +3725,7 @@ a.roadItem:focus-visible .roadGo {
   aspect-ratio: 1280 / 800;
   overflow: hidden;
   border-bottom: 1px solid var(--line);
-  background: #0e0e0e;
+  background: #0d0c10;
 }
 .tourCard[data-wide] .tourShot {
   aspect-ratio: 2464 / 1080;
@@ -3787,7 +3787,7 @@ a.roadItem:focus-visible .roadGo {
   padding: 22px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: var(--noise), #161616;
+  background: var(--noise), #16151a;
   background-size: 160px, auto;
 }
 .vnCard > p {
@@ -3855,13 +3855,13 @@ a.roadItem:focus-visible .roadGo {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #40f1f0;
+  background: var(--calm);
 }
 .vnBar[data-band="watch"] span {
-  background: #eb9f2d;
+  background: var(--watch);
 }
 .vnBar[data-band="danger"] span {
-  background: #ff8b73;
+  background: var(--danger);
 }
 .vnBar[data-band="critical"] span {
   background: #ff5b61;

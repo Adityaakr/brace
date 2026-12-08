@@ -1,6 +1,6 @@
 /* ---------- What's live, what's next: a dated changelog ----------
- * Live is the cyan card (shipped lines by day, each with its commit), Next
- * coral, Later grey, the same states as "How it works". No edge stripes and
+ * Live is the violet card (shipped lines by day, each with its commit), Next
+ * lilac, Later grey, the same states as "How it works". No edge stripes and
  * no dots: state is the chip's symbol (the Brace star, a clock, a calendar),
  * the row's icon tile and a full hairline. */
 
@@ -40,24 +40,24 @@
   padding: 18px 20px 12px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: var(--noise), #161616;
+  background: var(--noise), #16151a;
   background-size: 160px, auto;
   container-type: inline-size;
 }
 .card[data-state="live"] {
-  border-color: color-mix(in srgb, var(--cyan) 30%, transparent);
+  border-color: color-mix(in srgb, var(--violet) 30%, transparent);
   background:
     var(--noise),
-    radial-gradient(90% 50% at 0% 0%, color-mix(in srgb, var(--cyan) 8%, transparent), transparent 70%),
-    #161616;
+    radial-gradient(90% 50% at 0% 0%, color-mix(in srgb, var(--violet) 8%, transparent), transparent 70%),
+    #16151a;
   background-size: 160px, auto, auto;
 }
 .card[data-state="next"] {
-  border-color: color-mix(in srgb, var(--coral) 22%, transparent);
+  border-color: color-mix(in srgb, var(--lilac) 22%, transparent);
   background:
     var(--noise),
-    radial-gradient(90% 50% at 100% 0%, color-mix(in srgb, var(--coral) 6%, transparent), transparent 70%),
-    #161616;
+    radial-gradient(90% 50% at 100% 0%, color-mix(in srgb, var(--lilac) 6%, transparent), transparent 70%),
+    #16151a;
   background-size: 160px, auto, auto;
 }
 .top {
@@ -93,14 +93,14 @@
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .state[data-state="live"] {
-  color: var(--cyan);
-  background: color-mix(in srgb, var(--cyan) 8%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cyan) 35%, transparent);
+  color: var(--accent-hi);
+  background: color-mix(in srgb, var(--violet) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--violet) 35%, transparent);
 }
 .state[data-state="next"] {
-  color: color-mix(in srgb, var(--coral) 65%, var(--text));
-  background: color-mix(in srgb, var(--coral) 8%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--coral) 35%, transparent);
+  color: color-mix(in srgb, var(--lilac) 65%, var(--text));
+  background: color-mix(in srgb, var(--lilac) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lilac) 35%, transparent);
 }
 
 /* Live, by day: the date and the build day in a column, the lines beside. */
@@ -186,14 +186,14 @@
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .tick[data-state="live"] {
-  color: var(--cyan);
-  background: color-mix(in srgb, var(--cyan) 10%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cyan) 28%, transparent);
+  color: var(--accent-hi);
+  background: color-mix(in srgb, var(--violet) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--violet) 28%, transparent);
 }
 .tick[data-state="next"] {
-  color: color-mix(in srgb, var(--coral) 65%, var(--text));
-  background: color-mix(in srgb, var(--coral) 8%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--coral) 30%, transparent);
+  color: color-mix(in srgb, var(--lilac) 65%, var(--text));
+  background: color-mix(in srgb, var(--lilac) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lilac) 30%, transparent);
 }
 .body {
   display: flex;
@@ -212,7 +212,7 @@
 }
 a.text:hover,
 a.text:focus-visible {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .row[data-planned] .text {
   color: var(--text-soft);
@@ -245,8 +245,8 @@ a.text:focus-visible {
 }
 .commit:hover,
 .commit:focus-visible {
-  color: var(--cyan);
-  background: color-mix(in srgb, var(--cyan) 10%, transparent);
+  color: var(--accent-hi);
+  background: color-mix(in srgb, var(--violet) 10%, transparent);
 }
 .target {
   flex: none;

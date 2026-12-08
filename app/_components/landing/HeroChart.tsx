@@ -49,7 +49,7 @@ const LEFT = 70;
 
 /**
  * The template's candlestick panel, drawn from Phoenix's real hourly mark:
- * daily candles (cyan up, graphite down), y ticks on the left, dates under,
+ * daily candles (green up, graphite down), y ticks on the left, dates under,
  * and a dotted line at every release that moved the market. Server SVG, no JS.
  */
 export function HeroChart({ bars, events }: { bars: HourBar[]; events: ChartEvent[] }) {

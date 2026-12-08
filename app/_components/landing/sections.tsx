@@ -1867,9 +1867,9 @@ export function Who() {
               <svg width="76" height="76" viewBox="0 0 24 24" aria-hidden="true" fill="none" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <defs>
                   <linearGradient id={`who-g-${i}`} x1="0" y1="24" x2="24" y2="0" gradientUnits="userSpaceOnUse">
-                    <stop stopColor="#4af9f9" />
-                    <stop offset="0.6" stopColor="#4af9f9" />
-                    <stop offset="1" stopColor="#ff8b73" />
+                    <stop stopColor="#8b6cff" />
+                    <stop offset="0.6" stopColor="#c4b5ff" />
+                    <stop offset="1" stopColor="#ffffff" />
                   </linearGradient>
                 </defs>
                 <path d={w.icon} stroke={`url(#who-g-${i})`} />
