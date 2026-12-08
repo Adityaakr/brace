@@ -45,7 +45,8 @@ For the chosen method and release, top to bottom:
    and worst move, how many past windows would have reached today's
    liquidation distance, and how many went beyond the model's 3σ. It sits
    beside the modeled liq odds through the release, the quiet-day odds and a
-   countdown.
+   countdown. On a wide screen, the space the taller column leaves lists each
+   past window, newest first.
 7. **What the method buys** (right column, under the plan): the cost as a
    share of the amount at risk, the 3σ worst case before and after, loss
    avoided per $1, and where the method starts beating holding (break-even
@@ -53,7 +54,9 @@ For the chosen method and release, top to bottom:
    World prices against how often the contract would have paid in the past.
    For Neutralize methods it shows liq odds before → after and the upside
    kept at 1σ. "Basis risk, counted" gives the replay's count of releases
-   that lost money held as is and still lost with the method.
+   that lost money held as is and still lost with the method. When this
+   column is the shorter one, the replay is listed release by release (held,
+   with, difference). Neither list adds height to the page.
 8. **Replay** (full width): the method run through every past release of the
    kind at today's size, leverage, margin and cost. It shows a per-release P&L
    chart and the running total, held vs with. Its metrics table lists sample
