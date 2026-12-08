@@ -118,7 +118,7 @@ function worldHit(w: IndexWorld, group: Group = "World"): Hit {
     key: `w:${w.id}`,
     href: w.h,
     title: w.t,
-    sub: w.kind === "updown" ? "5 min, 15 min and 1 hour rounds" : "Rate brackets on World",
+    sub: w.kind === "updown" ? "5 min, 15 min and 1 hour rounds" : `Rate brackets${w.at ? ` · ${new Date(w.at).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}` : ""}`,
     group,
     asset: w.a,
     odds: w.o,
@@ -142,7 +142,7 @@ export function buildSections(idx: SearchIndex | null, query: string, now: numbe
     const markets = q ? rank(idx.markets, q, (m) => [m.s, m.n, CLASS_LABEL[m.c] ?? m.c]) : idx.markets;
     push("Markets", markets.map((m) => marketHit(m)), q ? 6 : 5);
     const world = q ? rank(idx.world ?? [], q, (w) => [w.a ?? "", w.t, "world", w.kind === "updown" ? "up or down" : "fed rates"]) : (idx.world ?? []);
-    push("World", world.map((w) => worldHit(w)), q ? 5 : 4);
+    push("World", world.map((w) => worldHit(w)), q ? 8 : 4);
     const upcoming = idx.events.filter((e) => e.at > now - 3600_000);
     const events = q ? rank(upcoming, q, (e) => [e.t, e.cat]) : upcoming;
     push("Events", events.map((e) => eventHit(e)), q ? 6 : 4);
