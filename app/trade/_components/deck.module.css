@@ -186,7 +186,10 @@
 }
 
 /* ---------- event card ---------- */
+/* The row's height comes from its tallest card: the event card spreads its
+   blocks over any spare height instead of ending in an empty band. */
 .eventCard {
+  justify-content: space-between;
   background:
     radial-gradient(120% 80% at 100% 0%, rgb(64 241 240 / 0.07), transparent 55%),
     linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 40%),
@@ -299,6 +302,7 @@
   font: 650 26px/1 var(--font-head);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .live {
   padding: 4px 9px;

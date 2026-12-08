@@ -54,7 +54,7 @@ export function Countdown({ to, serverNow, className }: { to: string; serverNow?
     () => serverNow ?? null,
   );
   return (
-    <time dateTime={to} className={className} suppressHydrationWarning>
+    <time dateTime={to} className={className} style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }} suppressHydrationWarning>
       {t === null ? "--:--:--" : <Digits text={fmtCountdown(new Date(to).getTime() - t)} />}
     </time>
   );

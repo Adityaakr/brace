@@ -54,7 +54,12 @@ const STEP: Record<string, string> = {
   confirming: "Confirming on Solana…",
 };
 
-export function WorldCoverDetails({ p }: { p: WorldCoverPanel }) {
+/**
+ * `step`: the event page's Hedge section numbers its choices; given the
+ * number of the first step here, the bracket and the residence check become
+ * steps `step` and `step + 1` and the quote reads as a pay / get summary.
+ */
+export function WorldCoverDetails({ p, step }: { p: WorldCoverPanel; step?: number }) {
   const { cover, q, buy } = p;
   const kind = p.args?.kind ?? "hedge";
   if (cover.loading && !cover.result) {
@@ -67,10 +72,12 @@ export function WorldCoverDetails({ p }: { p: WorldCoverPanel }) {
   }
   const r = cover.result;
   return (
-    <div className="stack" style={{ "--gap": "10px" } as React.CSSProperties} data-testid="world-cover">
-      <p className="tiny faint">
-        <SourceBadge source="world" label="World" /> {kind === "hedge" ? "event market" : kind === "updown" ? "Up/Down round" : "hourly Up/Down round"}, settled on Solana in your own wallet
-      </p>
+    <div className="stack" style={{ "--gap": step ? "14px" : "10px" } as React.CSSProperties} data-testid="world-cover">
+      {step ? null : (
+        <p className="tiny faint">
+          <SourceBadge source="world" label="World" /> {kind === "hedge" ? "event market" : kind === "updown" ? "Up/Down round" : "hourly Up/Down round"}, settled on Solana in your own wallet
+        </p>
+      )}
       {cover.error && !r ? (
         <div className="row wrap" role="alert">
           <span className={s.bad}>{cover.error}</span>
@@ -87,7 +94,7 @@ export function WorldCoverDetails({ p }: { p: WorldCoverPanel }) {
           </p>
         </div>
       ) : null}
-      {q ? <Quote p={p} q={q} /> : null}
+      {q ? step ? <StepQuote p={p} q={q} step={step} /> : <Quote p={p} q={q} /> : null}
       {buy.phase.step === "done" ? (
         <p className={s.good} role="status">
           Bought on World.{" "}
@@ -155,35 +162,105 @@ function Quote({ p, q }: { p: WorldCoverPanel; q: WorldCoverQuote }) {
         </li>
       </ul>
       {q.needsAttest ? (
-        <form
-          className="stack"
-          style={{ "--gap": "8px" } as React.CSSProperties}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void p.attest();
-          }}
-        >
+        <>
           <p className="small muted">World is not available in some countries. Confirm where you live to buy.</p>
-          <div className="row wrap">
-            <input
-              className="input"
-              aria-label="Country of residence (two-letter code)"
-              placeholder="Country, e.g. IN"
-              maxLength={2}
-              value={p.country}
-              onChange={(e) => p.setCountry(e.target.value)}
-              style={{ width: 120 }}
-            />
-            <label className="tiny row" style={{ "--gap": "6px" } as React.CSSProperties}>
-              <input type="checkbox" checked={p.confirm} onChange={(e) => p.setConfirm(e.target.checked)} /> I live there and am not a restricted person
-            </label>
-            <button className="btn btn-sm" type="submit" disabled={p.country.trim().length !== 2 || !p.confirm}>
-              Check
-            </button>
-          </div>
-          {p.attestErr ? <p className={s.bad}>{p.attestErr}</p> : null}
-        </form>
+          <Residence p={p} />
+        </>
       ) : null}
+    </>
+  );
+}
+
+/** World is not open everywhere: the visitor's country, once, before a buy. Full width so its hint always fits. */
+function Residence({ p }: { p: WorldCoverPanel }) {
+  return (
+    <form
+      className={w.residence}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void p.attest();
+      }}
+    >
+      <label className={w.field}>
+        <span className={w.fieldLabel}>Country of residence</span>
+        <input
+          className="input"
+          aria-label="Country of residence (two-letter code)"
+          placeholder="Two-letter code, e.g. IN"
+          maxLength={2}
+          autoComplete="country"
+          value={p.country}
+          onChange={(e) => p.setCountry(e.target.value)}
+        />
+      </label>
+      <label className={w.check}>
+        <input type="checkbox" checked={p.confirm} onChange={(e) => p.setConfirm(e.target.checked)} />
+        <span>I live there and am not a restricted person</span>
+      </label>
+      <button className="btn btn-sm" type="submit" disabled={p.country.trim().length !== 2 || !p.confirm}>
+        Check my country
+      </button>
+      {p.attestErr ? <p className={s.bad}>{p.attestErr}</p> : null}
+    </form>
+  );
+}
+
+/** One numbered step of the Hedge section. */
+export function Step({ n, label, children }: { n: number; label: string; children: React.ReactNode }) {
+  return (
+    <div className={w.step}>
+      <span className={w.stepN} aria-hidden="true">
+        {n}
+      </span>
+      <div className={w.stepBody}>
+        <span className={w.stepLabel}>{label}</span>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** The Hedge section's quote: the bracket as a step, the price as a pay / get summary, the residence check as the next step. */
+function StepQuote({ p, q, step }: { p: WorldCoverPanel; q: WorldCoverQuote; step: number }) {
+  const { cover } = p;
+  return (
+    <>
+      <Step n={step} label="Bracket that pays">
+        {q.options.length > 1 ? (
+          <BracketPicker options={q.options} value={cover.market ?? q.marketTicker} onChange={cover.setMarket} bare />
+        ) : (
+          <p className="small">{q.pays}</p>
+        )}
+      </Step>
+      <div className={w.summary} data-testid="world-payline" aria-label={payLine(q.payUsd, q.getUsd, q.pays)}>
+        <div>
+          <span className={w.sumLabel}>You pay</span>
+          <strong className="num">{usd(q.payUsd)}</strong>
+        </div>
+        <span className={w.sumArrow} aria-hidden="true">
+          →
+        </span>
+        <div>
+          <span className={w.sumLabel}>You get back</span>
+          <strong className="num">{usd(q.getUsd)}</strong>
+        </div>
+        <p className={w.sumIf}>if {q.pays}</p>
+        <p className={`${w.sumMeta} num`} data-testid="world-quote-meta">
+          {Math.round(q.price * 1000) / 10}¢ a contract · up to {q.maxContracts !== null ? Math.floor(q.maxContracts).toLocaleString("en-US") : "?"} contracts on the book ·{" "}
+          {cover.stale ? <span className={s.bad}>quote stale, re-quoting</span> : `quoted ${cover.age}s ago`}
+          {q.capped ? ` · capped at the book's size (you asked for ${usd(q.wantedUsd)})` : ""}
+        </p>
+      </div>
+      {q.needsAttest ? (
+        <Step n={step + 1} label="Where you live">
+          <p className="tiny muted">World is not available in some countries. Confirm yours once; Brace remembers it on this device.</p>
+          <Residence p={p} />
+        </Step>
+      ) : null}
+      <ul className={w.notes}>
+        <li>Pays on the Fed&apos;s decision, not on the price move. A hawkish statement with the expected hike can still hurt the position while this pays nothing.</li>
+        <li>Paid in USDC from your wallet; World routes it through its CASH token and settles on Solana.</li>
+      </ul>
     </>
   );
 }
@@ -192,15 +269,15 @@ function Quote({ p, q }: { p: WorldCoverPanel; q: WorldCoverQuote }) {
  * World's brackets as a radio list: each with the crowd's probability as a bar,
  * the one being bought marked. Arrow keys move the pick, as a native radio group does.
  */
-function BracketPicker({ options, value, onChange }: { options: WorldCoverQuote["options"]; value: string; onChange: (ticker: string) => void }) {
+function BracketPicker({ options, value, onChange, bare = false }: { options: WorldCoverQuote["options"]; value: string; onChange: (ticker: string) => void; bare?: boolean }) {
   const move = (from: number, by: number) => {
     const next = options[(from + by + options.length) % options.length];
     onChange(next.ticker);
     requestAnimationFrame(() => document.getElementById(`wb-${next.ticker}`)?.focus());
   };
   return (
-    <div className={w.picker} role="radiogroup" aria-label="World bracket to buy">
-      <span className={w.pickerHead}>Bracket to buy</span>
+    <div className={w.picker} data-bare={bare ? "" : undefined} role="radiogroup" aria-label="World bracket to buy">
+      {bare ? null : <span className={w.pickerHead}>Bracket to buy</span>}
       {options.map((o, i) => {
         const on = o.ticker === value;
         return (

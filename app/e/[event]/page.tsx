@@ -164,7 +164,7 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
           {/* World is where Brace trades: its market on this event first, then its live rounds on the asset the release moves. */}
           {worldEventFor(row.id) ? (
             <Suspense fallback={<div className="box" style={{ minHeight: 220 }} aria-busy="true" />}>
-              <WorldOdds eventId={row.id} cls={{ outs: s.outs, swatch: s.swatch, label: s.outLabel, bar: s.outBar, question: s.question }} />
+              <WorldOdds eventId={row.id} />
             </Suspense>
           ) : null}
           <Suspense fallback={null}>

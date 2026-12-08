@@ -6,6 +6,7 @@ import type { WorldEvent } from "@/lib/world/types";
 import { fmtProb, fmtUsdCompact } from "../../_lib/format";
 import { SourceBadge } from "../SourceBadge";
 import { WorldHedge } from "./WorldHedge";
+import w from "./cover.module.css";
 
 /**
  * World's own market on a Brace event (the Fed: WXFEDTARGET-26DEC), read on
@@ -16,19 +17,11 @@ import { WorldHedge } from "./WorldHedge";
  * Without the key, or when World does not answer within 2.5 s, it says so
  * and links to the market on world.xyz instead of guessing a number.
  *
- * No stylesheet of its own: the card takes the host page's crowd-list
- * classes and the strip uses globals, so neither route loads one more
- * render-blocking CSS file (that cost ~150 ms of first paint on a phone).
+ * Its styles are the Hedge section's (cover.module.css), which the event
+ * page loads anyway; the Predictions strip uses globals, so neither route
+ * loads one more render-blocking CSS file (that cost ~150 ms of first paint
+ * on a phone).
  */
-
-/** The host page's outcome-list classes (the event page passes its crowd list's). */
-export interface OddsClasses {
-  outs: string;
-  swatch: string;
-  label: string;
-  bar: string;
-  question: string;
-}
 
 const WAIT_MS = 2_500;
 
@@ -65,7 +58,7 @@ const pct = (x: number | null) => (x === null ? "—" : fmtProb(x));
 const cents = (x: number | null) => (x === null ? "—" : `${Math.round(x * 1000) / 10}¢`);
 
 /** Full card for the event page. Renders nothing when World lists no market for the event. */
-export async function WorldOdds({ eventId, cls }: { eventId: string; cls: OddsClasses }) {
+export async function WorldOdds({ eventId }: { eventId: string }) {
   const link = worldEventFor(eventId);
   if (!link) return null;
   const read = await readEvent(link.ticker);
@@ -74,47 +67,49 @@ export async function WorldOdds({ eventId, cls }: { eventId: string; cls: OddsCl
     <section className="box" id="world" aria-labelledby="world-h">
       <div className="box-head">
         <h2 id="world-h">Trade it on World</h2>
-        <a href={url} target="_blank" rel="noreferrer" className="small link">
-          <SourceBadge source="world" label="World" /> {link.ticker} ↗
+        <a href={url} target="_blank" rel="noreferrer" className={`small link ${w.tickerLink}`}>
+          <SourceBadge source="world" label="World" /> <span className={w.ticker}>{link.ticker}</span> ↗
         </a>
       </div>
       <div className="box-body">
-        {read.ok ? <Brackets ev={read.event} cls={cls} /> : <Off reason={read.reason} url={url} />}
+        {read.ok ? <Brackets ev={read.event} /> : <Off reason={read.reason} url={url} />}
         {read.ok && world().configured ? <WorldHedge eventId={eventId} /> : null}
         <p className="tiny faint" style={{ margin: 0 }}>
-          World is Brace&apos;s venue for event markets: outcomes are Solana tokens you buy in your own wallet, and a long through this decision can buy the hawkish
-          bracket as a hedge from its ticket&apos;s Hedge option. It pays on the decision, not on the price move. Settled by World through Chainlink.
+          World is Brace&apos;s venue for event markets: outcomes are Solana tokens bought in your own wallet, settled by World through Chainlink. The trade
+          ticket&apos;s Hedge option buys the same bracket.
         </p>
       </div>
     </section>
   );
 }
 
-function Brackets({ ev, cls }: { ev: WorldEvent; cls: OddsClasses }) {
+function Brackets({ ev }: { ev: WorldEvent }) {
   const shown = ev.markets.filter((m) => m.status === "active" || m.status === "");
   if (!shown.length) return <p className="small muted">World lists this market but nothing is trading on it right now.</p>;
+  const lead = shown.reduce((a, b) => ((b.prob ?? -1) > (a.prob ?? -1) ? b : a));
   return (
-    <>
-      <p className={cls.question}>{ev.title}</p>
-      <ul className={cls.outs}>
+    <div className="stack" style={{ "--gap": "10px" } as React.CSSProperties}>
+      <div className={w.mktHead}>
+        <p className={w.mktTitle}>{ev.title}</p>
+        <p className={w.mktMeta}>
+          {ev.openInterestUsd > 0 ? `${fmtUsdCompact(ev.openInterestUsd)} open interest · ` : ""}
+          {ev.trades24h !== null ? `${ev.trades24h} trades in 24 h · ` : ""}live mid of World&apos;s book
+        </p>
+      </div>
+      <ul className={w.mkt} aria-label={`${ev.title} on World`}>
         {shown.map((m) => (
-          <li key={m.ticker} title={`bid ${cents(m.yesBid)} · ask ${cents(m.yesAsk)}`}>
-            <span className={cls.swatch} style={{ background: "var(--surface-3)" }} />
-            <span className={cls.label}>
-              {m.label} <span className="tiny faint num">ask {cents(m.yesAsk)}</span>
+          <li key={m.ticker} data-lead={m === lead ? "" : undefined} title={`bid ${cents(m.yesBid)} · ask ${cents(m.yesAsk)}`}>
+            <span className={w.mktLabel}>
+              <span>{m.label}</span> <span className={w.mktAsk}>buy {cents(m.yesAsk)}</span>
             </span>
-            <span className={cls.bar} aria-hidden="true">
-              <span className="fill" style={{ width: `${Math.max(2, (m.prob ?? 0) * 100)}%` }} />
+            <span className={w.mktBar} aria-hidden="true">
+              <span className="fill" style={{ width: `${Math.max(1.5, (m.prob ?? 0) * 100)}%` }} />
             </span>
-            <span className="num">{pct(m.prob)}</span>
+            <span className={w.mktProb}>{pct(m.prob)}</span>
           </li>
         ))}
       </ul>
-      <p className="tiny faint">
-        {ev.openInterestUsd > 0 ? `${fmtUsdCompact(ev.openInterestUsd)} open interest · ` : ""}
-        {ev.trades24h !== null ? `${ev.trades24h} trades in 24 h · ` : ""}mid of World&apos;s top of book, live from World&apos;s API
-      </p>
-    </>
+    </div>
   );
 }
 

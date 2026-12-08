@@ -375,10 +375,12 @@ div[aria-busy="true"]:empty::after {
     animation: m-digit 360ms var(--ease-out) both;
   }
 }
+/* A small settle, not a drop: the digit stays on its line, so a large
+   countdown never shows a raised or clipped figure mid-tick. */
 @keyframes m-digit {
   from {
-    opacity: 0.15;
-    transform: translateY(-0.42em);
+    opacity: 0.35;
+    transform: translateY(-0.08em);
   }
 }
 

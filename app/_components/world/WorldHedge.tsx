@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useWorldCoverPanel, WorldCoverAction, WorldCoverDetails } from "./WorldCover";
+import { Step, useWorldCoverPanel, WorldCoverAction, WorldCoverDetails } from "./WorldCover";
 import type { WorldCoverArgs } from "./useWorldCover";
 import w from "./cover.module.css";
 
@@ -23,10 +23,11 @@ export function WorldHedge({ eventId }: { eventId: string }) {
   return (
     <section className={w.hedge} aria-labelledby={`hedge-${eventId}`} data-testid="world-hedge">
       <header className={w.hedgeHead}>
+        <span className={w.hedgeKicker}>Hedge on World</span>
         <h3 id={`hedge-${eventId}`}>Hedge your book through it</h3>
-        <p>Pick the side you hold on Phoenix and what the hedge should pay. Brace picks the bracket that pays when the decision goes against you.</p>
+        <p>Brace picks the bracket that pays when the decision goes against your Phoenix position. You sign the buy in your own wallet.</p>
       </header>
-      <div className={w.hedgeControls}>
+      <Step n={1} label="Your position on Phoenix">
         <div className={w.seg} role="radiogroup" aria-label="Your position">
           {(["long", "short"] as const).map((s) => (
             <button key={s} type="button" role="radio" aria-checked={side === s} onClick={() => setSide(s)}>
@@ -34,16 +35,18 @@ export function WorldHedge({ eventId }: { eventId: string }) {
             </button>
           ))}
         </div>
+      </Step>
+      <Step n={2} label="Pays back if it hits">
         <div className={w.seg} role="radiogroup" aria-label="Pays back">
           {PAYOUTS.map((u) => (
             <button key={u} type="button" role="radio" aria-checked={payoutUsd === u} onClick={() => setPayout(u)}>
-              Pays ${u}
+              ${u}
             </button>
           ))}
         </div>
-      </div>
-      <WorldCoverDetails p={p} />
-      <div className="row wrap">
+      </Step>
+      <WorldCoverDetails p={p} step={3} />
+      <div className={w.hedgeAction}>
         <WorldCoverAction p={p} demo={false} authority={null} label="Hedge on World" />
       </div>
     </section>

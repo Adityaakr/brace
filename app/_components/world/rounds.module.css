@@ -74,14 +74,38 @@
   margin: 0;
   padding: 0;
 }
+/* Each round is a size container: its odds sit beside its details only when
+   the round is wide enough for both, and stack under them otherwise, so a
+   ">99%" or "100¢" never overflows a narrow tile at any width. */
 .round {
-  display: grid;
-  gap: 6px;
-  padding: 10px;
+  container: round / inline-size;
+  padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--surface-2);
   min-width: 0;
+}
+.roundIn {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+@container round (min-width: 400px) {
+  .roundIn {
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 1.1fr);
+    align-items: center;
+    column-gap: 14px;
+    row-gap: 6px;
+  }
+  .rowTop,
+  .track,
+  .beat {
+    grid-column: 1;
+  }
+  .odds {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
 }
 .rowTop {
   display: flex;
@@ -119,21 +143,27 @@
 }
 .odds {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+  min-width: 0;
 }
 .up,
 .down {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas: "name pct" "name px";
   align-items: center;
   column-gap: 8px;
+  row-gap: 2px;
+  min-width: 0;
+  min-height: 44px;
   padding: 6px 10px;
-  border-radius: 7px;
+  border-radius: 8px;
   border: 1px solid transparent;
+  overflow: hidden;
   font: inherit;
   font-size: 13px;
+  white-space: nowrap;
   cursor: pointer;
   text-align: right;
   transition:
@@ -150,11 +180,20 @@
 .up > :nth-child(2),
 .down > :nth-child(2) {
   grid-area: pct;
-  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }
 .px {
   grid-area: px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
   opacity: 0.75;
 }
 .up {
@@ -208,43 +247,16 @@
 .foot {
   margin: 0;
 }
-/* Compact (trade and event pages) and phones: each round puts its odds beside its details, so the card stays short. */
+/* Compact (trade and event pages): a tighter frame; each round's container query decides its layout. */
 .wrap[data-compact] {
   gap: 8px;
   padding: 10px 12px;
 }
 .wrap[data-compact] .round {
   padding: 8px 10px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  align-items: center;
-  column-gap: 10px;
-  row-gap: 4px;
-}
-.wrap[data-compact] .rowTop,
-.wrap[data-compact] .track,
-.wrap[data-compact] .beat {
-  grid-column: 1;
-}
-.wrap[data-compact] .odds {
-  grid-column: 2;
-  grid-row: 1 / span 3;
 }
 @media (max-width: 899px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .round {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    align-items: center;
-    column-gap: 10px;
-  }
-  .rowTop,
-  .track,
-  .beat {
-    grid-column: 1;
-  }
-  .odds {
-    grid-column: 2;
-    grid-row: 1 / span 3;
   }
 }

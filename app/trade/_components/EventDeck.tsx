@@ -460,8 +460,8 @@ function CrowdCard({ swap, deck, e, side, lev, p, now }: { swap: boolean; deck: 
   return (
     <article className={`${d.card} ${d.crowdCard}${swap ? " swap" : ""}`} aria-label="What the prediction markets price">
       <header className={d.cardHead}>
-        <h3>What the crowd expects</h3>
-        {c ? (
+        <h3>{e?.world ? "Priced on World" : "What the crowd expects"}</h3>
+        {c && !e?.world ? (
           <span className={d.venue}>
             <SourceBadge source={c.source} label={SOURCE_LABEL[c.source]} />
             {c.stale ? <span className={d.stale}> · last price</span> : null}
@@ -470,7 +470,29 @@ function CrowdCard({ swap, deck, e, side, lev, p, now }: { swap: boolean; deck: 
         ) : null}
       </header>
       {e?.world ? <WorldRow w={e.world} href={`${e.href}#world`} /> : null}
-      {c && lead ? (
+      {e?.world && c && lead ? (
+        // World already shows this question as the tradeable venue: the odds data is one line under it, not a second full card.
+        <div className={d.others} data-testid="deck-crowd-line">
+          <span className={d.othersLabel}>Odds data</span>
+          <a href={c.url} target="_blank" rel="noreferrer" className={`${d.venueChip} press`} title={c.title}>
+            <SourceBadge source={c.source} logoOnly label={SOURCE_LABEL[c.source]} />
+            <span>
+              {lead.label} <b className="num">{fmtProb(lead.prob)}</b>
+            </span>
+          </a>
+          {chg !== null ? (
+            <span className={d.chg} data-dir={chg > 0.0005 ? "up" : chg < -0.0005 ? "down" : "flat"} title={`${c.lead}: change over the last 24 hours`}>
+              {ptsOf(chg)} <span>24h</span>
+            </span>
+          ) : null}
+          {c.others.map((v) => (
+            <a key={v.source} href={v.url} target="_blank" rel="noreferrer" className={`${d.venueChip} press`}>
+              <SourceBadge source={v.source} logoOnly label={SOURCE_LABEL[v.source]} />
+              <span>{v.headline}</span>
+            </a>
+          ))}
+        </div>
+      ) : c && lead ? (
         <>
           <div className={d.lead}>
             <span className={d.leadProb}>{fmtProb(lead.prob)}</span>

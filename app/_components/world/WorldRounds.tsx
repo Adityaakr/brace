@@ -189,6 +189,7 @@ function Round({ r, now, restricted, pick, onPick }: { r: UpDownRound; now: numb
   const selected = pick?.ticker === r.ticker ? pick.up : null;
   return (
     <li className={s.round} data-testid="world-round" data-window={r.windowMin}>
+      <div className={s.roundIn}>
       <div className={s.rowTop}>
         <span className={s.win}>{label}</span>
         <span className={`${s.left} num`}>{left(r.closeTime - now)}</span>
@@ -224,6 +225,7 @@ function Round({ r, now, restricted, pick, onPick }: { r: UpDownRound; now: numb
           <span className="num">{up !== null ? fmtProb(1 - up) : "—"}</span>
           <span className={`${s.px} num`}>{cents(r.noAsk)}</span>
         </button>
+      </div>
       </div>
     </li>
   );
