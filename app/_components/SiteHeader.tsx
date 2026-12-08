@@ -61,7 +61,8 @@ export function AppHeader() {
   return (
     <header className={`app-header ${s.header}`}>
       <div className={s.bar}>
-        <Link href="/app" className={s.brand} aria-label={`${BRAND_NAME} home`}>
+        {/* The brand leads to the landing page, like every site's logo; Home in the nav opens the app's home. */}
+        <Link href="/" className={s.brand} aria-label={`${BRAND_NAME} home`}>
           <Wordmark size={24} />
         </Link>
         <Suspense fallback={<HeaderNavStatic />}>
