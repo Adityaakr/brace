@@ -47,7 +47,7 @@ describe("inspectSigned", () => {
   });
 
   it("refuses programs outside the allowlist", async () => {
-    await expect(async () => inspectSigned(await signedTx(SYSTEM))).rejects.toThrow(/only relays Phoenix/);
+    await expect(async () => inspectSigned(await signedTx(SYSTEM))).rejects.toThrow(/calls another program/);
   });
 
   it("accepts an extra allowed program (Flight) when configured", async () => {
@@ -140,7 +140,7 @@ describe("relayExtraPrograms", () => {
   it("relays the devnet Timeout venue (the stub), so a devnet arm is not refused", async () => {
     const extra = relayExtraPrograms({ timeoutVenue: STUB });
     expect([...extra]).toEqual([STUB]);
-    await expect(async () => inspectSigned(await signedTx(address(STUB)))).rejects.toThrow(/only relays Phoenix/);
+    await expect(async () => inspectSigned(await signedTx(address(STUB)))).rejects.toThrow(/calls another program/);
     expect(inspectSigned(await signedTx(address(STUB)), extra).signature).toBeTruthy();
   });
 

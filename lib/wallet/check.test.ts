@@ -14,6 +14,9 @@ import {
 } from "@solana/kit";
 import { getAddMemoInstruction } from "@solana-program/memo";
 import { getTransferSolInstruction } from "@solana-program/system";
+import { AccountRole, address, type Instruction } from "@solana/kit";
+import { computeBudgetIxs } from "@/lib/trade/server/build";
+import { LIGHTHOUSE_PROGRAM } from "@/lib/trade/server/send";
 import type { RpcClient } from "@/lib/trade/server/rpc";
 import { buildWalletCheck, CHECK_PREFIX, inspectSignedCheck } from "./check";
 
@@ -37,16 +40,24 @@ function fakeRpc(simErr: unknown = null): RpcClient & { sims: unknown[][] } {
   };
 }
 
-async function signed(memo: string, extra?: "transfer" | "memo") {
+async function signed(memo: string, extra?: "transfer" | "memo" | "wallet") {
   const payer = await generateKeyPairSigner();
   const ixs = [getAddMemoInstruction({ memo })];
   const other = await generateKeyPairSigner();
+  // What a wallet adds when it signs: its own priority fee, and a Lighthouse guard check (Phantom).
+  const guard: Instruction = {
+    programAddress: address(LIGHTHOUSE_PROGRAM),
+    accounts: [{ address: other.address, role: AccountRole.WRITABLE }],
+    data: new Uint8Array([2, 0, 1]),
+  };
   const all =
     extra === "transfer"
       ? [...ixs, getTransferSolInstruction({ source: payer, destination: other.address, amount: 1n })]
       : extra === "memo"
         ? [...ixs, getAddMemoInstruction({ memo })]
-        : ixs;
+        : extra === "wallet"
+          ? [...computeBudgetIxs(20_000, 50_000), ...ixs, guard]
+          : ixs;
   const msg = pipe(
     createTransactionMessage({ version: 0 }),
     (m) => setTransactionMessageFeePayerSigner(payer, m),
@@ -90,6 +101,9 @@ describe("wallet check", () => {
     await expect(inspectSignedCheck(transfer.base64)).rejects.toThrow(/only relays wallet checks/);
     const twoMemos = await signed(memo, "memo");
     await expect(inspectSignedCheck(twoMemos.base64)).rejects.toThrow(/only relays wallet checks/);
+    // A wallet's own priority fee and Phantom's Lighthouse guard around the memo: still the check.
+    const walletAdded = await signed(memo, "wallet");
+    expect((await inspectSignedCheck(walletAdded.base64)).payer).toBe(walletAdded.payer.address);
 
     // Unsigned: the build itself, sent back as is.
     const b = await buildWalletCheck(fakeRpc(), (await generateKeyPairSigner()).address, 0);

@@ -372,8 +372,10 @@ Both flows are in [the trade and hedge sequence](#the-trade-and-hedge-sequence)
 above:
 
 - **Phoenix.** `/api/trade/build` builds with the Rise SDK and simulates the
-  exact bytes. The wallet signs. `/api/trade/send` checks the program
-  allowlist and every signature, then sends and confirms.
+  exact bytes. The wallet signs. `/api/trade/send` checks that the signed
+  transaction is the one Brace built (a build token; a wallet may add only a
+  priority fee, Phantom's Lighthouse guard checks or a memo), the program allowlist
+  and every signature, then sends and confirms.
 - **World.** `/api/world/quote` and `/api/world/order` gate the region and
   re-quote for the wallet. The wallet signs. `/api/world/submit` checks
   Brace's two-minute token and the signature, then World's Lander lands it.

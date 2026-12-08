@@ -37,6 +37,14 @@ describe("staticAccounts", () => {
     }
   });
 
+  it("refuses a non-canonical length (a trailing zero continuation byte), as the runtime does", async () => {
+    const { msg } = await message("legacy");
+    // Header (3 bytes), then the key count as one byte (2): spell it 0x82 0x00 instead.
+    const bad = new Uint8Array([...msg.subarray(0, 3), 0x82, 0x00, ...msg.subarray(4)]);
+    expect(() => staticAccounts(msg)).not.toThrow();
+    expect(() => staticAccounts(bad)).toThrow();
+  });
+
   it("refuses other versions and truncated messages", async () => {
     const { msg } = await message(0);
     const v1 = msg.slice();

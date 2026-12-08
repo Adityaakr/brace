@@ -72,9 +72,10 @@ fork-tested but **not deployed**. Once it is, the Timeout ticket should offer
   - The default cap is 50 bp and the hard ceiling is `BRACE_MAX_SLIPPAGE_BPS`.
   - If the visible book cannot fill the size inside the cap, the review says so before signing.
 - **Reduce-only.** Timeout cuts are reduce-only. The restore is capped at the size that was actually filled (`boundRestore`).
-- **Relay allowlist.**
+- **Relay: only what Brace built.**
   - `/api/trade/send` only relays signed transactions of at most 1232 bytes.
-  - Every program they invoke must be on the allowlist: Phoenix, Compute Budget, and Flight when it is enabled.
+  - Every program they invoke must be on the allowlist: Phoenix, Compute Budget, Token, Associated Token, Ember, Timeout, Flight when it is enabled, and Lighthouse and Memo (what wallets add).
+  - Where `BRACE_ATTEST_SECRET` is set, the build's token is required: the fee payer and every instruction other than a priority fee, a Lighthouse guard or a memo must be the ones Brace built and the trader reviewed (`lib/trade/server/guard.ts`).
   - It is rate-limited to 15 per minute per client. Build is limited to 40 per minute.
 - **Errors in words.** Phoenix program errors, transaction errors and log patterns are mapped to plain sentences (`lib/trade/errors.ts`). Raw logs stay one click away.
 - **No agent wallet.** Nothing in Brace signs. Tests simulate only (`sigVerify: false`).

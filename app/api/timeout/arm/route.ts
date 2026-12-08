@@ -1,5 +1,6 @@
 import { clientKey, rateLimiter } from "@/lib/trade/server/validate";
 import { buildArmTransaction, parseArmRequest, TimeoutRequestError, toJson } from "@/lib/timeout/server/arm";
+import { issueBuildToken } from "@/lib/trade/server/guard";
 
 export const maxDuration = 30;
 
@@ -25,7 +26,10 @@ export async function POST(request: Request) {
   const req = parseArmRequest(body);
   if (typeof req === "string") return Response.json({ error: req }, { status: 400 });
   try {
-    return Response.json(toJson(await buildArmTransaction(req)), { headers: { "cache-control": "no-store" } });
+    const built = toJson(await buildArmTransaction(req)) as { transaction: string };
+    // The relay sends only what Brace built (lib/trade/server/guard.ts).
+    const buildToken = issueBuildToken(built.transaction);
+    return Response.json({ ...built, ...(buildToken ? { buildToken } : {}) }, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     if (e instanceof TimeoutRequestError) return Response.json({ error: e.message }, { status: e.status });
     console.error("[timeout/arm]", e);

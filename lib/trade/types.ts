@@ -208,6 +208,13 @@ export interface SimulationResult {
 export interface BuildResult {
   /** base64 wire transaction (unsigned), ready for wallet signTransaction. */
   transaction: string;
+  /**
+   * Proof that Brace built `transaction` (an HMAC over its fee payer and
+   * instructions, lib/trade/server/guard.ts). The relay sends the signed bytes
+   * only if they match it, less what wallets add. Absent on deployments
+   * without BRACE_ATTEST_SECRET.
+   */
+  buildToken?: string;
   lastValidBlockHeight: string;
   simulation: SimulationResult;
   /** What the wallet will be asked to sign, in words. */

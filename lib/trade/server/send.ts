@@ -23,6 +23,25 @@ export const ALLOWED_PROGRAMS = new Set([
   "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
   "EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy",
 ]);
+export const COMPUTE_BUDGET_PROGRAM = "ComputeBudget111111111111111111111111111111";
+/** Lighthouse (lighthouse.voyage): the guard assertions Phantom adds when it signs. They assert state and move no funds. */
+export const LIGHTHOUSE_PROGRAM = "L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95";
+/**
+ * Programs a wallet may add to a transaction when it signs, with what they are
+ * in words: compute-budget instructions (a priority fee), Phantom's Lighthouse
+ * guard checks, and memos. None of them can take a trader's funds: a priority
+ * fee is the signer's own choice, a memo moves nothing, and Lighthouse asserts
+ * state (its memory write takes refundable rent from the payer). Brace's own
+ * builds never call Lighthouse or Memo (checked on real builds of every
+ * action, Dec 8 2026).
+ */
+export const WALLET_ADDED_PROGRAMS: ReadonlyMap<string, string> = new Map([
+  [COMPUTE_BUDGET_PROGRAM, "a priority fee"],
+  [LIGHTHOUSE_PROGRAM, "a Lighthouse guard check"],
+  ["MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr", "a memo"],
+  ["Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo", "a memo"],
+]);
+
 /** Flight (builder routing) is allowed once configured; checked by prefix-free id. */
 export function allowProgram(id: string): void {
   ALLOWED_PROGRAMS.add(id);
@@ -56,6 +75,11 @@ export interface SendOptions {
   broadcast?: boolean;
 }
 
+/** A program Brace's own builds call (not one a wallet adds). */
+export function isBraceProgram(id: string | undefined, extraPrograms: ReadonlySet<string> = new Set()): boolean {
+  return !!id && !WALLET_ADDED_PROGRAMS.has(id) && (ALLOWED_PROGRAMS.has(id) || extraPrograms.has(id));
+}
+
 /** Decode, size-check and allowlist-check a signed transaction; returns its signature. */
 export function inspectSigned(base64: string, extraPrograms: ReadonlySet<string> = new Set()): { signature: string } {
   let bytes: Uint8Array;
@@ -77,9 +101,18 @@ export function inspectSigned(base64: string, extraPrograms: ReadonlySet<string>
   const accounts = staticAccounts(tx.messageBytes as unknown as Uint8Array);
   for (const programIndex of accounts.programIndexes) {
     const id = accounts.keys[programIndex];
-    if (!id || !(ALLOWED_PROGRAMS.has(id) || extraPrograms.has(id))) {
-      throw new TradeError("Brace only relays Phoenix transactions it built.", 403, "program_not_allowed");
+    if (!id || !(ALLOWED_PROGRAMS.has(id) || extraPrograms.has(id) || WALLET_ADDED_PROGRAMS.has(id))) {
+      if (id) console.warn("[trade/send] refused program", id);
+      throw new TradeError(
+        `Brace relays only the Phoenix, deposit and Timeout transactions it builds, and this one calls another program (${id ? `${id.slice(0, 4)}…${id.slice(-4)}` : "unknown"}), so nothing was sent. If your wallet added it, review again or sign with another wallet.`,
+        403,
+        "program_not_allowed",
+      );
     }
+  }
+  // Wallet additions ride along with a Brace instruction; on their own (a bare memo or guard) they are not a Brace transaction.
+  if (!accounts.programIndexes.some((i) => isBraceProgram(accounts.keys[i], extraPrograms))) {
+    throw new TradeError("Brace relays only the Phoenix, deposit and Timeout transactions it builds, and this one has none of their instructions, so nothing was sent.", 403, "program_not_allowed");
   }
   return { signature: getBase58Decoder().decode(first) };
 }
@@ -104,21 +137,46 @@ export async function checkSignatures(base64: string): Promise<void> {
   }
 }
 
+/** One instruction as compiled: indexes into the message's account list, and its data. */
+export interface CompiledIx {
+  programIndex: number;
+  accountIndexes: number[];
+  data: Uint8Array;
+}
+/** A version 0 address table lookup: the table and the indexes loaded from it. */
+export interface CompiledLookup {
+  table: string;
+  writable: number[];
+  readonly: number[];
+}
+export interface ParsedMessage {
+  version: "legacy" | 0;
+  keys: string[];
+  blockhash: string;
+  instructions: CompiledIx[];
+  lookups: CompiledLookup[];
+}
+
 /**
- * Parse the static account keys and each instruction's program index from a
- * legacy or v0 message. Enough to allowlist programs without a full decoder.
+ * Parse a legacy or v0 message: static account keys, the recent blockhash,
+ * each instruction (program index, account indexes, data) and v0 address
+ * table lookups. Enough to allowlist programs and to compare a signed
+ * transaction with the one Brace built, without a full decoder.
  *
  * The bytes come from anyone who can POST, so every read is bounded: a length
  * prefix is a compact-u16 (at most 3 bytes), every count must fit in the bytes
- * left, and any other message version is refused (its layout differs, so the
- * program indexes read here would be wrong).
+ * left, the message must end exactly where its last field does, and any other
+ * message version is refused (its layout differs, so the indexes read here
+ * would be wrong).
  */
-export function staticAccounts(msg: Uint8Array): { keys: string[]; programIndexes: number[] } {
+export function parseMessage(msg: Uint8Array): ParsedMessage {
   const bad = () => new TradeError("The signed transaction could not be decoded.");
   let o = 0;
   if (msg.length < 4) throw bad();
+  let version: "legacy" | 0 = "legacy";
   if (msg[0] & 0x80) {
     if (msg[0] !== 0x80) throw new TradeError("Brace relays legacy and version 0 transactions only.");
+    version = 0;
     o++;
   }
   o += 3; // header
@@ -133,29 +191,54 @@ export function staticAccounts(msg: Uint8Array): { keys: string[]; programIndexe
     for (let i = 0; i < 3; i++) {
       const b = msg[take(1)];
       len |= (b & 0x7f) << (7 * i);
-      if (!(b & 0x80)) return len;
+      if (!(b & 0x80)) {
+        // Canonical compact-u16 only, as the runtime requires: no trailing zero byte, nothing past u16.
+        if ((i > 0 && b === 0) || len > 0xffff) throw bad();
+        return len;
+      }
     }
     throw bad();
   };
+  const bytes = (n: number) => {
+    const at = take(n);
+    return msg.subarray(at, at + n);
+  };
+  const dec = getBase58Decoder();
   const nKeys = readLen();
   if (nKeys * 32 > msg.length - o) throw bad();
-  const dec = getBase58Decoder();
   const keys: string[] = [];
-  for (let i = 0; i < nKeys; i++) {
-    const at = take(32);
-    keys.push(dec.decode(msg.subarray(at, at + 32)));
-  }
-  take(32); // recent blockhash
+  for (let i = 0; i < nKeys; i++) keys.push(dec.decode(bytes(32)));
+  const blockhash = dec.decode(bytes(32));
   const nIx = readLen();
   // Each instruction takes at least 3 bytes (program index, two empty lengths).
   if (nIx * 3 > msg.length - o) throw bad();
-  const programIndexes: number[] = [];
+  const instructions: CompiledIx[] = [];
   for (let i = 0; i < nIx; i++) {
-    programIndexes.push(msg[take(1)]);
-    take(readLen()); // account indexes
-    take(readLen()); // data
+    const programIndex = msg[take(1)];
+    const accountIndexes = Array.from(bytes(readLen()));
+    const data = bytes(readLen()).slice();
+    instructions.push({ programIndex, accountIndexes, data });
   }
-  return { keys, programIndexes };
+  const lookups: CompiledLookup[] = [];
+  if (version === 0) {
+    const nLookups = readLen();
+    // Each lookup takes at least 34 bytes (a table address and two empty lengths).
+    if (nLookups * 34 > msg.length - o) throw bad();
+    for (let i = 0; i < nLookups; i++) {
+      const table = dec.decode(bytes(32));
+      const writable = Array.from(bytes(readLen()));
+      const readonly = Array.from(bytes(readLen()));
+      lookups.push({ table, writable, readonly });
+    }
+  }
+  if (o !== msg.length) throw bad();
+  return { version, keys, blockhash, instructions, lookups };
+}
+
+/** The static account keys and each instruction's program index (programs are always static keys). */
+export function staticAccounts(msg: Uint8Array): { keys: string[]; programIndexes: number[] } {
+  const m = parseMessage(msg);
+  return { keys: m.keys, programIndexes: m.instructions.map((ix) => ix.programIndex) };
 }
 
 interface SigStatus {

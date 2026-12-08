@@ -235,7 +235,9 @@ async function main() {
     const sim = await rpc.call<{ value: { err: unknown } }>("simulateTransaction", [transaction, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: false, commitment: "confirmed" }]);
     return { transaction, lastValidBlockHeight: lastValidBlockHeight.toString(), simOk: sim.value.err === null, simErr: sim.value.err };
   };
-  const relay = (transaction: string, lastValidBlockHeight: string) => app.send({ transaction, lastValidBlockHeight });
+  // `build` is the arm route's build token; the relay requires one where the app has BRACE_ATTEST_SECRET.
+  // A9 and C4 relay owner transactions this script builds itself (no Brace builder yet), so they need an app without it.
+  const relay = (transaction: string, lastValidBlockHeight: string, build?: string) => app.send({ transaction, lastValidBlockHeight, ...(build ? { build } : {}) });
 
   const now = await clusterTime(rpc);
   const armBody = (windowStart: bigint, owner = trader.address) => ({
@@ -296,7 +298,7 @@ async function main() {
     detail: `HTTP ${armed.status}, network ${armed.json.network}, simulation ${armed.json.simulation?.ok ? `ok (${armed.json.simulation.unitsConsumed} CU)` : `failed: ${armed.json.simulation?.error ?? armed.json.error}`}`,
   });
   if (armed.status !== 200 || !armed.json.simulation?.ok) return finish();
-  const sent = await relay(await walletSign(armed.json.transaction, trader), armed.json.lastValidBlockHeight);
+  const sent = await relay(await walletSign(armed.json.transaction, trader), armed.json.lastValidBlockHeight, armed.json.buildToken);
   record({ id: "A2", action: "Arm: wallet signs the exact bytes, Brace relays", via: "POST /api/trade/send", signer: short(trader.address), ok: sent.json.state === "confirmed", detail: sent.json.state === "confirmed" ? `confirmed, slot ${sent.json.slot}` : `HTTP ${sent.status} ${sent.json.state ?? ""} ${sent.json.code ?? ""}: ${sent.json.error ?? ""}`, signature: sent.json.signature });
   if (sent.json.state !== "confirmed") return finish();
   {
@@ -390,7 +392,7 @@ async function main() {
   // 5. Owner backs out; a wrong signer cannot --------------------------------------
   {
     const b = await app.arm(armBody((await clusterTime(rpc)) + 3_600n));
-    const s = b.status === 200 && b.json.simulation?.ok ? await relay(await walletSign(b.json.transaction, trader), b.json.lastValidBlockHeight) : { status: b.status, json: { state: "not built", error: b.json.error } };
+    const s = b.status === 200 && b.json.simulation?.ok ? await relay(await walletSign(b.json.transaction, trader), b.json.lastValidBlockHeight, b.json.buildToken) : { status: b.status, json: { state: "not built", error: b.json.error } };
     const playB = b.json.addresses?.play as string;
     record({ id: "C1", action: "Arm a second play (an hour out)", via: "POST /api/timeout/arm + /api/trade/send", signer: short(trader.address), ok: s.json.state === "confirmed", detail: s.json.state === "confirmed" ? "confirmed" : `${s.json.state}: ${s.json.error ?? ""}`, signature: s.json.signature });
     if (s.json.state === "confirmed" && HOLD_SECS > 0) {
@@ -425,7 +427,7 @@ async function main() {
   if (stale.status === 200 && stale.json.simulation?.ok) {
     const last = BigInt(stale.json.lastValidBlockHeight);
     for (let i = 0; i < 60 && BigInt(await rpc.call<number>("getBlockHeight", [{ commitment: "confirmed" }])) <= last; i++) await sleep(3_000);
-    const r = await relay(await walletSign(stale.json.transaction, trader), stale.json.lastValidBlockHeight);
+    const r = await relay(await walletSign(stale.json.transaction, trader), stale.json.lastValidBlockHeight, stale.json.buildToken);
     const landed = await exists(stale.json.addresses.play);
     record({ id: "X3", action: "Expired blockhash: signed after the blockhash expired", via: "POST /api/trade/send", signer: short(trader.address), ok: r.json.state === "expired" && !landed, detail: `relay says ${r.json.state}; play ${landed ? "LANDED" : "never created"}` });
   } else {

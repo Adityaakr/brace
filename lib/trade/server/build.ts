@@ -28,6 +28,7 @@ import { humanizeSimulationError, trimLogs } from "../errors";
 import type { BuildRequest, BuildResult, SimulationResult } from "../types";
 import { planFor } from "./actions";
 import { TradeError } from "./errors";
+import { issueBuildToken } from "./guard";
 import { phoenix, type PhoenixMetrics } from "./phoenix";
 import { createRpc, type RpcClient, type RpcMetrics } from "./rpc";
 
@@ -142,8 +143,11 @@ export async function buildTransaction(req: BuildRequest, deps: BuildDeps = getD
   }
 
   const priorityLamports = Math.ceil((cuLimit * microLamports) / 1e6);
+  // What the relay checks the signed bytes against: this transaction, less what wallets may add (lib/trade/server/guard.ts).
+  const buildToken = issueBuildToken(built.wire, p.relay); // wall-clock expiry; deps.now is the build timer
   return {
     transaction: built.wire,
+    ...(buildToken ? { buildToken } : {}),
     lastValidBlockHeight: lastValidBlockHeight.toString(),
     simulation,
     summary: p.summary,

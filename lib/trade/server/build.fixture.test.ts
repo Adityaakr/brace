@@ -11,6 +11,7 @@ import { getBase64Encoder, getTransactionDecoder } from "@solana/kit";
 import { phoenixProxy, rpcRecorder, type Mode } from "../__fixtures__/recorder";
 import { readTradeConfig } from "../config";
 import { buildTransaction } from "./build";
+import { checkAgainstBuild } from "./guard";
 import { createRpc } from "./rpc";
 import { staticAccounts } from "./send";
 
@@ -43,6 +44,9 @@ describe.skipIf(MODE === "replay" && !existsSync(RPC_FILE))(`build path from rec
     const decimals = markets.find((m) => m.symbol === pos.symbol)?.baseLotsDecimals;
     expect(decimals).toBeTypeOf("number");
 
+    // The build's token (lib/trade/server/guard.ts) needs a secret; a test one, restored after.
+    const savedSecret = process.env.BRACE_ATTEST_SECRET;
+    process.env.BRACE_ATTEST_SECRET = "fixture-test-secret-0123456789abcdef";
     const r = await buildTransaction(
       {
         action: "order",
@@ -75,5 +79,11 @@ describe.skipIf(MODE === "replay" && !existsSync(RPC_FILE))(`build path from rec
     expect(keys[0]).toBe(TRADER);
     expect(keys).toContain(PHOENIX);
     expect(keys).toContain(COMPUTE_BUDGET);
+
+    // The relay accepts the build's own bytes against its token now (wall-clock expiry, not the build timer).
+    expect(r.buildToken).toBeTruthy();
+    await expect(checkAgainstBuild(r.transaction, r.buildToken!)).resolves.toMatchObject({ blockhashChanged: false });
+    if (savedSecret === undefined) delete process.env.BRACE_ATTEST_SECRET;
+    else process.env.BRACE_ATTEST_SECRET = savedSecret;
   });
 });

@@ -98,6 +98,7 @@ export async function signAndRelay(build: BuildResult, owner?: string | null): P
       {
         transaction: toBase64(signed),
         lastValidBlockHeight: build.lastValidBlockHeight,
+        ...(build.buildToken ? { build: build.buildToken } : {}),
         ...(build.relay === "phoenix-onboard" ? { relay: "phoenix-onboard" } : {}),
       },
       "send",

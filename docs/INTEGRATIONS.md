@@ -58,10 +58,22 @@ appear.
   two-minute HMAC token bound to the message hash and the wallet, then the
   wallet's ed25519 signature, before calling World's Lander
   (`inspectWorldSigned` in `lib/world/land.ts`).
-- **The relay is allowlisted.** `/api/trade/send` refuses any transaction that
-  touches a program outside `ALLOWED_PROGRAMS` in `lib/trade/server/send.ts`.
-  That set holds Phoenix, Timeout, ComputeBudget, Token, Associated Token and
-  Ember, plus Flight or the devnet stub venue when they are configured.
+- **The relay sends only what Brace built.** `/api/trade/build` returns a
+  build token: an HMAC (`BRACE_ATTEST_SECRET`) over the fee payer and every
+  instruction (program, accounts, data) and the relay mode, valid 5 minutes.
+  `/api/trade/send` requires it and recomputes it from the signed bytes, so a
+  changed instruction, account, amount or fee payer is refused
+  (`lib/trade/server/guard.ts`). What wallets add when they sign is allowed:
+  compute-budget instructions (a priority fee), Phantom's Lighthouse guard
+  checks, memos, a fresh blockhash, and lookup tables, which are resolved on chain
+  first. Every program must also be in `ALLOWED_PROGRAMS`
+  (`lib/trade/server/send.ts`): Phoenix, Timeout, ComputeBudget, Token,
+  Associated Token and Ember, plus Flight or the devnet stub venue when they
+  are configured, and Lighthouse and Memo. Without `BRACE_ATTEST_SECRET` (local
+  builds, CI) no token is issued and the allowlist is the whole check, with
+  at least one Brace instruction required; production without the secret
+  sends nothing (HTTP 503). A refusal names the program the wallet added and
+  says nothing was sent.
 - **Venues and odds data stay separate.** Users trade on Phoenix and World
   only. Jupiter, Polymarket and Hyperliquid are labelled "Odds data"
   in the UI (`app/e/[event]/page.tsx`, `app/predictions/page.tsx`). Kalshi is off unless
@@ -235,7 +247,7 @@ sequenceDiagram
   UI->>T: signWithBrace(bytes, owner)
   T-->>UI: Signed bytes
   UI->>S: Signed bytes
-  S->>S: Size, program allowlist, every signature checked
+  S->>S: Size, program allowlist, build token (instructions as built), every signature checked
   S->>RPC: sendTransaction (skipPreflight), rebroadcast every 3 s
   S-->>UI: confirmed, failed or expired, with the Solscan link
 ```

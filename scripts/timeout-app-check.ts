@@ -60,6 +60,8 @@ async function main() {
 
   const built = await json<{
     transaction: string;
+    /** Present where the app has BRACE_ATTEST_SECRET; the relay requires it there. */
+    buildToken?: string;
     lastValidBlockHeight: string;
     simulation: { ok: boolean; error: string | null; unitsConsumed: number | null };
     addresses: { play: string };
@@ -94,7 +96,7 @@ async function main() {
     await fetch(`${APP}/api/trade/send`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ transaction: getBase64EncodedWireTransaction(signed), lastValidBlockHeight: built.lastValidBlockHeight }),
+      body: JSON.stringify({ transaction: getBase64EncodedWireTransaction(signed), lastValidBlockHeight: built.lastValidBlockHeight, ...(built.buildToken ? { build: built.buildToken } : {}) }),
     }),
   );
   console.log(`${sent.state === "confirmed" ? "✓" : "✗"} /api/trade/send: ${sent.state}${sent.signature ? `\n  ${explorerTx(sent.signature)}` : ""}${sent.error ? ` ${sent.error}` : ""}`);
