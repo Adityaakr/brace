@@ -65,7 +65,7 @@
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  border: 1px solid rgb(64 241 240 / 0.35);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   color: var(--accent);
   font-size: 11.5px;
   font-weight: 600;
@@ -107,7 +107,7 @@
   min-width: 150px;
 }
 .compare td[data-on] {
-  background: rgb(64 241 240 / 0.035);
+  background: color-mix(in srgb, var(--accent) 3.5%, transparent);
 }
 .compare tr:last-child th,
 .compare tr:last-child td {
@@ -178,7 +178,7 @@
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.02);
+  background: color-mix(in srgb, var(--text) 2%, transparent);
   color: var(--text-2);
   font: inherit;
   font-size: 13px;
@@ -196,8 +196,8 @@
 }
 .chip[aria-current],
 .evt[aria-current="page"] {
-  border-color: rgb(64 241 240 / 0.45);
-  background: rgb(64 241 240 / 0.08);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
   color: var(--text);
 }
 .evtDay {
@@ -215,9 +215,9 @@
   flex-direction: column;
   gap: 12px;
   padding: 14px;
-  border: 1px dashed rgb(235 159 45 / 0.4);
+  border: 1px dashed color-mix(in srgb, var(--watch) 40%, transparent);
   border-radius: var(--radius-sm);
-  background: rgb(235 159 45 / 0.035);
+  background: color-mix(in srgb, var(--watch) 3.5%, transparent);
 }
 .sampleNote {
   display: flex;
@@ -268,7 +268,7 @@
   padding: 3px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgb(255 255 255 / 0.02);
+  background: color-mix(in srgb, var(--text) 2%, transparent);
 }
 .segRow button {
   height: 30px;
@@ -283,9 +283,9 @@
   font-variant-numeric: tabular-nums;
 }
 .segRow button[aria-pressed="true"] {
-  background: rgb(64 241 240 / 0.12);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.4);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 .segRow button:focus-visible,
 .chip:focus-visible,
@@ -316,7 +316,7 @@
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: rgb(255 255 255 / 0.015);
+  background: color-mix(in srgb, var(--text) 1.5%, transparent);
   color: var(--text);
   font: inherit;
   text-align: left;
@@ -329,8 +329,8 @@
   border-color: var(--line-strong);
 }
 .method[aria-selected="true"] {
-  border-color: rgb(64 241 240 / 0.5);
-  background: rgb(64 241 240 / 0.06);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 .mName {
   font-size: 15px;
@@ -377,7 +377,7 @@
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: rgb(255 255 255 / 0.02);
+  background: color-mix(in srgb, var(--text) 2%, transparent);
   min-width: 0;
 }
 .step > :not(.stepN) {
@@ -391,7 +391,7 @@
   width: 26px;
   height: 26px;
   border-radius: 999px;
-  background: rgb(64 241 240 / 0.1);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
   color: var(--accent);
   font-size: 12.5px;
   font-weight: 650;
@@ -445,7 +445,7 @@
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: rgb(14 14 14 / 0.45);
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
   min-width: 0;
 }
 .panelHead {
@@ -481,11 +481,11 @@
   overflow: visible;
 }
 .grid {
-  stroke: rgb(255 255 255 / 0.06);
+  stroke: color-mix(in srgb, var(--text) 6%, transparent);
   stroke-width: 1;
 }
 .zero {
-  stroke: rgb(255 255 255 / 0.28);
+  stroke: color-mix(in srgb, var(--text) 28%, transparent);
   stroke-width: 1;
 }
 .tick {
@@ -528,7 +528,7 @@
   vector-effect: non-scaling-stroke;
 }
 .curve[data-k="hold"] {
-  stroke: rgb(255 255 255 / 0.5);
+  stroke: color-mix(in srgb, var(--text) 50%, transparent);
   stroke-width: 1.6;
 }
 .curve[data-k="with"] {
@@ -568,7 +568,7 @@
   width: 16px;
   height: 2px;
   border-radius: 2px;
-  background: rgb(255 255 255 / 0.5);
+  background: color-mix(in srgb, var(--text) 50%, transparent);
 }
 .legend [data-k="with"] i {
   background: var(--accent);
@@ -667,9 +667,9 @@
   cursor: pointer;
 }
 .preset[aria-pressed="true"] {
-  border-color: rgb(64 241 240 / 0.45);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   color: var(--text);
-  background: rgb(64 241 240 / 0.08);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 /* Quotes stream in: hold their space so the plan below them does not jump. */
 .quote {
@@ -705,7 +705,7 @@
   width: 20px;
   height: 20px;
   border-radius: 6px;
-  background: rgb(255 255 255 / 0.06);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
   color: var(--text-2);
   font-size: 11px;
   font-weight: 600;
@@ -792,7 +792,7 @@
   transition: border-color 0.15s var(--ease);
 }
 .example:hover {
-  border-color: rgb(64 241 240 / 0.4);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
 }
 .example:focus-visible {
   outline: none;
@@ -854,7 +854,7 @@
   padding: 14px 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: rgb(255 255 255 / 0.015);
+  background: color-mix(in srgb, var(--text) 1.5%, transparent);
   color: var(--text);
   text-decoration: none;
   transition: border-color 0.15s var(--ease);
