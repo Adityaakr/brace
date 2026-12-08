@@ -19,6 +19,17 @@ describe("toSignerError", () => {
     }
   });
 
+  it("does not read a decline, or a lock, into text that only contains the word", () => {
+    expect(toSignerError(new Error("Transaction rejected: Blockhash not found")).code).toBe("expired-blockhash");
+    const sim = toSignerError(new Error("Program log: Instruction: CancelOrder failed: custom program error: 0x1771"));
+    expect(sim.code).toBe("failed");
+    expect(sim.rejected).toBe(false);
+    expect(toSignerError(new Error("Popup blocked by the browser")).code).not.toBe("locked");
+    expect(toSignerError(new Error("Request blocked: site flagged")).code).not.toBe("locked");
+    expect(toSignerError(new Error("Approval Denied")).code).toBe("rejected");
+    expect(toSignerError(new Error("The user rejected the request")).code).toBe("rejected");
+  });
+
   it("names an expired blockhash and offers a rebuild", () => {
     for (const raw of ["Blockhash not found", "TransactionExpiredBlockheightExceededError: block height exceeded", "transaction has expired"]) {
       const err = toSignerError(new Error(raw));

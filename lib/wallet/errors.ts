@@ -94,16 +94,23 @@ function rawText(e: unknown): string {
   return String(e ?? "");
 }
 
+/** How Phantom, Solflare, Backpack, Privy and the Wallet Standard say the person declined. */
+const DECLINE =
+  /\b(?:user|you) (?:have |has )?(?:rejected|denied|declined|cancell?ed|closed|exited|aborted)\b|\b(?:rejected|denied|declined|cancell?ed) by (?:the )?user\b|^(?:Error: )?(?:transaction|request|signature|signing|approval) (?:was )?(?:rejected|cancell?ed|declined|denied)\b|\bexited_auth_flow\b|\bclosed (?:the )?(?:modal|window|popup)\b|\buser abort/i;
+
 /** Classify anything a wallet (or the relay) threw. A SignerError passes through. */
 export function toSignerError(e: unknown): SignerError {
   if (e instanceof SignerError) return e;
   const raw = rawText(e);
   const code = (e as { code?: unknown } | null)?.code;
-  if (code === 4001 || /reject|declin|cancel|denied|exited|closed (?:the )?(?:modal|window|popup)|user abort/i.test(raw)) return signerError("rejected");
+  if (code === 4001) return signerError("rejected");
+  // Specific causes first: "Transaction rejected: Blockhash not found" is an expiry, not a decline.
   if (/blockhash|block height exceeded|transaction.*expired|expired.*transaction/i.test(raw)) return signerError("expired-blockhash");
   if (/insufficient (?:funds|lamports|sol)|InsufficientFundsFor(?:Fee|Rent)|AccountNotFound|attempt to debit an account but found no record|has no SOL|not enough SOL/i.test(raw)) return signerError("insufficient-sol");
   if (/wrong (?:network|cluster|chain)|unsupported (?:network|cluster|chain)|invalid (?:network|cluster|chain)|chain (?:is )?not supported|cluster mismatch/i.test(raw)) return signerError("wrong-network");
-  if (/locked|unlock|not ready|WalletNotReady/i.test(raw)) return signerError("locked");
+  // A decline is the person saying no, worded as such: not any text with "cancel" in it (a CancelOrder log).
+  if (DECLINE.test(raw)) return signerError("rejected");
+  if (/\blocked\b|\bunlock|\bnot ready\b|WalletNotReady/i.test(raw)) return signerError("locked");
   if (code === 4100 || /not connected|no account|disconnected|not authori[sz]ed|WalletNotConnected/i.test(raw)) return signerError("no-wallet", "Your wallet disconnected or has not approved Brace. Connect it again to continue.");
   if (/timeout|timed out|did not answer/i.test(raw)) return signerError("timeout");
   if (/cannot sign|not supported|does not support|unsupported/i.test(raw)) return signerError("unsupported");
