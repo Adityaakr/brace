@@ -17,6 +17,9 @@ import s from "./market.module.css";
 import { aiEnabled } from "@/lib/ai/config";
 import { AskAbout } from "../../_components/ai/AskBrace";
 import { pageQuestions } from "../../_components/ai/pages";
+import { movesTabs, ReleaseMoves } from "../../_components/charts/ReleaseMoves";
+import { backtestKindOf } from "@/lib/backtest/moves";
+import { ALL_KINDS } from "@/lib/backtest/releases";
 
 export async function generateMetadata({ params }: PageProps<"/markets/[symbol]">): Promise<Metadata> {
   const { symbol } = await params;
@@ -130,8 +133,36 @@ async function Body({ params }: Pick<PageProps<"/markets/[symbol]">, "params">) 
         </aside>
       </div>
 
+      <PastMoves r={r} next={next} />
+
       <Calendar upcoming={upcoming} past={past} symbol={r.symbol} />
     </div>
+  );
+}
+
+/**
+ * Every past release window the backtest scored for this market: how far it
+ * moved, against each leverage's liquidation level, and the quotes against
+ * what happened. Opens on the next release's type when it has one.
+ */
+function PastMoves({ r, next }: { r: MarketRow; next: ChartEvent | null }) {
+  const tabs = movesTabs([r.symbol], [...ALL_KINDS]);
+  if (!tabs.length) return null;
+  const nk = next ? backtestKindOf(next.kind) : null;
+  return (
+    <section className="panel" aria-labelledby="moves-h">
+      <div className="panel-head">
+        <h2 id="moves-h" className="h3">
+          How {r.symbol} moved through past releases
+        </h2>
+        <Link href="/proof#backtest" className="tiny faint">
+          Backtest, not live results
+        </Link>
+      </div>
+      <div className={s.chartPad} style={{ paddingTop: 16 }}>
+        <ReleaseMoves tabs={tabs} name="moves" label="Release type" defaultIndex={Math.max(0, tabs.findIndex((t) => t.kind === nk))} maxLeverage={r.maxLeverage} />
+      </div>
+    </section>
   );
 }
 

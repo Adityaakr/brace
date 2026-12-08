@@ -345,3 +345,9 @@
 .bars i[data-up] {
   background: var(--up);
 }
+
+/* Past release windows (backtest): the histogram and its table. */
+.windows {
+  padding: 14px 16px 16px;
+  min-width: 0;
+}

@@ -28,6 +28,8 @@ import type { SlateEvent } from "../../_lib/model";
 import { worldEventFor } from "@/lib/world/events";
 import { roundAsset } from "@/lib/world/updown";
 import { requestNow } from "../../_lib/time";
+import { movesTabs, ReleaseMoves } from "../../_components/charts/ReleaseMoves";
+import { backtestKindOf, KIND_NOUN } from "@/lib/backtest/moves";
 import s from "./event.module.css";
 
 export async function generateMetadata({ params }: PageProps<"/e/[event]">): Promise<Metadata> {
@@ -178,6 +180,7 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
           {page.crowd ? <Crowd page={page} /> : null}
           <Impact page={page} />
           <PastReleases h={page.hist} />
+          <PastWindows row={row} />
           {page.slate ? <Board page={page} /> : null}
           {page.slate ? <Outcomes e={page.slate} /> : null}
         </div>
@@ -448,6 +451,37 @@ function PastReleases({ h }: { h: HistoryRead | null }) {
             ))}
           </tbody>
         </table>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Every past release of this type in the backtest, per market it moves: the
+ * whole distribution of moves through the window, against the liquidation
+ * level of each leverage, and the quotes against what happened.
+ */
+function PastWindows({ row }: { row: CalendarRow }) {
+  const kind = backtestKindOf(row.kind);
+  if (!kind) return null;
+  // The markets it names, then the class leaders it moves (a macro print names classes, not symbols).
+  const byClass: Record<string, string[]> = { crypto: ["BTC", "ETH", "SOL"], equities: ["SPY", "QQQ"], commodities: ["GOLD"] };
+  const lead = ["BTC", "ETH", "SOL"];
+  const symbols = [...new Set([...row.moves.symbols, ...row.moves.classes.flatMap((c) => byClass[c] ?? [])])].sort((a, b) => (lead.indexOf(a) + 1 || 9) - (lead.indexOf(b) + 1 || 9));
+  const tabs = movesTabs(symbols, [kind]).slice(0, 4);
+  if (!tabs.length) return null;
+  return (
+    <section className="box" aria-labelledby="windows-h">
+      <div className="box-head">
+        <div>
+          <h2 id="windows-h">
+            {KIND_NOUN[kind][0]!.toUpperCase() + KIND_NOUN[kind].slice(1)} since 2023, against the liquidation levels
+          </h2>
+          <p className="tiny faint">Backtest, not live results: the window from 30 minutes before to an hour after each release, and the liq odds the model quoted at its start.</p>
+        </div>
+      </div>
+      <div className={s.windows}>
+        <ReleaseMoves tabs={tabs} name="windows" label="Market" />
       </div>
     </section>
   );
