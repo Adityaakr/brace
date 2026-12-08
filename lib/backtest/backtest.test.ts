@@ -2,19 +2,26 @@ import { describe, expect, it } from "vitest";
 import { computeLiqOdds, isolatedDistance } from "@/lib/odds";
 import type { EventDef } from "@/lib/types";
 import { nyTime, quietOffsetDays, RELEASE_DAYS, RELEASES } from "./releases";
-import { ladderFor, maintenanceRateFor, quoteLadder, realizedVol, rng, summarize, touched, windowPath, type Bar, type ScoredQuote } from "./replay";
+import { compareForecasts, ladderFor, leaveOneOutRates, maintenanceRateFor, quoteLadder, realizedVol, rng, summarize, touched, windowPath, type Bar, type ScoredQuote } from "./replay";
 import { parseWindows, windowsCsv, type WindowRecord } from "./windows";
 
 const MIN = 60_000;
 const DAY = 86_400_000;
 
 describe("releases", () => {
-  it("replays 23 CPI prints, 23 jobs reports and 16 Fed decisions, oldest first", () => {
-    expect(RELEASES.filter((r) => r.kind === "cpi")).toHaveLength(23);
-    expect(RELEASES.filter((r) => r.kind === "jobs")).toHaveLength(23);
-    expect(RELEASES.filter((r) => r.kind === "fomc")).toHaveLength(16);
+  it("replays every CPI, jobs, Fed, PCE, GDP advance and PPI release from Jan 2023 to Dec 4 2026, oldest first", () => {
+    const count = (k: string) => RELEASES.filter((r) => r.kind === k).length;
+    expect([count("cpi"), count("jobs"), count("fomc"), count("pce"), count("gdp"), count("ppi")]).toEqual([46, 47, 31, 46, 12, 46]);
     expect(RELEASES.every((r, i) => i === 0 || r.at >= RELEASES[i - 1]!.at)).toBe(true);
     expect(new Set(RELEASES.map((r) => r.id)).size).toBe(RELEASES.length);
+    expect(new Date(RELEASES[0]!.at).toISOString()).toBe("2023-01-06T13:30:00.000Z");
+    expect(new Date(RELEASES.at(-1)!.at).toISOString()).toBe("2026-12-04T13:30:00.000Z");
+    // One release per minute: 2026's GDP advance estimates came out with PCE, and are scored once, as PCE.
+    expect(new Set(RELEASES.map((r) => r.at)).size).toBe(RELEASES.length);
+    expect(RELEASES.filter((r) => r.also).map((r) => r.id)).toEqual(["pce-2026-02-20", "pce-2026-04-30", "pce-2026-07-30", "pce-2026-10-29"]);
+    // PCE at 10:00 New York on Nov 27 2024 (BEA's schedule), the rest of 2024 at 8:30.
+    expect(new Date(RELEASES.find((r) => r.id === "pce-2024-11-27")!.at).toISOString()).toBe("2024-11-27T15:00:00.000Z");
+    expect(new Date(RELEASES.find((r) => r.id === "fomc-2024-11-07")!.at).toISOString()).toBe("2024-11-07T19:00:00.000Z");
   });
 
   it("puts 8:30 New York on the right UTC hour either side of DST", () => {
@@ -23,11 +30,13 @@ describe("releases", () => {
     expect(new Date(nyTime("2025-11-20")).toISOString()).toBe("2025-11-20T13:30:00.000Z");
   });
 
-  it("keeps quiet windows on weekdays without a release", () => {
+  it("keeps quiet windows on weekdays without a release, and has one for all but two releases", () => {
+    // Jobs on Aug 4 2023 and Feb 7 2025: every weekday 5–9 days earlier held a release, so no control.
+    expect(RELEASES.filter((r) => quietOffsetDays(r.at) === null).map((r) => r.id)).toEqual(["jobs-2023-08-04", "jobs-2025-02-07"]);
     for (const r of RELEASES) {
       const k = quietOffsetDays(r.at);
-      expect(k).not.toBeNull();
-      const t = r.at - k! * DAY;
+      if (k === null) continue;
+      const t = r.at - k * DAY;
       expect([0, 6]).not.toContain(new Date(t).getUTCDay());
       expect(RELEASE_DAYS.has(Math.floor(t / DAY))).toBe(false);
     }
@@ -197,5 +206,38 @@ describe("window dataset", () => {
     expect(back[0]).toEqual(recs[0]);
     expect(back[1]).toEqual({ ...recs[1], why: "coverage 40%; stale" });
     expect(() => parseWindows("source,release\nphoenix,cpi-1999-01-01\n")).toThrow(/unknown release/);
+  });
+});
+
+describe("baselines", () => {
+  it("leaves each release out of its own naive rate", () => {
+    const q = [
+      { cluster: "a", hit: true, key: "x" },
+      { cluster: "a", hit: false, key: "x" },
+      { cluster: "b", hit: false, key: "x" },
+      { cluster: "b", hit: false, key: "x" },
+      { cluster: "c", hit: true, key: "y" },
+    ];
+    // a's quotes see only b's (0 of 2); b's see only a's (1 of 2); y has no other release.
+    expect(leaveOneOutRates(q)).toEqual([0, 0, 0.5, 0.5, null]);
+  });
+
+  it("scores the model against a baseline on the same quotes, with paired intervals", () => {
+    const rand = rng(7);
+    const quotes = Array.from({ length: 4000 }, (_, i) => {
+      const p = rand() * 0.3;
+      return { cluster: `r${i % 50}`, hit: rand() < p, p, b: 0.15 };
+    });
+    const c = compareForecasts(quotes, { reps: 500 });
+    expect(c.n).toBe(4000);
+    expect(c.clusters).toBe(50);
+    expect(c.model.brier).toBeLessThan(c.baseline.brier);
+    expect(c.brierSkill).toBeGreaterThan(0);
+    expect(c.brierDiffCi![1]).toBeLessThan(0);
+    expect(c.brierDiffCi![0]).toBeLessThanOrEqual(c.model.brier - c.baseline.brier);
+    // The same forecast as its own baseline differs by exactly nothing.
+    const same = compareForecasts(quotes.map((x) => ({ ...x, b: x.p })), { reps: 100 });
+    expect(same.brierDiffCi).toEqual([0, 0]);
+    expect(same.brierSkill).toBe(0);
   });
 });
