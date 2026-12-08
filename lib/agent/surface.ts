@@ -9,7 +9,7 @@ import { dirname, join, normalize } from "node:path";
  */
 
 export const REPO = "https://github.com/Adityaakr/brace";
-export const SITE = "https://brace-market.vercel.app";
+export const SITE = "https://brace-beta.vercel.app";
 
 /** Served copies: [source in the repo, path under public/]. */
 export const SERVED: ReadonlyArray<readonly [string, string]> = [

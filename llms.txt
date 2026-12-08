@@ -4,13 +4,13 @@
 
 Facts an agent should get right:
 
-- Live app: https://brace-market.vercel.app, deployed from `main` of https://github.com/Adityaakr/brace. It moves to bracemarkets.com once that domain resolves.
+- Live app: https://brace-beta.vercel.app, deployed from `main` of https://github.com/Adityaakr/brace. It moves to bracemarkets.com once that domain resolves.
 - Venues Brace trades on: **Phoenix** (perps) and **World** (prediction markets; outcome tokens on Solana, settled in CASH). Odds data only, never traded: Jupiter Prediction Markets, Polymarket, Hyperliquid. Kalshi is off.
 - **Liq odds are modeled** (model 2.1.0), and every number carries its inputs. Positions, prices, books, World quotes and the crowd's odds are live reads.
 - On chain: the Timeout program (`tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82`) is deployed and was run on **devnet** (21 transactions, Dec 4, 2026). It is **not** on mainnet. Brace reads Phoenix's on-chain Global Trader Index on mainnet. No user trade has been relayed on mainnet yet, and no quote commitment memo has landed yet.
 - Brace never holds keys. Every write is a transaction built and simulated on the server, then signed in the user's wallet.
 - The public API is read-only, keyless and CORS-open JSON under `/api/v1`. Probabilities are fractions (0.0969 = 9.69%).
-- Phoenix traders hold little leverage today: over the Dec 9 Fed's 90-minute window (window odds, not hold-through), 591 of 594 open Phoenix positions carried under 1% liq odds (Brace's venue scan, Dec 8, 09:06 UTC, priced at each market's stored 30-day vol, not live vol). Brace's value there today is pricing a new leveraged order before it is opened.
+- Phoenix traders hold little leverage today: over the Dec 9 Fed's 90-minute window (window odds, not hold-through), 594 of 597 open Phoenix positions carried under 1% liq odds (Brace's venue scan, Dec 8, 09:42 UTC, priced at each market's stored 30-day vol, not live vol). Brace's value there today is pricing a new leveraged order before it is opened.
 - Usage so far is testing, not traction: 2 wallets in the seven days to Dec 8 (`/stats`).
 
 Terms used throughout:
@@ -24,22 +24,22 @@ Terms used throughout:
 ## Start here
 
 - [README](https://raw.githubusercontent.com/Adityaakr/brace/main/README.md): pitch, problem and evidence, a two-minute judge path, architecture, integrations, the model, on-chain and testing proof, limitations, references
-- [Judge manifest](https://brace-market.vercel.app/.well-known/brace.json): every claim as JSON, with its status, evidence links and a command to check it (repo copy: `docs/judge.json`)
+- [Judge manifest](https://brace-beta.vercel.app/.well-known/brace.json): every claim as JSON, with its status, evidence links and a command to check it (repo copy: `docs/judge.json`)
 - [Judge review](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/JUDGE-REVIEW.md): the repo scored against a judging rubric, every gap found, and which are still open
 - [On-chain proof](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/ONCHAIN.md): every on-chain action with its signature, explorer link and what it proves
-- [Everything in one file](https://brace-market.vercel.app/llms-full.txt): the README and the main docs concatenated (about 250 KB; fetch it in parts if your tool truncates)
+- [Everything in one file](https://brace-beta.vercel.app/llms-full.txt): the README and the main docs concatenated (about 250 KB; fetch it in parts if your tool truncates)
 
 ## Public API
 
-- [OpenAPI 3.1 spec](https://brace-market.vercel.app/openapi.json): every public endpoint, parameter and the main response shapes (repo copy: `docs/openapi.json`)
+- [OpenAPI 3.1 spec](https://brace-beta.vercel.app/openapi.json): every public endpoint, parameter and the main response shapes (repo copy: `docs/openapi.json`)
 - [API reference](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/API.md): fields, caching and rate limits, in prose
-- [Liq odds for a 20x SOL long](https://brace-market.vercel.app/api/v1/odds?symbol=SOL&side=long&leverage=20): `holdThrough` (now to the end of the next release window, the headline), `window` (the 90-minute release window), `quiet` (the same window with no release), `crowd`, `risk`, `inputs`
-- [A wallet's positions and odds](https://brace-market.vercel.app/api/v1/wallet/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH): a live Phoenix account with 14 positions, read-only
-- [Every Phoenix market](https://brace-market.vercel.app/api/v1/markets): tiers, stats, the next release and odds at 5x, 10x, 20x and max
-- [Upcoming releases](https://brace-market.vercel.app/api/v1/events): Fed, CPI, jobs, earnings and more, with phase and window
-- [Venue-wide risk](https://brace-market.vercel.app/api/v1/venue/risk): every Phoenix trader read from chain, open interest at risk into each release
-- [Usage](https://brace-market.vercel.app/stats): wallets priced, quotes served, Phoenix orders and World hedges relayed, last seven days
-- [Quote commitment for the Fed](https://brace-market.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1): `{"commitment":null}` until the memo lands on Solana. An id that is not a release also answers null, so take ids from `/api/v1/events`
+- [Liq odds for a 20x SOL long](https://brace-beta.vercel.app/api/v1/odds?symbol=SOL&side=long&leverage=20): `holdThrough` (now to the end of the next release window, the headline), `window` (the 90-minute release window), `quiet` (the same window with no release), `crowd`, `risk`, `inputs`
+- [A wallet's positions and odds](https://brace-beta.vercel.app/api/v1/wallet/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH): a live Phoenix account with 14 positions, read-only
+- [Every Phoenix market](https://brace-beta.vercel.app/api/v1/markets): tiers, stats, the next release and odds at 5x, 10x, 20x and max
+- [Upcoming releases](https://brace-beta.vercel.app/api/v1/events): Fed, CPI, jobs, earnings and more, with phase and window
+- [Venue-wide risk](https://brace-beta.vercel.app/api/v1/venue/risk): every Phoenix trader read from chain, open interest at risk into each release
+- [Usage](https://brace-beta.vercel.app/stats): wallets priced, quotes served, Phoenix orders and World hedges relayed, last seven days
+- [Quote commitment for the Fed](https://brace-beta.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1): `{"commitment":null}` until the memo lands on Solana. An id that is not a release also answers null, so take ids from `/api/v1/events`
 
 ## The model
 

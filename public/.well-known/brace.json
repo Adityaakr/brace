@@ -22,17 +22,17 @@
     "historical": "a replay of the model on past data; never added to live counts"
   },
   "links": {
-    "live": "https://brace-market.vercel.app",
+    "live": "https://brace-beta.vercel.app",
     "repo": "https://github.com/Adityaakr/brace",
     "readme": "https://github.com/Adityaakr/brace#readme",
     "judgePath": "https://github.com/Adityaakr/brace#judge-it-in-two-minutes",
-    "llms": "https://brace-market.vercel.app/llms.txt",
-    "llmsFull": "https://brace-market.vercel.app/llms-full.txt",
-    "openapi": "https://brace-market.vercel.app/openapi.json",
+    "llms": "https://brace-beta.vercel.app/llms.txt",
+    "llmsFull": "https://brace-beta.vercel.app/llms-full.txt",
+    "openapi": "https://brace-beta.vercel.app/openapi.json",
     "onchain": "https://github.com/Adityaakr/brace/blob/main/docs/ONCHAIN.md",
     "selfReview": "https://github.com/Adityaakr/brace/blob/main/docs/JUDGE-REVIEW.md",
     "ci": "https://github.com/Adityaakr/brace/actions/workflows/ci.yml",
-    "demoWallet": "https://brace-market.vercel.app/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH"
+    "demoWallet": "https://brace-beta.vercel.app/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH"
   },
   "claims": [
     {
@@ -42,18 +42,19 @@
       "evidence": [
         {
           "label": "Phoenix markets with event risk",
-          "url": "https://brace-market.vercel.app/api/v1/markets"
+          "url": "https://brace-beta.vercel.app/api/v1/markets"
         },
         {
           "label": "World status",
-          "url": "https://brace-market.vercel.app/api/world/status"
+          "url": "https://brace-beta.vercel.app/api/world/status"
         },
         {
           "label": "World's SOL rounds",
-          "url": "https://brace-market.vercel.app/api/world/rounds?asset=SOL"
+          "url": "https://brace-beta.vercel.app/api/world/rounds?asset=SOL"
         }
       ],
-      "check": "curl -s https://brace-market.vercel.app/api/v1/markets | jq .count"
+      "check": "curl -s https://brace-beta.vercel.app/api/v1/markets | jq .count",
+      "observed": "On Dec 8 2026: /api/v1/markets count 115; /api/world/status state live"
     },
     {
       "id": "liq-odds-per-position",
@@ -62,7 +63,7 @@
       "evidence": [
         {
           "label": "API: a 20x SOL long",
-          "url": "https://brace-market.vercel.app/api/v1/odds?symbol=SOL&side=long&leverage=20"
+          "url": "https://brace-beta.vercel.app/api/v1/odds?symbol=SOL&side=long&leverage=20"
         },
         {
           "label": "Model",
@@ -73,7 +74,8 @@
           "path": "lib/odds"
         }
       ],
-      "check": "curl -s \"https://brace-market.vercel.app/api/v1/odds?symbol=SOL&side=long&leverage=20\" | jq '{holdThrough, window, quiet, risk: .risk.label, inputs}'"
+      "check": "curl -s \"https://brace-beta.vercel.app/api/v1/odds?symbol=SOL&side=long&leverage=20\" | jq '{holdThrough, window, quiet, risk: .risk.label, inputs}'",
+      "observed": "20x SOL long on Dec 8 2026, 09:48 UTC: holdThrough 0.6035, window 0.0713, quiet 0.0515, Severe, volSource realized"
     },
     {
       "id": "any-wallet-read-only",
@@ -82,14 +84,15 @@
       "evidence": [
         {
           "label": "Demo wallet page",
-          "url": "https://brace-market.vercel.app/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH"
+          "url": "https://brace-beta.vercel.app/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH"
         },
         {
           "label": "Demo wallet API",
-          "url": "https://brace-market.vercel.app/api/v1/wallet/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH"
+          "url": "https://brace-beta.vercel.app/api/v1/wallet/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH"
         }
       ],
-      "check": "curl -s https://brace-market.vercel.app/api/v1/wallet/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH | jq '.positions | length'"
+      "check": "curl -s https://brace-beta.vercel.app/api/v1/wallet/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH | jq '.positions | length'",
+      "observed": "J7cQ...NbrH on Dec 8 2026: 14 positions, equity $37,796, odds through fed-2026-12-09, cpi-2026-12-10 and earnings-mu-2026-12-17"
     },
     {
       "id": "world-hedge-quote",
@@ -98,7 +101,7 @@
       "evidence": [
         {
           "label": "Neutralize on the demo wallet's SOL position",
-          "url": "https://brace-market.vercel.app/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH/n/SOL-0?e=fed-2026-12-09"
+          "url": "https://brace-beta.vercel.app/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH/n/SOL-0?e=fed-2026-12-09"
         },
         {
           "label": "World integration",
@@ -109,17 +112,18 @@
           "path": "lib/world"
         }
       ],
-      "check": "Open the Neutralize link in a browser. The quote loads client-side after the page renders; the server HTML alone says no quote yet."
+      "check": "Open the Neutralize link in a browser. The quote loads client-side after the page renders; the server HTML alone says no quote yet.",
+      "observed": "On Dec 8 2026, 09:51 UTC the SOL Neutralize ticket showed: Hedge: the Fed's decision is “50+ bps increase” for $9.93, live"
     },
     {
       "id": "venue-wide-from-chain",
       "claim": "Every active Phoenix trader is read from Phoenix's on-chain Global Trader Index, with no wallet list, and quoted through each near-term release.",
       "status": "live",
-      "observed": "137 to 139 trader authorities and 568 to 575 positions across scans on Dec 8 2026, about $17.4M of their open interest",
+      "observed": "139 trader authorities, 87 with positions, 597 positions and $17.36M of their open interest in the scan of Dec 8 2026, 09:42 UTC (slot 478945095); scans earlier that day read 137 to 139 authorities and 568 to 594 positions",
       "evidence": [
         {
           "label": "Venue risk API",
-          "url": "https://brace-market.vercel.app/api/v1/venue/risk"
+          "url": "https://brace-beta.vercel.app/api/v1/venue/risk"
         },
         {
           "label": "Index decoder",
@@ -127,10 +131,10 @@
         },
         {
           "label": "Liquidation board",
-          "url": "https://brace-market.vercel.app/board"
+          "url": "https://brace-beta.vercel.app/board"
         }
       ],
-      "check": "curl -s https://brace-market.vercel.app/api/v1/venue/risk | jq .coverage"
+      "check": "curl -s https://brace-beta.vercel.app/api/v1/venue/risk | jq .coverage"
     },
     {
       "id": "timeout-devnet",
@@ -200,7 +204,7 @@
         },
         {
           "label": "Accuracy page",
-          "url": "https://brace-market.vercel.app/calibration"
+          "url": "https://brace-beta.vercel.app/calibration"
         }
       ],
       "check": "pnpm backtest --windows"
@@ -212,18 +216,18 @@
       "evidence": [
         {
           "label": "Receipt",
-          "url": "https://brace-market.vercel.app/r/jobs-2026-12-04"
+          "url": "https://brace-beta.vercel.app/r/jobs-2026-12-04"
         },
         {
           "label": "Receipts",
-          "url": "https://brace-market.vercel.app/receipts"
+          "url": "https://brace-beta.vercel.app/receipts"
         },
         {
           "label": "Receipts loop",
           "path": "docs/RECEIPTS.md"
         }
       ],
-      "check": "Open https://brace-market.vercel.app/r/jobs-2026-12-04"
+      "check": "Open https://brace-beta.vercel.app/r/jobs-2026-12-04"
     },
     {
       "id": "tests-and-ci",
@@ -276,11 +280,11 @@
       "evidence": [
         {
           "label": "llms.txt",
-          "url": "https://brace-market.vercel.app/llms.txt"
+          "url": "https://brace-beta.vercel.app/llms.txt"
         },
         {
           "label": "OpenAPI",
-          "url": "https://brace-market.vercel.app/openapi.json"
+          "url": "https://brace-beta.vercel.app/openapi.json"
         },
         {
           "label": "AGENTS.md",
@@ -291,7 +295,7 @@
           "path": "docs/AI.md"
         }
       ],
-      "check": "curl -s https://brace-market.vercel.app/openapi.json | jq '.paths | keys'"
+      "check": "curl -s https://brace-beta.vercel.app/openapi.json | jq '.paths | keys'"
     },
     {
       "id": "memo-commitments",
@@ -309,27 +313,27 @@
         },
         {
           "label": "Receipts page",
-          "url": "https://brace-market.vercel.app/receipts"
+          "url": "https://brace-beta.vercel.app/receipts"
         },
         {
           "label": "Commitment API",
-          "url": "https://brace-market.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1"
+          "url": "https://brace-beta.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1"
         }
       ],
-      "check": "curl -s \"https://brace-market.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1\" | jq .  # null until the memo lands; an unknown id also answers null, so take the id from /api/v1/events"
+      "check": "curl -s \"https://brace-beta.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1\" | jq .  # null until the memo lands; an unknown id also answers null, so take the id from /api/v1/events"
     },
     {
       "id": "mainnet-user-trades",
       "claim": "User trades relayed by Brace on mainnet.",
       "status": "not-yet",
-      "observed": "phoenixOrders 0, worldHedges 0, 2 wallets and 904 quotes in the seven days to Dec 8 2026, 09:07 UTC; 608 of the quotes came on Dec 5-6 with one wallet each day, and quotes include keyless API calls. Testing, not traction.",
+      "observed": "phoenixOrders 0, worldHedges 0, 2 wallets and 998 quotes in the seven days to Dec 8 2026, 09:48 UTC; 608 of the quotes came on Dec 5-6 with one wallet each day, and quotes include keyless API calls. Testing, not traction.",
       "evidence": [
         {
           "label": "Usage",
-          "url": "https://brace-market.vercel.app/stats"
+          "url": "https://brace-beta.vercel.app/stats"
         }
       ],
-      "check": "curl -s https://brace-market.vercel.app/stats | jq '{phoenixOrders, worldHedges, wallets, quotes}'"
+      "check": "curl -s https://brace-beta.vercel.app/stats | jq '{phoenixOrders, worldHedges, wallets, quotes}'"
     },
     {
       "id": "timeout-mainnet",
@@ -402,7 +406,7 @@
     "No user trade relayed on mainnet yet.",
     "The Timeout program is on devnet only; it has CPI'd Phoenix's real binary only on a local validator.",
     "No quote commitment memo has landed yet.",
-    "Phoenix traders hold little leverage today: over the Dec 9 Fed's 90-minute window, 591 of 594 open positions carried under 1% window liq odds (venue scan, Dec 8, 09:06 UTC, priced at stored 30-day vol, not live vol).",
+    "Phoenix traders hold little leverage today: over the Dec 9 Fed's 90-minute window, 594 of 597 open positions carried under 1% window liq odds (venue scan, Dec 8, 09:42 UTC, priced at stored 30-day vol, not live vol).",
     "The demo wallet is low risk (all cross, under 1.4x); the trade ticket at 20x shows a risky position.",
     "Alerts (web push, email, Telegram) are built but no channel is configured in production.",
     "The Blink is not registered with Dialect, so wallets and X do not unfurl Brace links yet.",

@@ -46,7 +46,7 @@ Three reads, all on the same rubric:
 
 | # | Criterion | Before | Independent | After | What decides it |
 |---|---|---|---|---|---|
-| A | User and problem | 7.0 | 5.5 | 8.0 | The README now opens with the problem, cited numbers and public references checked word for word. Held down by Brace's own scan: Phoenix traders hold little leverage today (591 of 594 positions under 1% over the Fed's window), which the README now says plainly |
+| A | User and problem | 7.0 | 5.5 | 8.0 | The README now opens with the problem, cited numbers and public references checked word for word. Held down by Brace's own scan: Phoenix traders hold little leverage today (594 of 597 positions under 1% over the Fed's window), which the README now says plainly |
 | B | Working demo | 8.0 | 6.5 | 8.0 | A two-minute path with exact clicks and expected results, checked on production. Held down by no mainnet write yet, a low-risk demo wallet (the path now says so and uses the 20x ticket for the risky case), and no video |
 | C | Why Solana | 8.0 | 7.5 | 8.5 | Program ids, accounts, endpoints and instructions named per integration. The Timeout CPI into Phoenix is proven on devnet against a stand-in and on a local validator against Phoenix's binary, not on mainnet |
 | D | Execution | 8.5 | 7.5 | 9.0 | 884 unit tests, 140 Playwright runs, Rust tests, measured performance. The Rust workflow had never run on this repository; it now has a manual trigger and runs on program changes |
@@ -122,7 +122,7 @@ was confirmed and fixed in the docs unless it says otherwise.
 | G15 | Hackathon rule: say what was built during the hackathon, and name open-source components | Medium | README states it: a new project, first commit Dec 3 2026, over 270 commits by Dec 8; the open-source components it builds on are named | Closed |
 | G16 | "Who asked for this" evidence lived only on the landing | Medium | README References: each quote checked against its source, with link and date | Closed |
 | G17 | Business model, roadmap and limitations not in the README | Medium | Added, with the limits stated plainly | Closed |
-| G18 | `bracemarkets.com` does not resolve yet, and the README linked `brace-beta.vercel.app`, a deploy of an earlier copy of the code | Medium | Every link now points at `brace-market.vercel.app`, which deploys from this repository's `main`, so the site a judge opens is the code they read; switch to the domain once it resolves | Closed for the link; the domain is open, not code |
+| G18 | `bracemarkets.com` does not resolve yet | Medium | Every link points at `brace-beta.vercel.app`, which deploys from this repository's `main`, so the site a judge opens is the code they read; the served `llms.txt`, `llms-full.txt`, OpenAPI and manifest were compared byte for byte with the repo after the Dec 8 deploy. Switch to the domain once it resolves | Closed for the link; the domain is open, not code |
 | G19 | No user trade relayed on mainnet (`/stats`: `phoenixOrders 0`, `worldHedges 0`) | High for "real product" | Stated plainly in README and ONCHAIN.md. Needs a real trade on mainnet | Open |
 | G20 | The Timeout program is not on mainnet | Medium | Stated plainly. Needs about 1 SOL and a Phoenix-activated wallet ([plan](TIMEOUT.md#mainnet-test-plan)) | Open |
 | G21 | First memo commitment not yet on chain | Medium | Scheduled for Dec 8 12:30–13:10 UTC; [ONCHAIN.md](ONCHAIN.md#6-frozen-quotes-committed-before-each-release-mainnet) gets its signature when it lands | Open until it lands |
@@ -130,7 +130,7 @@ was confirmed and fixed in the docs unless it says otherwise.
 | G23 | No `LICENSE` file | Low | An owner's choice; not added here | Open, owner decision |
 | G24 | The GitHub repo has no description, topics or homepage | Low | A repository setting, not a file | Open, owner action |
 | G25 | The event page prints each release's time in ET and in IST for every visitor (`fmtIst` in `app/e/[event]/page.tsx`); a judge in the US or Europe sees "12:30 AM IST" | Low | App UI, outside this docs pass; show the visitor's own zone or UTC | Open, app |
-| G26 | On `/trade/SOL` the deck's leverage grid and the order ticket's risk card give different 90-minute window odds for the same position: on Dec 8 the grid read 1.7% for a 20x long and the card read 7.3% (at 121% live vol). The grid looks to use a different vol input; not yet traced | Medium | App, outside this docs pass; one vol for both, or say which each uses | Open, app |
+| G26 | On `/trade/SOL` the deck's leverage grid and the order ticket's risk card give different 90-minute window odds for the same position: on Dec 8 the grid read 1.7% for a 20x long and the card read 7.2%. Traced: the grid shows the market board's odds, priced at each market's stored 30-day vol (`volFor` in `lib/phoenix/board.ts`; SOL 0.70, and `/api/v1/markets?symbol=SOL` gives 0.0168 at 20x), while the card uses Phoenix's 1-minute EWMA live vol (121% that morning) | Medium | App, outside this docs pass; price the grid at live vol too, or label each with its vol | Open, app |
 | G27 | Phoenix traders hold little leverage today; the target user barely appears in Brace's own venue scan | High for "real product" | Stated in the README; nothing a document can fix. It changes as Phoenix's leverage and open interest grow, or with another venue | Open |
 | G28 | Alerts are off in production, so Timeout restore reminders cannot be delivered there | Medium | Configure a channel (VAPID keys, Resend or a Telegram bot) on the live project | Open, owner action |
 | G29 | The Blink is not registered with Dialect | Low | Register the domain at dial.to/register | Open, owner action |
@@ -150,7 +150,7 @@ closed by writing documents.
   checked by the watchdog, and the receipt verifies in the browser. Until the
   first memo lands, it is a design, not a proof.
 - **A two-minute video.** Judges who will not click through a live app need it.
-- **Leverage on Phoenix.** Over the Dec 9 Fed's window, 591 of 594 open
+- **Leverage on Phoenix.** Over the Dec 9 Fed's window, 594 of 597 open
   Phoenix positions carried under 1% liq odds. The problem Brace prices is real in the
   wider market; on Phoenix today it is mostly ahead of the trade, not in the
   book.

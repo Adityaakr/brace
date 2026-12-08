@@ -117,17 +117,17 @@ Phoenix's **Global Trader Index**, an on-chain red-black tree, then resolve
 each trader account's owner with `getMultipleAccounts` (`lib/receipts/discovery.ts`).
 
 ```bash
-curl -s https://brace-market.vercel.app/api/v1/venue/risk | jq .coverage
+curl -s https://brace-beta.vercel.app/api/v1/venue/risk | jq .coverage
 ```
 
-On Dec 8 2026 at 08:01 UTC this returned: 139 trader authorities read,
-0 failed, 86 with open positions, 568 positions, $17.37M of position notional,
-read at mainnet slot `478916816`. Phoenix's own OI for the venue was $51.32M
-(it includes liquidity-provider inventory, which is not in the trader index).
+On Dec 8 2026 the scan of 09:42 UTC returned: 139 trader authorities read,
+0 failed, 87 with open positions, 597 positions, $17.36M of position notional,
+read at mainnet slot `478945095`. Phoenix's own OI for the venue was about
+$51.6M (it includes liquidity-provider inventory, which is not in the trader
+index).
 
-Each scan is a fresh read, so the counts move: at 09:10 UTC the same
-endpoint read 138 authorities, 87 with positions, 575 positions, at slot
-`478930308`.
+Each scan is a fresh read, so the counts move: scans earlier that day (08:01
+to 09:10 UTC) read 137 to 139 authorities and 568 to 594 positions.
 
 ## 6. Frozen quotes committed before each release (mainnet)
 
@@ -147,7 +147,7 @@ browser and checks it against the memo. How it works: [RECEIPTS.md](RECEIPTS.md#
 Schedule: [JUDGING-WEEK.md](JUDGING-WEEK.md). Check from a terminal:
 
 ```bash
-curl -s "https://brace-market.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1" | jq .
+curl -s "https://brace-beta.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1" | jq .
 # {"commitment":null} until the memo lands; then the signature, memo and block time
 ```
 
@@ -155,7 +155,7 @@ The receipts loop already runs off chain: the Dec 4 jobs report froze 626
 Phoenix positions 50 minutes before the print (in Brace's storage, not
 committed on chain) and settled after it (expected
 0.4 touches, 1 happened), on
-[`/receipts`](https://brace-market.vercel.app/receipts).
+[`/receipts`](https://brace-beta.vercel.app/receipts).
 
 ## 7. User trades relayed by Brace (mainnet)
 
@@ -164,11 +164,11 @@ order, they sign it in their own wallet. Brace relays it and counts it once
 by its signature (`/stats`).
 
 ```bash
-curl -s https://brace-market.vercel.app/stats | jq '{phoenixOrders, worldHedges, wallets, quotes}'
+curl -s https://brace-beta.vercel.app/stats | jq '{phoenixOrders, worldHedges, wallets, quotes}'
 ```
 
-On Dec 8 2026 at 09:07 UTC, the seven days to date showed
-`phoenixOrders: 0`, `worldHedges: 0`, `wallets: 2`, `quotes: 904`. No user
+On Dec 8 2026 at 09:48 UTC, the seven days to date showed
+`phoenixOrders: 0`, `worldHedges: 0`, `wallets: 2`, `quotes: 998`. No user
 trade has been relayed yet, and Brace does not claim one.
 
 ## Verify any signature yourself

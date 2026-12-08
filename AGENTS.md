@@ -86,8 +86,8 @@ The full map is in the README, [Repository map](README.md#repository-map).
 
 ## Verifying the product
 
-- Live: <https://brace-market.vercel.app>, deployed from `main`.
+- Live: <https://brace-beta.vercel.app>, deployed from `main`.
 - A two-minute path with expected results: [README](README.md#judge-it-in-two-minutes).
-- The API, with no key: `curl -s "https://brace-market.vercel.app/api/v1/odds?symbol=SOL&side=long&leverage=20" | jq .`
+- The API, with no key: `curl -s "https://brace-beta.vercel.app/api/v1/odds?symbol=SOL&side=long&leverage=20" | jq .`
 - On-chain actions and signatures: [docs/ONCHAIN.md](docs/ONCHAIN.md).
 - What is still open: [docs/JUDGE-REVIEW.md](docs/JUDGE-REVIEW.md#still-open).
