@@ -3,15 +3,78 @@
   flex-direction: column;
   gap: 12px;
 }
-.title {
-  font-size: clamp(34px, 7vw, 56px);
-  font-weight: 700;
-  letter-spacing: -0.045em;
+
+/* ---------- Sections ---------- */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scroll-margin-top: 96px;
 }
-.lede {
-  max-width: 680px;
+.secHead {
+  display: grid;
+  gap: 8px;
+  max-width: 82ch;
+}
+.secHead strong {
+  color: var(--text);
+}
+.subHead {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--text-2);
-  font-size: clamp(15px, 1.8vw, 18px);
+}
+.block {
+  display: block;
+}
+.cap {
+  caption-side: bottom;
+  text-align: left;
+  padding-top: 8px;
+}
+/* Tables that scroll sideways on phones rather than crush their columns. */
+.nowrap th,
+.nowrap td {
+  white-space: nowrap;
+}
+.tight th,
+.tight td {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 0 4px;
+}
+.toc a:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+.ovStats {
+  padding: 0 clamp(18px, 3vw, 24px) clamp(18px, 3vw, 24px);
+}
+
+.liveAnchor {
+  scroll-margin-top: 96px;
+}
+
+/* ---------- Reliability diagram ---------- */
+
+.relGrid {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+}
+@media (min-width: 1040px) {
+  .relGrid {
+    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  }
 }
 
 .chartCard {
@@ -23,7 +86,7 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .svg {
   width: 100%;
@@ -53,10 +116,294 @@
   fill: var(--text-3);
   font-size: 9px;
 }
+.zoneLabel {
+  fill: var(--text-3);
+  font-size: 8.5px;
+  font-style: italic;
+}
+
+/* Two sources: Binance spot hollow and grey, Phoenix's mark filled in the accent. */
+.series[data-source="reference"] {
+  --mark: var(--text-2);
+  --mark-fill: color-mix(in srgb, var(--text-2) 12%, transparent);
+}
+.series[data-source="phoenix"] {
+  --mark: var(--brand-ink);
+  --mark-fill: color-mix(in srgb, var(--brand) 55%, transparent);
+}
 .pt {
+  fill: var(--mark-fill);
+  stroke: var(--mark);
+  stroke-width: 1.4;
+}
+.ciLine {
+  stroke: var(--mark);
+  stroke-width: 1.2;
+  opacity: 0.75;
+}
+.livePt {
   fill: color-mix(in srgb, var(--brand) 55%, transparent);
   stroke: var(--brand-ink);
   stroke-width: 1.5;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legendItem i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.4px solid var(--text-2);
+  background: color-mix(in srgb, var(--text-2) 12%, transparent);
+}
+.legendItem[data-source="phoenix"] i {
+  border-color: var(--brand-ink);
+  background: color-mix(in srgb, var(--brand) 55%, transparent);
+}
+
+/* ---------- Touched ÷ expected, per slice ---------- */
+
+.rp {
+  display: flex;
+  flex-direction: column;
+}
+.rpHead,
+.rpRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label num"
+    "track track";
+  gap: 6px 14px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+@media (min-width: 760px) {
+  .rpHead,
+  .rpRow {
+    grid-template-columns: minmax(150px, 0.9fr) minmax(220px, 1.4fr) minmax(220px, auto);
+    grid-template-areas: "label track num";
+  }
+}
+.rpHead {
+  padding-top: 0;
+  font-size: 12.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+}
+.rpHead > :first-child {
+  grid-area: label;
+}
+.rpHead > :last-child {
+  grid-area: num;
+}
+.rpScale {
+  grid-area: track;
+  position: relative;
+  height: 14px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.rpScale i {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-style: normal;
+}
+.rpScale i:first-child {
+  transform: none;
+}
+.rpScale i:last-child {
+  transform: translateX(-100%);
+}
+.rpLabel {
+  grid-area: label;
+  min-width: 0;
+}
+.rpSub {
+  display: block;
+  margin-top: 2px;
+}
+.rpTrack {
+  grid-area: track;
+  position: relative;
+  height: 18px;
+}
+.rpTrack::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px solid var(--line);
+}
+.rpOne {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--text-3);
+}
+.rpCi {
+  position: absolute;
+  top: calc(50% - 3px);
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--brand) 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand-ink) 55%, transparent);
+}
+.rpDot {
+  position: absolute;
+  top: calc(50% - 6px);
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: var(--brand);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--brand-ink);
+}
+.rpDot[data-clip] {
+  background: var(--text);
+}
+.rpRow[data-off] .rpDot {
+  background: var(--text);
+  box-shadow: 0 0 0 1px var(--text);
+}
+.rpNum {
+  grid-area: num;
+  display: grid;
+  justify-items: end;
+  gap: 1px;
+  text-align: right;
+  font-size: 13.5px;
+}
+.rpRatio {
+  color: var(--text);
+}
+.rpFlag {
+  color: var(--text-2);
+}
+
+/* ---------- Tables and lists ---------- */
+
+/* A number over its interval and count: two short lines that never wrap. */
+.bucket {
+  display: inline-grid;
+  justify-items: end;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.defs {
+  margin: 0;
+  display: grid;
+  gap: 10px 24px;
+}
+@media (min-width: 900px) {
+  .defs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.defs div {
+  display: grid;
+  gap: 2px;
+}
+.defs dt {
+  font-weight: 600;
+  font-size: 14px;
+}
+.defs dd {
+  margin: 0;
+}
+
+.more summary {
+  cursor: pointer;
+  padding: 8px 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.more summary:hover {
+  color: var(--text);
+}
+.more[open] summary {
+  margin-bottom: 8px;
+}
+
+.qCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.groupStart > * {
+  border-top: 1px solid var(--line-strong);
+}
+.relCell {
+  vertical-align: top;
+  min-width: 120px;
+}
+
+.weak {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0;
+}
+.weak li {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  max-width: 90ch;
+}
+.weak li:last-child {
+  border-bottom: 0;
+}
+
+.code {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg-raise);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.study summary {
+  display: grid;
+  gap: 6px;
+  cursor: pointer;
+  list-style: none;
+}
+.study summary::-webkit-details-marker {
+  display: none;
+}
+.study summary .h2::after {
+  content: " +";
+  color: var(--text-3);
+}
+.study[open] summary .h2::after {
+  content: " −";
 }
 
 .evLink {
@@ -73,6 +420,8 @@
   flex-direction: column;
   gap: 6px;
 }
+
+/* ---------- Live record ---------- */
 
 .first {
   display: grid;
@@ -103,11 +452,13 @@
   display: grid;
   gap: 8px;
   padding: clamp(18px, 3vw, 24px);
-  max-width: 82ch;
+  max-width: 88ch;
 }
 .btHead strong {
   color: var(--text);
 }
-.btFoot {
-  padding: 14px clamp(18px, 3vw, 24px) 18px;
+.result {
+  color: var(--text-2);
+  padding-left: 12px;
+  border-left: 2px solid var(--brand);
 }
