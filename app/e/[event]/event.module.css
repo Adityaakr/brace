@@ -96,9 +96,6 @@
   .clockActions {
     margin-top: auto;
   }
-  .clockBox .clock {
-    font-size: 40px;
-  }
 }
 .clock {
   font-family: var(--font-head);
