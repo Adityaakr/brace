@@ -6,8 +6,8 @@
  *   const q = await quoteWorld(req);                     // price only, call every 5 s
  *   const o = await orderWorld(req, wallet, q);          // unsigned tx + token for this wallet
  *   const signed = await wallet.signTransaction(bytes);  // or signAllTransactions with a Phoenix order
- *   const sig = await submitWorld(signed, wallet, o.token); // Lander adds World's signature
- *   await waitWorldConfirmed(sig, o.lastValidBlockHeight);
+ *   const sent = await submitWorld(signed, wallet, o.token, o.transaction); // Lander adds World's signature
+ *   await waitWorldConfirmed(sent.signature, sent.lastValidBlockHeight ?? o.lastValidBlockHeight);
  *
  * If submitWorld throws with `expected` set, the transaction may still land:
  * confirm `expected` before offering to buy again.
@@ -67,23 +67,34 @@ export async function orderWorld(
   throw new WorldBuyError(reason, res.code ?? res.state ?? "error", "state" in res && res.state ? res : null);
 }
 
-/** Hand the wallet-signed bytes (base64) to Brace, which sends them through World's Lander. */
-export async function submitWorld(signedBase64: string, wallet: string, token: string): Promise<string> {
-  let res: { ok: boolean; json: { signature?: string; expected?: string | null; error?: string; code?: string } };
+export interface WorldSent {
+  signature: string;
+  /** Set when the wallet signed with a newer blockhash: confirm against this height, not the order's. */
+  lastValidBlockHeight?: number | null;
+}
+
+/**
+ * Hand the wallet-signed bytes (base64) to Brace, which sends them through
+ * World's Lander. `order` is the unsigned transaction /order returned: with
+ * it Brace can relay what a wallet added when it signed (a priority fee,
+ * Phantom's Lighthouse guard checks) on top of World's unchanged order.
+ */
+export async function submitWorld(signedBase64: string, wallet: string, token: string, order?: string): Promise<WorldSent> {
+  let res: { ok: boolean; json: { signature?: string; expected?: string | null; error?: string; code?: string; lastValidBlockHeight?: number | null } };
   try {
     // Bounded: a hung request is a lost answer (confirmed by id), not a frozen ticket.
-    res = await post("/api/world/submit", { signed: signedBase64, wallet, token }, AbortSignal.timeout(45_000));
+    res = await post("/api/world/submit", { signed: signedBase64, wallet, token, ...(order ? { order } : {}) }, AbortSignal.timeout(45_000));
   } catch {
     // The request may have reached Lander before the connection dropped; the caller cannot know.
     throw new WorldBuyError("Lost the connection while sending to World. Checking whether it landed…", "send-unknown");
   }
   const { ok, json } = res;
   if (!ok || !json.signature) throw new WorldBuyError(json.error ?? "World's Lander did not take the transaction.", json.code ?? "send-failed", null, json.expected ?? null);
-  return json.signature;
+  return { signature: json.signature, ...(json.lastValidBlockHeight !== undefined ? { lastValidBlockHeight: json.lastValidBlockHeight } : {}) };
 }
 
 /** /api/world/submit's refusals made before anything reaches World's Lander: nothing was sent. */
-const NOT_SENT = new Set(["bad-request", "bad-signed", "blocked"]);
+const NOT_SENT = new Set(["bad-request", "bad-signed", "wallet-modified", "blocked"]);
 
 /**
  * What a failed send means once the wallet has signed: "failed" only when
@@ -123,6 +134,32 @@ export function signedTxId(wire: Uint8Array): string | null {
   if (wire.length < 65 || wire[0] === 0 || wire[0] & 0x80) return null;
   const sig = wire.subarray(1, 65);
   return sig.every((b) => b === 0) ? null : base58(sig);
+}
+
+function compactU16(b: Uint8Array, at: number): [value: number, size: number] | null {
+  let v = 0;
+  for (let i = 0; i < 3; i++) {
+    const x = b[at + i];
+    if (x === undefined) return null;
+    v |= (x & 0x7f) << (7 * i);
+    if (!(x & 0x80)) return [v, i + 1];
+  }
+  return null;
+}
+
+/** A wire transaction's recent blockhash bytes (hex), or null when the bytes do not parse. */
+export function wireBlockhash(wire: Uint8Array): string | null {
+  const sigs = compactU16(wire, 0);
+  if (!sigs) return null;
+  let o = sigs[1] + 64 * sigs[0];
+  if (o >= wire.length) return null;
+  if (wire[o] & 0x80) o++;
+  o += 3;
+  const keys = compactU16(wire, o);
+  if (!keys) return null;
+  o += keys[1] + 32 * keys[0];
+  if (o + 32 > wire.length) return null;
+  return Array.from(wire.subarray(o, o + 32), (x) => x.toString(16).padStart(2, "0")).join("");
 }
 
 /** The Solscan page of a World transaction (mainnet). */

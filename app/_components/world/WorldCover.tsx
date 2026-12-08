@@ -11,7 +11,7 @@ import { WalletMenu } from "../trade/WalletMenu";
 import { Eligibility } from "./Eligibility";
 import s from "../trade/ticket.module.css";
 import w from "./cover.module.css";
-import { useWorldBuy, useWorldCover, type WorldCoverArgs } from "./useWorldCover";
+import { signAgain, useWorldBuy, useWorldCover, type WorldCoverArgs } from "./useWorldCover";
 
 /**
  * World Hedge / Floor on a ticket: the live quote in money ("Pay $0.55 to
@@ -269,7 +269,7 @@ export function WorldCoverAction({ p, demo, authority, label }: { p: WorldCoverP
       disabled={buy.busy || cover.stale}
       onClick={() => wallet.address && void buy.buy(wallet.address, { payUsd: q.payUsd, getUsd: q.getUsd, marketTicker: q.marketTicker })}
     >
-      {buy.busy ? "Working…" : cover.stale ? "Re-quoting…" : `${label} for ${usd(q.payUsd)}`}
+      {buy.busy ? "Working…" : cover.stale ? "Re-quoting…" : signAgain(buy.phase) ? `Sign again for ${usd(q.payUsd)}` : `${label} for ${usd(q.payUsd)}`}
     </button>
   );
 }

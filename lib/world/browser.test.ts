@@ -6,6 +6,7 @@ import {
   createTransactionMessage,
   generateKeyPair,
   getAddressFromPublicKey,
+  getBase58Encoder,
   getSignatureFromTransaction,
   getTransactionEncoder,
   partiallySignTransaction,
@@ -14,7 +15,8 @@ import {
   setTransactionMessageLifetimeUsingBlockhash,
 } from "@solana/kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { orderWorld, quoteWorld, sendOutcome, signedTxId, submitWorld, waitWorldConfirmed, worldCoverQuote, WorldBuyError } from "./browser";
+import { WORLD_ORDER_V0 } from "./__fixtures__/order-v0";
+import { orderWorld, quoteWorld, sendOutcome, signedTxId, submitWorld, waitWorldConfirmed, wireBlockhash, worldCoverQuote, WorldBuyError } from "./browser";
 import type { WorldCoverQuote } from "./types";
 
 const QUOTE: WorldCoverQuote = {
@@ -97,8 +99,12 @@ describe("World browser contract", () => {
 
   it("returns Lander's signature, or says the send failed and which id to confirm", async () => {
     const calls = respond({ body: { signature: "SIG" } });
-    await expect(submitWorld("AAAA", "W", "TOKEN")).resolves.toBe("SIG");
+    await expect(submitWorld("AAAA", "W", "TOKEN")).resolves.toEqual({ signature: "SIG" });
     expect(JSON.parse(String(calls[0].init?.body))).toEqual({ signed: "AAAA", wallet: "W", token: "TOKEN" });
+    // With the issued order (so a wallet's additions can be checked), and a newer height when the wallet changed the blockhash.
+    const sent = respond({ body: { signature: "SIG", lastValidBlockHeight: 900 } });
+    await expect(submitWorld("AAAA", "W", "TOKEN", "ORDER")).resolves.toEqual({ signature: "SIG", lastValidBlockHeight: 900 });
+    expect(JSON.parse(String(sent[0].init?.body))).toEqual({ signed: "AAAA", wallet: "W", token: "TOKEN", order: "ORDER" });
     respond({ status: 502, body: { error: "World's Lander did not accept the transaction.", code: "send-failed", expected: "SIG2" } });
     await expect(submitWorld("AAAA", "W", "TOKEN")).rejects.toMatchObject({ code: "send-failed", expected: "SIG2" });
     vi.stubGlobal("fetch", async () => {
@@ -109,7 +115,7 @@ describe("World browser contract", () => {
 
   it("after signing, re-enables buying only on a refusal Brace made before relaying", async () => {
     // Brace refused before Lander saw anything: nothing was sent.
-    for (const code of ["bad-request", "bad-signed", "blocked"]) expect(sendOutcome(new WorldBuyError("no", code), "ID")).toEqual({ next: "failed" });
+    for (const code of ["bad-request", "bad-signed", "wallet-modified", "blocked"]) expect(sendOutcome(new WorldBuyError("no", code), "ID")).toEqual({ next: "failed" });
     // Lander answered with an error: confirm Brace's id for the transaction.
     expect(sendOutcome(new WorldBuyError("lander", "venue", null, "EXPECTED"), "ID")).toEqual({ next: "confirm", id: "EXPECTED" });
     // A 5xx with no body, or a dropped connection: confirm the id read from the signed bytes.
@@ -141,6 +147,14 @@ describe("World browser contract", () => {
     const wire = new Uint8Array(getTransactionEncoder().encode(signed));
     expect(signedTxId(wire)).toBe(getSignatureFromTransaction(signed));
     expect(signedTxId(new Uint8Array(getTransactionEncoder().encode(tx)))).toBeNull();
+  });
+
+  it("reads a transaction's blockhash from its wire bytes, to tell when a wallet signed with another one", () => {
+    const real = Uint8Array.from(Buffer.from(WORLD_ORDER_V0, "base64"));
+    // World's order on Dec 8 2026 was built on blockhash 7fCua4…kLPm.
+    expect(wireBlockhash(real)).toBe(Buffer.from(getBase58Encoder().encode("7fCua4VasPHZgs47gnG3yZjgUfUF3mmSm3TFiE9ekLPm")).toString("hex"));
+    expect(wireBlockhash(real.subarray(0, 200))).toBeNull();
+    expect(wireBlockhash(new Uint8Array([]))).toBeNull();
   });
 
   it("gives up on a stalled confirm poll and polls again", async () => {

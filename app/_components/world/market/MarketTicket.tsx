@@ -6,7 +6,7 @@ import { cents, type Outcome, type WorldMarketView } from "@/lib/world/market";
 import type { WorldCoverQuote, WorldCoverRefusal, WorldPosition } from "@/lib/world/types";
 import { WalletMenu } from "../../trade/WalletMenu";
 import { Eligibility } from "../Eligibility";
-import { useWorldBuy, useWorldCover, type WorldCoverArgs } from "../useWorldCover";
+import { signAgain, useWorldBuy, useWorldCover, type WorldCoverArgs } from "../useWorldCover";
 import m from "./market.module.css";
 
 /**
@@ -398,7 +398,7 @@ function Cta({
   if (problem) return btn(problem === "Enter an amount." ? "Enter an amount" : "Check the amount", { disabled: true });
   if (buy.busy) return btn("Working…", { disabled: true });
   if (!q) return btn(pending ? "Quoting…" : (refusal?.reason ? "Not available" : "Quoting…"), { disabled: true });
-  const text = `Buy ${label} · ${usd(q.payUsd)}`;
+  const text = `${signAgain(buy.phase) ? "Sign again" : `Buy ${label}`} · ${usd(q.payUsd)}`;
   if (q.needsAttest) return btn(text, { disabled: asking, onClick: onAsk });
   if (!q.executable) return btn(q.blockedReason ?? "Not available here", { disabled: true });
   return btn(stale || pending ? "Re-quoting…" : text, {

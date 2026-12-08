@@ -69,7 +69,7 @@ export function parseCoverRequest(raw: unknown, opts: { wallet: boolean }): Worl
 export function worldErrorResponse(err: unknown, tag = "world"): Response {
   unstable_rethrow(err);
   if (err instanceof BadRequest) return Response.json({ error: err.message, code: "bad-request" }, { status: 400, headers: NO_STORE });
-  if (err instanceof LandError) return Response.json({ error: err.message, code: "bad-signed" }, { status: 400, headers: NO_STORE });
+  if (err instanceof LandError) return Response.json({ error: err.message, code: err.code }, { status: 400, headers: NO_STORE });
   if (err instanceof WorldError) {
     const headers = err.status === 503 ? { ...NO_STORE, "retry-after": "5" } : NO_STORE;
     return Response.json({ error: err.message, code: err.code, upstream: err.upstreamCode ?? null }, { status: err.status, headers });

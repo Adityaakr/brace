@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { fromBase64, toBase64 } from "@/lib/trade/client";
 import { humanizeWalletError } from "@/lib/trade/errors";
 import { signWithBrace } from "@/lib/wallet/signer";
-import { announceWorldFill, orderWorld, quoteWorld, sendOutcome, signedTxId, submitWorld, waitWorldConfirmed, WorldBuyError, worldExplorer } from "@/lib/world/browser";
+import { announceWorldFill, orderWorld, quoteWorld, sendOutcome, signedTxId, submitWorld, waitWorldConfirmed, wireBlockhash, WorldBuyError, worldExplorer } from "@/lib/world/browser";
 import { quoteAge, REQUOTE_MS } from "@/lib/world/hedge";
 import type { WorldCoverRequest, WorldCoverResult } from "@/lib/world/types";
 
@@ -127,7 +127,7 @@ export type BuyPhase =
   | { step: "idle" }
   | { step: "ordering" | "signing" | "sending" | "confirming"; signature?: string }
   | { step: "done"; signature: string; explorer: string }
-  | { step: "failed"; message: string; explorer?: string }
+  | { step: "failed"; message: string; explorer?: string; code?: string }
   | UnsurePhase;
 
 /** Long enough for World's blockhash (~150 blocks) to expire, so "pending" rarely outlives it. */
@@ -203,6 +203,9 @@ function unsureOf(p: Pending): UnsurePhase {
 
 const ACTIVE = new Set<BuyPhase["step"]>(["ordering", "signing", "sending", "confirming"]);
 
+/** The wallet changed World's order in a way Brace does not relay: nothing was sent, and a fresh quote signed again usually goes through. */
+export const signAgain = (p: BuyPhase): boolean => p.step === "failed" && p.code === "wallet-modified";
+
 /**
  * Buy the shown quote: re-quote with the wallet on the server (refused if the
  * market changed or World's price moved past the slippage), sign in the
@@ -270,10 +273,16 @@ export function useWorldBuy(args: WorldCoverArgs | null, market: string | undefi
         setLocal({ step: "sending" });
         // From here the signed bytes may reach Lander whatever the answer says.
         seq = ++nextSeq;
-        setShared({ pending: { seq, signature: signedTxId(signed), lastValidBlockHeight: order.lastValidBlockHeight, sentAt: Date.now(), held: true } });
-        const signature = await submitWorld(toBase64(signed), wallet, order.token);
-        updatePending(seq, { signature });
-        await settle(seq, signature, order.lastValidBlockHeight);
+        // A wallet that signed with a newer blockhash outlives the order's height: until Brace says how long, nothing can call it expired.
+        const unsigned = fromBase64(order.transaction);
+        const ownHeight = wireBlockhash(signed) !== null && wireBlockhash(signed) === wireBlockhash(unsigned) ? order.lastValidBlockHeight : null;
+        setShared({ pending: { seq, signature: signedTxId(signed), lastValidBlockHeight: ownHeight, sentAt: Date.now(), held: true } });
+        const sent = await submitWorld(toBase64(signed), wallet, order.token, order.transaction);
+        const signature = sent.signature;
+        // The wallet signed with a newer blockhash: Brace's height bound replaces the order's.
+        const lvbh = sent.lastValidBlockHeight !== undefined ? sent.lastValidBlockHeight : ownHeight;
+        updatePending(seq, { signature, lastValidBlockHeight: lvbh });
+        await settle(seq, signature, lvbh);
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e);
         const cur = now().pending;
@@ -281,7 +290,7 @@ export function useWorldBuy(args: WorldCoverArgs | null, market: string | undefi
         const out = p ? sendOutcome(e, p.signature) : ({ next: "failed" } as const);
         if (!p || seq === null || out.next === "failed") {
           if (seq !== null) updatePending(seq, null);
-          setLocal({ step: "failed", message });
+          setLocal({ step: "failed", message, ...(e instanceof WorldBuyError ? { code: e.code } : {}) });
         } else if (out.next === "confirm") {
           updatePending(seq, { signature: out.id });
           await settle(seq, out.id, p.lastValidBlockHeight);

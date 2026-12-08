@@ -341,7 +341,7 @@ describe("landing", () => {
     const [exp, , mac] = token.split(".");
     await expect(inspectWorldSigned(t.b64, t.userAddr, `${exp}.AAAA.${mac}`, 1_000)).rejects.toThrow(/not one Brace issued/);
     const u = await partlySigned([1, 2, 3]);
-    await expect(inspectWorldSigned(u.b64, u.userAddr, orderToken(t.unsigned, u.userAddr, 1_000), 1_000)).rejects.toThrow(/not the order World built/);
+    await expect(inspectWorldSigned(u.b64, u.userAddr, orderToken(t.unsigned, u.userAddr, 1_000), 1_000)).rejects.toThrow(/changed World's order/);
     await expect(inspectWorldSigned(t.b64, t.userAddr, token, 1_000 + ORDER_TOKEN_TTL_MS)).rejects.toThrow(/expired/);
     await expect(inspectWorldSigned(t.b64, t.userAddr, token, 1_000 + ORDER_TOKEN_TTL_MS - 1)).resolves.toMatchObject({ missing: 1 });
   });
