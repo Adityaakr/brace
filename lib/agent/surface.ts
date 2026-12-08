@@ -38,6 +38,7 @@ export const FULL_SOURCES = [
   "docs/WORLD.md",
   "docs/DATA.md",
   "docs/TRADE.md",
+  "docs/HEDGE.md",
   "docs/TIMEOUT.md",
   "docs/SECURITY.md",
   "docs/PORTFOLIO.md",

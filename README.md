@@ -749,7 +749,7 @@ browser wallet directly (Wallet Standard), so local development can still sign.
 | [MODEL.md](docs/MODEL.md), [BACKTEST.md](docs/BACKTEST.md) | The liq-odds model, its inputs, limits and calibration |
 | [API.md](docs/API.md), [openapi.json](docs/openapi.json) | The public API |
 | [PHOENIX.md](docs/PHOENIX.md), [WORLD.md](docs/WORLD.md), [DATA.md](docs/DATA.md) | Phoenix, World, and the odds data, calendar and venues |
-| [TRADE.md](docs/TRADE.md), [TIMEOUT.md](docs/TIMEOUT.md), [BLINKS.md](docs/BLINKS.md) | Neutralize, the Timeout program, the embed and Blink |
+| [TRADE.md](docs/TRADE.md), [HEDGE.md](docs/HEDGE.md), [TIMEOUT.md](docs/TIMEOUT.md), [BLINKS.md](docs/BLINKS.md) | Neutralize, the Hedge and Neutralize section, the Timeout program, the embed and Blink |
 | [SECURITY.md](docs/SECURITY.md) | The internal security review: scope, findings and fixes, test evidence, program ids and upgrade authority |
 | [PORTFOLIO.md](docs/PORTFOLIO.md) | The portfolio's sources, what each shows when it fails, reconciliation after a transaction |
 | [RECEIPTS.md](docs/RECEIPTS.md), [JUDGING-WEEK.md](docs/JUDGING-WEEK.md) | The receipts loop, commitments, and the judging-week runbook |
