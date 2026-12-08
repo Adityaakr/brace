@@ -1,7 +1,7 @@
 import type { CrowdSeries } from "../../_lib/crowd";
 import c from "./charts.module.css";
 
-export const SERIES_COLORS = ["#40f1f0", "#ff8b73", "#eb9f2d", "#b69cff"];
+export const SERIES_COLORS = ["#c4b5ff", "#ff8b73", "#eb9f2d", "#5fd4c8"];
 
 /**
  * The crowd's odds over the last week, one line per outcome, Polymarket and

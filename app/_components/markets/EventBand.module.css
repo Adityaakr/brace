@@ -23,7 +23,7 @@
   white-space: nowrap;
 }
 .links a:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .grid {
   display: grid;
@@ -84,7 +84,7 @@
   transition: color 150ms;
 }
 .title:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .card > p[class] {
   font-size: 12.5px;
@@ -114,7 +114,7 @@
   font-size: 13px;
 }
 .open:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 
 /* Streaming placeholder: the loaded band's height (594 px from 600 px wide,

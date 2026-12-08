@@ -22,7 +22,7 @@
   --heat-0: var(--surface);
   --heat-1: radial-gradient(130% 85% at 50% 115%, rgb(235 159 45 / 0.26), transparent 75%), var(--surface);
   --heat-2: radial-gradient(130% 95% at 50% 115%, rgb(235 159 45 / 0.55), transparent 82%), var(--surface);
-  --heat-3: radial-gradient(140% 110% at 50% 115%, rgb(255 110 95 / 0.62), transparent 85%), color-mix(in srgb, var(--coral) 8%, var(--surface));
+  --heat-3: radial-gradient(140% 110% at 50% 115%, rgb(255 110 95 / 0.62), transparent 85%), color-mix(in srgb, var(--danger) 8%, var(--surface));
 }
 .weekHead {
   display: flex;
@@ -166,7 +166,7 @@
   outline: none;
 }
 .kpi:has(.kpiLink:focus-visible) {
-  box-shadow: inset 0 0 0 2px rgb(64 241 240 / 0.55);
+  box-shadow: inset 0 0 0 2px rgb(var(--accent-rgb) / 0.55);
 }
 .kpi[data-link]:hover {
   box-shadow: inset 0 0 0 1px var(--line-strong);
@@ -242,24 +242,24 @@
   filter: brightness(1.12);
 }
 .wkDays a:focus-visible {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--accent-hi);
   outline-offset: 2px;
 }
 /* Nothing in the list's view that day: shown for its load, not a link. */
 .wkDays [data-off] {
   opacity: 0.5;
 }
-/* Today: a full cyan hairline and its name in cyan. The picked day: a stronger cyan ring. Never an edge stripe. */
+/* Today: a full violet hairline and its name in lavender. The picked day: a stronger violet ring. Never an edge stripe. */
 .wkDays > [data-today] > * {
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.45);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.45);
 }
 .wkDays > [data-today] .dow {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .wkDays a[aria-current] {
   box-shadow:
-    inset 0 0 0 2px rgb(64 241 240 / 0.8),
-    0 0 0 3px rgb(64 241 240 / 0.12);
+    inset 0 0 0 2px rgb(var(--accent-rgb) / 0.8),
+    0 0 0 3px rgb(var(--accent-rgb) / 0.12);
 }
 .tHead {
   display: flex;
@@ -286,7 +286,7 @@
   padding: 2px 6px;
   border-radius: 6px;
   background: rgb(14 14 14 / 0.55);
-  color: var(--coral);
+  color: var(--danger);
   font-size: 11.5px;
   font-weight: 600;
   line-height: 1;
@@ -396,7 +396,7 @@
   }
   .ev {
     justify-content: center;
-    color: var(--coral) !important;
+    color: var(--danger) !important;
     font-size: 10.5px;
   }
   .legend {
@@ -459,7 +459,7 @@
   letter-spacing: -0.025em;
 }
 .featTitle h2 a:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .featWhen {
   display: flex;
@@ -583,9 +583,9 @@
   white-space: nowrap;
 }
 .toggle[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px var(--coral);
+  box-shadow: inset 0 0 0 1px var(--danger);
   color: var(--text);
-  background: rgb(255 139 115 / 0.08);
+  background: rgb(var(--danger-rgb) / 0.08);
 }
 /* The day picked on the strip, as a chip that clears it. */
 .dayChip {
@@ -595,8 +595,8 @@
   height: 32px;
   padding: 0 10px 0 12px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--cyan) 8%, transparent);
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.5);
+  background: color-mix(in srgb, var(--accent-hi) 8%, transparent);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.5);
   color: var(--text);
   font-size: 13px;
   white-space: nowrap;
@@ -769,7 +769,7 @@
   font-weight: 600;
 }
 .row > summary:hover .title {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 @media (max-width: 959px) {
   .cat {
@@ -792,7 +792,7 @@
   min-width: 0;
 }
 .crowdLine strong {
-  color: var(--cyan);
+  color: var(--accent-hi);
   font-weight: 600;
 }
 .note {

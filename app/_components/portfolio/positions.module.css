@@ -75,7 +75,7 @@
   text-decoration: none;
 }
 .sym:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .side {
   padding: 2px 8px;
@@ -148,7 +148,7 @@
   font-weight: 400;
 }
 .grid dd[data-tone="liq"] {
-  color: var(--coral, var(--down));
+  color: var(--danger);
 }
 .events {
   display: flex;
@@ -172,7 +172,7 @@
   text-decoration: none;
 }
 .ev:hover {
-  border-color: var(--cyan);
+  border-color: var(--accent-hi);
 }
 .ev i {
   color: var(--text-3);

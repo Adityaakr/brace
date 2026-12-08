@@ -35,7 +35,7 @@
   min-width: 0;
 }
 .email input:focus-visible {
-  border-color: var(--cyan);
+  border-color: var(--accent-hi);
 }
 .email input {
   flex: 1;
@@ -71,7 +71,7 @@
   font-size: 13px;
 }
 .custom:focus-within {
-  border-color: var(--cyan);
+  border-color: var(--accent-hi);
 }
 .custom[data-invalid] {
   border-color: var(--danger);

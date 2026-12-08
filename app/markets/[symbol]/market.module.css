@@ -140,7 +140,7 @@
   }
 }
 .tickLink:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 @media (max-width: 640px) {
   .ticker > div {

@@ -35,7 +35,7 @@ export default function PrivyBridge({ appId, clientId }: { appId: string; client
         loginMethods: [...LOGIN_METHODS],
         appearance: {
           theme: "dark",
-          accentColor: "#40f1f0",
+          accentColor: "#8b6cff",
           logo: "/brand/logo-dark.png",
           landingHeader: `Sign in to ${BRAND_NAME}`,
           loginMessage: HEADLINE,

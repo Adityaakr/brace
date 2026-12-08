@@ -95,7 +95,7 @@
   align-items: baseline;
 }
 .ev:hover > span:first-child {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .ev [data-band-text="watch"] {
   color: var(--watch);
@@ -201,7 +201,7 @@
   background: var(--surface);
 }
 .amountField:focus-within {
-  border-color: var(--cyan);
+  border-color: var(--accent-hi);
 }
 .amountField input {
   flex: 1;
@@ -219,7 +219,7 @@
   border: 1px solid var(--line);
   border-radius: 6px;
   background: none;
-  color: var(--cyan);
+  color: var(--accent-hi);
   font-size: 12px;
   cursor: pointer;
 }
@@ -243,10 +243,10 @@
 }
 .review dd {
   margin: 0;
-  color: var(--coral);
+  color: var(--danger);
 }
 .review dd[data-ok] {
-  color: var(--cyan);
+  color: var(--calm);
 }
 .dialogActions {
   display: flex;

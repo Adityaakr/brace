@@ -75,7 +75,7 @@
   left: -200px;
   width: 520px;
   height: 520px;
-  background: var(--cyan);
+  background: var(--violet);
   opacity: 0.05;
   filter: blur(110px);
   pointer-events: none;
@@ -224,7 +224,7 @@
   max-width: 24ch;
 }
 .heroTitle a:hover {
-  color: var(--cyan-hi);
+  color: var(--lilac);
 }
 .heroClock {
   display: grid;
@@ -506,7 +506,7 @@
   font-weight: 600;
 }
 .tick:hover strong {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 
 /* ---------- Sign-in / account call to action ---------- */
@@ -531,7 +531,7 @@
   bottom: -260px;
   width: 460px;
   height: 460px;
-  background: var(--amber);
+  background: var(--lavender);
   opacity: 0.07;
   filter: blur(100px);
   pointer-events: none;
@@ -702,8 +702,8 @@
   scroll-snap-align: start;
 }
 .day[data-today] {
-  border-color: rgb(64 241 240 / 0.35);
-  background: rgb(64 241 240 / 0.05);
+  border-color: rgb(var(--accent-rgb) / 0.35);
+  background: rgb(var(--accent-rgb) / 0.05);
 }
 .dayHead {
   display: flex;

@@ -153,7 +153,7 @@
   background: rgb(255 255 255 / 0.07);
 }
 .tab[aria-current="page"] svg {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 /* ---------- Alerts bell (header) ---------- */
 
@@ -171,7 +171,7 @@
 }
 .bell:hover,
 .bell[aria-current="page"] {
-  color: var(--cyan);
+  color: var(--accent-hi);
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 

@@ -141,7 +141,7 @@ export function Forecast({ cons }: { cons: ConsensusRead }) {
 
 /**
  * How the same release moved BTC, ETH and SOL before: median and worst hour
- * swing, against a quiet hour, and the last eight releases as bars (cyan
+ * swing, against a quiet hour, and the last eight releases as bars (green
  * closed up, red closed down). `assets` limits the rows (one for a card).
  */
 export function History({ h, assets = 3, bars = true }: { h: HistoryRead | null; assets?: number; bars?: boolean }) {

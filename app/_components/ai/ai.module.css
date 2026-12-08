@@ -18,7 +18,7 @@
   width: min(480px, 100vw);
   height: 100dvh;
   border-left: 1px solid var(--line-strong);
-  background: var(--noise-soft), linear-gradient(200deg, #161616 0%, #0f0f0f 100%);
+  background: var(--noise-soft), linear-gradient(200deg, #16151a 0%, #0f0f0f 100%);
   background-size: 160px, auto;
   box-shadow: -30px 0 80px -30px rgb(0 0 0 / 0.9);
   transform: translateX(104%);
@@ -66,7 +66,7 @@
   height: 32px;
   margin-right: 6px;
   border-radius: 9px;
-  background: radial-gradient(120% 120% at 75% 15%, #262234 0%, #121212 70%);
+  background: radial-gradient(120% 120% at 75% 15%, #262234 0%, #121116 70%);
   box-shadow: inset 0 0 0 1px rgb(139 108 255 / 0.4);
 }
 .headText {
@@ -95,7 +95,7 @@
   padding: 0 8px 0 7px;
   border-radius: 999px;
   background: var(--accent-bg);
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.18);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.18);
   color: var(--text-soft);
   font: 500 11px/1 var(--font-sans);
   white-space: nowrap;
@@ -360,7 +360,7 @@
   width: 20px;
   height: 20px;
   border-radius: 6px;
-  background: radial-gradient(120% 120% at 75% 15%, #262234 0%, #121212 70%);
+  background: radial-gradient(120% 120% at 75% 15%, #262234 0%, #121116 70%);
   box-shadow: inset 0 0 0 1px rgb(139 108 255 / 0.4);
 }
 .who {
@@ -504,8 +504,8 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: rgb(64 241 240 / 0.12);
-  color: var(--cyan);
+  background: rgb(var(--accent-rgb) / 0.12);
+  color: var(--accent-hi);
 }
 .step[data-status="error"] .stepState {
   background: var(--danger-bg);
@@ -560,15 +560,15 @@
 .md a,
 .tableWrap a,
 .position a {
-  color: var(--cyan);
+  color: var(--accent-hi);
   text-decoration: underline;
-  text-decoration-color: rgb(64 241 240 / 0.35);
+  text-decoration-color: rgb(var(--accent-rgb) / 0.35);
   text-underline-offset: 2px;
 }
 .md a:hover,
 .tableWrap a:hover,
 .position a:hover {
-  text-decoration-color: var(--cyan);
+  text-decoration-color: var(--accent-hi);
 }
 /* Where the streaming text is growing: the app's live mark (the Brace star), inline. */
 .md .caret {
@@ -660,7 +660,7 @@
     box-shadow: inset 0 0 0 1px var(--line-strong);
   }
   .linkCard:hover .cardTitle {
-    color: var(--cyan);
+    color: var(--accent-hi);
   }
 }
 .linkCard:active {
@@ -697,7 +697,7 @@
 }
 .cardCrowd {
   overflow: hidden;
-  color: var(--cyan);
+  color: var(--accent-hi);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -849,7 +849,7 @@
   align-items: center;
   justify-self: start;
   gap: 6px;
-  color: var(--cyan);
+  color: var(--accent-hi);
   font: 500 12.5px/1.3 var(--font-sans);
 }
 .dataFoot svg {
@@ -1033,7 +1033,7 @@ a.cite:focus-visible {
   transition: box-shadow 140ms;
 }
 .box:focus-within {
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.55);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.55);
 }
 .ctx {
   display: inline-flex;
@@ -1054,7 +1054,7 @@ a.cite:focus-visible {
 }
 .ctx b {
   overflow: hidden;
-  color: var(--cyan);
+  color: var(--accent-hi);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;

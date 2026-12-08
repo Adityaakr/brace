@@ -2,8 +2,8 @@ import type { PnlPoint } from "../../_lib/portfolio";
 import c from "./charts.module.css";
 
 /**
- * Cumulative PnL, server-rendered: an area against the zero line, cyan above
- * and coral below (split with a clip at zero), a dotted grid with dollar
+ * Cumulative PnL, server-rendered: an area against the zero line, green above
+ * and red below (split with a clip at zero), a dotted grid with dollar
  * labels and day ticks. No client JS.
  *
  * It takes the size of its box: the line and area stretch (strokes keep their
@@ -53,12 +53,12 @@ export function PnlChart({ points }: { points: PnlPoint[] }) {
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className={c.lines} aria-hidden="true">
           <defs>
             <linearGradient id={`${id}-up`} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="#40f1f0" stopOpacity="0.32" />
-              <stop offset="1" stopColor="#40f1f0" stopOpacity="0" />
+              <stop offset="0" style={{ stopColor: "var(--up)" }} stopOpacity="0.32" />
+              <stop offset="1" style={{ stopColor: "var(--up)" }} stopOpacity="0" />
             </linearGradient>
             <linearGradient id={`${id}-dn`} x1="0" x2="0" y1="1" y2="0">
-              <stop offset="0" stopColor="#ff8b73" stopOpacity="0.32" />
-              <stop offset="1" stopColor="#ff8b73" stopOpacity="0" />
+              <stop offset="0" style={{ stopColor: "var(--down)" }} stopOpacity="0.32" />
+              <stop offset="1" style={{ stopColor: "var(--down)" }} stopOpacity="0" />
             </linearGradient>
             <clipPath id={`${id}-a`}>
               <rect x="-2" y="-2" width="104" height={zero + 2} />
@@ -69,14 +69,14 @@ export function PnlChart({ points }: { points: PnlPoint[] }) {
           </defs>
           <g clipPath={`url(#${id}-a)`}>
             <path d={area} fill={`url(#${id}-up)`} />
-            <path d={line} fill="none" stroke="#40f1f0" strokeWidth="1.6" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            <path d={line} fill="none" style={{ stroke: "var(--up)" }} strokeWidth="1.6" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           </g>
           <g clipPath={`url(#${id}-b)`}>
             <path d={area} fill={`url(#${id}-dn)`} />
-            <path d={line} fill="none" stroke="#ff8b73" strokeWidth="1.6" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            <path d={line} fill="none" style={{ stroke: "var(--down)" }} strokeWidth="1.6" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           </g>
         </svg>
-        <span className={c.dot} style={{ left: "100%", top: `${y(last.pnl)}%`, color: last.pnl >= 0 ? "#40f1f0" : "#ff8b73" }} />
+        <span className={c.dot} style={{ left: "100%", top: `${y(last.pnl)}%`, color: last.pnl >= 0 ? "var(--up)" : "var(--down)" }} />
       </div>
       <div className={c.days} aria-hidden="true">
         {days.map((d) => (

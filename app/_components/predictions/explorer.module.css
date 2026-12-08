@@ -2,7 +2,7 @@
  * The Predictions page (docs/DESIGN-FRAMER.md): the summary strip, the lead
  * question beside the reader panel, and every question as a filterable list.
  * Graphite boxes, full hairlines (never an edge stripe), Inter Tight figures,
- * cyan for the leading outcome, the risk ramp for liq odds. Motion is
+ * lavender for the leading outcome, the risk ramp for liq odds. Motion is
  * the shared primitives in app/motion.css (.fill, .stagger, .swap, .lift,
  * .press, <Ticker>), off under prefers-reduced-motion. Page-only: the /app home keeps
  * its lighter predictions.module.css.
@@ -134,12 +134,12 @@
   gap: 18px;
   min-width: 0;
   padding: 20px 22px 18px;
-  border-color: rgb(64 241 240 / 0.26);
+  border-color: rgb(var(--accent-rgb) / 0.26);
   background:
-    radial-gradient(120% 60% at 0% 0%, rgb(64 241 240 / 0.07), transparent 60%),
-    radial-gradient(80% 50% at 100% 0%, rgb(255 139 115 / 0.05), transparent 60%),
+    radial-gradient(120% 60% at 0% 0%, rgb(var(--accent-rgb) / 0.07), transparent 60%),
+    radial-gradient(80% 50% at 100% 0%, rgb(var(--lilac-rgb) / 0.04), transparent 60%),
     var(--grad-card);
-  box-shadow: 0 30px 80px -40px rgb(64 241 240 / 0.35);
+  box-shadow: 0 30px 80px -40px rgb(var(--accent-rgb) / 0.35);
 }
 .featHead {
   display: flex;
@@ -196,7 +196,7 @@
   margin-top: 6px;
 }
 .featHeadline {
-  color: var(--cyan);
+  color: var(--accent-hi);
   font: 600 16px/1.35 var(--font-head);
 }
 .featDelta {
@@ -266,7 +266,7 @@
 }
 .outs li[data-top] .outTrack > span {
   background: var(--grad-brand);
-  box-shadow: 0 0 14px rgb(64 241 240 / 0.35);
+  box-shadow: 0 0 14px rgb(var(--accent-rgb) / 0.35);
 }
 .key {
   flex: none;
@@ -366,8 +366,8 @@
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .venue[data-lead] {
-  background: linear-gradient(rgb(64 241 240 / 0.05), rgb(64 241 240 / 0.02)), var(--surface);
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.3);
+  background: linear-gradient(rgb(var(--accent-rgb) / 0.05), rgb(var(--accent-rgb) / 0.02)), var(--surface);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.3);
 }
 .venue:hover {
   box-shadow: inset 0 0 0 1px var(--line-strong);
@@ -384,7 +384,7 @@
   color: var(--text-3);
 }
 .venue:hover .ext {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .venueHead {
   color: var(--text-2);
@@ -452,7 +452,7 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 .seg input:focus-visible + label {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--accent-hi);
   outline-offset: 1px;
 }
 
@@ -492,7 +492,7 @@ a.perpRow:hover {
   background: rgb(255 255 255 / 0.035);
 }
 a.perpRow:hover b {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .perpName {
   display: flex;
@@ -584,7 +584,7 @@ a.perpRow:hover b {
 }
 .resolveEvent:hover strong,
 .resolveSrc:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .resolveSrc {
   color: var(--text-2);
@@ -681,9 +681,9 @@ a.perpRow:hover b {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: linear-gradient(160deg, #076464, var(--teal-deep, #054645));
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.25);
-  color: var(--cyan);
+  background: linear-gradient(160deg, #2e2552, var(--accent-deep));
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.25);
+  color: var(--accent-hi);
 }
 .stepText {
   display: grid;
@@ -782,7 +782,7 @@ a.perpRow:hover b {
   background: var(--surface);
 }
 .nextItem:hover .nextTitle {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .nextText {
   display: grid;
@@ -959,12 +959,12 @@ a.perpRow:hover b {
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .chip[data-on] {
-  background: linear-gradient(rgb(64 241 240 / 0.12), rgb(64 241 240 / 0.04)), var(--surface);
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.45);
+  background: linear-gradient(rgb(var(--accent-rgb) / 0.12), rgb(var(--accent-rgb) / 0.04)), var(--surface);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.45);
   color: var(--text);
 }
 .chip:focus-visible {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--accent-hi);
   outline-offset: 2px;
 }
 .chipN {
@@ -978,8 +978,8 @@ a.perpRow:hover b {
   text-align: center;
 }
 .chip[data-on] .chipN {
-  background: rgb(64 241 240 / 0.16);
-  color: var(--cyan);
+  background: rgb(var(--accent-rgb) / 0.16);
+  color: var(--accent-hi);
 }
 .tools {
   display: flex;
@@ -1002,7 +1002,7 @@ a.perpRow:hover b {
   transition: box-shadow 200ms var(--ease);
 }
 .search:focus-within {
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.45);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.45);
 }
 .search input {
   flex: 1;
@@ -1028,7 +1028,7 @@ a.perpRow:hover b {
   cursor: pointer;
 }
 .sort select:focus-visible {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--accent-hi);
   outline-offset: 2px;
 }
 @media (max-width: 640px) {
@@ -1087,8 +1087,8 @@ a.perpRow:hover b {
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .row[open] {
-  background: linear-gradient(rgb(64 241 240 / 0.035), transparent 120px), var(--surface);
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.3);
+  background: linear-gradient(rgb(var(--accent-rgb) / 0.035), transparent 120px), var(--surface);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.3);
 }
 .sum {
   display: grid;
@@ -1108,7 +1108,7 @@ a.perpRow:hover b {
   display: none;
 }
 .sum:focus-visible {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--accent-hi);
   outline-offset: -2px;
   border-radius: 14px;
 }
@@ -1184,7 +1184,7 @@ a.perpRow:hover b {
 }
 .row[open] .chev {
   transform: translateY(2px) rotate(-135deg);
-  border-color: var(--cyan);
+  border-color: var(--accent-hi);
 }
 @media (min-width: 1100px) {
   .sum {
@@ -1217,7 +1217,7 @@ a.perpRow:hover b {
   transition: color 160ms var(--ease);
 }
 .sum:hover .qTitle {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .qSub {
   display: flex;
@@ -1305,7 +1305,7 @@ a.perpChip:hover {
   font-weight: 550;
 }
 .venueLines a:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .bodyEvent {
   display: flex;
@@ -1322,7 +1322,7 @@ a.perpChip:hover {
   color: var(--text);
 }
 .bodyEvent:hover strong {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .actions {
   display: flex;
@@ -1350,7 +1350,7 @@ a.perpChip:hover {
   font-size: 12px;
 }
 .nextMore a:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .listWait {
   min-height: 1400px;

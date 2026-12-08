@@ -118,8 +118,8 @@
   color: var(--text);
 }
 .evt[aria-current="page"] {
-  border-color: rgb(64 241 240 / 0.45);
-  background: rgb(64 241 240 / 0.08);
+  border-color: rgb(var(--accent-rgb) / 0.45);
+  background: rgb(var(--accent-rgb) / 0.08);
   color: var(--text);
 }
 .evtDay {
@@ -243,7 +243,7 @@
   background: var(--text);
 }
 .pin[data-k="after"] {
-  background: var(--cyan);
+  background: var(--calm);
 }
 .legend {
   display: flex;
@@ -273,10 +273,10 @@
   background: var(--text);
 }
 .legend i[data-k="after"] {
-  background: var(--cyan);
+  background: var(--calm);
 }
 .legend li[data-k="after"] b {
-  color: var(--cyan);
+  color: var(--calm);
 }
 .legend i[data-k="stress"] {
   width: 12px;
@@ -360,8 +360,8 @@
   border-color: var(--line-strong);
 }
 .method[aria-selected="true"] {
-  border-color: rgb(64 241 240 / 0.55);
-  background: rgb(64 241 240 / 0.06);
+  border-color: rgb(var(--accent-rgb) / 0.55);
+  background: rgb(var(--accent-rgb) / 0.06);
 }
 .mTop {
   display: flex;
@@ -382,8 +382,8 @@
   display: inline-flex;
   align-items: center;
   border-radius: 6px;
-  background: var(--teal-deep);
-  color: var(--cyan);
+  background: var(--accent-deep);
+  color: var(--accent-hi);
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
@@ -511,8 +511,8 @@
   cursor: pointer;
 }
 .preset[aria-pressed="true"] {
-  border-color: rgb(64 241 240 / 0.55);
-  background: rgb(64 241 240 / 0.08);
+  border-color: rgb(var(--accent-rgb) / 0.55);
+  background: rgb(var(--accent-rgb) / 0.08);
   color: var(--text);
 }
 
@@ -539,7 +539,7 @@
   color: var(--text-3);
 }
 .cHead > :last-child {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .cRow + .cRow {
   border-top: 1px solid var(--line);
@@ -567,10 +567,10 @@
   white-space: nowrap;
 }
 .cRow[data-better="true"] .cVal[data-after] b:not([data-band-text]) {
-  color: var(--cyan);
+  color: var(--calm);
 }
 .cRow[data-better="true"] .cVal[data-after] small {
-  color: rgb(64 241 240 / 0.75);
+  color: rgb(var(--calm-rgb) / 0.75);
 }
 .cRow[data-better="false"] .cVal[data-after] b:not([data-band-text]) {
   color: var(--danger);
@@ -614,7 +614,7 @@
   top: 6px;
   height: 3px;
   border-radius: 3px;
-  background: linear-gradient(90deg, rgb(64 241 240 / 0.6), rgb(64 241 240 / 0.25));
+  background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.6), rgb(var(--accent-rgb) / 0.25));
 }
 .tl li {
   position: relative;
@@ -651,9 +651,9 @@
   width: 20px;
   height: 20px;
   border-radius: 6px;
-  color: var(--cyan);
+  color: var(--accent-hi);
   background: var(--bg);
-  box-shadow: inset 0 0 0 1.5px var(--cyan);
+  box-shadow: inset 0 0 0 1.5px var(--accent-hi);
 }
 .tl li[data-k="print"] .tlDot {
   color: var(--bg);
@@ -750,8 +750,8 @@
   cursor: pointer;
 }
 .segBtn[aria-pressed="true"] {
-  border-color: rgb(64 241 240 / 0.55);
-  background: rgb(64 241 240 / 0.08);
+  border-color: rgb(var(--accent-rgb) / 0.55);
+  background: rgb(var(--accent-rgb) / 0.08);
   color: var(--text);
 }
 .costs {
@@ -819,8 +819,8 @@
   padding: 0 7px;
   margin-right: 4px;
   border-radius: 6px;
-  background: var(--teal-deep);
-  color: var(--cyan);
+  background: var(--accent-deep);
+  color: var(--accent-hi);
   font-size: 11px;
   font-weight: 600;
   vertical-align: 1px;

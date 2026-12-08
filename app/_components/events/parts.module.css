@@ -32,13 +32,13 @@
 }
 .spark path {
   fill: none;
-  stroke: var(--cyan);
+  stroke: var(--accent-hi);
   stroke-width: 1.5;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 .spark circle {
-  fill: var(--cyan);
+  fill: var(--accent-hi);
 }
 .delta {
   font: 600 12px/1 var(--font-head);
@@ -80,7 +80,7 @@
 }
 .lead b {
   margin-left: auto;
-  color: var(--cyan);
+  color: var(--accent-hi);
   font: 650 18px/1 var(--font-head);
   letter-spacing: -0.02em;
 }
@@ -131,7 +131,7 @@
   display: block;
   height: 100%;
   border-radius: 2px;
-  background: var(--cyan);
+  background: var(--accent-hi);
 }
 .outs b {
   text-align: right;
@@ -301,13 +301,13 @@
   padding: 10px 12px;
   border-radius: 10px;
   background: var(--accent-bg);
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.22);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.22);
   color: var(--text-soft);
   font-size: 13.5px;
   line-height: 1.5;
 }
 .meaning .lbl {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 
 /* ---------- Ask Brace AI slot ---------- */
@@ -326,7 +326,7 @@
   white-space: nowrap;
 }
 .ask svg {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 span.ask {
   cursor: default;

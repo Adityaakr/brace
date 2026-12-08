@@ -80,7 +80,7 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 .opt input:focus-visible + label {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--accent-hi);
   outline-offset: 1px;
 }
 
@@ -150,7 +150,7 @@
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .cell:focus-visible {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--accent-hi);
   outline-offset: 2px;
 }
 .cell > :first-child {
@@ -216,7 +216,7 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: linear-gradient(90deg, rgb(64 241 240 / 0.15), rgb(64 241 240 / 0.55) 50%, rgb(64 241 240 / 0.15));
+  background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.15), rgb(var(--accent-rgb) / 0.55) 50%, rgb(var(--accent-rgb) / 0.15));
 }
 
 /* A wide card's extra facts: under the market on a narrow card, beside it when there is room. */
@@ -398,8 +398,8 @@
   min-width: 0;
   padding: 12px 14px;
   border-radius: 12px;
-  background: linear-gradient(180deg, rgb(64 241 240 / 0.045), rgb(64 241 240 / 0.01));
-  box-shadow: inset 0 0 0 1px rgb(64 241 240 / 0.14);
+  background: linear-gradient(180deg, rgb(var(--accent-rgb) / 0.045), rgb(var(--accent-rgb) / 0.01));
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.14);
 }
 .sum dl {
   display: grid;

@@ -1,7 +1,7 @@
 /*
  * Prediction cards (the /app home's crowd cards) in the app's box language
  * (docs/DESIGN-FRAMER.md): graphite boxes with soft grain, Inter Tight
- * figures, cyan for the leading outcome, the risk ramp for liq odds.
+ * figures, lavender for the leading outcome, the risk ramp for liq odds.
  * The /predictions page itself is styled by explorer.module.css.
  */
 
@@ -20,8 +20,8 @@
 }
 .card[data-lead] {
   padding: 18px 20px;
-  border-color: rgb(64 241 240 / 0.28);
-  box-shadow: 0 0 0 1px rgb(64 241 240 / 0.06), 0 24px 60px -30px rgb(64 241 240 / 0.35);
+  border-color: rgb(var(--accent-rgb) / 0.28);
+  box-shadow: 0 0 0 1px rgb(var(--accent-rgb) / 0.06), 0 24px 60px -30px rgb(var(--accent-rgb) / 0.35);
 }
 .card[data-lead] .title {
   font-size: 22px;
@@ -63,7 +63,7 @@
 }
 .headline {
   margin-top: -4px;
-  color: var(--cyan);
+  color: var(--accent-hi);
   font: 550 14px/1.35 var(--font-head);
 }
 .bars {
@@ -123,7 +123,7 @@
   font-weight: 550;
 }
 .others a:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .join {
   display: grid;
@@ -145,7 +145,7 @@
   font-weight: 600;
 }
 .event:hover strong {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .eventText {
   min-width: 0;
@@ -276,5 +276,5 @@
   color: var(--text-2);
 }
 .cardFoot a:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
