@@ -92,6 +92,12 @@ The browser contract is `lib/world/browser.ts`: `quoteWorld`, `orderWorld`, `sub
 - A React surface can use `useWorldCoverPanel(args)` with `<WorldCoverDetails>` and `<WorldCoverAction>`.
 - `args` is `{ kind: "hedge" | "floor" | "updown", eventId, side, symbol, payoutUsd, market? }`; `updown` needs `market`, the round's ticker.
 
+## The Hedge section and the deck
+
+- **Event page.** Below World's brackets, `WorldHedge` (`app/_components/world/WorldHedge.tsx`) is the same flow outside the ticket: the trader says which side they hold and what the hedge should pay ($25, $100 or $500); Brace quotes the bracket that pays when the decision goes against that side, and the residence check and the buy run in place. The bracket picker is a radio list with each bracket's odds as a bar.
+- **Trade deck.** The crowd card opens with World's own market on the event (`DeckEvent.world`, read in `loadDeck` within the deck's 1.2 s budget) and a "Hedge on World" link to that section; the odds data stays below it.
+- **Rounds card.** One to three open rounds share the row; the header says the trade executes on World and settles on Solana in the trader's wallet.
+
 ## Local development without a key
 
 ```bash
@@ -111,6 +117,7 @@ The mock's Lander refuses every transaction and `/order` returns a placeholder, 
 | `WORLD_FEE_ACCOUNT`, `WORLD_FEE_SCALE` | Optional platform fee on orders |
 | `BRACE_WORLD` | `0` forces World off even with a key; `1` turns the venue-agnostic markets engine's World provider on with fixtures |
 | `WORLD_WS_URL` | Override for the price websocket; default `wss://api.world.xyz/api/v1/ws` |
+| `BRACE_ATTEST_SECRET` | **Required to buy in production** (16+ chars): signs the residence cookie and the order token. Without it the residence check answers 503 "Buying is switched off on this deployment" (it was unset on the live project until Dec 8, so Check failed). |
 
 ## Where World differs from its docs
 
