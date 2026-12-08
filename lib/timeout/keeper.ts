@@ -27,7 +27,11 @@ export interface KeeperPlan {
 }
 
 export interface PlanOptions {
-  /** Attester keys this keeper can sign for. */
+  /**
+   * Attester keys this keeper can sign for. A leg planned with one is only a
+   * candidate: `runKeeperRound` signs it only if its attestation policy
+   * approves (`approveAttested`).
+   */
   attesters?: ReadonlySet<Address>;
   /** Close finished and expired plays (refunds rent to owners). Default true. */
   closeFinished?: boolean;

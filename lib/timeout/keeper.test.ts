@@ -118,21 +118,65 @@ describe("runKeeperRound", () => {
     attester ??= await generateKeyPairSigner();
   };
 
-  it("filters the scan server-side and signs attested legs with both keys", async () => {
+  // Audit B7-01: holding the attester key is not a reason to sign. The
+  // attester's signature is the trigger (odds crossed the line, the event
+  // resolved as priced), so with no policy saying so the keeper signs nothing.
+  it("never co-signs an attested leg without an approving policy", async () => {
+    await setup();
+    const { rpc, calls } = fakeRpc([playBytes({ attester: attester.address })], () => ({ err: null, logs: [] }));
+    const round = await runKeeperRound({
+      rpc,
+      keeper,
+      attesters: [attester],
+      exchange,
+      marketByOrderbook: (ob) => ({ orderbook: ob, spline: key(6) }),
+      nowSecs: () => base.windowEnd,
+    });
+    expect(round.outcomes).toEqual([]);
+    expect(round.awaitingAttester).toEqual([golden.play]);
+    expect(calls.map((c) => c.method)).toEqual(["getProgramAccounts"]);
+  });
+
+  it("holds an attested leg the policy declines, or fails to judge", async () => {
+    await setup();
+    for (const approveAttested of [() => false, () => Promise.reject(new Error("odds feed down"))]) {
+      const { rpc, calls } = fakeRpc([playBytes({ attester: attester.address })], () => ({ err: null, logs: [] }));
+      const round = await runKeeperRound({
+        rpc,
+        keeper,
+        attesters: [attester],
+        approveAttested,
+        exchange,
+        marketByOrderbook: (ob) => ({ orderbook: ob, spline: key(6) }),
+        nowSecs: () => base.windowEnd,
+      });
+      expect(round.outcomes).toEqual([]);
+      expect(round.awaitingAttester).toEqual([golden.play]);
+      expect(calls.some((c) => c.method === "simulateTransaction")).toBe(false);
+    }
+  });
+
+  it("filters the scan server-side and signs an approved attested leg with both keys", async () => {
     await setup();
     let signatures = 0;
     const { rpc, calls } = fakeRpc([playBytes({ attester: attester.address })], (wire) => {
       signatures = wire[0];
       return { err: null, logs: [], unitsConsumed: 56_860 };
     });
+    const asked: string[] = [];
     const round = await runKeeperRound({
       rpc,
       keeper,
       attesters: [attester],
+      approveAttested: (leg) => {
+        asked.push(`${leg.kind}:${leg.play}:${leg.attester}`);
+        return true;
+      },
       exchange,
       marketByOrderbook: (ob) => (ob === key(5) ? { orderbook: ob, spline: key(6) } : null),
       nowSecs: () => base.windowEnd,
     });
+    expect(asked).toEqual([`restore:${golden.play}:${attester.address}`]);
     expect(round.outcomes).toEqual([{ play: golden.play, kind: "restore", state: "simulated", unitsConsumed: 56_860 }]);
     expect(signatures).toBe(2);
     const scan = calls[0].params as [string, { filters: unknown[] }];

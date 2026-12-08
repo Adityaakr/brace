@@ -32,11 +32,27 @@ export interface PhoenixMarketRef {
   spline: Address;
 }
 
+/** A due leg that needs the play's attester to co-sign. */
+export interface AttestedLeg {
+  kind: "cut" | "restore";
+  play: Address;
+  account: PlayAccount;
+  attester: Address;
+}
+
 export interface KeeperDeps {
   rpc: RpcClient;
   keeper: KeyPairSigner;
   /** Attester signers this keeper may use for odds/outcome legs. */
   attesters?: KeyPairSigner[];
+  /**
+   * Whether to co-sign an attested leg now. The attester's signature is the
+   * trigger itself: on an odds cut it says the odds crossed the owner's line,
+   * on an outcome restore that the event resolved as priced. Holding the key
+   * is not enough, so without a policy, or when it declines or throws, the
+   * leg is not signed and is reported in `awaitingAttester`.
+   */
+  approveAttested?: (leg: AttestedLeg) => boolean | Promise<boolean>;
   exchange: PhoenixExchangeKeys;
   /** Orderbook address -> market accounts. */
   marketByOrderbook: (orderbook: Address) => PhoenixMarketRef | null;
@@ -142,10 +158,11 @@ export async function runKeeperRound(deps: KeeperDeps): Promise<KeeperRound> {
     const chain = await clusterTime(deps.rpc, metrics).catch(() => null);
     if (chain !== null) plan = planAt(chain);
   }
-  const actions = plan.actions.slice(0, deps.maxActions ?? 16);
+  const { actions: allowed, awaitingAttester } = await gateAttested(plan.actions, plan.awaitingAttester, deps.approveAttested, log);
+  const actions = allowed.slice(0, deps.maxActions ?? 16);
   const outcomes: ActionOutcome[] = [];
   if (actions.length === 0) {
-    return { scanned: plays.length, outcomes, awaitingAttester: plan.awaitingAttester, nextWakeSecs: plan.nextWakeSecs, rpcCalls: metrics.calls, elapsedMs: performance.now() - started };
+    return { scanned: plays.length, outcomes, awaitingAttester, nextWakeSecs: plan.nextWakeSecs, rpcCalls: metrics.calls, elapsedMs: performance.now() - started };
   }
 
   const { blockhash, lastValidBlockHeight } = await deps.rpc.latestBlockhash(metrics);
@@ -193,9 +210,36 @@ export async function runKeeperRound(deps: KeeperDeps): Promise<KeeperRound> {
   return {
     scanned: plays.length,
     outcomes,
-    awaitingAttester: plan.awaitingAttester,
+    awaitingAttester,
     nextWakeSecs: plan.nextWakeSecs,
     rpcCalls: metrics.calls,
     elapsedMs: performance.now() - started,
   };
+}
+
+/** Keep an attested leg only when the policy approves it now; fail closed. */
+async function gateAttested(
+  planned: readonly KeeperAction[],
+  awaiting: readonly Address[],
+  approve: KeeperDeps["approveAttested"],
+  log: (line: string) => void,
+): Promise<{ actions: KeeperAction[]; awaitingAttester: Address[] }> {
+  const actions: KeeperAction[] = [];
+  const awaitingAttester = [...awaiting];
+  for (const action of planned) {
+    if (action.kind === "close" || !action.attester) {
+      actions.push(action);
+      continue;
+    }
+    const leg: AttestedLeg = { kind: action.kind, play: action.play, account: action.account, attester: action.attester };
+    let ok = false;
+    try {
+      ok = approve ? (await approve(leg)) === true : false;
+    } catch (e) {
+      log(`hold ${action.kind} ${action.play}: attestation policy failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    if (ok) actions.push(action);
+    else awaitingAttester.push(action.play);
+  }
+  return { actions, awaitingAttester };
 }
