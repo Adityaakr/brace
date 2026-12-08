@@ -74,8 +74,8 @@ async function Body() {
   const asOf = new Date(view.asOf).toISOString();
   const topics = view.sections.map((sec) => ({ topic: sec.topic, label: sec.label, count: sec.cards.length }));
   // The same question on another venue, for the World cards' "also priced on" line.
-  const also: AlsoPriced = new Map(all.map((c) => [c.key, { source: c.lead.source, headline: c.lead.headline, url: c.lead.url }]));
-  const worldLead = board.state === "ok" && view.next ? boardCardFor(board.sections, view.next.key) : null;
+  const also: AlsoPriced = new Map(all.map((c) => [c.key, { source: c.lead.source, headline: c.lead.headline, url: c.lead.url, closesAt: c.closesAt }]));
+  const worldLead = board.state === "ok" && view.next ? boardCardFor(board.sections, view.next.key, view.next.closesAt) : null;
   const worldKeys = new Set(board.state === "ok" ? board.sections.flatMap((s) => s.cards.flatMap((c) => (c.topic ? [c.topic] : []))) : []);
   return (
     <>

@@ -28,6 +28,9 @@ describe("World board (real listings, Dec 8 2026)", () => {
     expect(fed.url).toBe("https://world.xyz/event/WXFEDTARGET-26DEC");
     expect(boardCardFor(board, "fed")).toBe(fed);
     expect(boardCardFor(board, "cpi")).toBeNull();
+    // Another meeting is not the same question.
+    expect(boardCardFor(board, "fed", fed.closesAt! + 2 * 86_400_000)).toBe(fed);
+    expect(boardCardFor(board, "fed", fed.closesAt! + 40 * 86_400_000)).toBeNull();
   });
 
   it("Up/Down rounds stay on the rounds board, not here", () => {

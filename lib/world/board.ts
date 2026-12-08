@@ -159,8 +159,20 @@ export function worldBoard(byCategory: { category: string; events: WorldEvent[] 
   return out;
 }
 
-/** The board's card for a Brace crowd catalog key ("fed"), if World lists that question. */
-export function boardCardFor(sections: readonly BoardSection[], topic: string): BoardCard | null {
-  for (const s of sections) for (const c of s.cards) if (c.topic === topic) return c;
+/** Two answers to one question resolve within this of each other (the same Fed meeting). */
+export const SAME_QUESTION_MS = 3 * 86_400_000;
+
+/** True when two close times can be the same meeting: within three days, or either unknown. */
+export function sameMeeting(a: number | null, b: number | null): boolean {
+  return a === null || b === null || Math.abs(a - b) <= SAME_QUESTION_MS;
+}
+
+/**
+ * The board's card for a Brace crowd catalog key ("fed"), if World lists that
+ * question; with `closesAt`, only when World's market resolves within three
+ * days of it (the same meeting, not the next one).
+ */
+export function boardCardFor(sections: readonly BoardSection[], topic: string, closesAt?: number | null): BoardCard | null {
+  for (const s of sections) for (const c of s.cards) if (c.topic === topic && (closesAt === undefined || sameMeeting(c.closesAt, closesAt))) return c;
   return null;
 }

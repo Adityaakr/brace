@@ -107,8 +107,7 @@ async function worldReads(now: number): Promise<{ items: TickerItem[]; events: {
 /** World's card for a calendar row, when World lists the same question resolving within three days of it. */
 function worldFor(row: CalendarRow, events: { category: string; events: WorldEvent[] }[] | null, now: number): BoardCard | null {
   if (!events || !row.crowdKey) return null;
-  const card = boardCardFor(worldBoard(events, now), row.crowdKey);
-  return card && (card.closesAt === null || Math.abs(card.closesAt - row.at) <= 3 * DAY) ? card : null;
+  return boardCardFor(worldBoard(events, now), row.crowdKey, row.at);
 }
 const TICKER_KEYS = ["fed", "cpi", "payrolls", "core-pce", "boe", "ecb", "boj", "btc-week", "sol-week", "eth-week", "shutdown"];
 

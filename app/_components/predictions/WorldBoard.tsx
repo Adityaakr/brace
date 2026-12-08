@@ -13,14 +13,14 @@
  */
 import Link from "next/link";
 import { SOURCE_LABEL, type CrowdSource } from "@/lib/crowd/types";
-import type { BoardCard } from "@/lib/world/board";
+import { sameMeeting, type BoardCard } from "@/lib/world/board";
 import { fmtDayEt, fmtProb, fmtUsdCompact } from "../../_lib/format";
 import { braceEventFor, type WorldBoardRead } from "../../_lib/worldboard";
 import { SourceBadge } from "../SourceBadge";
 import x from "./explorer.module.css";
 
 /** The same question priced elsewhere, keyed by Brace crowd catalog key ("fed"). */
-export type AlsoPriced = Map<string, { source: CrowdSource; headline: string; url: string }>;
+export type AlsoPriced = Map<string, { source: CrowdSource; headline: string; url: string; closesAt: number | null }>;
 
 const cents = (v: number | null) => (v === null ? null : `${v < 0.1 ? Math.round(v * 1000) / 10 : Math.round(v * 100)}¢`);
 const prob = (v: number) => fmtProb(v);
@@ -62,7 +62,7 @@ export function WorldBoard({ read, now, also }: { read: WorldBoardRead; now: num
         <div key={s.category} className={x.wbSec} data-cat={s.category} role="group" aria-label={`World ${s.label}`}>
           <ul className={x.wbGrid}>
             {s.cards.map((c, i) => (
-              <WorldCard key={c.ticker} c={c} now={now} lead={i === 0} also={c.topic ? also.get(c.topic) ?? null : null} />
+              <WorldCard key={c.ticker} c={c} now={now} lead={i === 0} also={alsoFor(c, also)} />
             ))}
           </ul>
           {s.count > s.cards.length ? (
@@ -77,6 +77,12 @@ export function WorldBoard({ read, now, also }: { read: WorldBoardRead; now: num
       ))}
     </section>
   );
+}
+
+/** The same question on another venue, only when it resolves with World's (the same meeting). */
+function alsoFor(c: BoardCard, also: AlsoPriced) {
+  const a = c.topic ? also.get(c.topic) : undefined;
+  return a && sameMeeting(a.closesAt, c.closesAt) ? a : null;
 }
 
 function WorldCard({ c, now, lead, also }: { c: BoardCard; now: number; lead: boolean; also: { source: CrowdSource; headline: string; url: string } | null }) {
