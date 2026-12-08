@@ -44,7 +44,13 @@ export function keyFromPositionId(id: string): string | null {
 }
 
 export function findPosition(account: Account, key: string): Position | undefined {
-  const k = decodeURIComponent(key).toUpperCase();
+  // Route params arrive decoded already; a stray "%" would make decodeURIComponent throw, so keep the raw key then.
+  let k: string;
+  try {
+    k = decodeURIComponent(key).toUpperCase();
+  } catch {
+    k = key.toUpperCase();
+  }
   return account.positions.find((p) => positionKey(p).toUpperCase() === k);
 }
 

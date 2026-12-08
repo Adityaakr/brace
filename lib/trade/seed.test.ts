@@ -20,6 +20,9 @@ describe("seed", () => {
     expect(positionKey(position)).toBe("SOL-2");
     expect(findPosition(account, "sol-2")).toBe(position);
     expect(findPosition(account, "SOL-1")).toBeUndefined();
+    // A malformed key (a "%" that does not decode) finds nothing instead of throwing URIError.
+    expect(findPosition(account, "%")).toBeUndefined();
+    expect(findPosition(account, "SOL-2%")).toBeUndefined();
   });
 
   it("derives the route key from a lib position id, and the key finds the position back", () => {
