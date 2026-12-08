@@ -347,7 +347,7 @@ fork running Phoenix's real mainnet binary (above). These steps need funds.
 
 The program keypair, whose address is the vanity
 `tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82`, is kept outside the repo at
-`/Users/adityakrx/firstmate/data/brace-timeout/keys/brace_timeout-keypair.json`.
+`~/.config/brace/brace_timeout-keypair.json`.
 
 **Steps:**
 
@@ -359,7 +359,7 @@ The program keypair, whose address is the vanity
 2. Deploy. Use a private RPC, because the public endpoint rate-limits the many buffer writes:
    ```bash
    solana program deploy programs/timeout/target/deploy/brace_timeout.so \
-     --program-id /Users/adityakrx/firstmate/data/brace-timeout/keys/brace_timeout-keypair.json \
+     --program-id ~/.config/brace/brace_timeout-keypair.json \
      --keypair <deployer.json> --max-len 65000 --with-compute-unit-price 50000 \
      --use-rpc -u <private mainnet RPC>
    solana program show tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82 -u <rpc>
