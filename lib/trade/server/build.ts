@@ -61,6 +61,8 @@ export interface BuildDeps {
   rpc: RpcClient;
   now: () => number;
   fetchImpl?: typeof fetch;
+  /** Waits before a retried simulation (tests pass a no-op). */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 let defaultDeps: BuildDeps | null = null;
@@ -121,6 +123,14 @@ export async function buildTransaction(req: BuildRequest, deps: BuildDeps = getD
 
   let built = compile(cuLimit);
   let simulation = await simulate(rpc, built.wire, built.all, rpcM);
+  // A load-balanced RPC can simulate on a node that has not seen the blockhash
+  // another node just handed out; the trader would read "expired" for bytes
+  // they never signed (1 build in 7 on the public mainnet RPC, Dec 8 2026).
+  // The same bytes, once more, a moment later.
+  if (simulation.rawError?.includes("BlockhashNotFound")) {
+    await (deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms))))(600);
+    simulation = await simulate(rpc, built.wire, built.all, rpcM);
+  }
   // Out of compute (or within 10% of it): raise the limit once and re-simulate.
   if (
     simulation.unitsConsumed !== null &&

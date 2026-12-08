@@ -194,13 +194,20 @@ export async function buildArmTransaction(
       ),
   );
   const transaction = getBase64EncodedWireTransaction(compileTransaction(message));
-  const sim = await rpc
-    .call<{ value: { err: unknown; logs: string[] | null; unitsConsumed?: number } }>(
-      "simulateTransaction",
-      [transaction, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: false, commitment: "confirmed" }],
-      metrics,
-    )
-    .catch((e: unknown) => ({ value: { err: e instanceof Error ? e.message : String(e), logs: null } as { err: unknown; logs: string[] | null; unitsConsumed?: number } }));
+  const simulate = () =>
+    rpc
+      .call<{ value: { err: unknown; logs: string[] | null; unitsConsumed?: number } }>(
+        "simulateTransaction",
+        [transaction, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: false, commitment: "confirmed" }],
+        metrics,
+      )
+      .catch((e: unknown) => ({ value: { err: e instanceof Error ? e.message : String(e), logs: null } as { err: unknown; logs: string[] | null; unitsConsumed?: number } }));
+  let sim = await simulate();
+  // A load-balanced RPC node may not have seen the blockhash yet (see lib/trade/server/build.ts).
+  if (sim.value.err === "BlockhashNotFound") {
+    await new Promise((r) => setTimeout(r, 600));
+    sim = await simulate();
+  }
   const error = sim.value.err ? describeSimError(sim.value.err, sim.value.logs) : null;
   return {
     network: network.name,
