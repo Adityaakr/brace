@@ -23,6 +23,10 @@
  *   <Ticker>         app/_components/motion/Ticker.tsx, odometer digits
  *   <Countdown>      changed digits roll in (app/_components/Countdown.tsx)
  *   dialogs          every <dialog> fades out on close
+ *   .enter           first-paint entrance in a sequence (--e step)
+ *   [data-reveal-once]  a page whose .reveal / .stagger content plays once on
+ *                    entry instead of following the scroll (<RevealOnce>)
+ *   .sheen           a light band crosses a primary button on hover
  */
 
 :root {
@@ -473,5 +477,119 @@ div[aria-busy="true"]:empty::after {
   :where([role="menu"], [role="listbox"]) {
     animation: m-menu 180ms var(--spring) both;
     transform-origin: top center;
+  }
+}
+
+/* ---------- First-paint entrance ---------- */
+
+/* A page's opening sequence: each piece rises a few pixels and fades in, one
+ * step (--e) after the last. Transform and opacity only, so it runs on the
+ * compositor and never moves the layout. --enter-y sets the distance (default
+ * 14px). Leave the largest text (the headline and its paragraph) out of it:
+ * Chrome reports a text paint under a running transform or fade only when the
+ * animation ends, so even a transform-only rise moves LCP to its last frame
+ * (1.1 s against 0.13 s on the landing, Dec 8). The sequence plays around it. */
+@keyframes m-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--enter-y, 14px));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .enter {
+    animation: m-enter 900ms var(--spring) calc(var(--e, 0) * 80ms) backwards;
+  }
+  /* Items of a row arrive one after another inside their step. */
+  .enter-each > * {
+    animation: m-enter 700ms var(--spring) calc(var(--e, 0) * 80ms + var(--k, 0) * 45ms) backwards;
+  }
+}
+.e1 { --e: 1; }
+.e2 { --e: 2; }
+.e3 { --e: 3; }
+.e4 { --e: 4; }
+.e5 { --e: 5; }
+.e6 { --e: 6; }
+.e7 { --e: 7; }
+.e8 { --e: 8; }
+
+/* ---------- Reveal once ---------- */
+
+/* On a page marked [data-reveal-once] (the landing), .reveal, .reveal-left,
+ * .reveal-right, .reveal-scale and the children of .stagger stop following
+ * the scroll: scrubbed reveals slide back out when the reader scrolls up,
+ * which reads as the page jiggling. Instead <RevealOnce> marks what starts
+ * below the fold as pending after hydration (off screen, so nothing visibly
+ * hides) and plays a short entrance the first time it comes into view; it
+ * never plays again. What is on screen at hydration, and everything when
+ * JavaScript is off or motion is reduced, simply shows. */
+[data-reveal-once] :is(.reveal, .reveal-left, .reveal-right, .reveal-scale, .stagger > *) {
+  animation: none;
+}
+/* Bars and meters inside grow once with their section, not with the scroll:
+ * time-based, held at the start while the section waits off screen. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-reveal-once] :is(.fill, .fill-y) {
+      animation-timeline: auto;
+      animation-range: normal;
+      animation-timing-function: var(--spring);
+    }
+  }
+}
+[data-ro="pending"] :is(.fill, .fill-y) {
+  animation-play-state: paused;
+}
+@keyframes m-once {
+  from {
+    opacity: 0;
+    transform: translate(var(--ro-x, 0), var(--ro-y, 22px)) scale(var(--ro-s, 1));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal-once] :is(.reveal, .reveal-left, .reveal-right, .reveal-scale, .stagger > *)[data-ro="pending"] {
+    opacity: 0;
+  }
+  [data-reveal-once] :is(.reveal, .reveal-left, .reveal-right, .reveal-scale, .stagger > *)[data-ro="in"] {
+    animation: m-once 850ms var(--spring) calc(min(var(--ro-i, 0), 8) * 70ms) backwards;
+  }
+  [data-reveal-once] .reveal-left {
+    --ro-x: -28px;
+    --ro-y: 0px;
+  }
+  [data-reveal-once] .reveal-right {
+    --ro-x: 28px;
+    --ro-y: 0px;
+  }
+  [data-reveal-once] .reveal-scale {
+    --ro-y: 0px;
+    --ro-s: 0.96;
+  }
+  [data-reveal-once] .stagger > * {
+    --ro-y: 18px;
+  }
+}
+
+/* ---------- Sheen ---------- */
+
+/* A soft band of light crosses a primary button once per hover. Only the
+ * band's transform moves; the button keeps its own hover and press. */
+.sheen {
+  overflow: hidden;
+  isolation: isolate;
+}
+.sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.38) 50%, transparent 70%);
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .sheen:hover::after {
+    transform: translateX(110%);
+    transition: transform 700ms var(--ease-out);
   }
 }

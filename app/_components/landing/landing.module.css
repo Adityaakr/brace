@@ -233,13 +233,8 @@
 .hero .dashWrap {
   position: relative;
   margin-top: 104px;
-  animation: dash-in 1.4s 0.35s var(--spring) both;
-}
-@keyframes dash-in {
-  from {
-    opacity: 0;
-    transform: translateY(200px);
-  }
+  /* Its entrance is the hero sequence's last step (.enter e6 in sections.tsx). */
+  --enter-y: 56px;
 }
 /* An anchor on the dashboard's top edge for the light that pools above it:
  * cyan left, warm right. The card itself carries no line on its edge. */
@@ -3893,7 +3888,20 @@ a.roadItem:focus-visible .roadGo {
       animation-timeline: view();
       animation-range: entry 10% cover 40%;
     }
+    /* On the landing ([data-reveal-once]) the bars grow once with their
+     * section instead of following the scroll (app/motion.css, Reveal once). */
+    [data-reveal-once] .cmpTrack span,
+    [data-reveal-once] .phoneBar span,
+    [data-reveal-once] .spikeBars span {
+      animation-timeline: auto;
+      animation-range: normal;
+    }
   }
+}
+[data-ro="pending"] .cmpTrack span,
+[data-ro="pending"] .phoneBar span,
+[data-ro="pending"] .spikeBars span {
+  animation-play-state: paused;
 }
 
 /* Home proof: the link on to the full Proof page. */

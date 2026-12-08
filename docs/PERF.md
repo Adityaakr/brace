@@ -1743,6 +1743,33 @@ Live vol stays off the request path:
   - Before: on 1m, 5m and 15m the edge chip did nothing. lightweight-charts will not scroll past the last real bar.
   - After: it switches to the first timeframe whose 280-bar fit reaches the release. That costs one candle fetch on a path the timeframe buttons already use, and adds no whitespace points.
 
+## Landing motion and the wallet marks (Dec 8 2026) — brace-agent-native
+
+The landing gained a hero entrance (`.enter` steps), reveals that play once (`<RevealOnce>`, replacing scroll-scrubbed reveals that slid back out on the way up), a sheen on the primary buttons, odometer tick-ins for the hero's two odds and the Solflare and Phantom marks in the "Trade on" strip. Measured on two production builds served side by side on one machine (base: `main` at `a9c87dd`; change: the same plus this work), alternated, on Dec 8 2026 at about 10:25 UTC, with a load average of about 16.
+
+**LCP, CLS** (`scripts/measure-10x.mjs`, `RUNS=5`, two rounds):
+
+| `/` | LCP base | LCP change | CLS | LCP element |
+|---|---|---|---|---|
+| desktop 1440×900 | 200, 176 ms | 160, 172 ms | 0.000 both | hero paragraph (base), hero headline block (change) |
+| phone, throttled | 1000, 1064 ms | 1052, 1028 ms | 0.000 both | |
+
+A first version also rose the headline and the paragraph (transform only, no fade). It took desktop LCP to 1088 and 1140 ms. Chrome reported the headline's paint only when its animation ended. With the two left still and the sequence playing around them, LCP is back at the base, so both stay still.
+
+**After load** (`scripts/measure-motion.mjs`, desktop and a 390×844 phone at 4× CPU, a slow scroll down and back):
+
+| | base | change |
+|---|---|---|
+| CLS | 0.000, 0.000 | 0.000, 0.000 |
+| INP (3 clicks) | 40, 48 ms | 40, 56 ms |
+| Long frames in scroll | 0, 0 | 0, 0 |
+| Slow rAF frames | 0.0%, 0.0% | 0.0%, 0.0% |
+| Running animations, time / scroll-linked | 9 / 83 | 9 / 0 |
+
+**Bytes.** `<RevealOnce>` lands in the chunk that already holds `<Ticker>`: 8,096 → 9,364 bytes, 3.4 → 3.8 KB gz. The landing's CSS goes from 30.0 to 30.4 KB gz. The two marks are 947 and 960 bytes, cached files at 18 px like the rest of the strip.
+
+With reduced motion, nothing is held back and no animation runs after load. The 32 bars on the page each grow once, with the section that holds them.
+
 ## The one-page landing restored — brace-landing-restore
 
 The captain preferred the landing as it was before the split (`d2ac541`), so the homepage again renders every section (plus Fix my odds, alerts and Brace AI under Inside the app, and the backtest leading the proof grid). Before is `d6841ce` (the six-section homepage), after is this branch. Both were built and served with `next start` on the same machine within minutes of each other, warm, with Chrome on localhost. LCP is the median of three loads, and the curl figures are the median of five.

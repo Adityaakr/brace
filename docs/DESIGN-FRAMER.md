@@ -212,10 +212,10 @@ Cards never carry a coloured bar on one edge (left, top or bottom) to signal sid
 | Template | Brace |
 |---|---|
 | Spring appear: `translateY(100px)`, `translateX(±150px)` or `scale(.7)` | `.reveal`, `.reveal-left`, `.reveal-right`, `.reveal-scale`, on CSS `animation-timeline: view()` |
-| Hero dashboard rises from y 200 | `.rise` (blur + translate on `--spring`) |
+| Hero dashboard rises from y 200 | The landing hero's entrance: `.enter` steps (tag, live line, buttons, logos one by one, then the dashboard from 56 px). The headline and its paragraph paint still, because they are the LCP |
 | Nav drops in | `nav-in` keyframes |
 
-All scroll motion sits behind `@supports (animation-timeline: view())` and `prefers-reduced-motion: no-preference`, so it is off for anyone who asks for less motion. It ships no JavaScript.
+All scroll motion sits behind `@supports (animation-timeline: view())` and `prefers-reduced-motion: no-preference`, so it is off for anyone who asks for less motion. It ships no JavaScript, except on the landing: there `<RevealOnce>` plays each reveal once on entry instead of scrubbing it with the scroll, because a reveal that slides back out on the way up reads as the page jiggling.
 
 ### Shared motion primitives
 
@@ -235,6 +235,9 @@ Every shared animation lives in one file, `app/motion.css`, with two small compo
 | `.shimmer` | a skeleton block | A light band sweeps across it, and only the band's `transform` animates. An empty streaming fallback marked `aria-busy="true"` gets the shimmer with no extra markup |
 | `<dialog>` | every dialog and sheet | The entrance is the dialog's own. The exit is shared: the dialog and its backdrop fade and drop 10 px before leaving the top layer |
 | `.toast-in` | a confirmation that appears after an action | Key it on the message, so each new message pops in |
+| `.enter` with `.e1`…`.e8` | a page's opening sequence | Each piece fades in and rises 14 px (`--enter-y`), one 80 ms step after the last. `.enter-each` on a row steps its children 45 ms apart (set `--k` on each). Leave the largest text out: Chrome reports a text paint under a running transform or fade only when the animation ends, so animating the headline moves LCP to the animation's last frame |
+| `[data-reveal-once]` with `<RevealOnce />` | a marketing page with many reveals | Mark the page root and render `<RevealOnce />` inside it. Its `.reveal*`, `.stagger` children, `.fill` bars and module bars stop following the scroll. After hydration, what starts below the fold waits off screen and plays a short entrance the first time it comes into view, never again. With no JavaScript, or with reduced motion, everything simply shows. The landing uses it |
+| `.sheen` | a primary call to action | A soft band of light crosses the button once per hover. Only the band's `transform` moves |
 
 The rules of the layer:
 - Only `transform`, `opacity`, `translate` and `scale` animate, plus `width` on a `.fill` bar when a live value changes.

@@ -11,6 +11,10 @@
  *   Phoenix      phoenix.trade, phoenix-mark-orange
  *   World        world.xyz, the world-logo favicon (raster only)
  *   Privy        privy.io/brand, the mark of the Privy lockup, in white
+ *   Solflare     solflare.com favicon.svg, the flare without its yellow tile, in the
+ *                brand yellow (#FFEF46) for a dark page; viewBox cropped to the mark
+ *   Phantom      phantom.com favicon.svg, the ghost in brand lilac (#AB9FF2);
+ *                viewBox cropped to the mark
  *   Polymarket   docs.polymarket.com brand favicon, corners rounded
  *   Hyperliquid  app.hyperliquid.xyz logo-navbar.svg mark, in brand mint
  *   Kalshi       docs.kalshi.com brand favicon (raster only)
@@ -45,6 +49,8 @@ export const BRANDS = {
   phoenix: b("Phoenix", "https://phoenix.trade", "/brands/phoenix.svg", 16),
   world: b("World", "https://world.xyz", "/brands/world.webp"),
   privy: b("Privy", "https://www.privy.io", "/brands/privy.svg", 14),
+  solflare: b("Solflare", "https://solflare.com", "/brands/solflare.svg", 17),
+  phantom: b("Phantom", "https://phantom.com", "/brands/phantom.svg", 21),
   polymarket: b("Polymarket", "https://polymarket.com", "/brands/polymarket.svg"),
   hyperliquid: b("Hyperliquid", "https://hyperfoundation.org", "/brands/hyperliquid.svg", 23),
   kalshi: b("Kalshi", "https://kalshi.com", "/brands/kalshi.webp", 18, { fill: true }),

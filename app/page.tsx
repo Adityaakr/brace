@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MarketingHeader } from "./_components/SiteHeader";
+import { RevealOnce } from "./_components/motion/RevealOnce";
 import { Faq, FinalCta, Hero, LandingFooter, LiveSections, Proof, Roadmap, Security, Sources, Venue, Who, WhySolana } from "./_components/landing/sections";
 import { WorldSection } from "./_components/landing/WorldSection";
 import { SITE_DESCRIPTION, SITE_TITLE } from "./_lib/headline";
@@ -38,7 +39,8 @@ export const metadata: Metadata = {
  */
 export default function Landing() {
   return (
-    <div data-marketing="" className={s.root}>
+    <div data-marketing="" data-reveal-once="" className={s.root}>
+      <RevealOnce />
       <MarketingHeader />
       <Hero />
       <Suspense fallback={<div className={s.tickerWrap} style={{ minHeight: 112 }} aria-busy="true" />}>

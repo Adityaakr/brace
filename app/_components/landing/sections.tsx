@@ -121,11 +121,11 @@ export function Hero() {
         <Suspense fallback={<HeroTag />}>
           <NextEventTag />
         </Suspense>
-        <h1 id="hero-h" className={`${s.h1} rise-text`}>
+        <h1 id="hero-h" className={s.h1}>
           <span className="sr-only">Brace Markets: </span>
           {HEADLINE}
         </h1>
-        <p className={`${s.heroSub} rise-text`}>
+        <p className={s.heroSub}>
           Earnings, token unlocks, options expiries, central banks on the other side of the world, jobs reports: something
           scheduled moves your market almost every day. Brace Markets marks each one on the chart, shows you what the crowd
           expects, and tells you the odds it liquidates your position before you place&nbsp;the&nbsp;trade. Trade the perp on Phoenix and the
@@ -134,8 +134,8 @@ export function Hero() {
         <Suspense fallback={<p className={s.heroLive} aria-hidden="true" />}>
           <HeroLive />
         </Suspense>
-        <div className={`${s.ctas} rise rise-4`}>
-          <Link href="/trade/SOL" className="btn btn-primary btn-lg">
+        <div className={`${s.ctas} enter e4`}>
+          <Link href="/trade/SOL" className="btn btn-primary btn-lg sheen">
             Start trading <Icon name="arrow" size={17} className="arrow" />
           </Link>
           <Link href="/markets" className="btn btn-lg">
@@ -144,7 +144,7 @@ export function Hero() {
         </div>
         <BuiltOn />
       </div>
-      <div className={`page ${s.dashWrap}`}>
+      <div className={`page ${s.dashWrap} enter e6`}>
         <div className={s.dashGlow} aria-hidden="true">
           <span className={s.dashGlowL} />
           <span className={s.dashGlowR} />
@@ -157,7 +157,7 @@ export function Hero() {
 
 function HeroTag({ children, count }: { children?: React.ReactNode; count?: number }) {
   return (
-    <span className={`${s.tag} rise`}>
+    <span className={`${s.tag} enter`}>
       <span className={s.tagChip}>
         <span className="live-dot" aria-hidden="true" /> Live
       </span>
@@ -190,7 +190,7 @@ async function HeroLive() {
   if (!h) return <p className={s.heroLive} aria-hidden="true" />;
   const r = L ? rungAt(L, 20) : null;
   return (
-    <p className={`${s.heroLive} rise rise-4`}>
+    <p className={`${s.heroLive} enter e3`}>
       <span>
         Next: <Link href={h.href}>{h.row.title}</Link> in <Countdown to={iso(h.row.at)} serverNow={now} className="num" />.
       </span>{" "}
@@ -198,9 +198,13 @@ async function HeroLive() {
         <span>
           A {L.symbol} long at {r.leverage}x has{" "}
           <strong className="num" data-band-text={band(r.long.event)}>
-            {fmtProb(r.long.event)}
+            <Ticker value={fmtProb(r.long.event)} on="load" />
           </strong>{" "}
-          liq odds through it, against <strong className="num">{fmtProb(r.long.quiet)}</strong> on a quiet afternoon.
+          liq odds through it, against{" "}
+          <strong className="num">
+            <Ticker value={fmtProb(r.long.quiet)} on="load" />
+          </strong>{" "}
+          on a quiet afternoon.
         </span>
       ) : null}
     </p>
@@ -2297,7 +2301,7 @@ export function FinalCta() {
           Sign in, deposit USDC and see the odds before every trade. It takes under a minute, and you sign every transaction yourself.
         </p>
         <div className={s.ctas} style={{ justifyContent: "flex-start" }}>
-          <Link href="/trade/SOL" className="btn btn-primary btn-lg">
+          <Link href="/trade/SOL" className="btn btn-primary btn-lg sheen">
             Start trading <Icon name="arrow" size={17} className="arrow" />
           </Link>
           <Link href="/app" className="btn btn-lg">
