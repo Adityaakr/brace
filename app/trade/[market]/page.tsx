@@ -58,7 +58,7 @@ async function Body({ params }: Pick<PageProps<"/trade/[market]">, "params">) {
   const asset = roundAsset(sym);
   const worldCard = asset ? (
     <Suspense fallback={null}>
-      <WorldRoundsServer asset={asset} />
+      <WorldRoundsServer asset={asset} compact />
     </Suspense>
   ) : null;
   return <Terminal data={data} book={book} deck={deck} world={worldCard} />;

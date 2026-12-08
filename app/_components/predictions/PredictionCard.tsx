@@ -136,7 +136,7 @@ export function PredictionCard({ c, now, lead = false }: { c: PredCard; now: num
 
       <footer className={s.cardFoot}>
         <a href={c.lead.url} target="_blank" rel="noreferrer">
-          Open on <SourceBadge source={c.lead.source} label={SOURCE_LABEL[c.lead.source]} /> ↗
+          Odds data from <SourceBadge source={c.lead.source} label={SOURCE_LABEL[c.lead.source]} /> ↗
         </a>
         {c.event ? <Link href={c.event.href}>Event page →</Link> : c.underlying ? <Link href={tradeHref(c.underlying.symbol)}>Trade {c.underlying.symbol} →</Link> : null}
       </footer>

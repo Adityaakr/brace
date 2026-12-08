@@ -19,6 +19,8 @@ const HEARTBEAT_MS = 15_000;
  * ever talks to Brace. Display only: a buy always re-quotes on World's
  * Order API first, as World's docs require.
  */
+const MARKET_TICKER = /^WX[A-Z0-9]+-[A-Z0-9]+-[A-Z0-9]+$/;
+
 export async function GET(req: NextRequest) {
   await connection();
   let tickers: string[];
@@ -26,7 +28,9 @@ export async function GET(req: NextRequest) {
     const raw = (req.nextUrl.searchParams.get("tickers") ?? "").split(",").filter(Boolean);
     if (!raw.length) throw new BadRequest("tickers is required");
     if (raw.length > MAX_STREAM_TICKERS) throw new BadRequest(`at most ${MAX_STREAM_TICKERS} tickers`);
+    // Market tickers only (World's are WX…-<event>-<market>), so junk cannot take the hub's subscription slots.
     tickers = [...new Set(raw.map(parseTicker))];
+    if (tickers.some((t) => !MARKET_TICKER.test(t))) throw new BadRequest("tickers must be World market tickers like WXSOL15M-26DEC081200-15");
     const w = world();
     if (!w.configured) throw new WorldError("unavailable", w.config.reason ?? "World is not configured on this deployment.", 503);
   } catch (err) {
@@ -63,7 +67,8 @@ export async function GET(req: NextRequest) {
         }
       }
       stop = end;
-      write(`retry: 2000\n\n`);
+      // ready first: subscribing replays each ticker's last tick at once, and those follow it.
+      write(`retry: 2000\n\nevent: ready\ndata: ${JSON.stringify({ tickers })}\n\n`);
       try {
         unsub = priceHub().subscribe(tickers, onTick);
       } catch {
@@ -71,7 +76,6 @@ export async function GET(req: NextRequest) {
         end();
         return;
       }
-      write(`event: ready\ndata: ${JSON.stringify({ tickers })}\n\n`);
       req.signal.addEventListener("abort", end, { once: true });
     },
     cancel() {

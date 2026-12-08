@@ -151,7 +151,7 @@ export function QuestionRow({ c, now, trend }: { c: PredCard; now: number; trend
           ) : null}
           <div className={x.actions}>
             <a href={c.lead.url} target="_blank" rel="noreferrer" className="btn btn-sm">
-              Open on <SourceBadge source={c.lead.source} label={SOURCE_LABEL[c.lead.source]} /> ↗
+              Odds data from <SourceBadge source={c.lead.source} label={SOURCE_LABEL[c.lead.source]} /> ↗
             </a>
             {c.event ? (
               <Link href={c.event.href} className="btn btn-sm" prefetch={false}>

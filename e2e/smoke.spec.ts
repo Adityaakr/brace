@@ -53,8 +53,10 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
   await expect(page.getByText(/safe \d+x|fastest perps venue|multiplies the two/i)).toHaveCount(0);
   await expect(page.locator("#how").getByText("Live: Timeout", { exact: true })).toBeAttached();
   await expect(page.locator("#how").getByText(/^Also live: Hedge and Floor bought on World/)).toBeAttached();
-  // World, the venue: its live rounds sit on the landing, with the Chainlink settlement stated.
-  await expect(page.locator("#world")).toContainText(/Chainlink/);
+  // World, the venue: with a key its live rounds sit on the landing, with the Chainlink settlement stated; without one the section is absent.
+  const world = (await (await page.request.get("/api/world/status")).json()) as { configured: boolean };
+  if (world.configured) await expect(page.locator("#world")).toContainText(/Chainlink/);
+  else await expect(page.locator("#world")).toHaveCount(0);
 
   // More in the app: Fix my odds and alerts, each with its way in.
   const more = page.locator("#tour article");

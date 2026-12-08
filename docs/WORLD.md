@@ -29,7 +29,7 @@ World's price websocket needs the API key, so the browser never opens it. `lib/w
 - Subscriptions are reference-counted per ticker; the last tick is replayed to a new listener, so a card is live at once.
 - World repeats an unchanged quote every slot (about 400 ms). The hub forwards a tick only when a price moved, so idle rounds cost the browser nothing (see docs/PERF.md).
 - Reconnects back off from 500 ms to 15 s with jitter and re-subscribe; the socket closes 20 s after its last listener leaves.
-- Limits: 16 tickers per browser stream, 400 per hub. The SSE response lives 240 s (`maxDuration` 300); `EventSource` reconnects on its own (`retry: 2000`). A heartbeat comment every 15 s keeps proxies from closing it. The card closes the stream while the tab is hidden.
+- Limits: 16 tickers per browser stream, World market tickers only (`WX…-<event>-<market>`; anything else is a 400 before World is touched), 400 per hub. The SSE response lives 240 s (`maxDuration` 300); `EventSource` reconnects on its own (`retry: 2000`). A heartbeat comment every 15 s keeps proxies from closing it. The card closes the stream while the tab is hidden.
 
 ## Units
 
@@ -53,7 +53,7 @@ The browser talks only to Brace's `/api/world/*`. Those routes call World with `
 |---|---|
 | `GET /api/world/status` | configured or not, in words |
 | `GET /api/world/rounds?asset=SOL` | the open 5-minute, 15-minute and 1-hour rounds (`s-maxage=2`) |
-| `GET /api/world/stream?tickers=A,B` | server-sent events: `ready`, then `tick` per price change, `down` if World's socket refuses; heartbeat every 15 s |
+| `GET /api/world/stream?tickers=A,B` | server-sent events: `ready`, then each ticker's last tick and a `tick` per price change, `down` if World's socket refuses; heartbeat every 15 s |
 | `GET /api/world/event/<ticker>` | an event with its markets (10 s cache) |
 | `GET /api/world/history/<ticker>?range=1d\|7d\|30d` | probability history |
 | `GET /api/world/positions?wallet=` | a wallet's positions (no-store) |

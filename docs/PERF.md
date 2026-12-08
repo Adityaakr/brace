@@ -1760,3 +1760,53 @@ The captain preferred the landing as it was before the split (`d2ac541`), so the
 The extra bytes are below the fold and stream in after the hero's shell, so first paint and LCP do not move. The live sections still share one `getLanding` read per request, and Venue still reads the stored scan.
 
 The hero overlap was a cascade bug, not a layout one. The global `.page { margin: 0 auto }` loads after `landing.module.css` in production, so `.dashWrap`'s 104 px top margin computed to 0. The dashboard sat flush against the logo rows, with its glow line through them. The footer's `padding-block` was lost the same way. Both rules now use two classes. The gap between the logo rows and the dashboard measures 104 px at 1440 and 1280 and 72 px at 390, and `e2e/smoke.spec.ts` asserts at least 48 px.
+
+## World as the venue: Up/Down rounds, the price relay, Jupiter odds data — brace-world-jupiter
+
+### The price relay (`pnpm bench`, `lib/world/world.bench.ts`)
+
+World's `world_prices` websocket repeats an unchanged quote every Solana slot (about 400 ms). The bench replays 60 s of the real feed for the three open SOL rounds (813 frames, recorded 2026-12-08, `lib/world/__fixtures__/ws-sol-60s.json`). It compares a naive relay (one upstream socket per browser, every frame forwarded) with the shipped hub (`lib/world/stream.ts`: one socket per server instance, ref-counted subscriptions, a frame forwarded only when a price moved).
+
+| viewers | design | upstream sockets | SSE frames / 60 s | SSE KB / 60 s | KB per viewer-minute |
+|---|---|---|---|---|---|
+| 1 | naive: a socket per browser, every frame | 1 | 813 | 116 | 116.4 |
+| 1 | shipped: one hub, changes only | 1 | 207 | 29 | 29.3 |
+| 50 | naive | 50 | 40,650 | 5,819 | 116.4 |
+| 50 | shipped | 1 | 10,350 | 1,466 | 29.3 |
+
+So 75% fewer frames and bytes per viewer, and World sees one socket per instance however many browsers watch. CPU is small either way: replaying the whole minute through the hub costs 0.55 ms for one viewer and 4.5 ms for fifty (p50); `parseTick` is 0.5 µs a frame. The browser also closes its stream while the tab is hidden.
+
+### Jupiter as the first odds source
+
+| Read (live, same minute) | Bytes | Time (3 reads) |
+|---|---|---|
+| Jupiter `/events/POLY-770450?includeMarkets=true` (Fed) | 11.9 KB | 0.49, 0.27, 0.28 s |
+| Polymarket Gamma `/events?series_id=35…&limit=1` (Fed) | 28.0 KB | 0.49, 0.45, 0.42 s |
+| Jupiter `/events/search` (cached 5 min) | 5.5 KB | 0.30 s |
+
+Jupiter's event is 57% smaller than Gamma's for the same book, and when Jupiter answers, the board drops Polymarket's copy, so the event page reads one book instead of two. Parsing is not a cost: `parseHits` + `pickHit` 0.8 µs, `toGammaEvent` 1.9 µs (p50).
+
+### Routes (`scripts/measure-ui.mjs`, phone profile, same session, `BRACE_DEV_COUNTRY=IN`, World key set)
+
+A is `3a37bf5` (before this work). B is `5ebc381`: rounds cards on the landing, trade, event and Predictions pages, with the ticket bundled into the card. C is this change: the ticket (quote, order and wallet code) moved to `WorldRoundTicket.tsx` and loaded with `next/dynamic` on the first pick, preloaded when the pointer reaches Up or Down. Each cell is two runs; the load average was 2.3–4.7.
+
+| Route | | HTML gz | Server p50 | Client JS | CSS | LCP (two runs) |
+|---|---|---|---|---|---|---|
+| `/` | A | 88.1–89.5 KB | 31–32 ms | 178.6 KB | 59.0 KB | 976, 956 ms |
+| | B | 93.2–93.6 KB | 34 ms | 188.3 KB | 61.2 KB | 964, 976 ms |
+| | C | 93.2–93.5 KB | 33–40 ms | 182.3 KB | 59.8 KB | 976, 964 ms |
+| `/trade/SOL` | A | 36.3–36.5 KB | 19–20 ms | 277.9 KB | 69.2 KB | 1092, 1048 ms |
+| | B | 38.4–38.8 KB | 20–24 ms | 297.3 KB | 70.7 KB | 1068, 1048 ms |
+| | C | 38.8 KB | 20–36 ms | 284.2 KB | 70.0 KB | 1084, 1076 ms |
+| `/e/fed-2026-12-09` | A | 30.5–30.6 KB | 14 ms | 172.2 KB | 67.8 KB | 972, 984 ms |
+| | B | 32.8–33.2 KB | 15–30 ms | 191.0 KB | 69.3 KB | 1036, 1052 ms |
+| | C | 32.4–33.6 KB | 15–19 ms | 178.3 KB | 68.7 KB | 1044, 972 ms |
+| `/predictions` | A | 54.8 KB | 23–27 ms | 171.3 KB | 63.2 KB | 1156, 1156 ms |
+| | B | 56.8–57.3 KB | 26 ms | 181.6 KB | 65.4 KB | 1220, 1220 ms |
+| | C | 56.6–56.9 KB | 27 ms | 174.9 KB | 64.1 KB | 1156, 1164 ms |
+
+- Splitting out the ticket took 6–19 KB of client JS off every route with a rounds card. What remains over A (3.6–6.4 KB) is the card itself and its `EventSource`.
+- LCP is back to A's on `/predictions` and within run-to-run noise on `/` and `/trade/SOL`.
+- The rounds card renders on the server from a 4 s cached read and waits at most 1.2 s for World before handing off to the browser, so World cannot hold a page. It is in its own `Suspense`, after `requestNow()`, so no page is prerendered with a stale round.
+- One C run of `/trade/SOL` read 5–9 s on the server; the reruns read 20–36 ms. That is the Phoenix-bound swing noted under the trade deck, not the card: World's read is capped at 1.2 s.
+- The trade page uses the compact card (each round's odds beside its details, 155 px instead of 250 px), so the Phoenix chart, book and ticket stay above the fold at 1440×1000.

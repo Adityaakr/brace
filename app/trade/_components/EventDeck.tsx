@@ -549,11 +549,11 @@ function CrowdCard({ swap, deck, e, side, lev, p, now }: { swap: boolean; deck: 
       <footer className={d.cardFoot}>
         {c ? (
           <a href={c.url} target="_blank" rel="noreferrer">
-            Open on <SourceBadge source={c.source} label={SOURCE_LABEL[c.source]} /> ↗
+            Odds data from <SourceBadge source={c.source} label={SOURCE_LABEL[c.source]} /> ↗
           </a>
         ) : t ? (
           <a href={t.url} target="_blank" rel="noreferrer">
-            Open on <SourceBadge source={t.source} label={SOURCE_LABEL[t.source]} /> ↗
+            Odds data from <SourceBadge source={t.source} label={SOURCE_LABEL[t.source]} /> ↗
           </a>
         ) : (
           <span />

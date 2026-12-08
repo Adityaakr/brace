@@ -4,8 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { applyTick, settlementLine, WINDOW_LABEL, type PriceTick, type RoundWindow, type UpDownBoard, type UpDownRound } from "@/lib/world/updown";
 import { fmtProb } from "../../_lib/format";
 import { SourceBadge } from "../SourceBadge";
-import { useWorldCoverPanel, WorldCoverAction, WorldCoverDetails } from "./WorldCover";
-import type { WorldCoverArgs } from "./useWorldCover";
+import dynamic from "next/dynamic";
 import s from "./rounds.module.css";
 
 /**
@@ -25,7 +24,9 @@ import s from "./rounds.module.css";
 
 type Link = "connecting" | "live" | "off";
 
-const PAYOUTS = [10, 25, 50, 100] as const;
+const loadTicket = () => import("./WorldRoundTicket").then((m) => m.Ticket);
+/** Quote and wallet code load on the first pick, not with the card. */
+const Ticket = dynamic(loadTicket, { ssr: false, loading: () => <p className="small muted">Asking World…</p> });
 
 export function WorldRounds({ asset, initial, restricted, compact = false }: { asset: string; initial: UpDownBoard | null; restricted: string | null; compact?: boolean }) {
   const [board, setBoard] = useState<UpDownBoard | null>(initial);
@@ -196,7 +197,7 @@ function Round({ r, now, restricted, pick, onPick }: { r: UpDownRound; now: numb
       <p className={`${s.beat} small`}>
         Price to beat <strong className="num">{r.priceToBeat !== null ? `$${beat(r.priceToBeat)}` : "—"}</strong>
       </p>
-      <div className={s.odds}>
+      <div className={s.odds} onPointerEnter={restricted ? undefined : () => void loadTicket()} onFocus={restricted ? undefined : () => void loadTicket()}>
         <button
           type="button"
           className={s.up}
@@ -223,36 +224,5 @@ function Round({ r, now, restricted, pick, onPick }: { r: UpDownRound; now: numb
         </button>
       </div>
     </li>
-  );
-}
-
-function Ticket({ r, up, payout, setPayout, onClose }: { r: UpDownRound; up: boolean; payout: number; setPayout: (n: number) => void; onClose: () => void }) {
-  const args: WorldCoverArgs = useMemo(
-    () => ({ kind: "updown", eventId: `world-${r.asset.toLowerCase()}-${r.windowMin}`, side: up ? "long" : "short", symbol: r.asset, market: r.ticker, payoutUsd: payout, slippageBps: 100 }),
-    [r.asset, r.windowMin, r.ticker, up, payout],
-  );
-  const p = useWorldCoverPanel(args);
-  return (
-    <div className={s.ticket} data-testid="world-ticket">
-      <div className={s.ticketHead}>
-        <strong className="small">
-          Buy {up ? "Up" : "Down"} · {r.asset} {WINDOW_LABEL[r.windowMin as RoundWindow] ?? `${r.windowMin} min`}
-        </strong>
-        <div className="seg" role="group" aria-label="Payout if it wins">
-          {PAYOUTS.map((v) => (
-            <button key={v} type="button" aria-pressed={payout === v} onClick={() => setPayout(v)}>
-              Win ${v}
-            </button>
-          ))}
-        </div>
-        <button type="button" className="btn btn-sm" onClick={onClose} aria-label="Close the World ticket">
-          ✕
-        </button>
-      </div>
-      <WorldCoverDetails p={p} />
-      <div className="row wrap">
-        <WorldCoverAction p={p} demo={false} authority={null} label={`Buy ${up ? "Up" : "Down"}`} />
-      </div>
-    </div>
   );
 }

@@ -36,7 +36,7 @@ test.describe("predictions page", () => {
     const all = await list.count();
     const first = list.first();
     await first.locator("summary").click();
-    await expect(first.getByRole("link", { name: /Open on/ })).toBeVisible();
+    await expect(first.getByRole("link", { name: /Odds data from/ })).toBeVisible();
     await page.getByLabel("Sort by").selectOption("volume");
     await expect(list).toHaveCount(all);
   });
