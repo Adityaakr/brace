@@ -19,7 +19,8 @@
     "design": "how the code is built; read the code to check",
     "pending": "built and scheduled, not yet happened",
     "not-yet": "not done; stated so nobody has to find it",
-    "historical": "a replay of the model on past data; never added to live counts"
+    "historical": "a replay of the model on past data; never added to live counts",
+    "lost": "happened, but its stored record can no longer be read; kept so nobody relies on the link"
   },
   "links": {
     "live": "https://bracemarkets.com",
@@ -291,8 +292,8 @@
     },
     {
       "id": "first-live-receipt",
-      "claim": "The receipts loop has settled a live release: 50 minutes before the Dec 4 jobs report it froze the window liq odds of 626 open Phoenix positions from 86 wallets ($15.4M of open interest), then scored them on the real one-minute path: 0.4 touches expected, 1 happened (Brier 0.001). The snapshot is in Brace's storage; it predates the memo commitments, so it is not fixed on chain.",
-      "status": "live",
+      "claim": "The receipts loop settled a live release: 50 minutes before the Dec 4 jobs report it froze the window liq odds of 626 open Phoenix positions from 86 wallets ($15.4M of open interest), then scored them on the real one-minute path: 0.4 touches expected, 1 happened (Brier 0.001). The snapshot predates the memo commitments, so it is not fixed on chain, and it was kept in a Vercel Blob store that was suspended on Dec 8 2026 and can no longer be read, so the receipt page no longer shows it.",
+      "status": "lost",
       "evidence": [
         {
           "label": "Receipt",
@@ -307,7 +308,7 @@
           "path": "docs/RECEIPTS.md"
         }
       ],
-      "check": "Open https://bracemarkets.com/r/jobs-2026-12-04"
+      "check": "Open https://bracemarkets.com/r/jobs-2026-12-04: it shows no snapshot. Storage since Dec 8: docs/RECEIPTS.md#storage"
     },
     {
       "id": "tests-and-ci",

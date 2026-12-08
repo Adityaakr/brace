@@ -410,8 +410,9 @@ The live record has begun: the Dec 4 jobs report froze 626 Phoenix
 positions ($15.4M of open interest) 50 minutes before the print; the model
 expected 0.4 touches and 1 happened (Brier 0.001,
 [`/r/jobs-2026-12-04`](https://bracemarkets.com/r/jobs-2026-12-04)).
-That snapshot sits in Brace's own storage: it predates the memo
-commitments, so nothing on chain fixes it in time. Details,
+That snapshot predates the memo commitments, so nothing on chain fixes it
+in time, and it was kept in a Vercel Blob store that was suspended on Dec 8
+and can no longer be read: the receipt page no longer shows it. Details,
 v1 → v2.1 and every caveat: [MODEL.md](docs/MODEL.md),
 [BACKTEST.md](docs/BACKTEST.md). Reproduce offline:
 `pnpm backtest --windows`.
@@ -680,7 +681,7 @@ one:
 | `BRACE_ATTEST_SECRET` | Buying on World (residence check and order tokens) |
 | `NEXT_PUBLIC_PRIVY_APP_ID` | Sign-in with email, Google or X; without it the header connects a wallet directly (Wallet Standard) |
 | `BRACE_AI_ENABLED`, `ANTHROPIC_API_KEY` | Brace AI |
-| `BLOB_READ_WRITE_TOKEN`, `CRON_SECRET`, `SOLANA_RPC_URL`, `BRACE_COMMIT_SECRET_KEY` | Receipts, the board and memo commitments ([JUDGING-WEEK.md](docs/JUDGING-WEEK.md)) |
+| `BRACE_STORE=postgres` + `DATABASE_URL`, `CRON_SECRET`, `SOLANA_RPC_URL`, `BRACE_COMMIT_SECRET_KEY` | Receipts, the board and memo commitments: storage is Postgres on Railway ([RECEIPTS.md](docs/RECEIPTS.md#storage), [JUDGING-WEEK.md](docs/JUDGING-WEEK.md)) |
 | `RESEND_API_KEY`, `TELEGRAM_BOT_TOKEN`, VAPID keys | Alerts |
 
 The full list is in [`.env.example`](.env.example). Brace AI is off unless

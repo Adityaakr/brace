@@ -143,9 +143,18 @@ browser and checks it against the memo. How it works: [RECEIPTS.md](RECEIPTS.md#
 
 | Release | Commit window (UTC) | Signature |
 |---|---|---|
-| US trade balance `trade-2026-12-08` | Dec 8 12:30–13:10 | pending. It moves only FX markets; with no FX positions open its snapshot holds zero quotes, and the empty set is still committed |
+| US trade balance `trade-2026-12-08` | Dec 8 12:30–13:10 | missed. Brace's store (Vercel Blob) was suspended through the window, so nothing could be frozen or committed |
 | Fed decision `fed-2026-12-09` | Dec 9 18:00–18:40 | pending. The first commitment with positions in it |
 | US CPI `cpi-2026-12-10` | Dec 10 12:30–13:10 | pending |
+
+Where the commitments live: since Dec 8 2026 (about 14:30 UTC), the
+commitment record and the committed JSON are kept in Postgres on Railway
+(project `brace-storage`), read by `/api/receipts/<event>/commitment` and
+`/committed`. The site stays on Vercel. A Railway cron ticks the loop every 5
+minutes, so the commit windows no longer depend on Vercel Hobby crons or
+GitHub's scheduler ([RECEIPTS.md](RECEIPTS.md#storage)). Before that the
+store was Vercel Blob, which was suspended on the Hobby plan, and the route
+answered 503.
 
 Schedule: [JUDGING-WEEK.md](JUDGING-WEEK.md). Check from a terminal:
 
@@ -154,11 +163,11 @@ curl -s "https://bracemarkets.com/api/receipts/fed-2026-12-09/commitment?chain=1
 # {"commitment":null} until the memo lands; then the signature, memo and block time
 ```
 
-The receipts loop already runs off chain: the Dec 4 jobs report froze 626
-Phoenix positions 50 minutes before the print (in Brace's storage, not
-committed on chain) and settled after it (expected
-0.4 touches, 1 happened), on
-[`/receipts`](https://bracemarkets.com/receipts).
+The receipts loop already ran off chain before this: the Dec 4 jobs report
+froze 626 Phoenix positions 50 minutes before the print (not committed on
+chain) and settled after it (expected 0.4 touches, 1 happened). That
+snapshot and receipt were in the Vercel Blob store, which can no longer be
+read, so `/r/jobs-2026-12-04` no longer shows them.
 
 ## 7. User trades relayed by Brace (mainnet)
 

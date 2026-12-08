@@ -22,7 +22,7 @@ receipt:                                                                        
 | Read positions, collateral, Phoenix liquidation prices | `GET /v1/trader/state/{owner}` + one `GET /v1/markets/stats/latest` for every mark | 1 per wallet + 1 |
 | Quote | `lib/odds` `computeLiqOdds` per position the event moves | CPU only |
 | Where the market prices the event (information only) | Off by default. Only with `KALSHI_PUBLIC_DISPLAY=1` (Kalshi's written consent): Kalshi public REST `KXPAYROLLS`, `KXFEDDECISION`, `KXCPIYOY`, `KXSOLD`, `KXBTCD` | 0 (3-5 when on) |
-| Store the snapshot (lines, board, inputs, coverage, I/O stats) | Vercel Blob | 1 write |
+| Store the snapshot (lines, board, inputs, coverage, I/O stats) | Brace store (Postgres on Railway) | 1 write |
 | Realized path | Phoenix `GET /v1/candles_v2/{symbol}?timeframe=1m`, mark high/low (Phoenix liquidates on mark) | 1 per quoted symbol |
 | Receipt + tally | `receipt.ts`: touch per level, Brier, log loss, reliability buckets, expected vs realized touches (event and quiet model), USD-weighted | 1-2 writes |
 
@@ -45,10 +45,15 @@ wallets in the latest stored snapshot and says so in `coverage.source`.
 
 ## Storage
 
-Vercel Blob, **private** store `brace-receipts` (iad1), connected to the
-`brace` project (`BLOB_READ_WRITE_TOKEN`). One JSON document per record:
+Since Dec 8 2026, a Postgres database on Railway (project `brace-storage`,
+service `Postgres`, PostgreSQL 18), behind the `Store` interface in
+`lib/receipts/store.ts` (`lib/receipts/store-pg.ts`). The site stays on
+Vercel; the `brace` project reaches the database over Railway's TCP proxy
+with TLS, as a dedicated login role `brace_app` (not the superuser). Vercel
+env, Production and Preview: `BRACE_STORE=postgres` and `DATABASE_URL`
+(sensitive). Every record is one JSON document under a fixed key:
 
-| Key (under `brace/`) | Written by | Size (live book) |
+| Key | Written by | Size (live book) |
 |---|---|---|
 | `events/<eventId>/snapshot.json` | snapshot | ~350 KB for ~720 positions |
 | `events/<eventId>/receipt.json` | receipt | similar, plus compact paths |
@@ -58,11 +63,48 @@ Vercel Blob, **private** store `brace-receipts` (iad1), connected to the
 | `events/<eventId>/committed-<sha16>.json` | commit | the committed quotes (content-addressed by their hash) |
 | `ops/alerts/<eventId>/<step>.json` | watch | when an ops alert last reached someone |
 
-Why Blob: three documents per event, written whole by one cron step and never
-read-modify-written concurrently, so a key-value document store is all that
-is needed. The tally is recomputed from every receipt each time, so retries
-and duplicate triggers converge. No schema, no migrations, no connection
-pool. Locally, without a token, `.data/` is used; tests use memory.
+Alerts, Timeout restore reminders, usage shards and the venue scan use the
+same store under their own prefixes (`alerts/`, `timeout/`, `usage/`,
+`venue/`).
+
+The table is one row per document: `brace_store(key text COLLATE "C" PRIMARY
+KEY, value text, updated_at)`. The value is kept as text, not `jsonb`, so a
+committed payload reads back byte for byte as it was hashed. Prefix lists are
+a key range on the primary-key index, sorted in the same order as JS `sort()`.
+A write is an upsert of the whole document, and a read on any instance sees
+the last write, so the commit lease (write, wait, read back) works as it did.
+Migrations are ordered in `MIGRATIONS` and run once under an advisory lock,
+on a function's first use of the store or with `pnpm store:migrate`. Each
+function instance holds at most 3 connections, closed after 20 s idle;
+Postgres allows 100, and `brace_app` is capped at 60.
+
+Choosing a backend (`storeBackend`): `BRACE_STORE=postgres|blob|fs` picks
+one; without it a `DATABASE_URL` wins, then a Vercel Blob token, then local
+files under `.data/`. On Vercel with none of them, the store refuses to
+start, and `/api/receipts/<event>/commitment` answers 503. Tests use memory,
+and `lib/receipts/store-pg.test.ts` and `commit-pg.test.ts` run against a
+real Postgres when `BRACE_TEST_DATABASE_URL` is set (CI starts one).
+
+Why a document store: three documents per event, written whole by one cron
+step and never read-modify-written concurrently. The tally is recomputed from
+every receipt each time, so retries and duplicate triggers converge.
+
+**Before Dec 8: Vercel Blob.** The private store `brace-receipts` was
+suspended once the Hobby plan's Blob limits were reached. It still lists its
+57 documents (about 0.97 MB), but every read answers 403, through the SDK
+and the CLI alike, so none could be copied. Among them were the Dec 4 jobs
+report's snapshot and receipt (1 each), 49 usage shards, 3 alert documents,
+the calibration tally and the venue scan. `pnpm store:migrate --from-blob`
+copies a readable Blob store into Postgres, should it ever be readable again.
+
+**Cost and limits.** The Railway workspace is on the Pro plan (active,
+billed monthly, usage-based). This project is a few MB of Postgres, idle
+most of the time (memory is most of the bill), plus a curl container that
+runs for seconds every 5 minutes: an estimated $2 to $5 a month, inside the
+usage the plan already includes. Two things could interrupt it: the
+workspace's billing lapsing or a usage limit being hit (Railway then stops
+the services), and the volume filling up (it holds megabytes). Vercel Hobby
+limits do not apply to the database.
 
 ## Committed on Solana
 
@@ -110,6 +152,7 @@ All triggers call the same idempotent `tick(now)`.
 
 | Trigger | When | Auth |
 |---|---|---|
+| Railway cron (service `brace-cron`, project `brace-storage`) | every 5 min: `/api/cron/receipts` and `/api/cron/minute` | `BRACE_SCHEDULER_SECRET` (a Vercel Production env, accepted by every `/api/cron/*` route besides `CRON_SECRET`) |
 | Vercel Cron (`vercel.json`) | daily at 12:35, 14:40, 18:05, 20:10, 23:00 UTC (placed around 13:30 and 19:00 UTC releases; valid on Hobby, which allows one run per day per job inside its hour) | `CRON_SECRET` (sent by Vercel) |
 | GitHub Actions `receipts-cron.yml` | every 10 min, best effort | repo secret `CRON_SECRET`, repo variable `BRACE_URL`; skips until `BRACE_URL` is set |
 | GitHub Actions `judging-week.yml` | dated runs around Dec 8, 9, 10 and 15 2026 releases: tick, then watch; fails and pages ops on a late step or an unreachable site | as above, plus optional `BRACE_OPS_WEBHOOK_URL`, `TELEGRAM_BOT_TOKEN` secrets and `BRACE_OPS_TELEGRAM_CHAT_ID` variable |
@@ -118,11 +161,22 @@ All triggers call the same idempotent `tick(now)`.
 
 A forced snapshot is never taken once the window has opened.
 
+Why the Railway cron: on Hobby, a Vercel cron fires once a day somewhere
+inside its hour, and GitHub delays or drops scheduled runs (on Dec 6 to 8
+the "every 10 minutes" receipts Action ran about every 11 hours). A 19:00
+UTC release needs its snapshot by 18:05 and its commitment confirmed by
+18:40. The Railway service is the `curlimages/curl` image with cron schedule
+`*/5 * * * *` (Railway's shortest), restart policy never, and variables
+`BRACE_URL` and `BRACE_SCHEDULER_SECRET`. Each run calls both routes in
+parallel and logs their HTTP status, and the next run is skipped while one
+is still running. Every trigger stays idempotent, so the Vercel crons and
+the Actions remain as backups.
+
 ## Operating it
 
 ```bash
 pnpm receipts quote jobs-2026-12-04     # quote the live book, store nothing, print board + I/O
-pnpm receipts snapshot jobs-2026-12-04  # store a snapshot now (local .data/ or Blob with a token)
+pnpm receipts snapshot jobs-2026-12-04  # store a snapshot now (local .data/, or Postgres with DATABASE_URL)
 pnpm receipts settle jobs-2026-12-04    # after the window: receipt + paths
 curl -X POST -H "Authorization: Bearer $CRON_SECRET" \
   -d '{"eventId":"jobs-2026-12-04","forceSnapshot":true}' https://<host>/api/admin/receipts
