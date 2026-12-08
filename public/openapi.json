@@ -1,0 +1,1407 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Brace Markets public API",
+    "version": "1.0.0",
+    "summary": "Read-only, keyless, CORS-open JSON: liquidation odds for Phoenix perp positions through scheduled releases, the release calendar, Phoenix market data, the crowd's odds and venue-wide risk.",
+    "description": "All probabilities are fractions (0.0969 = 9.69%). Liq odds are MODELED, not market prices: every odds object carries its model inputs and modelVersion. Errors are {\"error\": {\"code\", \"message\"}} with a matching HTTP status. Responses are CDN-cached; rate limits are per IP. Human docs: https://github.com/builderbroxd/brace-market/blob/main/docs/API.md",
+    "license": {
+      "name": "See repository",
+      "url": "https://github.com/builderbroxd/brace-market"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://brace-market.vercel.app",
+      "description": "Production, deployed from builderbroxd/brace-market main"
+    }
+  ],
+  "externalDocs": {
+    "description": "llms.txt",
+    "url": "https://brace-market.vercel.app/llms.txt"
+  },
+  "tags": [
+    {
+      "name": "odds",
+      "description": "Brace's modeled liquidation odds"
+    },
+    {
+      "name": "markets",
+      "description": "Phoenix market data"
+    },
+    {
+      "name": "calendar",
+      "description": "Scheduled releases"
+    },
+    {
+      "name": "crowd",
+      "description": "Prediction-market odds, read as data"
+    },
+    {
+      "name": "wallets",
+      "description": "A wallet's positions, read-only"
+    },
+    {
+      "name": "world",
+      "description": "World, the prediction-market venue (app endpoints)"
+    },
+    {
+      "name": "meta",
+      "description": "Usage and Solana Actions"
+    }
+  ],
+  "paths": {
+    "/api/v1/odds": {
+      "get": {
+        "operationId": "getOdds",
+        "summary": "Liq odds for a hypothetical isolated position",
+        "description": "Odds the liquidation price is touched three ways: through the whole hold to the end of the release window (holdThrough, the headline), through the 90-minute release window (window) against a quiet day (quiet), and what the crowd's price ladders imply (crowd). Includes the risk band, safe leverage and every model input. Cache: 1 min. Rate limit: 120/min per IP.",
+        "tags": [
+          "odds"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "description": "Any Phoenix market symbol",
+            "schema": {
+              "type": "string"
+            },
+            "example": "SOL"
+          },
+          {
+            "name": "side",
+            "in": "query",
+            "required": true,
+            "description": "Position side",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "long",
+                "short"
+              ]
+            },
+            "example": "long"
+          },
+          {
+            "name": "leverage",
+            "in": "query",
+            "required": true,
+            "description": "Leverage, 1 to 200",
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "example": 20
+          },
+          {
+            "name": "event",
+            "in": "query",
+            "required": false,
+            "description": "Release id; default is the next release that moves this market",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fed-2026-12-09"
+          },
+          {
+            "name": "price",
+            "in": "query",
+            "required": false,
+            "description": "Entry price; default is Phoenix's mark",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "notional",
+            "in": "query",
+            "required": false,
+            "description": "Position notional in USD; picks the leverage tier",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Odds"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/wallet/{address}": {
+      "get": {
+        "operationId": "getWallet",
+        "summary": "A Phoenix wallet's positions and liq odds through every release it is exposed to",
+        "description": "address is the owner wallet or a Phoenix trader account (resolved to the owner; resolvedFrom says so). Events: the near-term slate (next 21 days, at least three); events=all quotes every scheduled release. Cache: 15 s; a copy up to 5 minutes old is served with stale: true when Phoenix throttles. Rate limit: 60/min per IP.",
+        "tags": [
+          "wallets"
+        ],
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "Solana address (owner wallet or Phoenix trader account)",
+            "schema": {
+              "type": "string"
+            },
+            "example": "J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH"
+          },
+          {
+            "name": "events",
+            "in": "query",
+            "required": false,
+            "description": "all to quote every scheduled release",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Wallet"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/markets": {
+      "get": {
+        "operationId": "listMarkets",
+        "summary": "Every Phoenix market with its next release and event risk",
+        "description": "Leverage tiers, fees, the model's annual vol, live stats, the next scheduled release that moves it, and liq odds for an isolated position at 5x, 10x, 20x and the market's max through that release. Funding rates are fractions, positive = longs pay shorts. Cache: 15 s.",
+        "tags": [
+          "markets"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "description": "One market",
+            "schema": {
+              "type": "string"
+            },
+            "example": "SOL"
+          },
+          {
+            "name": "class",
+            "in": "query",
+            "required": false,
+            "description": "Asset class",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "crypto",
+                "equities",
+                "fx",
+                "commodities"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "asOf": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "statsAvailable": {
+                      "type": "boolean"
+                    },
+                    "markets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/markets/{symbol}/candles": {
+      "get": {
+        "operationId": "getCandles",
+        "summary": "Trade and mark OHLC candles",
+        "description": "Oldest first; the forming bar has final: false. Phoenix liquidates on mark, so both trade and mark OHLC are returned.",
+        "tags": [
+          "markets"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "description": "Phoenix market symbol",
+            "schema": {
+              "type": "string"
+            },
+            "example": "SOL"
+          },
+          {
+            "name": "timeframe",
+            "in": "query",
+            "required": false,
+            "description": "Bar size",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1s",
+                "5s",
+                "1m",
+                "5m",
+                "15m",
+                "30m",
+                "1h",
+                "4h",
+                "1d"
+              ],
+              "default": "1h"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Bars, up to 10,000",
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "default": 500
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "ISO time or epoch ms",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "ISO time or epoch ms",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/markets/{symbol}/trades": {
+      "get": {
+        "operationId": "getTrades",
+        "summary": "Recent trades, newest first",
+        "description": "side is the taker's.",
+        "tags": [
+          "markets"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "description": "Phoenix market symbol",
+            "schema": {
+              "type": "string"
+            },
+            "example": "SOL"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Trades, up to 1,000",
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/markets/{symbol}/orderbook": {
+      "get": {
+        "operationId": "getOrderbook",
+        "summary": "The order book",
+        "description": "Levels [price, size], best first. The last good book up to 10 s old is served if Phoenix throttles.",
+        "tags": [
+          "markets"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "description": "Phoenix market symbol",
+            "schema": {
+              "type": "string"
+            },
+            "example": "SOL"
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "required": false,
+            "description": "Levels per side, up to 500",
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/venue/risk": {
+      "get": {
+        "operationId": "getVenueRisk",
+        "summary": "Venue-wide event risk across every Phoenix trader",
+        "description": "Every active trader in Phoenix's on-chain Global Trader Index and every open position, quoted through each near-term release: oiUsd, atRiskUsd, expectedLiqUsd and its quiet-day counterpart, odds bands, bySymbol and the riskiest positions (wallets shortened). coverage says how many wallets were read and at which mainnet slot. Serves the last stored scan; the first call on a new deployment answers 202 {status: warming}. Cache: 60 s.",
+        "tags": [
+          "odds"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "202": {
+            "description": "Warming: the first scan is running"
+          }
+        }
+      }
+    },
+    "/api/v1/events": {
+      "get": {
+        "operationId": "listEvents",
+        "summary": "Scheduled releases",
+        "description": "Each event carries phase (upcoming, live, done), its 90-minute window and its source. Cache: 1 min.",
+        "tags": [
+          "calendar"
+        ],
+        "parameters": [
+          {
+            "name": "all",
+            "in": "query",
+            "required": false,
+            "description": "1 for the full calendar",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "ISO date/time or epoch ms",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "ISO date/time or epoch ms",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "description": "Comma list: jobs,cpi,fomc,gdp,pce,earnings,…",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fomc,cpi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/calendar": {
+      "get": {
+        "operationId": "getCalendar",
+        "summary": "The release calendar with impact and the markets each release moves",
+        "description": "Default: one week back to 90 days ahead. Rows carry category, impact, the markets they move, a source link, how the date was verified, consensus and prior where known, and crowdKey and eventId links.",
+        "tags": [
+          "calendar"
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "ISO date/time or epoch ms",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "ISO date/time or epoch ms (at most 400 days after from)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "description": "Comma list: rates, inflation, jobs-growth, supply, earnings, crypto, hours, commodities, politics, sports",
+            "schema": {
+              "type": "string"
+            },
+            "example": "rates,inflation"
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "description": "Comma list of Phoenix markets",
+            "schema": {
+              "type": "string"
+            },
+            "example": "SOL,BTC"
+          },
+          {
+            "name": "impact",
+            "in": "query",
+            "required": false,
+            "description": "Minimum impact",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/crowd": {
+      "get": {
+        "operationId": "getCrowd",
+        "summary": "The crowd's odds, read as data",
+        "description": "Prediction-market odds from Jupiter Prediction Markets, Polymarket and Hyperliquid. Data only: Brace buys on World, never on these. Every market carries source, asOf and stale when a failing source is served from cache.",
+        "tags": [
+          "crowd"
+        ],
+        "parameters": [
+          {
+            "name": "topic",
+            "in": "query",
+            "required": false,
+            "description": "One section: fed, central-banks, inflation, jobs, growth, crypto-targets, earnings, politics, sports",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": false,
+            "description": "One tracked question (see catalog=1)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "catalog",
+            "in": "query",
+            "required": false,
+            "description": "1 lists every tracked question",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "description": "With at: questions resolving on a calendar event",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fomc"
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "description": "ISO time or epoch ms of the event",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "description": "Source pick",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "best",
+                "jupiter",
+                "polymarket",
+                "hyperliquid"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/positions/{address}": {
+      "get": {
+        "operationId": "getPositions",
+        "summary": "A wallet's perp positions on every Solana venue Brace reads",
+        "description": "One shape across Phoenix, Jupiter Perps, Pacifica, BULK and Bullet: venue, symbol, side, sizeUsd, entry, mark, liq, leverage, marginMode. Non-Phoenix positions carry odds from the same engine, measured to the venue's own liquidation price. A failing venue is reported in venues[].error.",
+        "tags": [
+          "wallets"
+        ],
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "Solana wallet",
+            "schema": {
+              "type": "string"
+            },
+            "example": "J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH"
+          },
+          {
+            "name": "venue",
+            "in": "query",
+            "required": false,
+            "description": "Comma list: phoenix, jupiter-perps, pacifica, bulk, bullet",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/predictions/{address}": {
+      "get": {
+        "operationId": "getPredictionPositions",
+        "summary": "A wallet's Jupiter prediction-market positions",
+        "description": "Read-only.",
+        "tags": [
+          "wallets"
+        ],
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "Solana wallet",
+            "schema": {
+              "type": "string"
+            },
+            "example": "J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/balances/{address}": {
+      "get": {
+        "operationId": "getBalances",
+        "summary": "SOL and USDC in a wallet, and its Phoenix equity",
+        "description": "Each failing read leaves its field null. CDN-cached 10 s. Rate limit: 90/min per IP.",
+        "tags": [
+          "wallets"
+        ],
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "Solana wallet",
+            "schema": {
+              "type": "string"
+            },
+            "example": "J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/sparks": {
+      "get": {
+        "operationId": "getSparks",
+        "summary": "24 hourly mark closes per symbol",
+        "description": "Up to 60 symbols per call, oldest first.",
+        "tags": [
+          "markets"
+        ],
+        "parameters": [
+          {
+            "name": "s",
+            "in": "query",
+            "required": true,
+            "description": "Comma list of symbols",
+            "schema": {
+              "type": "string"
+            },
+            "example": "SOL,BTC,ETH"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/search": {
+      "get": {
+        "operationId": "getSearchIndex",
+        "summary": "The search index",
+        "description": "Every Phoenix market (symbol, name, class, mark, 24h change) and every calendar row of the next 60 days.",
+        "tags": [
+          "markets"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/stats": {
+      "get": {
+        "operationId": "getStats",
+        "summary": "Brace's usage over the last seven UTC days",
+        "description": "wallets (distinct wallets priced), walletViews, quotes (liq-odds quotes served), phoenixOrders (user-signed Phoenix transactions Brace relayed that confirmed) and worldHedges (World hedges landed), each counted once by its signature, then byDay. Wallets and signatures are kept only as salted digests.",
+        "tags": [
+          "meta"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stats"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/world/status": {
+      "get": {
+        "operationId": "getWorldStatus",
+        "summary": "Whether World is configured on this deployment",
+        "description": "App endpoint.",
+        "tags": [
+          "world"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/world/rounds": {
+      "get": {
+        "operationId": "getWorldRounds",
+        "summary": "World's open Up/Down rounds for an asset",
+        "description": "The open 5-minute, 15-minute and 1-hour rounds with the price to beat (Chainlink open), bid/ask for Up and Down, and the settlement rule. App endpoint.",
+        "tags": [
+          "world"
+        ],
+        "parameters": [
+          {
+            "name": "asset",
+            "in": "query",
+            "required": true,
+            "description": "SOL, BTC, ETH, HYPE or XRP",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SOL",
+                "BTC",
+                "ETH",
+                "HYPE",
+                "XRP"
+              ]
+            },
+            "example": "SOL"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/actions.json": {
+      "get": {
+        "operationId": "getActionsJson",
+        "summary": "Solana Actions rules",
+        "description": "Maps /w/* pages to the Blink.",
+        "tags": [
+          "meta"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/actions/odds": {
+      "get": {
+        "operationId": "getBlink",
+        "summary": "The Solana Action (Blink) for a wallet",
+        "description": "A wallet's worst liq odds through the next release, with a reduce-only cut and a World hedge. Rendered by wallets and X.",
+        "tags": [
+          "meta"
+        ],
+        "parameters": [
+          {
+            "name": "wallet",
+            "in": "query",
+            "required": true,
+            "description": "Solana wallet",
+            "schema": {
+              "type": "string"
+            },
+            "example": "J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "Error": {
+        "description": "Error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "OddsInputs": {
+        "type": "object",
+        "description": "Everything the number used.",
+        "properties": {
+          "annualVol": {
+            "type": "number"
+          },
+          "jumpSd": {
+            "type": "number"
+          },
+          "windowMinutes": {
+            "type": "integer"
+          },
+          "releaseOffsetMinutes": {
+            "type": "integer"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "closed-form",
+              "monte-carlo"
+            ]
+          },
+          "volSource": {
+            "type": "string",
+            "enum": [
+              "realized",
+              "config"
+            ]
+          },
+          "tailDf": {
+            "type": "number"
+          },
+          "jumpSource": {
+            "type": "string",
+            "enum": [
+              "fitted",
+              "scaled",
+              "floor",
+              "prior"
+            ]
+          },
+          "modelVersion": {
+            "type": "string",
+            "example": "2.1.0"
+          }
+        }
+      },
+      "Odds": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "releaseAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "holdThrough": {
+            "type": "number",
+            "description": "Modeled odds the liquidation price trades from now to the end of the event's window, through every release on the way. The headline."
+          },
+          "window": {
+            "type": "number",
+            "description": "Modeled odds through the 90-minute release window."
+          },
+          "quiet": {
+            "type": "number",
+            "description": "The same window with no release."
+          },
+          "releaseAdds": {
+            "type": "number"
+          },
+          "crowd": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "What prediction-market price ladders imply for the same level over the same hold; null with crowdNote when unavailable."
+          },
+          "crowdNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "disagreement": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "risk": {
+            "type": "object",
+            "properties": {
+              "band": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string",
+                "enum": [
+                  "Low",
+                  "Watch",
+                  "High",
+                  "Severe"
+                ]
+              },
+              "basis": {
+                "type": "string"
+              }
+            }
+          },
+          "holdSafeLeverage": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "safeLeverage": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string"
+          },
+          "leverage": {
+            "type": "number"
+          },
+          "distance": {
+            "type": "number"
+          },
+          "liquidationPrice": {
+            "type": "number"
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/OddsInputs"
+          },
+          "modelVersion": {
+            "type": "string"
+          }
+        }
+      },
+      "Wallet": {
+        "type": "object",
+        "properties": {
+          "authority": {
+            "type": "string"
+          },
+          "resolvedFrom": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slot": {
+            "type": "integer"
+          },
+          "hasTraderAccount": {
+            "type": "boolean"
+          },
+          "totalEquity": {
+            "type": "number"
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "odds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "eventId": {
+                  "type": "string"
+                },
+                "positionId": {
+                  "type": "string"
+                },
+                "withEvent": {
+                  "type": "number"
+                },
+                "quiet": {
+                  "type": "number"
+                },
+                "distance": {
+                  "type": "number"
+                },
+                "liquidationPrice": {
+                  "type": "number"
+                },
+                "inputs": {
+                  "$ref": "#/components/schemas/OddsInputs"
+                }
+              }
+            }
+          },
+          "stale": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Stats": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "days": {
+            "type": "integer"
+          },
+          "wallets": {
+            "type": "integer"
+          },
+          "walletViews": {
+            "type": "integer"
+          },
+          "quotes": {
+            "type": "integer"
+          },
+          "phoenixOrders": {
+            "type": "integer"
+          },
+          "worldHedges": {
+            "type": "integer"
+          },
+          "byDay": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    }
+  }
+}

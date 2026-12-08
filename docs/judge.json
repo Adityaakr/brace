@@ -1,0 +1,376 @@
+{
+  "schema": "brace-judge-manifest/1",
+  "name": "Brace Markets",
+  "summary": "The event-risk desk for leveraged traders on Solana: modeled odds that each Phoenix perp position is liquidated through the next scheduled release, next to the crowd's odds, with one-ticket fixes (cut leverage, add margin, hedge on World) signed in the trader's own wallet.",
+  "hackathon": {
+    "name": "Solana Foundation Perps & Prediction Markets",
+    "url": "https://hackathons.solana.com/hackathons/perps-and-prediction-markets",
+    "track": "main",
+    "newProject": true,
+    "firstCommit": "2026-12-03",
+    "commitsByDec8": "over 270"
+  },
+  "asOf": "2026-12-08",
+  "statusKey": {
+    "live": "checked against production on asOf",
+    "onchain-devnet": "transactions on Solana devnet, signatures linked",
+    "local-test": "proven by a test that runs locally or in CI, not on a public cluster",
+    "modeled": "a model output, labelled as modeled in the app and API",
+    "design": "how the code is built; read the code to check",
+    "pending": "built and scheduled, not yet happened",
+    "not-yet": "not done; stated so nobody has to find it"
+  },
+  "links": {
+    "live": "https://brace-market.vercel.app",
+    "repo": "https://github.com/builderbroxd/brace-market",
+    "readme": "https://github.com/builderbroxd/brace-market#readme",
+    "judgePath": "https://github.com/builderbroxd/brace-market#judge-it-in-two-minutes",
+    "llms": "https://brace-market.vercel.app/llms.txt",
+    "llmsFull": "https://brace-market.vercel.app/llms-full.txt",
+    "openapi": "https://brace-market.vercel.app/openapi.json",
+    "onchain": "https://github.com/builderbroxd/brace-market/blob/main/docs/ONCHAIN.md",
+    "selfReview": "https://github.com/builderbroxd/brace-market/blob/main/docs/JUDGE-REVIEW.md",
+    "ci": "https://github.com/builderbroxd/brace-market/actions/workflows/ci.yml",
+    "demoWallet": "https://brace-market.vercel.app/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH"
+  },
+  "claims": [
+    {
+      "id": "live-on-mainnet-data",
+      "claim": "The app runs end to end on live mainnet data: 115 Phoenix markets, World's live rounds and Fed market, and the crowd's odds.",
+      "status": "live",
+      "evidence": [
+        {
+          "label": "Phoenix markets with event risk",
+          "url": "https://brace-market.vercel.app/api/v1/markets"
+        },
+        {
+          "label": "World status",
+          "url": "https://brace-market.vercel.app/api/world/status"
+        },
+        {
+          "label": "World's SOL rounds",
+          "url": "https://brace-market.vercel.app/api/world/rounds?asset=SOL"
+        }
+      ],
+      "check": "curl -s https://brace-market.vercel.app/api/v1/markets | jq .count"
+    },
+    {
+      "id": "liq-odds-per-position",
+      "claim": "Any Phoenix market, side and leverage gets modeled odds of liquidation through the next release (hold-through, the 90-minute window and a quiet day), with every model input in the answer.",
+      "status": "modeled",
+      "evidence": [
+        {
+          "label": "API: a 20x SOL long",
+          "url": "https://brace-market.vercel.app/api/v1/odds?symbol=SOL&side=long&leverage=20"
+        },
+        {
+          "label": "Model",
+          "path": "docs/MODEL.md"
+        },
+        {
+          "label": "Engine",
+          "path": "lib/odds"
+        }
+      ],
+      "check": "curl -s \"https://brace-market.vercel.app/api/v1/odds?symbol=SOL&side=long&leverage=20\" | jq '{holdThrough, window, quiet, risk: .risk.label, inputs}'"
+    },
+    {
+      "id": "any-wallet-read-only",
+      "claim": "Any wallet's Phoenix account can be read without signing in: positions, equity, PnL, and odds through every release each position is exposed to.",
+      "status": "live",
+      "evidence": [
+        {
+          "label": "Demo wallet page",
+          "url": "https://brace-market.vercel.app/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH"
+        },
+        {
+          "label": "Demo wallet API",
+          "url": "https://brace-market.vercel.app/api/v1/wallet/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH"
+        }
+      ],
+      "check": "curl -s https://brace-market.vercel.app/api/v1/wallet/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH | jq '.positions | length'"
+    },
+    {
+      "id": "world-hedge-quote",
+      "claim": "The Neutralize ticket quotes a World hedge for a live position from World's market, re-quoted every 5 seconds, sized to the position.",
+      "status": "live",
+      "evidence": [
+        {
+          "label": "Neutralize on the demo wallet's SOL position",
+          "url": "https://brace-market.vercel.app/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH/n/SOL-0?e=fed-2026-12-09"
+        },
+        {
+          "label": "World integration",
+          "path": "docs/WORLD.md"
+        },
+        {
+          "label": "World client",
+          "path": "lib/world"
+        }
+      ],
+      "check": "Open the Neutralize link and read the Hedge card's live quote."
+    },
+    {
+      "id": "venue-wide-from-chain",
+      "claim": "Every active Phoenix trader is read from Phoenix's on-chain Global Trader Index, with no wallet list, and quoted through each near-term release.",
+      "status": "live",
+      "observed": "137-139 trader authorities, 568 positions, $17.37M of their open interest, Dec 8 2026",
+      "evidence": [
+        {
+          "label": "Venue risk API",
+          "url": "https://brace-market.vercel.app/api/v1/venue/risk"
+        },
+        {
+          "label": "Index decoder",
+          "path": "lib/receipts/discovery.ts"
+        },
+        {
+          "label": "Liquidation board",
+          "url": "https://brace-market.vercel.app/board"
+        }
+      ],
+      "check": "curl -s https://brace-market.vercel.app/api/v1/venue/risk | jq .coverage"
+    },
+    {
+      "id": "timeout-devnet",
+      "claim": "The Timeout program (Pinocchio, SBPF v3) is deployed on devnet and ran its full sign-once plan twice: arm with one signature, a permissionless keeper cuts and restores through delegated orders, close, revoke, and a nonce-guarded fallback. 21 transactions, all succeeded. Phoenix is not on devnet, so the venue there is a stub program that takes Phoenix's instructions; the real Phoenix binary is covered by the fork tests.",
+      "status": "onchain-devnet",
+      "evidence": [
+        {
+          "label": "Program",
+          "url": "https://explorer.solana.com/address/tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82?cluster=devnet"
+        },
+        {
+          "label": "Arm (one signature)",
+          "url": "https://explorer.solana.com/tx/2HjGsTzyiUDW95M6HsE1nozuKSNtvSjyU6bYr9zhQFeuN42kS1RKFT1mRSxgKexTiXRAfdmP4sZKDznXYQPfpB9P?cluster=devnet"
+        },
+        {
+          "label": "Keeper cut",
+          "url": "https://explorer.solana.com/tx/XRedzsz9gyioBdNwgvtumCmyQP4f9US8tZiwYQo9th7Cpj6iyHkY9aRTM8MtTj9aGwPwJsJaJviA2E55revAqdC?cluster=devnet"
+        },
+        {
+          "label": "Keeper restore",
+          "url": "https://explorer.solana.com/tx/61gCUuTYK4RuHRojayJr48ixEvWLpBtR9jWDpwJGtG2Dm3aL3SP1QuUfW7Ug4tnmMfvLnkRt1sJhHkg8PaW4yZdH?cluster=devnet"
+        },
+        {
+          "label": "Guarded fallback",
+          "url": "https://explorer.solana.com/tx/5crDJCea28GmHQfAYga1w7H6sp5VYaVKLxkUcutJfRatJjDLT27DravBGhJamThfM8UWX28q3sfAVBZsrZCRHKmp?cluster=devnet"
+        },
+        {
+          "label": "Every signature",
+          "path": "docs/ONCHAIN.md"
+        },
+        {
+          "label": "Program source",
+          "path": "programs/timeout"
+        }
+      ],
+      "check": "solana confirm -v 2HjGsTzyiUDW95M6HsE1nozuKSNtvSjyU6bYr9zhQFeuN42kS1RKFT1mRSxgKexTiXRAfdmP4sZKDznXYQPfpB9P -u devnet"
+    },
+    {
+      "id": "timeout-phoenix-binary",
+      "claim": "The same Timeout plan passes against Phoenix's real mainnet program binary on a local validator (CPI into PlaceMarketOrderDelegated).",
+      "status": "local-test",
+      "observed": "6 fork tests passed on Dec 8 2026 (arm 25,025 CU, cut 60,098, restore 56,860); the 17-step fork rehearsal passed twice",
+      "evidence": [
+        {
+          "label": "Fork tests",
+          "path": "programs/timeout/tests/fork.rs"
+        },
+        {
+          "label": "Timeout doc",
+          "path": "docs/TIMEOUT.md"
+        }
+      ],
+      "check": "pnpm timeout:test"
+    },
+    {
+      "id": "backtest",
+      "claim": "Replayed on 62 jobs, CPI and Fed releases (Dec 2024 to Nov 2026), the model expected 92.2 touches and 102 happened on Binance spot (ratio 1.11, 95% interval 0.80-1.45); on Phoenix marks 49.3 expected and 45 happened.",
+      "status": "modeled",
+      "evidence": [
+        {
+          "label": "Backtest",
+          "path": "docs/BACKTEST.md"
+        },
+        {
+          "label": "Committed dataset",
+          "path": "docs/calibration/backtest.json"
+        },
+        {
+          "label": "Accuracy page",
+          "url": "https://brace-market.vercel.app/calibration"
+        }
+      ],
+      "check": "pnpm backtest --windows"
+    },
+    {
+      "id": "tests-and-ci",
+      "claim": "884 unit and integration tests (11 skipped), 140 Playwright runs (desktop and mobile), Rust program tests, typecheck and zero-warning lint, run in CI on every push.",
+      "status": "local-test",
+      "evidence": [
+        {
+          "label": "CI",
+          "url": "https://github.com/builderbroxd/brace-market/actions/workflows/ci.yml"
+        },
+        {
+          "label": "Program CI",
+          "path": ".github/workflows/timeout-program.yml"
+        },
+        {
+          "label": "E2E suites",
+          "path": "e2e"
+        }
+      ],
+      "check": "pnpm install && pnpm check"
+    },
+    {
+      "id": "no-custody",
+      "claim": "Brace never holds a user key. Every write is a transaction built and simulated on the server and signed in the user's wallet; World buys carry a 2-minute HMAC order token and the server checks the exact signed bytes before sending.",
+      "status": "design",
+      "evidence": [
+        {
+          "label": "Trade",
+          "path": "docs/TRADE.md"
+        },
+        {
+          "label": "World submit",
+          "path": "app/api/world/submit/route.ts"
+        }
+      ],
+      "check": "Read app/api/world/submit/route.ts and lib/trade."
+    },
+    {
+      "id": "agent-surface",
+      "claim": "Agents get llms.txt, llms-full.txt, an OpenAPI 3.1 spec, this manifest and a keyless CORS-open JSON API; Brace AI answers in-app with eight read-only tools.",
+      "status": "live",
+      "evidence": [
+        {
+          "label": "llms.txt",
+          "url": "https://brace-market.vercel.app/llms.txt"
+        },
+        {
+          "label": "OpenAPI",
+          "url": "https://brace-market.vercel.app/openapi.json"
+        },
+        {
+          "label": "AGENTS.md",
+          "path": "AGENTS.md"
+        },
+        {
+          "label": "Brace AI",
+          "path": "docs/AI.md"
+        }
+      ],
+      "check": "curl -s https://brace-market.vercel.app/openapi.json | jq '.paths | keys'"
+    },
+    {
+      "id": "memo-commitments",
+      "claim": "Before each high-impact release, the hash of every frozen quote is committed on Solana mainnet by memo (brace:quotes:v1:<eventId>:<sha256>), and the receipt re-hashes it in the browser.",
+      "status": "pending",
+      "observed": "No commitment had landed as of Dec 8 2026 08:50 UTC; the first is scheduled for the Dec 8 release window",
+      "evidence": [
+        {
+          "label": "Receipts",
+          "path": "docs/RECEIPTS.md"
+        },
+        {
+          "label": "Commit code",
+          "path": "lib/receipts/commit.ts"
+        },
+        {
+          "label": "Receipts page",
+          "url": "https://brace-market.vercel.app/receipts"
+        }
+      ],
+      "check": "Open https://brace-market.vercel.app/receipts and look for a Solana signature on a receipt."
+    },
+    {
+      "id": "mainnet-user-trades",
+      "claim": "User trades relayed by Brace on mainnet.",
+      "status": "not-yet",
+      "observed": "phoenixOrders 0, worldHedges 0, 2 wallets and 784 quotes in the seven days to Dec 8 2026",
+      "evidence": [
+        {
+          "label": "Usage",
+          "url": "https://brace-market.vercel.app/stats"
+        }
+      ],
+      "check": "curl -s https://brace-market.vercel.app/stats | jq '{phoenixOrders, worldHedges, wallets, quotes}'"
+    },
+    {
+      "id": "timeout-mainnet",
+      "claim": "The Timeout program on mainnet.",
+      "status": "not-yet",
+      "observed": "getAccountInfo for the program id on mainnet returns null",
+      "evidence": [
+        {
+          "label": "Mainnet plan",
+          "path": "docs/TIMEOUT.md"
+        }
+      ],
+      "check": "solana program show tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82 -u mainnet-beta"
+    }
+  ],
+  "integrations": [
+    {
+      "name": "Phoenix",
+      "role": "perps venue",
+      "program": "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
+      "uses": [
+        "REST trader state, markets, candles",
+        "WebSocket book and tape",
+        "on-chain Global Trader Index",
+        "Rise SDK orders and collateral transfers",
+        "delegated orders from the Timeout program"
+      ],
+      "doc": "docs/PHOENIX.md"
+    },
+    {
+      "name": "World",
+      "role": "prediction-market venue",
+      "uses": [
+        "REST rounds and Fed market",
+        "price websocket relayed as SSE",
+        "order quotes",
+        "Lander sendTransaction",
+        "CASH settlement"
+      ],
+      "doc": "docs/WORLD.md"
+    },
+    {
+      "name": "Jupiter Prediction Markets",
+      "role": "odds data",
+      "doc": "docs/DATA.md"
+    },
+    {
+      "name": "Polymarket",
+      "role": "odds data",
+      "doc": "docs/DATA.md"
+    },
+    {
+      "name": "Hyperliquid",
+      "role": "odds data",
+      "doc": "docs/DATA.md"
+    },
+    {
+      "name": "Solana",
+      "role": "settlement",
+      "uses": [
+        "Timeout program (devnet)",
+        "memo commitments (mainnet, pending)",
+        "Solana Actions (Blink)",
+        "Wallet Standard signing"
+      ],
+      "doc": "docs/ONCHAIN.md"
+    }
+  ],
+  "limitations": [
+    "No user trade relayed on mainnet yet.",
+    "The Timeout program is on devnet only.",
+    "No quote commitment memo has landed yet.",
+    "Liq odds are modeled; one price moves at a time, so a correlated cross book is riskier than shown.",
+    "World buys are refused from World's restricted regions.",
+    "No demo video."
+  ]
+}
