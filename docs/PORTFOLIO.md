@@ -55,8 +55,9 @@ wallet's name.
 Every position card links to its market (`/trade/<symbol>`) and has Close,
 Reduce 50% and Reduce 25%. Each builds and simulates on the server and is
 signed in the owner's wallet. When a release lies ahead, the card also links
-to Neutralize, and to Hedge (Neutralize opened on the Hedge play,
-`play=hedge`).
+to Neutralize, to Hedge (Neutralize opened on the Hedge play,
+`play=hedge`), and to Payoffs (the position in the `/hedge` section, every
+scenario's payoff).
 
 ## Routes
 
