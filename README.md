@@ -439,7 +439,7 @@ what only mainnet can prove, are in [TIMEOUT.md](docs/TIMEOUT.md#mainnet-test-pl
 | Unit and integration (vitest) | **884 passed**, 11 skipped, 102 files | `pnpm test` | yes |
 | Typecheck and lint (zero warnings) | whole repo | `pnpm typecheck && pnpm lint` | yes |
 | Playwright end to end | **140** (70 tests × desktop and mobile) | `pnpm build && pnpm e2e` | yes |
-| Timeout program (Rust) | fmt, clippy `-D warnings` (Timeout and the stub venue), 15 unit and property tests, golden encoder tests; the SBPF v3 build runs locally | `SKIP_FORK=1 pnpm timeout:test` | yes, on changes to the programs ([timeout-program.yml](.github/workflows/timeout-program.yml)) |
+| Timeout program (Rust) | fmt, clippy `-D warnings` (Timeout and the stub venue), 15 unit and property tests, golden encoder tests; the SBPF v3 build runs locally | `SKIP_FORK=1 pnpm timeout:test` | yes, on changes to the programs ([timeout-program.yml](.github/workflows/timeout-program.yml)); first run here [passed on Dec 8](https://github.com/builderbroxd/brace-market/actions/runs/48030135878) |
 | Timeout fork tests on Phoenix's mainnet binary | 6 tests (arm 25,025 CU · cut 60,098 · restore 56,860) | `pnpm timeout:test` | no: needs network |
 | Mainnet-fork rehearsal | PASS 17/17, twice | `pnpm timeout:fork` | no |
 | Benchmarks | odds engine, parsers, receipts loop, World relay, alert fan-out | `pnpm bench` | no |

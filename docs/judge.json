@@ -235,8 +235,16 @@
           "url": "https://github.com/builderbroxd/brace-market/actions/workflows/ci.yml"
         },
         {
+          "label": "CI run, Dec 8 (green)",
+          "url": "https://github.com/builderbroxd/brace-market/actions/runs/48030136173"
+        },
+        {
           "label": "Program CI",
           "path": ".github/workflows/timeout-program.yml"
+        },
+        {
+          "label": "Program CI run, Dec 8 (green; first on this repo)",
+          "url": "https://github.com/builderbroxd/brace-market/actions/runs/48030135878"
         },
         {
           "label": "E2E suites",
