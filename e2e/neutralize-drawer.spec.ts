@@ -153,7 +153,9 @@ test.describe("Neutralize dialog: a small cross SOL long", () => {
     const slider = d.getByRole("slider");
     const target = Number((await slider.getAttribute("aria-valuetext"))!.replace("x", ""));
     expect(target).toBeGreaterThanOrEqual(1);
-    expect(target).toBeLessThan(6);
+    // Below the position's own 6.xx: a whole leverage, so 6 on a quiet day (the hold allows just
+    // under 6.xx), lower when SOL's live vol is up.
+    expect(target).toBeLessThanOrEqual(6);
     expect(Number.isInteger(target)).toBe(true);
   });
 
