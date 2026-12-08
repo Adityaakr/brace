@@ -1,0 +1,545 @@
+/* /proof's backtest board: a dense, strategy-tester layout on the violet tokens. */
+
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: left;
+}
+
+/* ---------- Ticker strip ---------- */
+.ticker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--noise-soft), var(--grad-card-2);
+  background-size: 160px, auto;
+  overflow: hidden;
+}
+@media (min-width: 640px) {
+  .ticker {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  .ticker {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+.ticker > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px 16px;
+  min-width: 0;
+  box-shadow:
+    inset -1px 0 0 var(--line),
+    inset 0 -1px 0 var(--line);
+}
+.ticker dt {
+  color: var(--text-3);
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ticker dd {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(19px, 0.9rem + 0.6vw, 24px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.ticker > div[data-tone="over"] dd {
+  color: var(--danger);
+}
+.ticker span {
+  color: var(--text-3);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Panels ---------- */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: clamp(16px, 2vw, 24px);
+}
+.panelHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.panelHead h3 {
+  margin: 0 0 6px;
+  font-size: clamp(17px, 0.9rem + 0.4vw, 20px);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+.panelHead p {
+  margin: 0;
+  max-width: 78ch;
+  line-height: 1.55;
+}
+.source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  margin: 0;
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+.source span:not(:last-child)::after {
+  content: "·";
+  margin: 0 8px;
+  opacity: 0.7;
+}
+
+.recordGrid {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+@media (min-width: 1000px) {
+  .recordGrid {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    align-items: start;
+  }
+}
+.chartCol {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Key–value list beside a chart (the tester's trade statistics). */
+.kv {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.18);
+  overflow: hidden;
+}
+@media (min-width: 1000px) {
+  .kv {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.kv > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  min-width: 0;
+  box-shadow:
+    inset 0 -1px 0 var(--line),
+    inset -1px 0 0 var(--line);
+}
+.kv dt {
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+.kv dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.kv dd span {
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* ---------- Metric panel ---------- */
+.metrics {
+  display: grid;
+  gap: 14px;
+}
+@media (min-width: 760px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.metricGroup {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.18);
+  overflow: hidden;
+}
+.mt {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.mt caption {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-align: left;
+  text-transform: uppercase;
+}
+.mt thead th {
+  padding: 6px 12px 4px;
+  color: var(--text-3);
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  text-align: right;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.mt tbody th {
+  padding: 7px 8px 7px 12px;
+  color: var(--text-2);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+.mt td {
+  padding: 7px 12px 7px 6px;
+  color: var(--text);
+  font-weight: 500;
+  text-align: right;
+  vertical-align: top;
+  white-space: nowrap;
+}
+.mt tbody tr + tr :is(th, td) {
+  border-top: 1px solid rgb(255 255 255 / 0.04);
+}
+.mt small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-3);
+  font-size: 10.5px;
+  font-weight: 400;
+  line-height: 1.35;
+  white-space: normal;
+}
+.mt td small {
+  white-space: nowrap;
+}
+.mt td[data-kind="text"] {
+  white-space: normal;
+}
+@media (max-width: 560px) {
+  .mt th small {
+    display: none;
+  }
+  .mt tbody th {
+    width: 42%;
+  }
+}
+.mt td[data-off="over"] {
+  color: var(--danger);
+}
+.mt td[data-off="under"] {
+  color: var(--accent-hi);
+}
+
+/* ---------- Heatmap ---------- */
+.split {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 1100px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: start;
+  }
+}
+.heatWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.heatTable {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: 12.5px;
+}
+.heatTable thead th {
+  padding: 2px 4px 6px;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  text-align: center;
+  white-space: nowrap;
+}
+.heatTable thead th i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+.heatTable thead th:first-child {
+  text-align: left;
+}
+.heatTable tbody th {
+  padding: 0 8px 0 2px;
+  color: var(--text);
+  font-family: var(--font-head);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.heat,
+.heatNone {
+  height: 30px;
+  min-width: 52px;
+  border-radius: 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.heatNone {
+  color: var(--text-3);
+}
+.heat {
+  --c: 255 255 255;
+  --a: 0.04;
+  background: rgb(var(--c) / var(--a));
+  color: var(--text);
+}
+.heat[data-step="1"],
+.heatScale [data-step="1"] {
+  --c: var(--danger-rgb);
+  --a: 0.12;
+}
+.heat[data-step="2"],
+.heatScale [data-step="2"] {
+  --c: var(--danger-rgb);
+  --a: 0.3;
+}
+.heat[data-step="3"],
+.heatScale [data-step="3"] {
+  --c: var(--danger-rgb);
+  --a: 0.52;
+}
+.heat[data-step="-1"],
+.heatScale [data-step="-1"] {
+  --c: var(--accent-rgb);
+  --a: 0.14;
+}
+.heat[data-step="-2"],
+.heatScale [data-step="-2"] {
+  --c: var(--accent-rgb);
+  --a: 0.32;
+}
+.heat[data-step="-3"],
+.heatScale [data-step="-3"] {
+  --c: var(--accent-rgb);
+  --a: 0.55;
+}
+.heatScale {
+  display: flex;
+  gap: 3px;
+  max-width: 420px;
+}
+.heatScale span {
+  --c: 255 255 255;
+  --a: 0.04;
+  flex: 1;
+  padding: 4px 0;
+  border-radius: 4px;
+  background: rgb(var(--c) / var(--a));
+  color: var(--text-2);
+  font-size: 10.5px;
+  text-align: center;
+}
+.more summary {
+  cursor: pointer;
+  color: var(--accent-hi);
+  font-size: 13px;
+  padding: 4px 2px;
+}
+.more[open] summary {
+  margin-bottom: 4px;
+}
+
+/* ---------- Misses ---------- */
+.misses {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.missTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.missHead {
+  margin: 0 0 6px;
+  padding: 0;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-align: left;
+  text-transform: uppercase;
+}
+.missTable th {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-3);
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.missTable td {
+  padding: 8px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.04);
+  white-space: nowrap;
+}
+.missTable :is(th, td):global(.r) {
+  text-align: right;
+}
+.kindTag {
+  display: inline-block;
+  min-width: 34px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--c) 18%, transparent);
+  color: var(--c);
+  font-size: 11px;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* ---------- Receipts timeline ---------- */
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.timelineWait {
+  min-height: 150px;
+}
+.track {
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(140px, 1fr));
+  margin: 0;
+  padding: 0 0 4px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.track li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 22px;
+  min-width: 0;
+}
+/* The line through the nodes. */
+.track li::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--line-strong);
+}
+.track li:first-child::before {
+  left: 8px;
+}
+.track li:last-child::before {
+  right: auto;
+  width: 8px;
+}
+.track li[data-stage="awaiting"]::before {
+  background: repeating-linear-gradient(90deg, var(--line-strong) 0 4px, transparent 4px 8px);
+}
+.node {
+  position: absolute;
+  top: 1px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--text-3);
+  background: var(--bg);
+}
+.track li[data-stage="settled"] .node {
+  border-color: var(--calm);
+  background: var(--calm);
+}
+.track li[data-stage="frozen"] .node,
+.track li[data-stage="live"] .node {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.track li[data-next] .node {
+  border-color: var(--accent-hi);
+  box-shadow: 0 0 0 4px rgb(var(--accent-rgb) / 0.22);
+}
+.stop {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-right: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.16);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 140ms;
+}
+.stop:hover {
+  border-color: var(--line-strong);
+}
+.stop strong {
+  font-size: 14px;
+  font-weight: 500;
+}
+.stage {
+  color: var(--text-2);
+  font-size: 12px;
+}
+.track li[data-stage="settled"] .stage {
+  color: var(--calm);
+}
+.track li[data-next] .stage {
+  color: var(--accent-hi);
+}
+.chain {
+  margin-right: 10px;
+  color: var(--text-2);
+  font-size: 11.5px;
+}
+.chain[data-ok] {
+  color: var(--accent-hi);
+}
+
+.method {
+  margin: 4px 0 0;
+  max-width: 100ch;
+  line-height: 1.6;
+}
