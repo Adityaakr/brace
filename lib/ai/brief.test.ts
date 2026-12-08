@@ -93,6 +93,13 @@ describe("worldBrief: a round against the trader's book", () => {
     expect(out.facts.some((f) => f.modeled)).toBe(false);
   });
 
+  it("says a liquidation price is out of reach rather than printing $0 for a long under 1x", () => {
+    const safe = worldBrief({ view: round(), now: NOW, positions: [solLong20x({ collateral: 20_000, leverage: 0.5 })] });
+    expect(safe.facts.find((f) => f.label === "Liquidation price")?.value).toBe("Out of reach at this margin");
+    const lev = worldBrief({ view: round(), now: NOW, positions: [solLong20x()] });
+    expect(lev.facts.find((f) => f.label === "Liquidation price")?.value).toMatch(/^\$9\d\.\d\d$/);
+  });
+
   it("matches a Fed bracket to the side of the book it hurts", () => {
     const def = { ...JOBS_TEST_EVENT, id: "fed-2026-12-09", kind: "fomc" as const, title: "FOMC decision", short: "Fed", releaseAt: Date.UTC(2026, 11, 9, 19) };
     const view = round({ kind: "event", asset: null, windowMin: null, yesLabel: "Yes", noLabel: "No", question: "50+ bps increase", title: "Fed Decision — December 2026", priceToBeat: null, braceEventId: "fed-2026-12-09", yesAsk: 0.03 });

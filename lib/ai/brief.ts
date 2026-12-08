@@ -123,6 +123,12 @@ function lossIn3Sigma(p: Position, minutes: number, event: EventDef | null): num
   return stress >= distance ? p.collateral : p.notional * stress;
 }
 
+/** A liquidation price, or plain words when the margin puts it beyond any price the asset could reach (a long under 1x). */
+function liqPriceLine(price: number, mark: number): string {
+  const reachable = Number.isFinite(price) && price > mark * 0.02 && price < mark * 50;
+  return reachable ? px(price) : "Out of reach at this margin";
+}
+
 const exposureLine = (ps: Position[]) => {
   const long = ps.filter((p) => p.side === "long").reduce((s, p) => s + p.notional, 0);
   const short = ps.filter((p) => p.side === "short").reduce((s, p) => s + p.notional, 0);
@@ -168,7 +174,7 @@ export function worldBrief(i: WorldBriefInputs): Omit<Brief, "state" | "summary"
       facts.push({ label: `Your ${view.asset} on Phoenix`, value: exposureLine(mine), wide: true });
       const worst = mine.map((p) => ({ p, w: windowOdds(p, minsLeft) })).sort((a, b) => b.w.odds - a.w.odds)[0];
       facts.push({ label: `Liq odds before this round closes`, value: pct(worst.w.odds), modeled: true });
-      facts.push({ label: "Liquidation price", value: px(worst.w.liquidationPrice) });
+      facts.push({ label: "Liquidation price", value: liqPriceLine(worst.w.liquidationPrice, worst.p.markPrice) });
       const net = mine.reduce((s, p) => s + (p.side === "long" ? p.notional : -p.notional), 0);
       const down = net >= 0;
       const buy = down ? view.noLabel : view.yesLabel;
