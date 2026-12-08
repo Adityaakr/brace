@@ -556,7 +556,7 @@ function chartSummary(rows: ReturnType<typeof scenarioRows>, name: string, hedge
 
 function ScenarioTable({ rows, mark, name, hedge, priced }: { rows: ReturnType<typeof scenarioRows>; mark: number; name: string; hedge: boolean; priced: boolean }) {
   return (
-    <div className={h.panel}>
+    <div className={`${h.panel} ${h.tableWrap}`}>
       <table className={h.table}>
         <caption className="sr-only">Profit and loss by scenario</caption>
         <thead>
