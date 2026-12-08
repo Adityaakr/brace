@@ -8,6 +8,7 @@ import { worldConfig } from "@/lib/world/config";
 import type { RpcClient } from "@/lib/trade/server/rpc";
 import { parseCommitSecret } from "./commit";
 import { opsChannels } from "./ops";
+import { storeBackend, type StoreBackend } from "./store";
 
 /** A memo commit costs 5,000 lamports plus a small priority fee; 0.01 SOL is ~1,000 of them. */
 export const MIN_COMMIT_SOL = 0.002;
@@ -15,7 +16,7 @@ export const MIN_COMMIT_SOL = 0.002;
 export interface Preflight {
   ok: boolean;
   problems: string[];
-  storage: "blob" | "fs" | "missing";
+  storage: StoreBackend;
   rpcHost: string;
   commit: { configured: boolean; address: string | null; balanceSol: number | null; error: string | null };
   ops: string[];
@@ -25,8 +26,8 @@ export interface Preflight {
 
 export async function preflight(rpc: RpcClient, rpcUrl: string, env: Record<string, string | undefined> = process.env): Promise<Preflight> {
   const problems: string[] = [];
-  const storage = env.BLOB_READ_WRITE_TOKEN || env.BLOB_STORE_ID ? "blob" : env.VERCEL ? "missing" : "fs";
-  if (storage === "missing") problems.push("No Vercel Blob token: snapshots, commitments and receipts cannot be stored.");
+  const storage = storeBackend(env);
+  if (storage === "missing") problems.push("No storage: set BRACE_STORE=postgres and DATABASE_URL, or snapshots, commitments and receipts cannot be stored.");
   let host = "?";
   try {
     host = new URL(rpcUrl).host;

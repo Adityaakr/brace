@@ -1,20 +1,23 @@
 /**
  * Durable storage for snapshots, receipts and the calibration tally.
  *
- * Production uses Vercel Blob (private access): each record is one small JSON
- * document at a fixed pathname, written whole. Nothing is read-modify-written
+ * Production uses Postgres on Railway (store-pg.ts, `BRACE_STORE=postgres` with
+ * `DATABASE_URL`); Vercel Blob (private access) remains a supported backend.
+ * Each record is one small JSON document at a fixed key, written whole, and
+ * reads are strongly consistent with writes. Nothing is read-modify-written
  * concurrently: a snapshot and a receipt are each written by one cron step,
  * and the calibration tally is recomputed from all receipts every time, so a
  * retried or duplicated cron run converges to the same state.
  *
- * Local dev without a Blob token falls back to files under `.data/`; tests use
- * the in-memory store.
+ * Local dev with neither falls back to files under `.data/`; tests use the
+ * in-memory store.
  */
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { postgresStore } from "./store-pg";
 
 export interface Store {
-  readonly kind: "blob" | "fs" | "memory";
+  readonly kind: "postgres" | "blob" | "fs" | "memory";
   getJSON<T>(key: string): Promise<T | null>;
   putJSON(key: string, value: unknown): Promise<void>;
   /** Keys under a prefix, sorted. */
@@ -32,7 +35,7 @@ export const KEYS = {
   runLog: (eventId: string, kind: string, at: number) => `runs/${eventId}/${kind}-${at}.json`,
 };
 
-const safeKey = (key: string) => {
+export const safeKey = (key: string) => {
   if (!/^[a-z0-9][a-z0-9/_.-]*$/i.test(key) || key.includes("..")) throw new Error(`invalid store key: ${key}`);
   return key;
 };
@@ -137,15 +140,36 @@ export function blobStore(token?: string): Store {
 
 let cached: Store | null = null;
 
-/** The store for this deployment: Blob when a token is configured, else files. */
+export type StoreBackend = "postgres" | "blob" | "fs" | "missing";
+
+/**
+ * Which backend this environment selects. `BRACE_STORE` picks one outright;
+ * without it a database URL wins over a Blob token (so a stale Blob token left
+ * on a deployment does not shadow the database), then Blob, then local files.
+ * A deployed function has no durable disk, so there it is "missing" instead.
+ */
+export function storeBackend(env: Record<string, string | undefined> = process.env): StoreBackend {
+  const pick = env.BRACE_STORE?.trim().toLowerCase();
+  const url = databaseUrl(env);
+  if (pick === "postgres") return url ? "postgres" : "missing";
+  if (pick === "blob") return env.BLOB_READ_WRITE_TOKEN || env.BLOB_STORE_ID ? "blob" : "missing";
+  if (pick === "fs") return env.VERCEL ? "missing" : "fs";
+  if (url) return "postgres";
+  if (env.BLOB_READ_WRITE_TOKEN || env.BLOB_STORE_ID) return "blob";
+  return env.VERCEL ? "missing" : "fs";
+}
+
+const databaseUrl = (env: Record<string, string | undefined>) => env.BRACE_DATABASE_URL?.trim() || env.DATABASE_URL?.trim() || "";
+
+/** The store for this deployment (see storeBackend). */
 export function getStore(): Store {
   if (cached) return cached;
-  if (process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) cached = blobStore();
-  else if (process.env.VERCEL) {
-    // A deployed function has no durable disk. Refuse to pretend we stored
-    // anything: callers surface this as a configuration error.
-    throw new Error("Brace storage is not configured: set BLOB_READ_WRITE_TOKEN (Vercel Blob) for this deployment.");
-  } else cached = fsStore();
+  const backend = storeBackend();
+  if (backend === "postgres") cached = postgresStore({ url: databaseUrl(process.env), safeKey });
+  else if (backend === "blob") cached = blobStore();
+  else if (backend === "fs") cached = fsStore();
+  // Refuse to pretend we stored anything: callers surface this as a configuration error.
+  else throw new Error("Brace storage is not configured: set BRACE_STORE=postgres and DATABASE_URL for this deployment.");
   return cached;
 }
 

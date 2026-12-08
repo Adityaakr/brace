@@ -15,6 +15,17 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # A throwaway Postgres for the store adapter's tests (lib/receipts/store-pg.test.ts).
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: brace
+          POSTGRES_PASSWORD: brace
+          POSTGRES_DB: brace_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U brace" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -26,6 +37,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+        env:
+          BRACE_TEST_DATABASE_URL: postgres://brace:brace@localhost:5432/brace_test
       - run: pnpm build
       - name: Playwright smoke
         run: |

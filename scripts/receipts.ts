@@ -7,7 +7,8 @@
  *   pnpm receipts settle <eventId>         # build the receipt from stored snapshot
  *   pnpm receipts calibration              # recompute the tally
  *
- * Storage: Vercel Blob when BLOB_READ_WRITE_TOKEN is set, else ./.data/.
+ * Storage: Postgres when DATABASE_URL is set (BRACE_STORE picks one outright),
+ * else Vercel Blob when BLOB_READ_WRITE_TOKEN is set, else ./.data/.
  * Every command prints runtime, outbound calls by host, bytes and peak RSS.
  */
 import { productionDeps, receiptEvent, RECEIPT_EVENTS } from "@/lib/receipts/deps";

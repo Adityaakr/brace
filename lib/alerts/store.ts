@@ -1,5 +1,5 @@
 /**
- * Alert subscriptions on the shared Brace store (Vercel Blob in production).
+ * Alert subscriptions on the shared Brace store (Postgres on Railway in production).
  *
  * Layout (every write is a new or whole document, never read-modify-write,
  * so concurrent subscribes cannot lose each other):

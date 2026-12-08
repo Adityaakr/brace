@@ -2,7 +2,7 @@
  * Usage counters: wallets viewed (hashed), liq-odds quotes served, Phoenix
  * orders relayed and World hedges landed (each counted once per signature).
  *
- * No store Brace uses offers an atomic increment (production is Vercel Blob),
+ * The Store interface offers no atomic increment (it is whole-document puts),
  * so each server instance counts in memory and writes its own day shard,
  * `usage/<YYYY-MM-DD>/<instance>.json`, whole: no two writers ever share a
  * key, so no write is lost to a race. A shard is written after the response
