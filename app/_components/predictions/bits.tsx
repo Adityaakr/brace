@@ -20,10 +20,15 @@ export function ImpactBars({ level }: { level: Impact }) {
 }
 
 /** The official marks of every venue pricing a question, overlapped, named for screen readers once. */
-export function VenueStack({ sources }: { sources: CrowdSource[] }) {
+export function VenueStack({ sources, world = false }: { sources: CrowdSource[]; world?: boolean }) {
   const uniq = [...new Set(sources)];
   return (
-    <span className={x.stack} title={uniq.map((s) => SOURCE_LABEL[s]).join(", ")}>
+    <span className={x.stack} title={[...(world ? ["World (where you trade)"] : []), ...uniq.map((s) => SOURCE_LABEL[s])].join(", ")}>
+      {world ? (
+        <span className={x.stackMark}>
+          <SourceBadge source="world" label="World" logoOnly />
+        </span>
+      ) : null}
       {uniq.map((s) => (
         <span key={s} className={x.stackMark}>
           <SourceBadge source={s} label={SOURCE_LABEL[s]} logoOnly />

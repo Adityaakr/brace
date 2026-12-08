@@ -28,7 +28,7 @@ function inWords(ms: number): string {
   return `in ${Math.floor(ms / (24 * HOUR))}d`;
 }
 
-export function QuestionRow({ c, now, trend }: { c: PredCard; now: number; trend: Trend | null }) {
+export function QuestionRow({ c, now, trend, onWorld = false }: { c: PredCard; now: number; trend: Trend | null; onWorld?: boolean }) {
   const fav = c.favorite;
   const max = Math.max(...c.outcomes.map((o) => o.prob), 0.0001);
   const top = Math.max(...c.outcomes.map((o) => o.prob), 0);
@@ -38,7 +38,7 @@ export function QuestionRow({ c, now, trend }: { c: PredCard; now: number; trend
     <details className={x.row}>
       <summary className={x.sum}>
         <span className={x.cVenue}>
-          <VenueStack sources={sources} />
+          <VenueStack sources={sources} world={onWorld} />
         </span>
         <span className={x.cTitle}>
           <span className={x.qTitle}>{c.title}</span>

@@ -12,6 +12,8 @@ import { pickOdds, type Lev, type PerpLine } from "../../_lib/eventinsight";
 import { band, fmtDayEt, fmtEt, fmtLev, fmtPct, fmtProb, fmtUsdCompact, plural } from "../../_lib/format";
 import { tradeHref } from "../../_lib/links";
 import type { PredCard } from "../../_lib/predictions";
+import { braceEventFor } from "../../_lib/worldboard";
+import type { BoardCard } from "@/lib/world/board";
 import { cardTrend, leadSeries } from "../../_lib/predtrends";
 import { OddsChart, SERIES_COLORS } from "../charts/OddsChart";
 import { Countdown } from "../Countdown";
@@ -39,16 +41,22 @@ export function Featured({
   perps,
   chart,
   delta,
+  world = null,
 }: {
   c: PredCard;
+  /** World's market on the same question (the Fed's next meeting): when present it leads the card, and the venue's figures read as "also priced on". */
+  world?: BoardCard | null;
   now: number;
   perps: { lines: PerpLine[]; moved: number; oiUsd: number } | null;
   /** The week's odds chart and the 24 h change: streamed slots (LeadChart, LeadDelta), so a cold history read never holds the card. */
   chart: React.ReactNode;
   delta: React.ReactNode;
 }) {
-  const max = Math.max(...c.outcomes.map((o) => o.prob), 0.0001);
-  const top = Math.max(...c.outcomes.map((o) => o.prob), 0);
+  // World's own prices lead when it lists the question; the odds data venue's bars otherwise.
+  const outcomes = world ? world.outcomes.map((o) => ({ label: o.label, prob: o.prob, ask: o.ask as number | null })) : c.outcomes.map((o) => ({ ...o, ask: null as number | null }));
+  const max = Math.max(...outcomes.map((o) => o.prob), 0.0001);
+  const top = Math.max(...outcomes.map((o) => o.prob), 0);
+  const worldHref = world ? braceEventFor(world.ticker) : null;
   // The chart's outcomes and colours are known before its history arrives (see chartOutcomes).
   const charted = chartOutcomes(c);
   const colorOf = new Map(charted.map((o, i) => [o.label, SERIES_COLORS[i % SERIES_COLORS.length]]));
@@ -78,8 +86,13 @@ export function Featured({
       <div className={x.featTitle}>
         <h2 id="feat-h">{c.title}</h2>
         <p>
-          <span className={x.featHeadline}>{c.lead.headline}</span>
-          {c.historyRef ? (
+          {world ? (
+            <span className={x.featWorld}>
+              <SourceBadge source="world" label="World" />
+            </span>
+          ) : null}
+          <span className={x.featHeadline}>{world ? world.headline : c.lead.headline}</span>
+          {c.historyRef && !world ? (
             <span className={x.featDelta}>
               {delta}
             </span>
@@ -88,13 +101,14 @@ export function Featured({
       </div>
 
       <div className={x.featMain} data-chart={charted.length ? "" : undefined}>
-        {c.outcomes.length ? (
-          <ul className={x.outs} aria-label="Priced outcomes">
-            {c.outcomes.map((o) => (
+        {outcomes.length ? (
+          <ul className={x.outs} aria-label={world ? "World's prices" : "Priced outcomes"}>
+            {outcomes.map((o) => (
               <li key={o.label} data-top={o.prob === top ? "" : undefined}>
                 <span className={x.outLabel}>
                   {colorOf.has(o.label) ? <i className={x.key} style={{ background: colorOf.get(o.label) }} aria-hidden="true" /> : null}
                   {o.label}
+                  {o.ask !== null ? <span className={x.featAsk}>buy {Math.round(o.ask * 1000) / 10}¢</span> : null}
                 </span>
                 <b className="num">{fmtProb(o.prob)}</b>
                 <span className={x.outTrack} aria-hidden="true">
@@ -107,40 +121,77 @@ export function Featured({
         {charted.length ? (
           <figure className={x.chart}>
             <figcaption>
-              Odds, last 7 days <span className={x.dim}>· {SOURCE_LABEL[c.lead.source]}</span>
+              Odds, last 7 days <span className={x.dim}>· {SOURCE_LABEL[c.lead.source]}{world ? " (odds data)" : ""}</span>
             </figcaption>
             <div className={x.chartDraw}>{chart}</div>
           </figure>
         ) : null}
       </div>
 
+      {world ? (
+        <p className={x.featAlso}>
+          Also priced on <SourceBadge source={c.lead.source} label={SOURCE_LABEL[c.lead.source]} /> <span className="num">{c.lead.headline}</span>
+          <span className={x.dim}> · odds data, read only</span>
+        </p>
+      ) : null}
+
       <dl className={x.depth}>
+        {world ? (
+          <>
+            <div>
+              <dt>Open interest, World</dt>
+              <dd className="num">{world.openInterestUsd > 0 ? <Ticker value={fmtUsdCompact(world.openInterestUsd)} /> : "—"}</dd>
+            </div>
+            <div>
+              <dt>Volume, World</dt>
+              <dd className="num">{world.volumeUsd > 0 ? <Ticker value={fmtUsdCompact(world.volumeUsd)} /> : "—"}</dd>
+            </div>
+          </>
+        ) : null}
         <div>
-          <dt>Traded</dt>
+          <dt>{world ? `Traded, ${SOURCE_LABEL[c.lead.source]}` : "Traded"}</dt>
           <dd className="num">{c.lead.volumeUsd ? <Ticker value={fmtUsdCompact(c.lead.volumeUsd)} /> : "—"}</dd>
         </div>
-        <div>
-          <dt>Last 24 h</dt>
-          <dd className="num">{c.lead.volume24hUsd !== null ? <Ticker value={fmtUsdCompact(c.lead.volume24hUsd)} /> : "—"}</dd>
-        </div>
-        <div>
-          <dt>On the book</dt>
-          <dd className="num">{c.lead.liquidityUsd !== null ? <Ticker value={fmtUsdCompact(c.lead.liquidityUsd)} /> : "—"}</dd>
-        </div>
+        {world ? null : (
+          <>
+            <div>
+              <dt>Last 24 h</dt>
+              <dd className="num">{c.lead.volume24hUsd !== null ? <Ticker value={fmtUsdCompact(c.lead.volume24hUsd)} /> : "—"}</dd>
+            </div>
+            <div>
+              <dt>On the book</dt>
+              <dd className="num">{c.lead.liquidityUsd !== null ? <Ticker value={fmtUsdCompact(c.lead.liquidityUsd)} /> : "—"}</dd>
+            </div>
+          </>
+        )}
         <div>
           <dt>Venues</dt>
-          <dd className="num">{venues.length}</dd>
+          <dd className="num">{venues.length + (world ? 1 : 0)}</dd>
         </div>
       </dl>
 
       <section className={x.block} aria-labelledby="feat-venues">
         <h3 id="feat-venues" className={x.blockH}>
-          Every odds source pricing it
+          {world ? "Where it trades, and who else prices it" : "Every odds source pricing it"}
         </h3>
         <ul className={x.venues}>
+          {world ? (
+            <li>
+              <a href={world.url} target="_blank" rel="noreferrer" className={`lift ${x.venue}`} data-lead="">
+                <span className={x.venueName}>
+                  <SourceBadge source="world" label="World" />
+                  <span className={x.ext} aria-hidden="true">
+                    ↗
+                  </span>
+                </span>
+                <span className={x.venueHead}>{world.headline}</span>
+                <span className={x.venueVol}>{world.openInterestUsd > 0 ? `${fmtUsdCompact(world.openInterestUsd)} open interest · where you trade` : "Where you trade"}</span>
+              </a>
+            </li>
+          ) : null}
           {venues.map((v, i) => (
             <li key={v.source + i}>
-              <a href={v.url} target="_blank" rel="noreferrer" className={`lift ${x.venue}`} data-lead={i === 0 ? "" : undefined}>
+              <a href={v.url} target="_blank" rel="noreferrer" className={`lift ${x.venue}`} data-lead={i === 0 && !world ? "" : undefined}>
                 <span className={x.venueName}>
                   <SourceBadge source={v.source} label={SOURCE_LABEL[v.source]} />
                   {v.stale ? <span className={x.stale}>last price</span> : null}
@@ -263,6 +314,17 @@ export function Featured({
       </section>
 
       <footer className={x.featFoot}>
+        {world ? (
+          worldHref ? (
+            <Link href={`${worldHref}#world`} className="btn btn-sm btn-primary">
+              Trade on World →
+            </Link>
+          ) : (
+            <a href={world.url} target="_blank" rel="noreferrer" className="btn btn-sm btn-primary">
+              Trade on World ↗
+            </a>
+          )
+        ) : null}
         <a href={c.lead.url} target="_blank" rel="noreferrer" className="btn btn-sm">
           Odds data from <SourceBadge source={c.lead.source} label={SOURCE_LABEL[c.lead.source]} /> ↗
         </a>

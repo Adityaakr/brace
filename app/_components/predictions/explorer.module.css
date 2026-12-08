@@ -1367,12 +1367,347 @@ a.perpChip:hover {
   view-transition-name: var(--vt);
 }
 
-/* Room for World's rounds card and odds strip while they stream (their live heights). */
-.worldStripWait {
-  min-height: 62px;
+/* ---------- World markets: the lead board (WorldBoard.tsx) ---------- */
+.wb {
+  display: grid;
+  gap: 16px;
+  margin: 0 0 40px;
+  padding: 22px 22px 20px;
+  border: 1px solid rgb(var(--accent-rgb) / 0.24);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(110% 70% at 0% 0%, rgb(var(--accent-rgb) / 0.08), transparent 60%),
+    radial-gradient(70% 50% at 100% 0%, rgb(var(--lilac-rgb) / 0.05), transparent 60%),
+    var(--grad-card);
+  box-shadow: 0 30px 80px -48px rgb(var(--accent-rgb) / 0.4);
+  scroll-margin-top: 110px;
 }
-@media (max-width: 599px) {
-  .worldStripWait {
-    min-height: 156px;
+.wbOff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.wbHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.wbIntro {
+  display: grid;
+  gap: 6px;
+  max-width: 720px;
+  min-width: 0;
+}
+.wbKick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-3);
+  font: 550 11.5px/1 var(--font-head);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.wbKick :global(.sb) {
+  color: var(--text);
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 13px;
+}
+.wbIntro h2 {
+  color: var(--text);
+  font: 600 28px/1.15 var(--font-head);
+  letter-spacing: -0.025em;
+}
+.wbIntro p {
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.wbAll {
+  flex: none;
+}
+
+/* Category tabs: radios styled as pills; the checked one shows its grid. */
+.wbTabs {
+  display: flex;
+  gap: 6px;
+  margin: 0 -4px;
+  padding: 2px 4px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.wbTabs::-webkit-scrollbar {
+  display: none;
+}
+.wbTab {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-2);
+  font: 550 13.5px/1 var(--font-head);
+  cursor: pointer;
+}
+.wbTab:hover {
+  color: var(--text);
+}
+.wbTab input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.wbTab:has(input:checked) {
+  background: var(--grad-tag);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.45);
+  color: var(--text);
+}
+.wbTab:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.wbCount {
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wbSec {
+  display: none;
+  gap: 10px;
+}
+.wb:has(input[data-cat="economics"]:checked) .wbSec[data-cat="economics"],
+.wb:has(input[data-cat="finance"]:checked) .wbSec[data-cat="finance"],
+.wb:has(input[data-cat="crypto"]:checked) .wbSec[data-cat="crypto"],
+.wb:has(input[data-cat="politics"]:checked) .wbSec[data-cat="politics"],
+.wb:has(input[data-cat="culture"]:checked) .wbSec[data-cat="culture"],
+.wb:has(input[data-cat="sports"]:checked) .wbSec[data-cat="sports"] {
+  display: grid;
+}
+.wbGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wbCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 16px 14px;
+  border-radius: var(--radius-card);
+  background: var(--bg-raise);
+  border: 1px solid var(--line);
+}
+.wbCard[data-lead] {
+  border-color: rgb(var(--accent-rgb) / 0.4);
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgb(var(--accent-rgb) / 0.1), transparent 65%),
+    var(--bg-raise);
+}
+.wbCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.wbCat {
+  text-transform: capitalize;
+  font-weight: 550;
+}
+.wbWhen {
+  white-space: nowrap;
+}
+.wbTitle {
+  color: var(--text);
+  font: 600 16.5px/1.3 var(--font-head);
+  letter-spacing: -0.01em;
+}
+.wbOuts {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wbOuts li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "label prob" "track ask";
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 13.5px;
+}
+.wbLabel {
+  grid-area: label;
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wbOuts b {
+  grid-area: prob;
+  color: var(--text);
+  font: 600 15px/1 var(--font-head);
+}
+.wbOuts li[data-top] .wbLabel {
+  color: var(--text);
+}
+.wbOuts li[data-top] b {
+  color: var(--accent-hi);
+}
+.wbTrack {
+  grid-area: track;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.wbTrack :global(.fill) {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--grad-brand);
+  opacity: 0.55;
+}
+.wbOuts li[data-top] .wbTrack :global(.fill) {
+  opacity: 1;
+}
+.wbAsk {
+  grid-area: ask;
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.wbMoreOuts {
+  margin-top: -4px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.wbMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: auto;
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+.wbAlso {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.wbAlso :global(.sb) {
+  color: var(--text-2);
+}
+.wbAlso:hover {
+  color: var(--text-2);
+}
+.wbActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.wbActions :global(.btn) {
+  flex: 1 1 auto;
+}
+.wbMore {
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+@media (max-width: 640px) {
+  .wb {
+    padding: 18px 14px 16px;
+    border-radius: var(--radius-card);
   }
+  .wbIntro h2 {
+    font-size: 23px;
+  }
+  .wbAll {
+    display: none;
+  }
+  /* Phones: a category's cards swipe sideways instead of stacking six tall cards. */
+  .wbGrid {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 86%;
+    margin: 0 -14px;
+    padding: 2px 14px 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 14px;
+    scrollbar-width: none;
+  }
+  .wbGrid::-webkit-scrollbar {
+    display: none;
+  }
+  .wbCard {
+    scroll-snap-align: start;
+  }
+}
+
+/* The list of other venues' questions: odds data, visually second to World. */
+.otherHead h2 {
+  font-size: 21px;
+}
+.otherKick {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-3);
+  font: 550 11.5px/1 var(--font-head);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* The lead card when World lists the question: World's mark beside its headline, its ask on each bar, the odds data line below. */
+.featWorld {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.featAsk {
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.featAlso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: -6px;
+  color: var(--text-3);
+  font-size: 12.5px;
 }
