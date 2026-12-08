@@ -8,6 +8,7 @@ Facts an agent should get right:
 - Venues Brace trades on: **Phoenix** (perps) and **World** (world.xyz prediction markets: event markets and Up/Down rounds, outcome tokens on Solana, settled in CASH). Wallets: email sign-in through Privy (an embedded Solana wallet) or a Wallet Standard wallet such as Phantom or Solflare, connected directly; every transaction is signed in that wallet through one signer path. Odds data only, never traded: Jupiter Prediction Markets, Polymarket, Hyperliquid, and Jupiter Perps positions read-only. When World lists the same question, World's figure is shown. Kalshi is off.
 - **Liq odds are modeled** (model 2.1.0), and every number carries its inputs. Positions, prices, books, World quotes and the crowd's odds are live reads.
 - On chain: the Timeout program (`tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82`) is deployed and was run on **devnet** (21 transactions, Dec 4, 2026). It is **not** on mainnet. Brace reads Phoenix's on-chain Global Trader Index on mainnet. On mainnet Brace has relayed 8 user-signed transactions, all from the founder's own two wallets on Dec 8, 2026 (small real-money tests: a Phoenix activation, three deposits, two SOL longs and two World buys; signatures in `docs/ONCHAIN.md`). No outside user has traded through Brace yet, and no quote commitment memo has landed yet.
+- License: MIT (`LICENSE`, Copyright (c) 2026 Adityaakr). Third-party logos, marks, photos and fonts keep their owners' terms.
 - Brace never holds keys. Every write is a transaction built and simulated on the server, then signed in the user's wallet.
 - Security: the Timeout program and its keeper had an **internal** security review on Dec 8, 2026 (four fixes, each proven by a test that failed first, then an independent re-review of the fix code). It has **not** been externally audited. The devnet deployment was upgraded to the fixed code on Dec 8, 2026, and the review's proofs of concept pass against it (15/15, `pnpm onchain:audit`).
 - The public API is read-only, keyless and CORS-open JSON under `/api/v1`. Probabilities are fractions (0.0969 = 9.69%).
@@ -145,7 +146,7 @@ prediction markets. Every transaction is signed in the trader's own wallet.
 - [For agents](#for-agents)
 - [Why it matters](#why-it-matters) · [Business model](#business-model) · [Roadmap](#roadmap) · [Limitations](#limitations)
 - [People who said this should exist](#people-who-said-this-should-exist)
-- [Repository map](#repository-map) · [Run it locally](#run-it-locally) · [Pages](#pages) · [Docs](#docs)
+- [Repository map](#repository-map) · [Run it locally](#run-it-locally) · [Pages](#pages) · [Docs](#docs) · [License](#license)
 
 ## For judges, in one table
 
@@ -991,6 +992,22 @@ local development can still sign.
 
 Brace shows modeled odds, not advice. Every transaction is the trader's own.
 
+## License
+
+Brace's code and docs are under the [MIT License](https://github.com/Adityaakr/brace/blob/main/LICENSE), Copyright (c)
+2026 Adityaakr. The MIT License does not cover third-party material bundled
+with Brace:
+
+- Logos and marks (Phoenix, World, Solana, wallets, data sources and the
+  agencies in `public/brands/`) belong to their owners. Brace shows them only
+  to name those integrations and sources.
+- Photos of people quoted on the site (`public/people/`) belong to their
+  owners.
+- Fonts keep their own licenses. Newsreader is under the SIL Open Font License
+  ([`public/fonts/newsreader/OFL.txt`](https://bracemarkets.com/fonts/newsreader/OFL.txt)).
+- Dependencies keep their own licenses ([`package.json`](https://github.com/Adityaakr/brace/blob/main/package.json),
+  [`programs/timeout/Cargo.toml`](https://github.com/Adityaakr/brace/blob/main/programs/timeout/Cargo.toml)).
+
 ---
 
 <!-- source: https://bracemarkets.com/docs/JUDGE-REVIEW.md -->
@@ -1124,7 +1141,7 @@ was confirmed and fixed in the docs unless it says otherwise.
 | G20 | The Timeout program is not on mainnet | Medium | Stated plainly. Needs about 1 SOL and a Phoenix-activated wallet ([plan](https://bracemarkets.com/docs/TIMEOUT.md#mainnet-test-plan)) | Open |
 | G21 | First memo commitment not yet on chain | Medium | Scheduled for Dec 8 12:30–13:10 UTC; [ONCHAIN.md](https://bracemarkets.com/docs/ONCHAIN.md#6-frozen-quotes-committed-before-each-release-mainnet) gets its signature when it lands | Open until it lands |
 | G22 | No demo video | Medium | Not in this pass | Open |
-| G23 | No `LICENSE` file | Low | An owner's choice; not added here | Open, owner decision |
+| G23 | No `LICENSE` file | Low | MIT `LICENSE` added at the root on the owner's decision (Dec 8 2026); `package.json` says `"license": "MIT"`; the README's License section notes that third-party logos, marks, photos and fonts keep their owners' terms | Closed |
 | G24 | The GitHub repo is private, and has no topics | High for judging: a private repo hides the code, and every repo link answers 404 without access | The site now serves every doc at its repo path (`/README.md`, `/AGENTS.md`, `/docs/*.md`, the README's diagrams), and `llms.txt`, `llms-full.txt` and the manifest link there. The code stays hidden: make the repository public before submission and add topics. Its description and homepage (`brace-beta.vercel.app`) are set | Docs served; repo still private, owner action |
 | G25 | The event page prints each release's time in ET and in IST for every visitor (`fmtIst` in `app/e/[event]/page.tsx`); a judge in the US or Europe sees "12:30 AM IST" | Low | App UI, outside this docs pass; show the visitor's own zone or UTC | Open, app |
 | G26 | On `/trade/SOL` the deck's leverage grid and the order ticket's risk card give different 90-minute window odds for the same position: on Dec 8 the grid read 1.7% for a 20x long and the card read 7.2%. Traced: the grid shows the market board's odds, priced at each market's stored 30-day vol (`volFor` in `lib/phoenix/board.ts`; SOL 0.70, and `/api/v1/markets?symbol=SOL` gives 0.0168 at 20x), while the card uses Phoenix's 1-minute EWMA live vol (121% that morning) | Medium | App, outside this docs pass; price the grid at live vol too, or label each with its vol | Open, app |

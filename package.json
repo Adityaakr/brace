@@ -2,6 +2,7 @@
   "name": "brace",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Stay leveraged. Hedge all the news.",
   "scripts": {
     "dev": "next dev",

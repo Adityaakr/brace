@@ -59,7 +59,7 @@ prediction markets. Every transaction is signed in the trader's own wallet.
 - [For agents](#for-agents)
 - [Why it matters](#why-it-matters) · [Business model](#business-model) · [Roadmap](#roadmap) · [Limitations](#limitations)
 - [People who said this should exist](#people-who-said-this-should-exist)
-- [Repository map](#repository-map) · [Run it locally](#run-it-locally) · [Pages](#pages) · [Docs](#docs)
+- [Repository map](#repository-map) · [Run it locally](#run-it-locally) · [Pages](#pages) · [Docs](#docs) · [License](#license)
 
 ## For judges, in one table
 
@@ -904,3 +904,19 @@ local development can still sign.
 | [PROOF-REFERENCES.md](docs/PROOF-REFERENCES.md) | How each public quote was read |
 
 Brace shows modeled odds, not advice. Every transaction is the trader's own.
+
+## License
+
+Brace's code and docs are under the [MIT License](LICENSE), Copyright (c)
+2026 Adityaakr. The MIT License does not cover third-party material bundled
+with Brace:
+
+- Logos and marks (Phoenix, World, Solana, wallets, data sources and the
+  agencies in `public/brands/`) belong to their owners. Brace shows them only
+  to name those integrations and sources.
+- Photos of people quoted on the site (`public/people/`) belong to their
+  owners.
+- Fonts keep their own licenses. Newsreader is under the SIL Open Font License
+  ([`public/fonts/newsreader/OFL.txt`](public/fonts/newsreader/OFL.txt)).
+- Dependencies keep their own licenses ([`package.json`](package.json),
+  [`programs/timeout/Cargo.toml`](programs/timeout/Cargo.toml)).
