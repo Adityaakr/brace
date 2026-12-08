@@ -43,6 +43,11 @@ function idle(cb: () => void) {
  * account (the `brace_book` cookie server pages render as "yours"), so the
  * portfolio always reads the wallet that signs.
  */
+/** A Brace review (a transaction sheet, dialog or drawer: a modal <dialog>) is open, other than the connect modal. */
+function reviewOpen(): boolean {
+  return Array.from(document.querySelectorAll("dialog[open]")).some((d) => d.matches(":modal") && !d.hasAttribute("data-connect"));
+}
+
 export function AuthIsland() {
   const appId = privyAppId();
   const [load, setLoad] = useState(false);
@@ -69,10 +74,31 @@ export function AuthIsland() {
     if (auth.modal) setModalUsed(true);
   }, [auth.modal]);
 
-  // The active signer is this device's account: server pages render it as yours.
+  // The active signer is this device's account: server pages render it as yours. Not while a
+  // transaction is under review for the account on screen: a different wallet connected then is
+  // told to switch (SignerGate) instead of the page re-rendering for the new wallet and taking
+  // the open review with it. The switch applies once the review closes.
   const signer = wallet.status === "connected" ? wallet.address : null;
   useEffect(() => {
-    if (signer && rememberBook(signer)) router.refresh();
+    if (!signer) return;
+    const adopt = () => {
+      if (rememberBook(signer)) router.refresh();
+    };
+    if (!reviewOpen()) return adopt();
+    const check = () => {
+      if (reviewOpen()) return;
+      stop();
+      adopt();
+    };
+    // A dialog that closes fires "close"; one React removes while open fires nothing, so watch the DOM too.
+    const mo = new MutationObserver(check);
+    mo.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener("close", check, true);
+    const stop = () => {
+      mo.disconnect();
+      document.removeEventListener("close", check, true);
+    };
+    return stop;
   }, [signer, router]);
 
   // The bridge saved or cleared the book: re-render server pages with it.

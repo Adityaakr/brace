@@ -100,6 +100,7 @@ export default function ConnectModal() {
       className={`${s.modal} dialog-in`}
       aria-labelledby="connect-title"
       data-testid="connect-modal"
+      data-connect=""
       onCancel={(e) => {
         e.preventDefault();
         closeConnect();

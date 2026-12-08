@@ -233,7 +233,7 @@ test.describe("wallets", () => {
       expect(sent).toHaveLength(0);
     });
 
-    test("another wallet than the owner's is told to switch", async ({ page, baseURL }) => {
+    test("another wallet than the owner's is told to switch, and the page keeps the account under review", async ({ page, baseURL }) => {
       await installMockWallets(page, [{ name: "Solflare" }]);
       await asOwner(page, baseURL!, 0.5);
       const sheet = await openClose(page);
@@ -242,6 +242,15 @@ test.describe("wallets", () => {
       await expect(page.getByTestId("connect-modal")).toBeHidden({ timeout: 5_000 });
       await expect(sheet.getByTestId("signer-gate")).toContainText(`but this account belongs to ${short(OWNER)}`);
       await expect(sheet.getByTestId("signer-gate").getByRole("button", { name: "Switch wallet" })).toBeVisible();
+      // While the review is open the page's account stays the owner's: the sheet is not re-rendered away.
+      const book = async () => decodeURIComponent((await page.context().cookies(baseURL!)).find((c) => c.name === "brace_book")?.value ?? "");
+      await page.waitForTimeout(1_500);
+      expect(await book()).toBe(OWNER);
+      await expect(sheet.getByTestId("signer-gate")).toBeVisible();
+      // Closing the review hands the page to the wallet that now signs.
+      await sheet.getByRole("button", { name: "Close", exact: true }).click();
+      const solflare = (await mockWallets(page)).addresses.Solflare;
+      await expect.poll(book).toBe(solflare);
     });
   });
 });
