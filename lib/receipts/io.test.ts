@@ -80,6 +80,25 @@ describe("HostLimiter", () => {
     expect(now).toBe(2500);
   });
 
+  it("serves a high-priority caller before normal ones waiting on the same host", async () => {
+    const { HostLimiter } = await import("./io");
+    let now = 0;
+    // Time passes for a sleeper only once it is woken, so every caller below asks at t=0.
+    const sleep = async (ms: number) => {
+      await new Promise((r) => setTimeout(r, 0));
+      now += ms;
+    };
+    const l = new HostLimiter(1, 1, sleep, () => now);
+    await l.acquire(); // the burst is spent
+    const order: string[] = [];
+    // Three cache fills queue first; the visitor's read arrives last and still goes first.
+    const normals = [1, 2, 3].map((i) => l.acquire().then(() => order.push(`n${i}`)));
+    const high = l.acquire("high").then(() => order.push("high"));
+    await Promise.all([...normals, high]);
+    expect(order[0]).toBe("high");
+    expect(order).toHaveLength(4);
+  });
+
   it("pauses the host on 429 instead of sleeping per caller", async () => {
     const { HostLimiter } = await import("./io");
     let now = 0;

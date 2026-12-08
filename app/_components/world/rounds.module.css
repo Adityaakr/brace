@@ -32,11 +32,15 @@
   color: var(--text-2);
   font-weight: 400;
 }
+/* As wide as its longest state ("Prices paused"), so "Connecting…" turning
+ * "Live" never re-wraps the header and moves the rounds below it. */
 .status {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 96px;
   font-size: 12px;
+  white-space: nowrap;
   color: var(--text-3);
 }
 .dot {

@@ -56,6 +56,11 @@ export interface FetchJsonOptions {
   sleep?: (ms: number) => Promise<void>;
   /** Rate limiter shared by every call to this host; defaults per host. null disables. */
   limiter?: HostLimiter | null;
+  /**
+   * "high" for a read one visitor is waiting on that no shared cache can serve
+   * (their trader state): it takes the host's next token ahead of cache fills.
+   */
+  priority?: "high" | "normal";
 }
 
 /**
@@ -67,6 +72,8 @@ export class HostLimiter {
   private tokens: number;
   private last: number;
   private pausedUntil = 0;
+  /** High-priority callers waiting for a token; normal callers yield to them. */
+  private high = 0;
   constructor(
     readonly ratePerSec: number,
     readonly burst: number,
@@ -76,20 +83,36 @@ export class HostLimiter {
     this.tokens = burst;
     this.last = clock();
   }
-  async acquire(): Promise<void> {
-    for (;;) {
-      const now = this.clock();
-      if (now < this.pausedUntil) {
-        await this.sleep(this.pausedUntil - now);
-        continue;
+  /**
+   * Wait for a token. A "high" caller (a visitor's own trader state) is served
+   * before any "normal" one (markets, stats, candles filling shared caches):
+   * a normal caller holds back while a high one waits, so under a burst of
+   * cache fills a wallet page reads its account in one token's time instead
+   * of queuing behind all of them (the mobile Neutralize e2e timing out on a
+   * fresh server was exactly that queue).
+   */
+  async acquire(priority: "high" | "normal" = "normal"): Promise<void> {
+    const high = priority === "high";
+    if (high) this.high++;
+    try {
+      for (;;) {
+        const now = this.clock();
+        if (now < this.pausedUntil) {
+          await this.sleep(this.pausedUntil - now);
+          continue;
+        }
+        this.tokens = Math.min(this.burst, this.tokens + ((now - this.last) / 1000) * this.ratePerSec);
+        this.last = now;
+        if (this.tokens >= 1 && (high || this.high === 0)) {
+          this.tokens -= 1;
+          return;
+        }
+        const refill = Math.ceil((Math.max(0, 1 - this.tokens) / this.ratePerSec) * 1000);
+        // A normal caller yielding to a waiting high one re-checks after the next token's time.
+        await this.sleep(Math.max(refill, high ? 0 : Math.ceil(1000 / this.ratePerSec)) || 1);
       }
-      this.tokens = Math.min(this.burst, this.tokens + ((now - this.last) / 1000) * this.ratePerSec);
-      this.last = now;
-      if (this.tokens >= 1) {
-        this.tokens -= 1;
-        return;
-      }
-      await this.sleep(Math.ceil(((1 - this.tokens) / this.ratePerSec) * 1000));
+    } finally {
+      if (high) this.high--;
     }
   }
   pause(ms: number) {
@@ -151,7 +174,7 @@ export async function fetchJson<T>(url: string, opts: FetchJsonOptions = {}): Pr
       stats.byHost[host] = (stats.byHost[host] ?? 0) + 1;
     }
     let retryAfterMs = 0;
-    if (limiter) await limiter.acquire();
+    if (limiter) await limiter.acquire(opts.priority);
     try {
       const res = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
       const text = await res.text();

@@ -89,6 +89,8 @@ The site follows the Nebulink Framer template: tokens, type, components and sect
 | `pnpm brand` | regenerate the favicons, app icons, badge, bare marks and lockups from `app/_lib/brand.ts` ([docs/BRAND.md](docs/BRAND.md)) |
 | `node scripts/screens.mjs http://localhost:3000` | desktop and phone screenshots of every product route into `docs/screens/` (`BOOK=<address>` for the personalised views) |
 | `node scripts/measure-ui.mjs http://localhost:3000` | route budget against `pnpm start`: HTML, JS, CSS and font bytes, and LCP on a throttled phone ([docs/PERF.md](docs/PERF.md)) |
+| `node scripts/measure-10x.mjs <base> [route ...]` | TTFB, LCP, CLS (with the elements that shifted), load and bytes on a desktop and a throttled phone, live or local ([docs/PERF.md](docs/PERF.md)) |
+| `node scripts/audit-10x.mjs <base> <outDir> [route ...]` | each route at 1440, 1024 and 390: first-fold screens, horizontal overflow and layout shift over 5 s after load |
 
 ## Layout
 

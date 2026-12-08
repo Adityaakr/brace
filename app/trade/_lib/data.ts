@@ -67,16 +67,33 @@ export interface TerminalData {
  * one still lands in the cache for the next view. Phoenix's candles, book and
  * fills calls take 0.2-2.6 s when it is slow (docs/PERF.md, terminal), which
  * was the whole of /trade's server time.
+ *
+ * With no snapshot (a market's first view on this instance) the fresh read
+ * gets `coldMs`, then this rejects so the caller paints without it: the chart
+ * reads its candles from the browser and the book and tape fill from the
+ * WebSocket. Behind Phoenix's 429s a cold read with retries could hold the
+ * whole terminal for 20 s or more.
  */
 const lastSnap = new Map<string, { at: number; value: unknown }>();
-export async function withinBudget<T>(key: string, fresh: Promise<T>, budgetMs: number, maxAgeMs: number, now = Date.now()): Promise<T> {
+export async function withinBudget<T>(key: string, fresh: Promise<T>, budgetMs: number, maxAgeMs: number, now = Date.now(), coldMs = COLD_MS): Promise<T> {
   const keep = fresh.then((v) => {
     lastSnap.set(key, { at: Date.now(), value: v });
     if (lastSnap.size > 600) lastSnap.delete(lastSnap.keys().next().value!);
     return v;
   });
   const last = lastSnap.get(key);
-  if (!last || now - last.at > maxAgeMs) return keep;
+  if (!last || now - last.at > maxAgeMs) {
+    let cold: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, reject) => {
+      cold = setTimeout(() => reject(new Error(`${key}: no answer within ${coldMs} ms`)), coldMs);
+    });
+    try {
+      return await Promise.race([keep, late]);
+    } finally {
+      clearTimeout(cold);
+      keep.catch(() => {});
+    }
+  }
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<T>((resolve) => {
     timer = setTimeout(() => resolve(last.value as T), budgetMs);
@@ -90,6 +107,8 @@ export async function withinBudget<T>(key: string, fresh: Promise<T>, budgetMs: 
 }
 
 const BUDGET_MS = 150;
+/** A market's first read on an instance: past this, the terminal paints and the browser fills in. */
+const COLD_MS = 3_000;
 
 export async function getTerminalData(symbol: string, now: number): Promise<TerminalData | null> {
   const sym = symbol.toUpperCase();

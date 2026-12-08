@@ -25,7 +25,7 @@ export interface AccountOptions {
 }
 
 async function fetchState(address: Address, stats?: IoStats): Promise<RawTraderState> {
-  return fetchJson<RawTraderState>(`${PHOENIX_API}/v1/trader/state/${address}`, { stats, timeoutMs: 8_000, retries: 2 });
+  return fetchJson<RawTraderState>(`${PHOENIX_API}/v1/trader/state/${address}`, { stats, timeoutMs: 8_000, retries: 2, priority: "high" });
 }
 
 /** If `address` is a Phoenix trader account (PDA), return its owner wallet. */

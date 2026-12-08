@@ -22,4 +22,11 @@ describe("terminal first paint within a budget", () => {
     expect(await withinBudget("x:C", later("fresh", 1), 50, 60_000)).toBe("fresh");
     expect(await withinBudget("x:C", later("slow", 30), 5, 60_000, Date.now() + 120_000)).toBe("slow");
   });
+
+  it("gives a first read the cold budget, then rejects so the terminal paints without it", async () => {
+    await expect(withinBudget("x:D", later("late", 80), 5, 60_000, Date.now(), 20)).rejects.toThrow(/no answer within 20 ms/);
+    // The late read still lands for the next view.
+    await later(null, 100);
+    expect(await withinBudget("x:D", later("next", 200), 5, 60_000, Date.now(), 20)).toBe("late");
+  });
 });
