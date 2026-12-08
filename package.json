@@ -18,6 +18,7 @@
     "receipts": "tsx scripts/receipts.ts",
     "store:migrate": "tsx scripts/store-migrate.ts",
     "backtest": "tsx scripts/backtest.mts",
+    "backtest:charts": "tsx scripts/backtest-charts.mts",
     "calendar:check": "tsx scripts/calendar-check.mts",
     "reactions": "tsx scripts/reactions.mts",
     "timeout:keeper": "tsx scripts/timeout-keeper.ts",
