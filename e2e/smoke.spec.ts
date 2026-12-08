@@ -237,3 +237,18 @@ test("the hero prices the markets an event moves at the leverage the trader pick
   const sum = panel.getByRole("complementary", { name: "Every market it moves" });
   await expect(sum.getByRole("link", { name: /Event details/ })).toHaveAttribute("href", /^\/e\//);
 });
+
+test("the site serves the agent files and every doc at its repo path", async ({ request }) => {
+  for (const path of ["/llms.txt", "/llms-full.txt", "/openapi.json", "/.well-known/brace.json"]) {
+    expect((await request.get(path)).status(), path).toBe(200);
+  }
+  const readme = await request.get("/README.md");
+  expect(readme.status()).toBe(200);
+  expect(await readme.text()).toContain("## For agents");
+  const model = await request.get("/docs/MODEL.md");
+  expect(model.status()).toBe(200);
+  expect(model.headers()["content-type"]).toContain("markdown");
+  expect((await request.get("/AGENTS.md")).status()).toBe(200);
+  expect((await request.get("/docs/diagrams/architecture.svg")).headers()["content-type"]).toContain("image/svg+xml");
+  expect((await request.get("/docs/no-such-doc.md")).status()).toBe(404);
+});

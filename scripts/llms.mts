@@ -1,7 +1,8 @@
 /**
  * pnpm llms: rebuild llms-full.txt from the README and docs, then copy every
  * agent-facing file into public/ so the site serves it (/llms.txt,
- * /llms-full.txt, /openapi.json, /.well-known/brace.json).
+ * /llms-full.txt, /openapi.json, /.well-known/brace.json). The docs themselves
+ * (/README.md, /docs/*.md) are written at build time by scripts/site-docs.mts.
  * lib/agent/surface.test.ts fails when a copy is out of date.
  */
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";

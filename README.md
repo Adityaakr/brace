@@ -471,7 +471,8 @@ Brace is built to be read by agents as well as people.
 | `llms-full.txt` | [`/llms-full.txt`](https://brace-beta.vercel.app/llms-full.txt), [repo](llms-full.txt) | The README, model, API, World, on-chain proof and judge review in one file |
 | Judge manifest | [`/.well-known/brace.json`](https://brace-beta.vercel.app/.well-known/brace.json), [repo](docs/judge.json) | Every claim with its evidence links and a command to check it |
 | OpenAPI 3.1 | [`/openapi.json`](https://brace-beta.vercel.app/openapi.json), [repo](docs/openapi.json) | The public read-only API, machine-readable |
-| `AGENTS.md` | [repo](AGENTS.md) | How to work in this repository: commands, layout, rules |
+| `AGENTS.md` | [`/AGENTS.md`](https://brace-beta.vercel.app/AGENTS.md), [repo](AGENTS.md) | How to work in this repository: commands, layout, rules |
+| Every doc | [`/README.md`](https://brace-beta.vercel.app/README.md), [`/docs/MODEL.md`](https://brace-beta.vercel.app/docs/MODEL.md) and every other file in [`docs/`](docs) at the same path | The README and each doc as Markdown, built from the deployed commit with every link made absolute, so they read in full while the repository is private |
 | Brace AI | the **Ask AI** button | Claude with eight read-only tools over Brace's live data; it cannot trade ([AI.md](docs/AI.md)) |
 
 The public API is read-only, keyless and CORS-open (`Access-Control-Allow-Origin: *`):

@@ -42,7 +42,7 @@ No keys are needed: with no `.env`, every page renders from live public data.
 | `lib/receipts/` | Venue scan (Phoenix's on-chain Global Trader Index), snapshots, memo commitments, receipts |
 | `programs/timeout/` | The Timeout program (Rust, Pinocchio, SBPF v3) |
 | `app/api/v1/` | The public read-only API. Keep `docs/openapi.json` and `docs/API.md` in step with it |
-| `lib/agent/` | The agent surface: what `llms-full.txt` holds and which files `public/` serves |
+| `lib/agent/` | The agent surface: what `llms-full.txt` holds, which files `public/` serves, and the docs `pnpm build` writes to `public/` so the site serves them at their repo paths (`/docs/MODEL.md`) |
 | `e2e/` | Playwright suites |
 
 The full map is in the README, [Repository map](README.md#repository-map).

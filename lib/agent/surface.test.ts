@@ -1,8 +1,9 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { absolutize, absolutizeLinks, buildLlmsFull, REPO, SERVED, SITE } from "./surface";
+import { absolutize, absolutizeLinks, buildLlmsFull, isSiteDoc, REPO, SERVED, SITE, siteDocs, siteUrl, writeSiteDocs } from "./surface";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -27,11 +28,40 @@ describe("agent surface", () => {
     expect(lines.filter((l) => l.startsWith("## ")).length).toBeGreaterThan(2);
   });
 
-  it("every repo file llms.txt links to exists", () => {
-    const raw = "https://raw.githubusercontent.com/Adityaakr/brace/main/";
-    const paths = [...read("llms.txt").matchAll(/\]\((https:[^)\s]+)\)/g)].map((m) => m[1]).filter((u) => u.startsWith(raw));
-    expect(paths.length).toBeGreaterThan(10);
-    for (const u of paths) expect(existsSync(join(root, u.slice(raw.length))), u).toBe(true);
+  it("every doc llms.txt links to on the site is one the site serves", () => {
+    const urls = [...read("llms.txt").matchAll(/\]\((https:[^)\s]+)\)/g)].map((m) => m[1]);
+    expect(urls.filter((u) => u.startsWith("https://raw.githubusercontent.com/"))).toEqual([]);
+    const docs = urls.filter((u) => u.startsWith(`${SITE}/`) && /\.md(?:#|$)/.test(u)).map((u) => u.slice(SITE.length + 1).split("#")[0]);
+    expect(docs.length).toBeGreaterThan(10);
+    for (const p of docs) {
+      expect(isSiteDoc(p), p).toBe(true);
+      expect(existsSync(join(root, p)), p).toBe(true);
+    }
+  });
+
+  it("the site serves the README, AGENTS.md, every doc and everything the README shows", () => {
+    const served = siteDocs(root);
+    expect(served).toEqual(expect.arrayContaining(["README.md", "AGENTS.md", "docs/MODEL.md", "docs/diagrams/architecture.svg"]));
+    for (const f of readdirSync(join(root, "docs")).filter((f) => f.endsWith(".md"))) expect(served, f).toContain(`docs/${f}`);
+    const readme = read("README.md");
+    const images = [...readme.matchAll(/(?:src|srcset)="([^"]+)"/g)].map((m) => m[1]).filter((t) => !/^https?:/.test(t));
+    expect(images.length).toBeGreaterThan(5);
+    for (const t of images) expect(siteUrl(t), t).not.toBeNull();
+  });
+
+  it("served Markdown keeps no relative link, so it reads off the site", () => {
+    const out = mkdtempSync(join(tmpdir(), "site-docs-"));
+    try {
+      const files = writeSiteDocs(root, out);
+      for (const f of files.filter((f) => f.endsWith(".md"))) {
+        const text = readFileSync(join(out, f), "utf8");
+        const rel = [...text.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]).filter((t) => !/^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(t) && !t.startsWith("../.."));
+        expect(rel, f).toEqual([]);
+      }
+      expect(readFileSync(join(out, "README.md"), "utf8")).toContain(`(${SITE}/docs/ONCHAIN.md`);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
   });
 
   it("the judge manifest parses, uses known statuses, and every evidence path exists", () => {
@@ -64,10 +94,18 @@ describe("agent surface", () => {
 });
 
 describe("absolutize", () => {
-  it("resolves links relative to the file they are in", () => {
-    expect(absolutize("MODEL.md#4-acceptance-case-brief", "docs/API.md")).toBe(`${REPO}/blob/main/docs/MODEL.md#4-acceptance-case-brief`);
+  it("resolves links relative to the file they are in, to the site when it serves the file", () => {
+    expect(absolutize("MODEL.md#4-acceptance-case-brief", "docs/API.md")).toBe(`${SITE}/docs/MODEL.md#4-acceptance-case-brief`);
+    expect(absolutize("../AGENTS.md", "docs/API.md")).toBe(`${SITE}/AGENTS.md`);
+    expect(absolutize("docs/screens/readme-trade-1440.jpg", "README.md")).toBe(`${SITE}/docs/screens/readme-trade-1440.jpg`);
+    expect(absolutize("docs/judge.json", "README.md")).toBe(`${SITE}/.well-known/brace.json`);
+    expect(absolutize("public/brand/logo-dark.png", "README.md")).toBe(`${SITE}/brand/logo-dark.png`);
+  });
+
+  it("resolves the rest into the repository", () => {
     expect(absolutize("../app/_lib/ai.ts", "docs/AI.md")).toBe(`${REPO}/blob/main/app/_lib/ai.ts`);
     expect(absolutize("docs/screens/a.jpg", "README.md")).toBe(`${REPO}/raw/main/docs/screens/a.jpg`);
+    expect(absolutize("docs", "README.md")).toBe(`${REPO}/blob/main/docs`);
   });
 
   it("leaves absolute links, anchors and paths outside the repo alone", () => {
@@ -76,6 +114,6 @@ describe("absolutize", () => {
 
   it("rewrites Markdown links and HTML attributes", () => {
     const out = absolutizeLinks('[a](docs/X.md) <img src="docs/y.svg"> [b](https://z.w)', "README.md");
-    expect(out).toBe(`[a](${REPO}/blob/main/docs/X.md) <img src="${REPO}/raw/main/docs/y.svg"> [b](https://z.w)`);
+    expect(out).toBe(`[a](${SITE}/docs/X.md) <img src="${REPO}/raw/main/docs/y.svg"> [b](https://z.w)`);
   });
 });

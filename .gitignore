@@ -37,6 +37,11 @@ yarn-error.log*
 # vercel
 .vercel
 
+# site docs, written by `pnpm build` (scripts/site-docs.mts)
+/public/README.md
+/public/AGENTS.md
+/public/docs/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
