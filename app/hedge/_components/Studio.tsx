@@ -8,6 +8,7 @@ import { distanceForOdds } from "@/lib/odds";
 import { floorTicket, hedgeTicket, shieldAmountFor, shieldTicket, stressMove, timeoutTicket } from "@/lib/trade/plays";
 import { SAMPLE_LEVERAGES, SAMPLE_MARGINS } from "@/lib/trade/sample";
 import { contextOf } from "@/lib/trade/seed";
+import type { Side } from "@/lib/types";
 import type { Ticket, Trigger } from "@/lib/trade/types";
 import { useWallet } from "@/lib/wallet/store";
 import { worldCoverQuote } from "@/lib/world/browser";
@@ -58,7 +59,8 @@ export function Studio({ data }: { data: StudioData }) {
 
   const [method, setMethod] = useState<Method>(data.method);
   const defaultTarget = Math.max(1, Math.min(5, Math.floor(curLev / 2) || 1));
-  const [target, setTarget] = useState(() => (data.target !== null && data.target >= 1 && data.target < curLev ? data.target : defaultTarget));
+  // Half steps, as the slider here and in the ticket.
+  const [target, setTarget] = useState(() => (data.target !== null && data.target >= 1 && data.target < curLev ? Math.floor(data.target * 2) / 2 : defaultTarget));
   const free = seed.crossFreeCollateral;
   const suggestedShield = useMemo(() => {
     const d = distanceForOdds(
@@ -374,7 +376,7 @@ export function Studio({ data }: { data: StudioData }) {
 
             <div className={h.block}>
               <span className={h.label}>After the release</span>
-              <p className="small">{afterLine(method, ticket, { symbol: p.symbol, size: p.size, kept, windowEnd, restore, quote, isolated: p.marginMode === "isolated" })}</p>
+              <p className="small">{afterLine(method, ticket, { symbol: p.symbol, side: p.side, size: p.size, kept, windowEnd, restore, quote, isolated: p.marginMode === "isolated" })}</p>
             </div>
 
             <ul className={h.caveats}>
@@ -384,7 +386,7 @@ export function Studio({ data }: { data: StudioData }) {
             </ul>
 
             <div className={h.act} data-testid="hedge-action">
-              <Action data={data} method={method} ticket={ticket} lev={lev} world={world} worldOn={!!worldArgs} cover={cover} coverBuy={coverBuy} />
+              <Action data={data} method={method} ticket={ticket} lev={lev} shield={Math.min(shieldAmt, free)} world={world} worldOn={!!worldArgs} cover={cover} coverBuy={coverBuy} />
             </div>
           </div>
         </div>
@@ -410,18 +412,20 @@ function actionLine(method: Method, t: Ticket, lev: number, quote: { outcome: st
 function afterLine(
   method: Method,
   t: Ticket,
-  a: { symbol: string; size: number; kept: number; windowEnd: number; restore: Trigger; quote: { outcome: string; payout: number; premium: number } | null; isolated: boolean },
+  a: { symbol: string; side: Side; size: number; kept: number; windowEnd: number; restore: Trigger; quote: { outcome: string; payout: number; premium: number } | null; isolated: boolean },
 ): string {
   const at = a.restore.kind === "clock" ? fmtEt(iso(a.restore.at)) : "the window's end";
   const cut = a.size * (1 - a.kept);
+  // Putting size back on is a buy for a long and a sell for a short.
+  const verb = a.side === "long" ? "buy" : "sell";
   switch (method) {
     case "timeout":
       return t.executable
-        ? `At ${at} Brace asks your wallet to sign the restore: buy back ${cut.toPrecision(3)} ${a.symbol} at the post-print price. You are back at full size, having sat out ${Math.round((1 - a.kept) * 100)}% of the move either way.`
+        ? `At ${at} Brace asks your wallet to sign the restore: ${verb} ${cut.toPrecision(3)} ${a.symbol} at the post-print price. You are back at full size, having sat out ${Math.round((1 - a.kept) * 100)}% of the move either way.`
         : "Nothing to restore.";
     case "flat":
       return t.executable
-        ? `At ${at} Brace asks your wallet to sign the reopen: buy back ${a.size.toPrecision(3)} ${a.symbol} at the post-print price. You miss the whole move, up or down.${a.isolated ? " On an isolated position the reopen needs margin in the subaccount again; its ticket simulates first and says so if any is missing." : ""}`
+        ? `At ${at} Brace asks your wallet to sign the reopen: ${verb} ${a.size.toPrecision(3)} ${a.symbol} at the post-print price. You miss the whole move, up or down.${a.isolated ? " On an isolated position the reopen needs margin in the subaccount again; its ticket simulates first and says so if any is missing." : ""}`
         : "Nothing to reopen.";
     case "shield":
       return t.executable ? `At ${at} Brace asks your wallet to sign the move back to cross. The position keeps its full size throughout.` : "Nothing moves.";
@@ -605,6 +609,7 @@ function Action({
   method,
   ticket,
   lev,
+  shield,
   world,
   worldOn,
   cover,
@@ -614,6 +619,8 @@ function Action({
   method: Method;
   ticket: Ticket;
   lev: number;
+  /** Shield's amount as priced here, so the ticket opens on it. */
+  shield: number;
   world: ReturnType<typeof useWorldCoverPanel>;
   worldOn: boolean;
   cover: ReturnType<typeof useCover>;
@@ -658,7 +665,10 @@ function Action({
         Review and sign {method === "shield" ? "the margin move" : method === "flat" ? "the close" : "the cut"}
       </button>
       <span className="tiny faint">Opens the Neutralize ticket on {info.name}: it simulates every leg before your wallet signs.</span>
-      {open ? <TicketDialog seed={seed} now={data.now} events={data.events} play={info.play} target={info.play === "timeout" ? lev : undefined} onClose={() => setOpen(false)} /> : null}
+      {open ? <TicketDialog seed={seed} now={data.now} events={data.events} play={info.play} target={info.play === "timeout" ? lev : undefined}
+          shield={method === "shield" ? shield : undefined}
+          onClose={() => setOpen(false)}
+        /> : null}
     </>
   );
 }

@@ -156,6 +156,22 @@ describe("payoff: Hedge and Floor", () => {
     expect(p.with(0.01)).toBeCloseTo(100 - t.cost.total, 6);
   });
 
+  it("the Floor's No move row spends the premium on either side, though World pays Up on an exact tie", () => {
+    const q = quote({ payout: 500, premium: 240 });
+    for (const side of ["long", "short"] as const) {
+      const c = ctx({ side });
+      const t = floorTicket(c, q);
+      const p = payoff({ ticket: t, side, notional: 10_000, collateral: 500, kept: 1, quote: q });
+      const rows = scenarioRows(p, side, c.model);
+      expect(rows[2].key).toBe("flat");
+      expect(rows[2].move).toBe(0);
+      expect(rows[2].with).toBeCloseTo(-t.cost.total, 9);
+      // The rows either side still pay where the contract does.
+      expect(rows[1].with).toBeGreaterThan(rows[1].hold);
+      expect(rows[3].with).toBeLessThan(rows[3].hold);
+    }
+  });
+
   it("without a quote there is only the position held as it is", () => {
     const c = ctx();
     const t = hedgeTicket(c, null);

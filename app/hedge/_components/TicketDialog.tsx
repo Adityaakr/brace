@@ -19,6 +19,7 @@ export function TicketDialog({
   events,
   play,
   target,
+  shield,
   onClose,
 }: {
   seed: TicketSeed;
@@ -26,6 +27,8 @@ export function TicketDialog({
   events: { id: string; short: string; releaseAt: number }[];
   play: PlayKind;
   target?: number;
+  /** Shield's amount, USD: the one the calculator priced. */
+  shield?: number;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -44,7 +47,7 @@ export function TicketDialog({
         </button>
       </header>
       <div className={d.body}>
-        <NeutralizeTicket seed={seed} serverNow={now} events={current.length ? current : events} onEvent={() => undefined} variant="sheet" initialPlay={play} initialTarget={target} />
+        <NeutralizeTicket seed={seed} serverNow={now} events={current.length ? current : events} onEvent={() => undefined} variant="sheet" initialPlay={play} initialTarget={target} initialShield={shield} />
       </div>
     </dialog>
   );

@@ -175,7 +175,15 @@ async function Body({ tab, searchParams }: { tab: HedgeTab; searchParams: Search
       </section>
     );
   }
-  const key = `${data.seed.key}:${data.seed.event.id}:${data.sample ? `${data.sample.side}:${data.sample.leverage}:${data.sample.margin}` : "own"}`;
+  // Everything the calculator's state starts from: Next keeps client state across a search-param
+  // navigation, so a worked example on the same position must still open on its own method and target.
+  const key = [
+    data.seed.key,
+    data.seed.event.id,
+    data.sample ? `${data.sample.side}:${data.sample.leverage}:${data.sample.margin}` : `own:${data.mine?.address ?? ""}`,
+    data.method,
+    data.target ?? "",
+  ].join(":");
   return (
     <>
       <Studio key={key} data={data} />

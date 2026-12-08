@@ -70,6 +70,7 @@ export function NeutralizeTicket({
   variant = "page",
   initialPlay,
   initialTarget,
+  initialShield,
 }: {
   seed: TicketSeed;
   serverNow: number;
@@ -81,6 +82,8 @@ export function NeutralizeTicket({
   initialPlay?: PlayKind;
   /** Timeout's starting target leverage ("Fix my odds": the largest leverage under the accepted odds through the hold). */
   initialTarget?: number;
+  /** Shield's starting amount in USD, capped at the free cross margin. */
+  initialShield?: number;
 }) {
   const ctx = useMemo(() => contextOf(seed), [seed]);
   const p = seed.position;
@@ -90,8 +93,9 @@ export function NeutralizeTicket({
 
   const defaultTarget = Math.max(1, Math.min(5, Math.floor(curLev / 2) || 1));
   // 0 is "Flat": close the whole position before the print and reopen it after (the Hedge section's "Go flat").
+  // Others floor to the slider's half steps: "Fix my odds" passes the largest leverage under its odds, never round up past it.
   const [target, setTarget] = useState(() =>
-    initialTarget === 0 ? 0 : initialTarget && initialTarget >= 1 && initialTarget < curLev ? Math.floor(initialTarget) : defaultTarget,
+    initialTarget === 0 ? 0 : initialTarget && initialTarget >= 1 && initialTarget < curLev ? Math.floor(initialTarget * 2) / 2 : defaultTarget,
   );
   const [cutWhen, setCutWhen] = useState<CutWhen>(serverNow > release - 5 * MIN ? "now" : "t-5");
   const [restoreWhen, setRestoreWhen] = useState<RestoreWhen>("window-end");
@@ -107,7 +111,10 @@ export function NeutralizeTicket({
     );
     return Math.round(shieldAmountFor(ctx, d, free));
   }, [ctx, free, p.side, seed.model]);
-  const [shieldAmt, setShieldAmt] = useState(suggestedShield);
+  // A caller that already priced a Shield amount (the Hedge section) opens on it, so the ticket signs what was shown.
+  const [shieldAmt, setShieldAmt] = useState(() =>
+    initialShield !== undefined && Number.isFinite(initialShield) && initialShield > 0 ? Math.min(Math.round(initialShield), Math.floor(free)) : suggestedShield,
+  );
 
   const cutTrigger: Trigger = useMemo(
     () => (cutWhen === "now" ? { kind: "now" } : { kind: "clock", at: release - (cutWhen === "t-5" ? 5 : 15) * MIN }),

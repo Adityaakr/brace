@@ -84,6 +84,12 @@ export interface Payoff {
   outcomeDriven: boolean;
   /** False when there is nothing to compare: Hedge or Floor without a quote, or a Timeout or Shield that cannot run. */
   priced: boolean;
+  /**
+   * With the play at no move, as the "No move" row reads it: roughly flat. World's Up/Down round pays
+   * Up on an exact tie, which would show a short's floor paying out at no move, so a floor counts no
+   * payout here on either side: the premium is spent.
+   */
+  flat: number;
 }
 
 export function payoff(a: PayoffArgs): Payoff {
@@ -94,17 +100,19 @@ export function payoff(a: PayoffArgs): Payoff {
   const cover = t.play === "hedge" || t.play === "floor";
   const payout = cover && a.quote ? a.quote.payout : 0;
   const priced = cover ? a.quote !== null : t.executable;
+  const withPlay = (m: number, hit?: boolean) => {
+    if (!priced) return perpPnl(before, m);
+    const base = perpPnl(after, m) - cost;
+    if (t.play === "hedge") return base + (hit ? payout : 0);
+    if (t.play === "floor") return base + (coverPays("floor", side, m) ? payout : 0);
+    return base;
+  };
   return {
     hold: (m) => perpPnl(before, m),
-    with: (m, hit) => {
-      if (!priced) return perpPnl(before, m);
-      const base = perpPnl(after, m) - cost;
-      if (t.play === "hedge") return base + (hit ? payout : 0);
-      if (t.play === "floor") return base + (coverPays("floor", side, m) ? payout : 0);
-      return base;
-    },
+    with: withPlay,
     outcomeDriven: t.play === "hedge",
     priced,
+    flat: t.play === "floor" && priced ? perpPnl(after, 0) - cost : withPlay(0, false),
   };
 }
 
@@ -141,7 +149,7 @@ export function scenarioRows(p: Payoff, side: Side, model: WindowModel): Scenari
     label,
     move,
     hold: p.hold(move),
-    with: p.with(move, false),
+    with: key === "flat" ? p.flat : p.with(move, false),
     withHit: p.outcomeDriven && p.priced ? p.with(move, true) : null,
   }));
 }
