@@ -8,10 +8,9 @@ import { EventChart } from "../../_components/markets/EventChart";
 import { MarketLogo } from "../../_components/markets/MarketLogo";
 import { Icon } from "../../_components/Icon";
 import { SourceBadge } from "../../_components/SourceBadge";
-import { CLASS_LABEL, getEventOdds, getMarketDetail, kalshiShown, type ChartEvent, type MarketRow } from "../../_lib/catalog";
+import { CLASS_LABEL, getMarketDetail, type ChartEvent, type MarketRow } from "../../_lib/catalog";
 import { getSavedBook } from "../../_lib/book";
 import { RiskMatrix } from "../../_components/book/RiskMatrix";
-import { BoardCard } from "../../_components/markets/BoardCard";
 import { fmtDayEt, fmtEt, fmtLev, fmtMove, fmtPct, fmtPrice, fmtProb, fmtUsdCompact, shortAddr, band, BAND_LABEL } from "../../_lib/format";
 import { requestNow } from "../../_lib/time";
 import s from "./market.module.css";
@@ -131,14 +130,7 @@ async function Body({ params }: Pick<PageProps<"/markets/[symbol]">, "params">) 
         </aside>
       </div>
 
-      <div className={s.split}>
-        <Calendar upcoming={upcoming} past={past} symbol={r.symbol} />
-        {next && kalshiShown() ? (
-          <Suspense fallback={null}>
-            <MarketOdds next={next} />
-          </Suspense>
-        ) : null}
-      </div>
+      <Calendar upcoming={upcoming} past={past} symbol={r.symbol} />
     </div>
   );
 }
@@ -194,17 +186,6 @@ async function YourPosition({ symbol, now }: { symbol: string; now: number }) {
       <div className={s.body}>
         <RiskMatrix address={saved.address} positions={held} exposures={view.exposures} now={now} maxEvents={3} caption={`Your ${symbol} position through the next releases`} />
       </div>
-    </section>
-  );
-}
-
-async function MarketOdds({ next }: { next: ChartEvent }) {
-  const ev = await getEventOdds(next.kind);
-  if (!ev) return null;
-  return (
-    <section className={s.oddsCol} aria-label={`What the market prices for ${next.title}`}>
-      <span className="small faint">What the market prices for {next.title}</span>
-      <BoardCard ev={ev} />
     </section>
   );
 }

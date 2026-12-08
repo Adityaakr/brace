@@ -31,6 +31,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/today", destination: "/app", permanent: true },
       { source: "/risk", destination: "/portfolio?tab=risk", permanent: true },
+      // The Kalshi board is gone (Kalshi's terms bar public display without consent).
+      { source: "/markets/predictions", destination: "/predictions", permanent: true },
     ];
   },
   turbopack: {

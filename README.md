@@ -10,7 +10,7 @@
 Brace Markets trades on two venues, both on Solana: **[Phoenix](https://phoenix.trade) perps** (crypto, stocks, FX and commodities) and **[World](https://world.xyz) prediction markets**, with every scheduled event priced in. It covers every event that can move a position: jobs, Fed, CPI, earnings, unlocks, sports. For each event it shows the **modeled liq odds** that it liquidates each position, a quiet-day comparison, and the crowd's odds.
 
 - **World, the prediction-market venue.** Live Up/Down rounds for SOL, BTC, ETH, HYPE and XRP (every 5 minutes, 15 minutes and hour) on the trade page, landing and Predictions, with prices relayed live from World's websocket, and the Fed decision market on the Fed page. Up, Down, Hedge and Floor are bought in the trader's own wallet and landed through World's Lander. Rounds settle on the Chainlink 60-second average. The API key stays on the server, and World's restricted regions are blocked server-side. [docs/WORLD.md](docs/WORLD.md)
-- **Odds data, not venues.** The crowd's odds come from Jupiter Prediction Markets first (Polymarket's books on Solana), then Polymarket and Hyperliquid (Kalshi with `KALSHI_PUBLIC_DISPLAY`). They are labelled "Odds data" wherever they appear; nothing is bought on them. [docs/DATA.md](docs/DATA.md)
+- **Odds data, not venues.** The crowd's odds come from Jupiter Prediction Markets first (Polymarket's books on Solana), then Polymarket and Hyperliquid. Kalshi is not shown (its terms bar public display without written consent). They are labelled "Odds data" wherever they appear; nothing is bought on them. [docs/DATA.md](docs/DATA.md)
 
 - Sign in with email, Google or X (Privy creates a Solana wallet) or connect Phantom, Solflare or Backpack. You sign every transaction; Brace never holds a key.
 - Any wallet can be viewed read-only at `/w/<address>`.
@@ -33,7 +33,6 @@ Product brief: [docs/brief.md](docs/brief.md). Design system and its reasons: [d
 | `/w/[address]` | The same portfolio for any wallet, read-only |
 | `/w/[address]/n/[pos]` | The Neutralize ticket: Timeout, Shield, Hedge, Floor |
 | `/board` | Liquidation board: where leverage breaks into the next release, and the pre-print snapshot of Phoenix OI at risk |
-| `/markets/predictions` | Prediction odds board (only with `KALSHI_PUBLIC_DISPLAY` on) |
 | `/receipts`, `/r/[id]` | What was quoted before each release and what happened |
 | `/calibration` | Accuracy: the live tally, and the 2026 backtest until it has data |
 | `/alerts` | A heads-up before a release moves your positions |
@@ -49,7 +48,7 @@ pnpm dev            # http://localhost:3000
 No keys are needed to run it locally. With no `.env` at all, every page renders from live public data:
 - Phoenix markets, trader state and candles;
 - the BLS, Fed and BEA calendars;
-- Jupiter, Polymarket and Hyperliquid odds data (Kalshi with `KALSHI_PUBLIC_DISPLAY`).
+- Jupiter, Polymarket and Hyperliquid odds data.
 
 `WORLD_API_KEY` (server only, in `.env.local`; never a `NEXT_PUBLIC_` variable) turns on World: the rounds cards, live prices and buying. Without it the World cards are not rendered.
 
@@ -102,8 +101,8 @@ The site follows the Nebulink Framer template: tokens, type, components and sect
 | `lib/backtest/` | Past release times, window replay and cluster-bootstrap scoring behind `pnpm backtest`, and a typed reader for its output ([docs/BACKTEST.md](docs/BACKTEST.md)) |
 | `lib/events/` | The slate: scheduled releases, time zones, countdowns |
 | `lib/world/` | World, the prediction-market venue: typed client, Up/Down rounds, the price relay (one websocket, SSE fan-out), Hedge/Floor/Up/Down quotes, order tokens and Lander submit ([docs/WORLD.md](docs/WORLD.md)) |
-| `lib/crowd/` | The crowd's odds as data: Jupiter Prediction Markets, Polymarket, Hyperliquid, Kalshi ([docs/DATA.md](docs/DATA.md)) |
-| `lib/markets/` | Venue-agnostic odds engine (Kalshi ticket), geo gate ([docs/MARKETS.md](docs/MARKETS.md)) |
+| `lib/crowd/` | The crowd's odds as data: Jupiter Prediction Markets, Polymarket, Hyperliquid ([docs/DATA.md](docs/DATA.md)) |
+| `lib/markets/` | Venue-agnostic odds engine (a dormant Kalshi ticket, off by default), geo gate ([docs/MARKETS.md](docs/MARKETS.md)) |
 | `lib/alerts/` | Opt-in pre-event alerts by web push, email and Telegram ([docs/MARKETS.md](docs/MARKETS.md#alerts)) |
 | `lib/receipts/` | Calibration loop: whole-exchange snapshot before each release, realized path and receipt after, the tally ([docs/RECEIPTS.md](docs/RECEIPTS.md)) |
 | `lib/trade/`, `lib/wallet/` | Neutralize plays (Timeout, Shield, Hedge, Floor), simulate-first Phoenix transactions, Wallet Standard connect ([docs/TRADE.md](docs/TRADE.md)) |

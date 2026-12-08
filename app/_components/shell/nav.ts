@@ -33,8 +33,8 @@ export const NAV: NavItem[] = [
     href: "/predictions",
     label: "Predictions",
     icon: "odds",
-    hint: "What Polymarket, Hyperliquid and Kalshi price for each event, next to the perps it moves",
-    match: (p) => p === "/predictions" || p === "/markets/predictions",
+    hint: "World's event markets and what Jupiter, Polymarket and Hyperliquid price for each event, next to the perps it moves",
+    match: (p) => p === "/predictions",
   },
   { href: "/portfolio", label: "Portfolio", icon: "wallet", hint: "Equity, positions, orders, history and your liq odds through every upcoming event", match: (p) => p === "/portfolio" || p.startsWith("/w/") },
   {
@@ -53,8 +53,8 @@ export const TABS: NavItem[] = [byHref("/app"), byHref("/markets"), byHref("/tra
 
 /**
  * The category bar under the header. Asset classes filter the markets list;
- * event categories filter the calendar. One row, the way Polymarket and
- * Kalshi put their topics under the search.
+ * event categories filter the calendar. One row, the way Polymarket puts
+ * its topics under the search.
  */
 export interface Category {
   key: string;
@@ -81,7 +81,6 @@ export const SECTION_TABS = {
   ],
   predictions: [
     { href: "/predictions", label: "World and odds", match: (p: string) => p === "/predictions" },
-    { href: "/markets/predictions", label: "Kalshi board", match: (p: string) => p === "/markets/predictions", kalshi: true },
   ],
   proof: [
     { href: "/receipts", label: "Receipts", match: (p: string) => p === "/receipts" || p.startsWith("/r/") },

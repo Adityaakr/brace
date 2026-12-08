@@ -1,13 +1,15 @@
 /**
  * Production wiring for the calibration loop: real Phoenix, Solana RPC,
- * Kalshi and storage behind the injectable interfaces the loop is tested
+ * Kalshi (only with KALSHI_PUBLIC_DISPLAY=1) and storage behind the injectable interfaces the loop is tested
  * with.
  */
 import { classifySymbol } from "@/config/models";
+import { kalshiPublicDisplay } from "@/lib/crowd/config";
 import { eventMoves } from "@/lib/events";
 import { computeLiqOdds } from "@/lib/odds";
 import { readTradeConfig } from "@/lib/trade/config";
 import { createRpc } from "@/lib/trade/server/rpc";
+import type { EventDef } from "@/lib/types";
 
 import { commitDepsFromEnv } from "./commit";
 import { discoverActiveAuthorities } from "./discovery";
@@ -36,7 +38,8 @@ export function productionDeps(overrides: Partial<TickDeps> & { store?: Store } 
     fetchAccount: async (authority, stats) => fetchAccountLite(authority, await marksOnce(stats), { stats }),
     quote: (position, _account, event) =>
       eventMoves(event, position, classifySymbol(position.symbol)) ? computeLiqOdds(position, event) : null,
-    marketOdds: (event, stats) => marketOddsForRelease(event.kind, event.releaseAt, { stats }),
+    // Receipts are public: Kalshi odds are frozen into them only with Kalshi's written consent (KALSHI_PUBLIC_DISPLAY=1).
+    ...(kalshiPublicDisplay() ? { marketOdds: (event: EventDef, stats: IoStats) => marketOddsForRelease(event.kind, event.releaseAt, { stats }) } : {}),
     fetchCandles: (symbol, from, to, stats) => fetchCandles(symbol, from, to, { stats }),
     concurrency: 8,
     // Solana commitments of the frozen quotes, when BRACE_COMMIT_SECRET_KEY is set.

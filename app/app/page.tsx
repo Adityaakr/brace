@@ -35,7 +35,7 @@ export const metadata: Metadata = {
 
 /*
  * Home, for leveraged traders, in the spirit of a prediction-market front
- * page (Polymarket, Kalshi) turned toward the perps a trader actually holds:
+ * page (Polymarket) turned toward the perps a trader actually holds:
  *   1. The next high-impact events, each with the crowd's odds and history,
  *      and what it does to the markets it moves (typical move, liq odds at
  *      5x / 10x / 20x).
@@ -43,8 +43,8 @@ export const metadata: Metadata = {
  *   3. A live ticker of marks and crowd odds.
  *   4. Signed in: your book into every upcoming event, one tap to Neutralize.
  *   5. Markets to watch, then the next eight days of the calendar.
- * Everything is live: Phoenix, the calendar, Polymarket / Hyperliquid (and
- * Kalshi only with KALSHI_PUBLIC_DISPLAY). Nothing is sample data.
+ * Everything is live: Phoenix, the calendar, Jupiter / Polymarket /
+ * Hyperliquid odds. Nothing is sample data.
  */
 export default function Home() {
   return (

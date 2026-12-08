@@ -19,7 +19,7 @@ const STEPS: { icon: IconName; title: string; body: string }[] = [
   { icon: "risk", title: "Size before the print", body: "The ticket prices your exact leverage through the event and marks when it lands." },
 ];
 
-export function ReaderPanel({ groups, now, kalshiOff }: { groups: ResolveGroup[]; now: number; kalshiOff: boolean }) {
+export function ReaderPanel({ groups, now }: { groups: ResolveGroup[]; now: number }) {
   return (
     <aside className={`box ${x.reader}`} aria-labelledby="reader-h">
       <div className={x.readerTop}>
@@ -99,8 +99,7 @@ export function ReaderPanel({ groups, now, kalshiOff }: { groups: ResolveGroup[]
       ) : null}
 
       <p className={x.footnote}>
-        Quotes are read-only mids of each venue&apos;s public book. {kalshiOff ? "Kalshi prices are hidden on this deployment. " : ""}Brace does not route orders to
-        prediction markets.
+        Quotes are read-only mids of each venue&apos;s public book. Brace trades event markets on World only; these are odds data.
       </p>
     </aside>
   );

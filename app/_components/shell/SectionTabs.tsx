@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { kalshiShown } from "../../_lib/catalog";
 import { SECTION_TABS } from "./nav";
 import s from "./shell.module.css";
 
@@ -12,7 +11,9 @@ const LABEL: Record<keyof typeof SECTION_TABS, string> = { markets: "Markets vie
  * pathname hook and prerenders with its page.
  */
 export function SectionTabs({ section, path }: { section: keyof typeof SECTION_TABS; path: string }) {
-  const tabs = SECTION_TABS[section].filter((t) => !("kalshi" in t) || kalshiShown());
+  const tabs = SECTION_TABS[section];
+  // One view is not a choice: no pill row.
+  if (tabs.length < 2) return null;
   return (
     <nav className={`tabs-line ${s.subTabs}`} aria-label={LABEL[section]}>
       {tabs.map((t) => (

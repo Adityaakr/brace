@@ -13,7 +13,7 @@ import { chromium } from "@playwright/test";
 const base = process.argv[2] ?? "http://localhost:3000";
 const ROUTES = process.argv.length > 3
   ? process.argv.slice(3)
-  : ["/", "/today", "/events", "/e/jobs-2026-12-04", "/markets", "/markets/SOL", "/markets/predictions", "/risk", "/w/demo", "/w/demo/n/SOL-1", "/board", "/receipts", "/r/cpi-2026-11-10", "/calibration", "/alerts"];
+  : ["/", "/today", "/events", "/e/jobs-2026-12-04", "/markets", "/markets/SOL", "/risk", "/w/demo", "/w/demo/n/SOL-1", "/board", "/receipts", "/r/cpi-2026-11-10", "/calibration", "/alerts"];
 
 const BOOK = process.env.BOOK ?? "";
 const NET = { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 };

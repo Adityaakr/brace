@@ -27,7 +27,7 @@ import { SOURCE_LABEL } from "@/lib/crowd";
 import { getCalendar, getCalibration, getCommitment, getReceipt, getSlate, getUpcoming, getVenueScan, storedVenueScan } from "../../_lib/data";
 import { BACKTEST as MODEL_BACKTEST } from "@/lib/backtest/dataset";
 import { usageWeek } from "@/lib/stats/usage";
-import { getMarketDetail, kalshiShown, type MarketRow } from "../../_lib/catalog";
+import { getMarketDetail, type MarketRow } from "../../_lib/catalog";
 import { BAND_LABEL, band, fmtAgo, fmtDateNumEt, fmtDayEt, fmtDowEt, fmtEt, fmtMove, fmtMultiple, fmtPrice, fmtProb, fmtUsdCompact, plural } from "../../_lib/format";
 import { pickOdds } from "../../_lib/eventinsight";
 import type { HeroEvent } from "../../_lib/home";
@@ -143,7 +143,7 @@ export function Hero() {
             Explore the markets <Icon name="arrow" size={17} className="arrow" />
           </Link>
         </div>
-        <BuiltOn kalshi={kalshiShown()} />
+        <BuiltOn />
       </div>
       <div className={`page ${s.dashWrap}`}>
         <div className={s.dashGlow} aria-hidden="true">
@@ -1780,7 +1780,6 @@ export function Sources() {
         { text: "Jupiter Prediction Markets (Polymarket's books on Solana)", brands: [B.jupiter] },
         { text: "Polymarket, for what Jupiter does not list and price history", brands: [B.polymarket] },
         { text: "Hyperliquid outcome markets", brands: [B.hyperliquid] },
-        ...(kalshiShown() ? [{ text: "Kalshi", brands: [B.kalshi] }] : []),
       ],
     },
     {

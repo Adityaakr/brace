@@ -1,12 +1,14 @@
 /**
  * Which crowd-odds sources Brace may show, from env. One switch per concern:
  *
- *   KALSHI_PUBLIC_DISPLAY=0   hide Kalshi prices on every public page and API
- *                             (default on). Kalshi's Data Terms forbid public
- *                             display without written consent; this is the
- *                             single switch for that decision.
+ *   KALSHI_PUBLIC_DISPLAY=1   show Kalshi prices on public pages and APIs
+ *                             (default OFF). Kalshi's Data Terms forbid public
+ *                             display without written consent, so Brace does
+ *                             not show or fetch Kalshi; set this only once
+ *                             consent is in writing. Off, Kalshi is never called.
  *   CROWD_SOURCES             display priority, comma separated
- *                             (default "jupiter,polymarket,hyperliquid,kalshi").
+ *                             (default "jupiter,polymarket,hyperliquid", plus
+ *                             kalshi last when KALSHI_PUBLIC_DISPLAY=1).
  *                             A source left out is never called.
  *   CROWD_TTL_SECONDS         server cache freshness for crowd reads (default 60).
  */
@@ -17,11 +19,11 @@ export type Env = Record<string, string | undefined>;
 const ALL: CrowdSource[] = ["polymarket", "hyperliquid", "kalshi", "jupiter"];
 const DEFAULT_ORDER: CrowdSource[] = ["jupiter", "polymarket", "hyperliquid", "kalshi"];
 
-const off = (v: string | undefined) => v !== undefined && /^(0|false|no|off)$/i.test(v.trim());
+const on = (v: string | undefined) => v !== undefined && /^(1|true|yes|on)$/i.test(v.trim());
 
-/** True unless KALSHI_PUBLIC_DISPLAY is set to 0/false/no/off. */
+/** False unless KALSHI_PUBLIC_DISPLAY is set to 1/true/yes/on (written consent from Kalshi). */
 export function kalshiPublicDisplay(env: Env = process.env): boolean {
-  return !off(env.KALSHI_PUBLIC_DISPLAY);
+  return on(env.KALSHI_PUBLIC_DISPLAY);
 }
 
 /** Enabled sources in display priority. Kalshi drops out when public display is off. */

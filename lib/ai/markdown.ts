@@ -24,7 +24,6 @@ const HOSTS = [
   "phoenix.trade",
   "polymarket.com",
   "hyperliquid.xyz",
-  "kalshi.com",
   "federalreserve.gov",
   "bls.gov",
   "bea.gov",

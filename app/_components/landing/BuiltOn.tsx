@@ -10,14 +10,12 @@ import s from "./landing.module.css";
  * Files, not inline SVG: the path data would otherwise ship twice (HTML and
  * the RSC payload) ahead of the hero's LCP; as files they cache across
  * visits. Each <img> has a fixed box, so loading never shifts the layout.
- * Kalshi is listed (under "Odds from") only while its prices are public
- * (KALSHI_PUBLIC_DISPLAY), matching the rest of the app.
  */
 
 const H = 18;
 
 const BUILT_ON: Brand[] = [BRANDS.phoenix, BRANDS.world, BRANDS.solana, BRANDS.privy];
-const ODDS_FROM: Brand[] = [BRANDS.jupiter, BRANDS.polymarket, BRANDS.hyperliquid, BRANDS.kalshi];
+const ODDS_FROM: Brand[] = [BRANDS.jupiter, BRANDS.polymarket, BRANDS.hyperliquid];
 
 function Group({ id, label, brands }: { id: string; label: string; brands: Brand[] }) {
   return (
@@ -40,12 +38,11 @@ function Group({ id, label, brands }: { id: string; label: string; brands: Brand
   );
 }
 
-export function BuiltOn({ kalshi }: { kalshi: boolean }) {
-  const odds = kalshi ? ODDS_FROM : ODDS_FROM.filter((b) => b !== BRANDS.kalshi);
+export function BuiltOn() {
   return (
     <div className={`${s.builtOnRows} rise rise-4`}>
       <Group id="built-on" label="Trade on" brands={BUILT_ON} />
-      <Group id="odds-from" label="Odds data from" brands={odds} />
+      <Group id="odds-from" label="Odds data from" brands={ODDS_FROM} />
     </div>
   );
 }

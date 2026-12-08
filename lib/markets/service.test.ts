@@ -15,12 +15,21 @@ const req: QuoteRequest = {
 const US = { ipCountry: "US", attestedCountry: "US" };
 const IN = { ipCountry: "IN", attestedCountry: "IN" };
 
+/** Kalshi's provider is exercised with display on, as it would run only with Kalshi's written consent. */
 function reg(env: Record<string, string> = {}) {
   const mf = mockFetch();
-  return { r: createRegistry(env, mf.fetch), mf };
+  return { r: createRegistry({ KALSHI_PUBLIC_DISPLAY: "1", ...env }, mf.fetch), mf };
 }
 
 describe("markets service", () => {
+  it("never reads Kalshi by default (its terms bar public display)", async () => {
+    const mf = mockFetch();
+    const r = createRegistry({}, mf.fetch);
+    expect(r.active().map((p) => p.id)).not.toContain("kalshi");
+    expect(await eventOdds(FED, r)).toBeNull();
+    expect(mf.calls.filter((u) => u.includes("kalshi"))).toEqual([]);
+  });
+
   it("returns event odds for the slate", async () => {
     const { r } = reg();
     const odds = await eventOdds(FED, r);

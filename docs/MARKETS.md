@@ -8,7 +8,7 @@ order books, and opt-in alerts before the print.
 
 ## Sources
 
-World is Brace's prediction-market venue: its live Up/Down rounds, the Fed market, Hedge and Floor all run through `lib/world` and `/api/world/*` (docs/WORLD.md). This file covers the older venue-agnostic engine under `lib/markets`, which still serves the Kalshi ticket and the geo gate. The crowd's odds Brace shows as data (Jupiter, Polymarket, Hyperliquid) are in docs/DATA.md.
+World is Brace's prediction-market venue: its live Up/Down rounds, the Fed market, Hedge and Floor all run through `lib/world` and `/api/world/*` (docs/WORLD.md). This file covers the older venue-agnostic engine under `lib/markets`, which still holds a Kalshi ticket (off: Kalshi's terms bar public display without written consent, so the registry drops it unless `KALSHI_PUBLIC_DISPLAY=1`) and the geo gate. The crowd's odds Brace shows as data (Jupiter, Polymarket, Hyperliquid) are in docs/DATA.md.
 
 | Venue | What we read | Status | Execution |
 |---|---|---|---|
@@ -148,13 +148,13 @@ With none set, failures go to the function log only.
 
 ## Environment
 
-None of these are needed for `pnpm dev`. Without them, Kalshi quotes work, World's rounds cards are hidden and Hedge and Floor say World is off on this deployment, and the alert card stays hidden.
+None of these are needed for `pnpm dev`. Without them, World's rounds cards are hidden and Hedge and Floor say World is off on this deployment, and the alert card stays hidden.
 
 | Variable | For |
 |---|---|
 | `BRACE_ATTEST_SECRET` | HMAC for the country attestation cookie. Required in production; dev uses a random per-process key. |
 | `BRACE_DEV_COUNTRY` | Dev only: pretend the request came from this ISO country |
-| `BRACE_KALSHI=0` | Turn Kalshi off |
+| `BRACE_KALSHI=0` | Turn Kalshi off even when `KALSHI_PUBLIC_DISPLAY=1` (it is off by default) |
 | `WORLD_API_KEY` | World API key (server only, never sent to the browser). Setting it turns World on; World odds, Hedge, Floor and positions use it through `/api/world/*` (docs/WORLD.md) |
 | `BRACE_WORLD` | `0` keeps World off even with a key; `1` turns it on with recorded fixtures (never executable) when there is no key |
 | `WORLD_FEE_ACCOUNT`, `WORLD_FEE_SCALE` | Our platform fee account and scale on World orders |

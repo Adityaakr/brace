@@ -81,7 +81,7 @@ const PAGES: { match: (path: string) => boolean; q: PageQuestions }[] = [
     },
   },
   {
-    match: (p) => p === "/predictions" || p === "/markets/predictions",
+    match: (p) => p === "/predictions",
     q: {
       label: "Predictions",
       prompt: "What does the crowd price for the next Fed decision?",

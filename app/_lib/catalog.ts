@@ -1,12 +1,10 @@
 /**
  * Market-wide data for the Markets, Today and landing screens: every Phoenix
- * perp with live stats, and the Kalshi prediction board. Like data.ts, this is
+ * perp with live stats and its event history. Like data.ts, this is
  * the UI's door to provider code for these screens; pages render the shapes
  * below and never see wire payloads.
  */
 import { cacheLife, cacheTag } from "next/cache";
-import { getPredictionBoard, GROUP_LABEL, type BoardEvent, type BoardGroup } from "@/lib/markets/kalshi/board";
-import { kalshiPublicDisplay } from "@/lib/crowd/config";
 import { calendarEvents, eventMoves } from "@/lib/events";
 import { getHourBars, getMarketBoard, getMarkets, HISTORY_DAYS, moveAfter, type HourBar, type MarketInfo } from "@/lib/phoenix";
 import type { AssetClass, EventKind, MarketBoardRow } from "@/lib/types";
@@ -185,54 +183,3 @@ export async function getMarketDetail(symbol: string, now: number): Promise<Mark
   return { row, bars, events };
 }
 
-export type { BoardEvent, BoardGroup };
-export { GROUP_LABEL };
-
-export interface PredictionsView {
-  at: number;
-  groups: { group: BoardGroup; label: string; events: BoardEvent[] }[];
-  missing: string[];
-}
-
-/** Whether pages may show Kalshi prices (KALSHI_PUBLIC_DISPLAY). Pages use it to drop Kalshi panels, not to say "not answering". */
-export const kalshiShown = (): boolean => kalshiPublicDisplay();
-
-/** Every Kalshi price a page shows comes through here: null when Kalshi is hidden (no call is made) or has not answered. */
-async function publicBoard() {
-  return kalshiShown() ? getPredictionBoard() : null;
-}
-
-/** The Kalshi board grouped for display, or null when Kalshi is hidden or has not answered. */
-export async function getPredictionsView(): Promise<PredictionsView | null> {
-  const board = await publicBoard();
-  if (!board) return null;
-  const order: BoardGroup[] = ["rates", "inflation", "jobs", "crypto", "sports"];
-  return {
-    at: board.at,
-    missing: board.missing,
-    groups: order
-      .map((g) => ({
-        group: g,
-        label: GROUP_LABEL[g],
-        events: board.events.filter((e) => e.group === g),
-      }))
-      .filter((g) => g.events.length),
-  };
-}
-
-/** The Fed's next decision as priced on Kalshi, for headline use. */
-export async function getFedOdds(): Promise<BoardEvent | null> {
-  const board = await publicBoard();
-  return board?.events.find((e) => e.series === "KXFEDDECISION") ?? null;
-}
-
-/** Slate kinds → the Kalshi series that prices their outcome. */
-export const SERIES_FOR: Partial<Record<EventKind, string>> = { fomc: "KXFEDDECISION", "fomc-presser": "KXFEDDECISION", jobs: "KXPAYROLLS", cpi: "KXCPI" };
-
-/** What the prediction market prices for this kind of release, or null (hidden, unpriced or not answering). */
-export async function getEventOdds(kind: EventKind): Promise<BoardEvent | null> {
-  const series = SERIES_FOR[kind];
-  if (!series) return null;
-  const board = await publicBoard();
-  return board?.events.find((e) => e.series === series) ?? null;
-}

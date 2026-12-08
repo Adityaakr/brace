@@ -53,14 +53,16 @@ describe("Neutralize view", () => {
     expect(playStatus("hedge", { ...isolated, demo: true })).toMatchObject({ tone: "demo" });
   });
 
-  it("names World as the venue for a Fed hedge and a SOL floor, Kalshi otherwise", () => {
+  it("names World as the venue for a Fed hedge and a SOL floor, and never Kalshi", () => {
     const fed = { ...isolated, event: { ...isolated.event, id: "fed-2026-12-09" } };
     const cpi = { ...isolated, event: { ...isolated.event, id: "cpi-2026-12-10" } };
     expect(playStatus("hedge", fed).note).toMatch(/World's market on the decision/);
-    expect(playStatus("hedge", cpi).note).toMatch(/Kalshi/);
+    expect(playStatus("hedge", cpi).note).toMatch(/World when it lists a market/);
+    expect(playStatus("hedge", cpi).note).not.toMatch(/Kalshi/);
     expect(playStatus("floor", cpi).note).toMatch(/World's hourly SOL Up\/Down round/);
     const mu = { ...cpi, position: { ...cpi.position, symbol: "MU" } };
-    expect(playStatus("floor", mu).note).toMatch(/Kalshi's price ladder/);
+    expect(playStatus("floor", mu).note).toMatch(/World when it runs an Up\/Down round/);
+    expect(playStatus("floor", mu).note).not.toMatch(/Kalshi/);
   });
 
   it("recommends Shield when it gets the odds as low as Timeout with no trading fee", () => {

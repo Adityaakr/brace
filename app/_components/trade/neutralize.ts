@@ -59,11 +59,11 @@ export function playStatus(play: PlayKind, seed: Pick<TicketSeed, "demo" | "posi
     case "hedge":
       return worldEventFor(seed.event.id)
         ? { tone: "quote", label: "Live quote", note: "Priced from World's market on the decision, re-quoted every 5 s; you sign in your own wallet where World allows it." }
-        : { tone: "quote", label: "Live quote", note: "Priced from Kalshi depth when a contract trades; buying depends on your region." };
+        : { tone: "quote", label: "Live quote", note: "Priced from World when it lists a market on this event; buying depends on your region." };
     case "floor":
       return updownAsset(seed.position.symbol)
         ? { tone: "quote", label: "Live quote", note: `Priced from World's hourly ${updownAsset(seed.position.symbol)} Up/Down round over the release; you sign in your own wallet where World allows it.` }
-        : { tone: "quote", label: "Live quote", note: "Priced from Kalshi's price ladder when one trades; buying depends on your region." };
+        : { tone: "quote", label: "Live quote", note: "Priced from World when it runs an Up/Down round on this asset; buying depends on your region." };
   }
 }
 

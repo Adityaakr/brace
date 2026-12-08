@@ -4,8 +4,8 @@
  * prints the receipts loop scores:
  *
  *  - the row itself, resolved from the calendar by its id or its slate id;
- *  - the crowd's odds and a week of their history (Polymarket, Hyperliquid;
- *    Kalshi only when KALSHI_PUBLIC_DISPLAY is on);
+ *  - the crowd's odds and a week of their history (Jupiter, Polymarket,
+ *    Hyperliquid; never Kalshi, whose terms bar public display);
  *  - every Phoenix market it moves, with the typical release move and the
  *    isolated liq odds at 5x, 10x, 20x and the market max;
  *  - real open interest at risk (venue scan or pre-release snapshot);

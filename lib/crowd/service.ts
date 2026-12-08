@@ -12,7 +12,8 @@
  * the default for board). Jupiter leads: it re-serves Polymarket's books on
  * Solana, so where it answers the Polymarket copy is dropped. Every source
  * here is odds data only; Brace's venues are World and Phoenix. Kalshi is
- * never called when KALSHI_PUBLIC_DISPLAY=0.
+ * never called unless KALSHI_PUBLIC_DISPLAY=1 (off by default: its terms
+ * bar public display without written consent).
  *
  * IO: one long-lived client per source per server instance (Fluid Compute
  * reuses instances), so the 60 s cache and request coalescing are shared by
@@ -72,11 +73,12 @@ export class Crowd {
     };
   }
 
+  /** Source health for pages and the API. Kalshi is not even named unless its public display is on. */
   sources(): CrowdSourceStatus[] {
-    const all: CrowdSource[] = ["jupiter", "polymarket", "hyperliquid", "kalshi"];
+    const all: CrowdSource[] = ["jupiter", "polymarket", "hyperliquid", ...(kalshiPublicDisplay(this.env) ? (["kalshi"] as const) : [])];
     return all.map((s) => {
       const enabled = this.order.includes(s);
-      const note = s === "kalshi" && !kalshiPublicDisplay(this.env) ? "Hidden on public pages (KALSHI_PUBLIC_DISPLAY=0)." : enabled ? undefined : "Not in CROWD_SOURCES.";
+      const note = enabled ? undefined : "Not in CROWD_SOURCES.";
       return { source: s, label: SOURCE_LABEL[s], enabled, ...(note ? { note } : {}) };
     });
   }

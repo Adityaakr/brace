@@ -2,7 +2,7 @@
  * Crowd odds for the UI: one calendar row's prediction market, and the
  * price history behind its chart. Both are `use cache` so a busy home page
  * costs each source about one read per minute, shared by every visitor.
- * Kalshi is never read unless KALSHI_PUBLIC_DISPLAY is on (lib/crowd enforces it).
+ * Kalshi is never read unless KALSHI_PUBLIC_DISPLAY=1 (lib/crowd enforces it).
  */
 import { cacheLife, cacheTag } from "next/cache";
 import { crowd, type CrowdMarket } from "@/lib/crowd";

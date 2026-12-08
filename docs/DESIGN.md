@@ -128,7 +128,6 @@ Product-specific pieces:
 - `Brand`: braces with a level line.
 - `Icon`: a 1.5px line set.
 - `MarketLogo`.
-- `BoardCard`: Kalshi ladders and outcomes.
 - `EventChart`: hourly mark with release markers and liq lines; server SVG, no client JS.
 - `PnlChart`: cumulative PnL as server SVG, cyan above zero and coral below.
 - `MarketsTable`, `RiskMatrix`, `FundsButtons`: the markets table, positions × events, and the deposit / withdraw / transfer dialog.
@@ -176,7 +175,6 @@ This follows the research report's §8 (information architecture) and §7.2's ra
 | Trade | `/trade/[market]` | Trade one market with the next release on the chart and liq odds on the ticket | Phoenix REST and WebSocket, odds model |
 | Events | `/events`, `/e/[id]` | What lands in the next two weeks, what the crowd and forecasters expect, how far it moved markets before, and what it does to a position at your leverage | `lib/calendar`, crowd odds and Polymarket price history, past reactions (`lib/reactions`, Binance spot), venue scan, Brace's odds model |
 | Markets | `/markets`, `/markets/[symbol]` | All 115 perps: price, OI, funding, safe leverage, next release; a chart with releases marked | Phoenix stats + candles, Brace's odds model |
-| Prediction markets | `/markets/predictions` | Rates path, inflation, jobs, crypto, game day | Kalshi (see licence note) |
 | Portfolio | `/portfolio`, `/w/[address]` | Equity, PnL, positions with next-event odds, event risk, balances, history; deposit, withdraw, transfer | Phoenix trader state and trader history endpoints |
 | Neutralize | `/w/[address]/n/[pos]` | Timeout, Shield, Hedge and Floor, priced | Phoenix, the Timeout program, quotes |
 | Board | `/board` | How much Phoenix OI is one print from liquidation, and where leverage breaks into the next print (live, between snapshots) | Pre-print snapshot (Blob); Phoenix stats and Brace's odds model |
@@ -186,10 +184,10 @@ This follows the research report's §8 (information architecture) and §7.2's ra
 
 **Owned elsewhere.** The odds sources and the calendar beyond the slate belong to brace-data (Polymarket, Hyperliquid and Kalshi behind one interface), as do multi-venue positions and prediction positions. The UI reads them through `app/_lib/catalog.ts` and `app/_lib/data.ts`, so swapping a source does not touch pages.
 
-**Licence.** The research report (§2.1, §10) flags that Kalshi's terms restrict public display of its data, and whether to keep it is a captain call. Every Kalshi price these pages show goes through `KALSHI_PUBLIC_DISPLAY`, read through brace-data's `kalshiPublicDisplay()` in `lib/crowd/config.ts`, which also gates the crowd-odds layer. Set it to `0` and:
+**Licence.** Kalshi's terms restrict public display of its data without written consent, and the captain dropped it (Dec 8 2026). `KALSHI_PUBLIC_DISPLAY` (`kalshiPublicDisplay()` in `lib/crowd/config.ts`) is now off unless set to `1`, so:
 
-- `/markets/predictions` returns 404 and the Markets switch disappears;
-- Events drops the "Priced on Kalshi" view and column;
-- crowd odds fall back to Polymarket and Hyperliquid.
+- the Kalshi board page is gone (`/markets/predictions` redirects to `/predictions`), and so is its Markets tab and the market page's Kalshi card;
+- no page, chip, source list, AI answer, receipt or doc names Kalshi as a source;
+- crowd odds come from Jupiter, Polymarket and Hyperliquid.
 
-No Kalshi request is made when the switch is off. It is read when a page is prerendered, so a change takes a redeploy.
+No Kalshi request is made while the switch is off.

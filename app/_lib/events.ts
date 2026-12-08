@@ -15,8 +15,8 @@ export const EVENT_DEFS: EventDef[] = MACRO_EVENTS;
 /**
  * Outcome ladders. `move` is BTC-equivalent and scales to other assets by
  * their jump size. Market-sourced odds are Polymarket's public board on Dec 3
- * ("fed-decision-in-december", read-only input, never tradable here); no
- * Kalshi prices are hard-coded, so KALSHI_PUBLIC_DISPLAY=0 hides Kalshi everywhere.
+ * ("fed-decision-in-december", read-only input, never tradable here). No
+ * Kalshi prices: Kalshi's terms bar public display without written consent.
  */
 const OUTCOMES: Record<string, Outcome[]> = {
   "jobs-2026-12-04": [

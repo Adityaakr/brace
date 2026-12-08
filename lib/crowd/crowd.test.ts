@@ -14,12 +14,13 @@ const sum = (m: CrowdMarket) => m.outcomes.reduce((a, o) => a + o.prob, 0);
 const noSleep = async () => {};
 
 describe("config", () => {
-  it("KALSHI_PUBLIC_DISPLAY is on by default and one env var turns it off", () => {
-    expect(kalshiPublicDisplay({})).toBe(true);
-    expect(kalshiPublicDisplay({ KALSHI_PUBLIC_DISPLAY: "1" })).toBe(true);
-    for (const v of ["0", "false", "OFF", "no"]) expect(kalshiPublicDisplay({ KALSHI_PUBLIC_DISPLAY: v })).toBe(false);
-    expect(crowdSources({})).toEqual(["jupiter", "polymarket", "hyperliquid", "kalshi"]);
-    expect(crowdSources({ KALSHI_PUBLIC_DISPLAY: "0" })).toEqual(["jupiter", "polymarket", "hyperliquid"]);
+  it("KALSHI_PUBLIC_DISPLAY is off by default (Kalshi's terms) and only an explicit yes turns it on", () => {
+    expect(kalshiPublicDisplay({})).toBe(false);
+    for (const v of ["1", "true", "ON", "yes"]) expect(kalshiPublicDisplay({ KALSHI_PUBLIC_DISPLAY: v })).toBe(true);
+    for (const v of ["0", "false", "OFF", "no", "", "maybe"]) expect(kalshiPublicDisplay({ KALSHI_PUBLIC_DISPLAY: v })).toBe(false);
+    expect(crowdSources({})).toEqual(["jupiter", "polymarket", "hyperliquid"]);
+    expect(crowdSources({ KALSHI_PUBLIC_DISPLAY: "1" })).toEqual(["jupiter", "polymarket", "hyperliquid", "kalshi"]);
+    expect(crowdSources({ CROWD_SOURCES: "kalshi,polymarket" })).toEqual(["polymarket"]);
     // Even an explicit CROWD_SOURCES cannot bring Kalshi back while display is off.
     expect(crowdSources({ KALSHI_PUBLIC_DISPLAY: "0", CROWD_SOURCES: "kalshi,polymarket" })).toEqual(["polymarket"]);
     expect(crowdSources({ CROWD_SOURCES: "hyperliquid, bogus ,polymarket" })).toEqual(["hyperliquid", "polymarket"]);
@@ -190,7 +191,7 @@ describe("Crowd service", () => {
       expect(m.asOf).toBe(RECORDED_AT);
       expect(m.url).toMatch(/^https:\/\//);
     }
-    expect(b.sources.find((s) => s.source === "kalshi")).toMatchObject({ enabled: false, note: expect.stringContaining("KALSHI_PUBLIC_DISPLAY=0") });
+    expect(b.sources.map((s) => s.source)).not.toContain("kalshi");
     // No fixture for these series: reported, not thrown.
     expect(b.missing).toEqual(expect.arrayContaining(["boc", "snb", "ecb", "boj"]));
   });

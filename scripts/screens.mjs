@@ -34,7 +34,6 @@ export const ROUTES = [
   ["wallet-trades", `/w/${WALLET}?tab=trades`],
   ["board", "/board"],
   ["predictions", "/predictions"],
-  ["predictions-kalshi", "/markets/predictions"],
   ["receipts", "/receipts"],
   ["receipt", "/r/jobs-2026-12-04"],
   ["accuracy", "/calibration"],

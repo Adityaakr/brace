@@ -595,7 +595,7 @@ function Outcomes({ e }: { e: SlateEvent }) {
             {e.outcomes.map((o) => (
               <tr key={o.label}>
                 <td>
-                  {o.label} <span className="tag">{o.source === "kalshi" || o.source === "polymarket" ? <SourceBadge source={o.source} /> : "Model"}</span>
+                  {o.label} <span className="tag">{o.source === "polymarket" ? <SourceBadge source={o.source} /> : "Model"}</span>
                 </td>
                 <td className="r num">{fmtProb(o.prob)}</td>
                 {assets.map((a) => {

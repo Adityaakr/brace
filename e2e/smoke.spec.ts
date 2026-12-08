@@ -38,6 +38,8 @@ test("the landing explains Brace on live data and leads into the app", async ({ 
   }
   // Data sources are never listed as somewhere Brace trades.
   await expect(builtOn.getByRole("link", { name: /Jupiter|Polymarket|Hyperliquid|Kalshi/ })).toHaveCount(0);
+  // Kalshi is dropped from public pages (its terms bar display without written consent).
+  await expect(page.getByText(/Kalshi/)).toHaveCount(0);
   for (const img of await page.locator("ul[aria-labelledby] img").all()) {
     await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
   }

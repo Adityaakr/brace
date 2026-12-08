@@ -8,7 +8,6 @@ import { QuestionExplorer, type ExplorerRow } from "../_components/predictions/Q
 import { QuestionRow } from "../_components/predictions/QuestionRow";
 import { ReaderPanel } from "../_components/predictions/ReaderPanel";
 import { Ticker } from "../_components/motion/Ticker";
-import { SectionTabs } from "../_components/shell/SectionTabs";
 import { nextWorldEventId, WorldOddsStrip } from "../_components/world/WorldOdds";
 import { world } from "@/lib/world/client";
 import { WorldRoundsServer } from "../_components/world/WorldRoundsServer";
@@ -21,7 +20,7 @@ import x from "../_components/predictions/explorer.module.css";
 export const metadata: Metadata = {
   title: "Prediction markets",
   description:
-    "Trade World's live Up/Down rounds and Fed market, with the crowd's odds from Jupiter, Polymarket, Hyperliquid and Kalshi as data, next to the Phoenix perps each event moves and the liq odds through it.",
+    "Trade World's live Up/Down rounds and Fed market, with the crowd's odds from Jupiter, Polymarket and Hyperliquid as data, next to the Phoenix perps each event moves and the liq odds through it.",
 };
 
 export default function PredictionsPage() {
@@ -32,7 +31,7 @@ export default function PredictionsPage() {
           <h1>Prediction markets</h1>
           <p>
             Trade on World: its live Up/Down rounds and its Fed market, signed in your own wallet. Below, what the crowd prices for every event that moves a Phoenix perp,
-            read as odds data from Jupiter (Polymarket&apos;s books on Solana), Polymarket, Hyperliquid and Kalshi. Each question sits next to the Phoenix markets its event
+            read as odds data from Jupiter (Polymarket&apos;s books on Solana), Polymarket and Hyperliquid. Each question sits next to the Phoenix markets its event
             moves and the odds a leveraged position liquidates through it.
           </p>
         </div>
@@ -40,7 +39,6 @@ export default function PredictionsPage() {
           The event calendar →
         </Link>
       </header>
-      <SectionTabs section="predictions" path="/predictions" />
       <Suspense fallback={<div className="box" style={{ minHeight: 720 }} aria-busy="true" />}>
         <Body />
       </Suspense>
@@ -56,7 +54,7 @@ async function Body() {
       <div className="box card-pad">
         <h2 className="h3">The odds sources aren&apos;t answering right now</h2>
         <p className="small muted" style={{ marginTop: 6 }}>
-          Brace reads Jupiter, Polymarket, Hyperliquid and Kalshi&apos;s public APIs for odds and keeps the last good copy for a minute. Nothing here is estimated: when no venue answers, the
+          Brace reads Jupiter, Polymarket and Hyperliquid&apos;s public APIs for odds and keeps the last good copy for a minute. Nothing here is estimated: when no venue answers, the
           page says so. The <Link href="/events">event calendar</Link> and every <Link href="/trade/SOL">liq odds number</Link> still work.
         </p>
       </div>
@@ -67,7 +65,6 @@ async function Body() {
   // thirty-odd reads), so a cold history cache never holds the lead back. Each read is cached per
   // token for five minutes across visitors and waits at most 2.5 s.
   const asOf = new Date(view.asOf).toISOString();
-  const kalshiOff = !view.sources.some((v) => v.source === "kalshi" && v.enabled);
   const topics = view.sections.map((sec) => ({ topic: sec.topic, label: sec.label, count: sec.cards.length }));
   return (
     <>
@@ -145,7 +142,7 @@ async function Body() {
               </Suspense>
             }
           />
-          <ReaderPanel groups={resolveGroups(all, now, { skip: view.next.id, limit: 10 })} now={now} kalshiOff={kalshiOff} />
+          <ReaderPanel groups={resolveGroups(all, now, { skip: view.next.id, limit: 10 })} now={now} />
         </section>
       ) : null}
 

@@ -1,14 +1,13 @@
 import { expect, test } from "@playwright/test";
 
 // Seven sections in the header on every app page, phones included (Home, Trade, Markets, Events,
-// Predictions, Portfolio, Proof); the board sits under Markets, the Kalshi board under Predictions,
+// Predictions, Portfolio, Proof); the board sits under Markets,
 // receipts and accuracy under Proof, Alerts is the header bell.
 const SECTIONS: [string, RegExp, string | null][] = [
   ["/app", /Brace/, "Home"],
   ["/events", /fixture list/, "Events"],
   ["/markets", /Every Phoenix perp/, "Markets"],
   ["/predictions", /Prediction markets/, "Predictions"],
-  ["/markets/predictions", /Prediction odds/, "Predictions"],
   ["/board", /Liquidation board/, "Markets"],
   ["/receipts", /Receipts/, "Proof"],
   ["/calibration", /Accuracy/, "Proof"],
@@ -82,17 +81,15 @@ test("prediction markets are a section: venues, questions and the perps each eve
   // Live venues, or an honest note when none answers. Never sample odds.
   await expect(page.getByText(/Questions live|aren.t answering right now/).first()).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText(/sample/i)).toHaveCount(0);
-  // The Kalshi board tab shows only where Kalshi display is on (KALSHI_PUBLIC_DISPLAY).
-  const kalshi = page.getByRole("navigation", { name: "Prediction market views" }).getByRole("link", { name: "Kalshi board" });
-  if (await kalshi.count()) {
-    await kalshi.click();
-    await expect(page).toHaveURL(/\/markets\/predictions$/);
-  }
+  // Kalshi is off (its terms bar public display without consent): no Kalshi name anywhere on the page.
+  await expect(page.getByText(/Kalshi/)).toHaveCount(0);
 });
 
 test("old sections redirect into the new ones", async ({ page }) => {
   await page.goto("/today");
   await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/markets/predictions");
+  await expect(page).toHaveURL(/\/predictions$/);
 });
 
 test("markets list every Phoenix perp and filter in place", async ({ page }) => {

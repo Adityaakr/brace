@@ -439,8 +439,8 @@ function Backtest() {
         </table>
       </div>
       <p className={`tiny faint ${s.btFoot}`}>
-        Source: Phoenix 1-minute mark candles, {fmtDayEt(BACKTEST.since)} to {fmtDayEt(BACKTEST.asOf)}; release times from the BLS calendar and settled
-        Kalshi Fed events. Method and fitted jump sizes: docs/MODEL.md. A backtest, not a live score: the live record starts with the first
+        Source: Phoenix 1-minute mark candles, {fmtDayEt(BACKTEST.since)} to {fmtDayEt(BACKTEST.asOf)}; release times from the BLS and FOMC
+        calendars. Method and fitted jump sizes: docs/MODEL.md. A backtest, not a live score: the live record starts with the first
         receipt.
       </p>
     </section>
