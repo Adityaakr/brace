@@ -18,16 +18,16 @@ export const OG_SIZE = { width: 1200, height: 630 };
 
 /** The tokens of app/globals.css as literals (white at 60% and 42% flattened onto the page colour). */
 export const C = {
-  bg: "#0e0e0e",
-  surface: "#171717",
-  line: "#2b2b2b",
+  bg: "#0d0c10",
+  surface: "#16151a",
+  line: "#2a2930",
   text: "#ffffff",
   text2: "#9f9f9f",
   text3: "#747474",
-  accent: "#40f1f0",
+  accent: "#c4b5ff",
   brand: "#ffffff",
-  onBrand: "#0e0e0e",
-  calm: "#40f1f0",
+  onBrand: "#0d0c10",
+  calm: "#44d39a",
   watch: "#eb9f2d",
   danger: "#ff8b73",
   critical: "#ff5b61",

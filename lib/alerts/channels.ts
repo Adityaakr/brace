@@ -59,7 +59,7 @@ export function emailHtml(m: AlertMessage, unsubscribeUrl: string): string {
 <h1 style="font-size:20px;margin:0 0 12px">${esc(m.title)}</h1>
 <p style="margin:0 0 12px">${esc(m.body)}</p>
 <table style="border-collapse:collapse;width:100%;font-size:14px">${rows}</table>
-<p style="margin:20px 0"><a href="${esc(m.url)}" style="background:#40f1f0;color:#0e0e0e;padding:10px 18px;border-radius:62px;text-decoration:none;font-weight:600">${w.cta}</a></p>
+<p style="margin:20px 0"><a href="${esc(m.url)}" style="background:#c4b5ff;color:#0d0c10;padding:10px 18px;border-radius:62px;text-decoration:none;font-weight:600">${w.cta}</a></p>
 <p style="font-size:12px;color:#888">${w.foot}<br><a href="${esc(unsubscribeUrl)}" style="color:#888">${w.stop}</a></p></div>`;
 }
 

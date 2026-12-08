@@ -55,7 +55,7 @@ export default async function Image({ params }: { params: Promise<{ event: strin
                   fontSize: 22,
                   fontWeight: 600,
                   color: l.touched ? C.critical : l.touched === null ? C.text3 : C.calm,
-                  background: l.touched ? "rgba(255,61,110,0.16)" : l.touched === null ? "rgba(255,255,255,0.05)" : "rgba(92,200,174,0.12)",
+                  background: l.touched ? "rgba(255,61,110,0.16)" : l.touched === null ? "rgba(255,255,255,0.05)" : "rgba(68,211,154,0.12)",
                 }}
               >
                 {l.touched === null ? "PENDING" : l.touched ? "TOUCHED" : "HELD"}
