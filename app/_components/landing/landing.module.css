@@ -126,6 +126,8 @@
 .h1Word {
   color: var(--violet);
   font-style: italic;
+  /* The italic's last letter leans past its advance ("Protect" nearly touched "your"); the sizer carries it too. */
+  padding-right: 0.08em;
 }
 .h2 {
   max-width: 820px;
