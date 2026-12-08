@@ -240,15 +240,15 @@
         },
         {
           "label": "CI run, Dec 8 (green)",
-          "url": "https://github.com/Adityaakr/brace/actions/runs/48030136173"
+          "url": "https://github.com/Adityaakr/brace/actions/runs/48032825192"
         },
         {
           "label": "Program CI",
           "path": ".github/workflows/timeout-program.yml"
         },
         {
-          "label": "Program CI run, Dec 8 (green; first on this repo)",
-          "url": "https://github.com/Adityaakr/brace/actions/runs/48030135878"
+          "label": "Program CI run, Dec 8 (green)",
+          "url": "https://github.com/Adityaakr/brace/actions/runs/48032825228"
         },
         {
           "label": "E2E suites",

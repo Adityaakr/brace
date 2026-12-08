@@ -519,7 +519,7 @@ what only mainnet can prove, are in [TIMEOUT.md](https://github.com/Adityaakr/br
 | Unit and integration (vitest) | **884 passed**, 11 skipped, 102 files | `pnpm test` | yes |
 | Typecheck and lint (zero warnings) | whole repo | `pnpm typecheck && pnpm lint` | yes |
 | Playwright end to end | **140** (70 tests × desktop and mobile) | `pnpm build && pnpm e2e` | yes |
-| Timeout program (Rust) | fmt, clippy `-D warnings` (Timeout and the stub venue), 15 unit and property tests, golden encoder tests; the SBPF v3 build runs locally | `SKIP_FORK=1 pnpm timeout:test` | yes, on changes to the programs ([timeout-program.yml](https://github.com/Adityaakr/brace/blob/main/.github/workflows/timeout-program.yml)); first run here [passed on Dec 8](https://github.com/Adityaakr/brace/actions/runs/48030135878) |
+| Timeout program (Rust) | fmt, clippy `-D warnings` (Timeout and the stub venue), 15 unit and property tests, golden encoder tests; the SBPF v3 build runs locally | `SKIP_FORK=1 pnpm timeout:test` | yes, on changes to the programs ([timeout-program.yml](https://github.com/Adityaakr/brace/blob/main/.github/workflows/timeout-program.yml)); 6 runs since Dec 3, green on Dec 8 ([run](https://github.com/Adityaakr/brace/actions/runs/48032825228)) |
 | Timeout fork tests on Phoenix's mainnet binary | 6 tests (arm 25,025 CU · cut 60,098 · restore 56,860) | `pnpm timeout:test` | no: needs network |
 | Mainnet-fork rehearsal | PASS 17/17, twice | `pnpm timeout:fork` | no |
 | Benchmarks | odds engine, parsers, receipts loop, World relay, alert fan-out | `pnpm bench` | no |
@@ -878,7 +878,7 @@ was confirmed and fixed in the docs unless it says otherwise.
 
 | # | Finding | Fix |
 |---|---|---|
-| I1 | The README said the Rust program tests run in CI; `timeout-program.yml` had never run on this repository (its path filter had not fired) | The workflow gained a manual trigger, and its path filter ran it on the push of this change: its [first run here](https://github.com/Adityaakr/brace/actions/runs/48030135878) passed on Dec 8 (fmt and clippy on both programs, 15 unit and property tests, the golden test; the fork tests skip without Phoenix's binaries). The README says what CI runs and what runs locally |
+| I1 | The README said the Rust program tests run in CI; on the public copy the reviewer read, `timeout-program.yml` had never run (its path filter had not fired) | The workflow gained a manual trigger. In this repository it has run 6 times since Dec 3 (5 green), and [green on Dec 8](https://github.com/Adityaakr/brace/actions/runs/48032825228): fmt and clippy on both programs, 15 unit and property tests, the golden test; the fork tests skip without Phoenix's binaries. The README says what CI runs and what runs locally |
 | I2 | "Alerts by web push, email or Telegram" listed as live; production's `/api/alerts/config` has every channel off | Stated as built but not configured; added to Limitations |
 | I3 | `.env.example` lacked `BRACE_ATTEST_SECRET` (required to buy on World), `JUPITER_API_KEY`, `USAGE_SALT`, `BRACE_ADMIN_TOKEN`, `NEXT_PUBLIC_TIMEOUT_NETWORK` | Added, each with what it does |
 | I4 | "`solana:signTransaction` only": wallets without it fall back to `signAndSendTransaction` | Stated as it is |

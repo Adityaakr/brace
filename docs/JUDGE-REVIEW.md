@@ -72,7 +72,7 @@ was confirmed and fixed in the docs unless it says otherwise.
 
 | # | Finding | Fix |
 |---|---|---|
-| I1 | The README said the Rust program tests run in CI; `timeout-program.yml` had never run on this repository (its path filter had not fired) | The workflow gained a manual trigger, and its path filter ran it on the push of this change: its [first run here](https://github.com/Adityaakr/brace/actions/runs/48030135878) passed on Dec 8 (fmt and clippy on both programs, 15 unit and property tests, the golden test; the fork tests skip without Phoenix's binaries). The README says what CI runs and what runs locally |
+| I1 | The README said the Rust program tests run in CI; on the public copy the reviewer read, `timeout-program.yml` had never run (its path filter had not fired) | The workflow gained a manual trigger. In this repository it has run 6 times since Dec 3 (5 green), and [green on Dec 8](https://github.com/Adityaakr/brace/actions/runs/48032825228): fmt and clippy on both programs, 15 unit and property tests, the golden test; the fork tests skip without Phoenix's binaries. The README says what CI runs and what runs locally |
 | I2 | "Alerts by web push, email or Telegram" listed as live; production's `/api/alerts/config` has every channel off | Stated as built but not configured; added to Limitations |
 | I3 | `.env.example` lacked `BRACE_ATTEST_SECRET` (required to buy on World), `JUPITER_API_KEY`, `USAGE_SALT`, `BRACE_ADMIN_TOKEN`, `NEXT_PUBLIC_TIMEOUT_NETWORK` | Added, each with what it does |
 | I4 | "`solana:signTransaction` only": wallets without it fall back to `signAndSendTransaction` | Stated as it is |
