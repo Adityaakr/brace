@@ -217,6 +217,8 @@ test.describe("portfolio: a position never goes missing", () => {
       window.dispatchEvent(new CustomEvent("wallet-standard:register-wallet", { detail: register }));
     }, OWNER);
     await mock(page, { phoenix: () => (sent ? closed(SLOT + 1) : STATE) });
+    // The signer refuses before asking the wallet when it holds no SOL for the fee: give the fixture owner some.
+    await page.route(/\/api\/v1\/balances\//, (r) => json(r, 200, { address: OWNER, sol: 0.5, usdc: 0, phoenix: { hasAccount: true, equity: 0, positions: 1 } }));
     await page.route(/\/api\/trade\/send/, (r) => {
       sent = true;
       return json(r, 200, { state: "confirmed", signature: "5e2eTestSignature1111111111111111111111111111111111111111111111111111111111", slot: SLOT });
@@ -225,8 +227,11 @@ test.describe("portfolio: a position never goes missing", () => {
     await page.getByTestId("close-position").first().click();
     const sheet = page.getByTestId("tx-sheet");
     await expect(sheet.getByText("Simulation passed")).toBeVisible();
-    // Connect the owner's (test) wallet from the sheet, as a trader would, then sign.
-    await sheet.getByRole("menuitem", { name: "E2E Wallet" }).click();
+    // Connect the owner's (test) wallet from the sheet, as a trader would: the gate opens the connect modal.
+    await sheet.getByTestId("signer-gate").getByRole("button").click();
+    const modal = page.getByTestId("connect-modal");
+    await modal.getByRole("button", { name: /E2E Wallet/ }).click();
+    await expect(modal).toBeHidden({ timeout: 5_000 });
     await sheet.getByRole("button", { name: "Sign and close" }).click();
     const note = page.getByTestId("sync-note");
     await expect(note).toContainText("confirmed", { timeout: 10_000 });
