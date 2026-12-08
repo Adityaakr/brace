@@ -2895,7 +2895,7 @@ server.
 
 - The header's **Hedge** section, between Portfolio and Proof.
 - Landing, the "How it works" step.
-- Portfolio position cards (**Hedge**, next to Neutralize).
+- Portfolio position cards (**Payoffs**, after Neutralize and Hedge).
 - Event pages, next to the World odds and your book.
 
 ## Go flat and the 0x target
