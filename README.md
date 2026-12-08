@@ -109,16 +109,24 @@ change it.
 ### What Phoenix looks like today
 
 Brace's own scan of every Phoenix trader says this risk is small on Phoenix
-right now. Through the Fed on Dec 9, 591 of the 594 open positions carry
-under 1% liq odds, 3 sit between 1% and 5%, and none is above 5%; the model
-expects about $460 of $17.5M of open interest to be liquidated
+right now. Over the Fed's 90-minute window on Dec 9 (the window odds,
+`withEvent`; the scan does not compute hold-through), 591 of the 594 open
+positions carry under 1% liq odds, 3 sit between 1% and 5%, and none is
+above 5%; the model expects about $460 of $17.5M of open interest to be
+liquidated in that window
 ([`/api/v1/venue/risk`](https://brace-market.vercel.app/api/v1/venue/risk),
-Dec 8, 09:40 UTC). Phoenix is young: 87 traders hold positions, and 89 of its
-115 markets cap leverage at 10x or less.
+scan of Dec 8, 09:06 UTC). Phoenix is young: 87 traders hold positions, and
+89 of its 115 markets cap leverage at 10x or less.
 
-So Brace's value on Phoenix today is at the moment of the trade: the ticket
-prices a new 20x SOL long through the Fed at 61% before it is opened (step 2
-of the [judge path](#judge-it-in-two-minutes)). The size of the problem comes
+The scan prices each position at its market's stored 30-day volatility
+(SOL 70%, `config/models.ts`), not the live volatility the ticket uses (SOL
+read 121% that morning), so on a fast day its odds read low.
+
+So Brace's value on Phoenix today is at the moment of the trade. Priced at
+live volatility, a new 20x SOL long carries 7.3% odds over that same window
+(5.3% on a quiet day), and 61% held from now through the Fed; the ticket
+shows both before it is opened (step 2 of the
+[judge path](#judge-it-in-two-minutes)). The size of the problem comes
 from the wider market above, where leverage is higher, and it arrives on
 Phoenix as its leverage and open interest grow.
 
@@ -386,16 +394,18 @@ Intervals resample whole releases (cluster bootstrap, 2,000 draws, fixed seed).
 | 25–50% | 26.7% → 26.9% (26) | 26.3% → 25% (8) |
 
 Two cautions. The 1.3 touch factor on the fitted jumps was chosen on these
-windows, so 1.11 is partly in sample; on the 33 releases before 2026, which
-the jump fit never saw, the ratio is 1.25 (0.78–1.76): the model can run
-about a quarter low. And quiet windows still run hot (41 touched against 18
+windows, so 1.11 is partly in sample. On the 33 releases before 2026, which
+the jump fit never saw (though the 1.3 was chosen with them in view), the
+ratio is 1.25 (0.78–1.76): there the model ran about a quarter low. And quiet windows still run hot (41 touched against 18
 expected on Binance at config vol), so the "N× a quiet day" multiple is, if
 anything, high.
 
 The live record has begun: the Dec 4 jobs report froze 626 Phoenix
-positions ($15.4M of open interest) an hour before the print; the model
+positions ($15.4M of open interest) 50 minutes before the print; the model
 expected 0.4 touches and 1 happened (Brier 0.001,
-[`/receipts`](https://brace-market.vercel.app/receipts)). Details,
+[`/r/jobs-2026-12-04`](https://brace-market.vercel.app/r/jobs-2026-12-04)).
+That snapshot sits in Brace's own storage: it predates the memo
+commitments, so nothing on chain fixes it in time. Details,
 v1 → v2.1 and every caveat: [MODEL.md](docs/MODEL.md),
 [BACKTEST.md](docs/BACKTEST.md). Reproduce offline:
 `pnpm backtest --windows`.
@@ -550,11 +560,11 @@ Stated plainly, so nobody has to find them.
 - **World is region-gated.** Buying is refused from World's restricted
   regions, enforced on the server.
 - **Usage is ours so far:** 2 wallets and 904 quotes in the seven days to
-  Dec 8, 09:07 UTC ([`/stats`](https://brace-market.vercel.app/stats)); one
-  wallet accounts for 608 of them on Dec 5–6. Treat it as testing, not
-  traction.
-- **Phoenix traders hold little leverage today.** Through the Fed, 591 of 594
-  open Phoenix positions carry under 1% liq odds
+  Dec 8, 09:07 UTC ([`/stats`](https://brace-market.vercel.app/stats)), with
+  one wallet a day and 608 quotes on Dec 5–6 (quotes include keyless API
+  calls). Treat it as testing, not traction.
+- **Phoenix traders hold little leverage today.** Over the Fed's 90-minute
+  window, 591 of 594 open Phoenix positions carry under 1% liq odds
   ([above](#what-phoenix-looks-like-today)).
 
 ## People who said this should exist

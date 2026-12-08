@@ -207,7 +207,7 @@
     },
     {
       "id": "first-live-receipt",
-      "claim": "The receipts loop has settled a live release: before the Dec 4 jobs report it froze the liq odds of 626 open Phoenix positions from 86 wallets ($15.4M of open interest), then scored them on the real one-minute path: 0.4 touches expected, 1 happened (Brier 0.001).",
+      "claim": "The receipts loop has settled a live release: 50 minutes before the Dec 4 jobs report it froze the window liq odds of 626 open Phoenix positions from 86 wallets ($15.4M of open interest), then scored them on the real one-minute path: 0.4 touches expected, 1 happened (Brier 0.001). The snapshot is in Brace's storage; it predates the memo commitments, so it is not fixed on chain.",
       "status": "live",
       "evidence": [
         {
@@ -289,7 +289,7 @@
       "id": "memo-commitments",
       "claim": "Before each high-impact release, the hash of every frozen quote is committed on Solana mainnet by memo (brace:quotes:v1:<eventId>:<sha256>), and the receipt re-hashes it in the browser.",
       "status": "pending",
-      "observed": "No commitment had landed as of Dec 8 2026 09:40 UTC. The first scheduled (trade balance, Dec 8) moves only FX markets and may commit an empty snapshot; the Fed (Dec 9, 18:00-18:40 UTC) is the first with positions.",
+      "observed": "No commitment had landed as of Dec 8 2026 09:24 UTC. The first scheduled (trade balance, Dec 8) moves only FX markets and may commit an empty snapshot; the Fed (Dec 9, 18:00-18:40 UTC) is the first with positions.",
       "evidence": [
         {
           "label": "Receipts",
@@ -308,13 +308,13 @@
           "url": "https://brace-market.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1"
         }
       ],
-      "check": "curl -s \"https://brace-market.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1\" | jq ."
+      "check": "curl -s \"https://brace-market.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1\" | jq .  # null until the memo lands; an unknown id also answers null, so take the id from /api/v1/events"
     },
     {
       "id": "mainnet-user-trades",
       "claim": "User trades relayed by Brace on mainnet.",
       "status": "not-yet",
-      "observed": "phoenixOrders 0, worldHedges 0, 2 wallets and 904 quotes in the seven days to Dec 8 2026, 09:07 UTC; one wallet accounts for 608 of the quotes (Dec 5-6). Testing, not traction.",
+      "observed": "phoenixOrders 0, worldHedges 0, 2 wallets and 904 quotes in the seven days to Dec 8 2026, 09:07 UTC; 608 of the quotes came on Dec 5-6 with one wallet each day, and quotes include keyless API calls. Testing, not traction.",
       "evidence": [
         {
           "label": "Usage",
@@ -394,11 +394,11 @@
     "No user trade relayed on mainnet yet.",
     "The Timeout program is on devnet only; it has CPI'd Phoenix's real binary only on a local validator.",
     "No quote commitment memo has landed yet.",
-    "Phoenix traders hold little leverage today: through the Dec 9 Fed, 591 of 594 open positions carried under 1% liq odds (venue scan, Dec 8).",
+    "Phoenix traders hold little leverage today: over the Dec 9 Fed's 90-minute window, 591 of 594 open positions carried under 1% window liq odds (venue scan, Dec 8, 09:06 UTC, priced at stored 30-day vol, not live vol).",
     "The demo wallet is low risk (all cross, under 1.4x); the trade ticket at 20x shows a risky position.",
     "Alerts (web push, email, Telegram) are built but no channel is configured in production.",
     "The Blink is not registered with Dialect, so wallets and X do not unfurl Brace links yet.",
-    "Liq odds are modeled; one price moves at a time, so a correlated cross book is riskier than shown. Out of sample the model has run about a quarter low.",
+    "Liq odds are modeled; one price moves at a time, so a correlated cross book is riskier than shown. On the 33 releases before 2026, which the jump fit never saw, the model ran about a quarter low (1.25, interval 0.78-1.76).",
     "World buys are refused from World's restricted regions.",
     "No demo video."
   ]

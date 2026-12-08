@@ -46,7 +46,7 @@ Three reads, all on the same rubric:
 
 | # | Criterion | Before | Independent | After | What decides it |
 |---|---|---|---|---|---|
-| A | User and problem | 7.0 | 5.5 | 8.0 | The README now opens with the problem, cited numbers and public references checked word for word. Held down by Brace's own scan: Phoenix traders hold little leverage today (591 of 594 positions under 1% through the Fed), which the README now says plainly |
+| A | User and problem | 7.0 | 5.5 | 8.0 | The README now opens with the problem, cited numbers and public references checked word for word. Held down by Brace's own scan: Phoenix traders hold little leverage today (591 of 594 positions under 1% over the Fed's window), which the README now says plainly |
 | B | Working demo | 8.0 | 6.5 | 8.0 | A two-minute path with exact clicks and expected results, checked on production. Held down by no mainnet write yet, a low-risk demo wallet (the path now says so and uses the 20x ticket for the risky case), and no video |
 | C | Why Solana | 8.0 | 7.5 | 8.5 | Program ids, accounts, endpoints and instructions named per integration. The Timeout CPI into Phoenix is proven on devnet against a stand-in and on a local validator against Phoenix's binary, not on mainnet |
 | D | Execution | 8.5 | 7.5 | 9.0 | 884 unit tests, 140 Playwright runs, Rust tests, measured performance. The Rust workflow had never run on this repository; it now has a manual trigger and runs on program changes |
@@ -72,7 +72,7 @@ was confirmed and fixed in the docs unless it says otherwise.
 
 | # | Finding | Fix |
 |---|---|---|
-| I1 | The README said the Rust program tests run in CI; `timeout-program.yml` had never run on this repository (its path filter had not fired) | The workflow gained a manual trigger and runs on this change; the README says what CI runs and what runs locally |
+| I1 | The README said the Rust program tests run in CI; `timeout-program.yml` had never run on this repository (its path filter had not fired) | The workflow gained a manual trigger, and its own path filter makes it run when this change is pushed; the README says what CI runs and what runs locally |
 | I2 | "Alerts by web push, email or Telegram" listed as live; production's `/api/alerts/config` has every channel off | Stated as built but not configured; added to Limitations |
 | I3 | `.env.example` lacked `BRACE_ATTEST_SECRET` (required to buy on World), `JUPITER_API_KEY`, `USAGE_SALT`, `BRACE_ADMIN_TOKEN`, `NEXT_PUBLIC_TIMEOUT_NETWORK` | Added, each with what it does |
 | I4 | "`solana:signTransaction` only": wallets without it fall back to `signAndSendTransaction` | Stated as it is |
@@ -83,7 +83,7 @@ was confirmed and fixed in the docs unless it says otherwise.
 | I9 | The Blink was "rendered by wallets and X"; that needs Dialect registration, not done | Stated; added to Limitations |
 | I10 | Overclaims: "works end to end" with no mainnet write; "CPIs Phoenix's delegated orders" without saying where; the backtest's 1.11 is partly in sample; the pitch said "the odds the release liquidates it" when the headline is mostly ordinary volatility through the hold | Each reworded: reads vs writes, devnet stand-in and local validator, the out-of-sample 1.25 up front, and a pitch that separates the hold from what the release adds |
 | I11 | The first memo commitment (trade balance) moves FX only and may commit an empty snapshot | Said so; the Fed on Dec 9 is named as the first with positions, with a machine check |
-| I12 | Usage figures read as traction; one wallet made 608 of 904 quotes | Labelled as testing |
+| I12 | Usage figures read as traction; 608 of the 904 quotes came on Dec 5–6, with one wallet each day | Labelled as testing |
 | I13 | Brace's own scan shows almost no at-risk Phoenix positions, and the demo wallet is low risk | Said plainly in "What Phoenix looks like today" and in the judge path; the product value is pricing a new order before it is opened |
 | I14 | The first live receipt (Dec 4 jobs: 626 positions, 1 touched against 0.4 expected) was undersold | Now in the README, ONCHAIN.md and the manifest |
 | I15 | Agents: two manifest checks needed a browser, the window odds have two names across APIs, `llms.txt` had no glossary, `llms-full.txt` is about 250 KB | A curl check for commitments, the naming spelled out in OpenAPI and `llms.txt`, a glossary, and a size note |
@@ -150,8 +150,8 @@ closed by writing documents.
   checked by the watchdog, and the receipt verifies in the browser. Until the
   first memo lands, it is a design, not a proof.
 - **A two-minute video.** Judges who will not click through a live app need it.
-- **Leverage on Phoenix.** Through the Dec 9 Fed, 591 of 594 open Phoenix
-  positions carried under 1% liq odds. The problem Brace prices is real in the
+- **Leverage on Phoenix.** Over the Dec 9 Fed's window, 591 of 594 open
+  Phoenix positions carried under 1% liq odds. The problem Brace prices is real in the
   wider market; on Phoenix today it is mostly ahead of the trade, not in the
   book.
 - **Alerts and the Blink registration** are owner actions on the live project.

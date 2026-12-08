@@ -152,7 +152,8 @@ curl -s "https://brace-market.vercel.app/api/receipts/fed-2026-12-09/commitment?
 ```
 
 The receipts loop already runs off chain: the Dec 4 jobs report froze 626
-Phoenix positions an hour before the print and settled after it (expected
+Phoenix positions 50 minutes before the print (in Brace's storage, not
+committed on chain) and settled after it (expected
 0.4 touches, 1 happened), on
 [`/receipts`](https://brace-market.vercel.app/receipts).
 

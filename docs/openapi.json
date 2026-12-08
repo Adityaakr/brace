@@ -1128,7 +1128,7 @@
       "get": {
         "operationId": "getCommitment",
         "summary": "The Solana memo commitment of a release's frozen quotes",
-        "description": "`{\"commitment\": null}` until the receipts loop commits the hash of the frozen quotes (memo `brace:quotes:v1:<eventId>:<sha256>`) before the release. With chain=1, also what Solana says about the transaction: memo, block time, fee payer.",
+        "description": "`{\"commitment\": null}` until the receipts loop commits the hash of the frozen quotes (memo `brace:quotes:v1:<eventId>:<sha256>`) before the release. With chain=1, also what Solana says about the transaction: memo, block time, fee payer. Not part of /api/v1: no CORS header, and errors are `{\"error\": \"<message>\"}` (404 for an id that is not a slug, 503 without storage). A well-formed id that is not a release also answers `{\"commitment\": null}`, so take ids from /api/v1/events.",
         "tags": [
           "meta"
         ],
@@ -1175,11 +1175,35 @@
               }
             }
           },
-          "4XX": {
-            "$ref": "#/components/responses/Error"
+          "404": {
+            "description": "Not a release id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           },
-          "5XX": {
-            "$ref": "#/components/responses/Error"
+          "503": {
+            "description": "Storage not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
