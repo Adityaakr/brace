@@ -107,7 +107,7 @@ async function Body() {
                   <span className="tiny faint">
                     {Date.parse(e.windowEnd) <= now
                       ? "Released before Brace took snapshots: no quotes were frozen, so there is nothing to score."
-                      : "The snapshot is taken an hour before the release; the receipt settles when the window closes."}
+                      : `Quotes freeze at ${fmtEt(new Date(Date.parse(e.at) - 3_600_000).toISOString())}, an hour before the release; scored when the window closes.`}
                   </span>
                 </span>
               )}

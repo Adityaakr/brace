@@ -10,9 +10,12 @@ import { Delta, Meaning } from "../../_components/events/parts";
 import { RiskMatrix } from "../../_components/book/RiskMatrix";
 import { OddsChart, SERIES_COLORS } from "../../_components/charts/OddsChart";
 import { Countdown } from "../../_components/Countdown";
+import { ModeledBadge } from "../../_components/Odds";
 import { SourceBadge } from "../../_components/SourceBadge";
 import { WorldOdds } from "../../_components/world/WorldOdds";
 import { WorldRoundsServer } from "../../_components/world/WorldRoundsServer";
+import { WorldRoundsWait } from "../../_components/world/WorldRoundsWait";
+import { world } from "@/lib/world/client";
 import { MarketLogo } from "../../_components/markets/MarketLogo";
 import { savedBookAddress } from "../../_lib/book";
 import { getUpcoming } from "../../_lib/data";
@@ -68,6 +71,8 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
   const { row } = page;
   const at = new Date(row.at).toISOString();
   const phase = phaseOf(row, now);
+  // The asset whose World Up/Down rounds sit under the event's own market.
+  const roundsAsset = row.moves.symbols.map(roundAsset).find((x) => x !== null) ?? "SOL";
 
   return (
     <>
@@ -167,8 +172,8 @@ async function EventBody({ params }: Pick<PageProps<"/e/[event]">, "params">) {
               <WorldOdds eventId={row.id} />
             </Suspense>
           ) : null}
-          <Suspense fallback={null}>
-            <WorldRoundsServer asset={row.moves.symbols.map(roundAsset).find((a) => a !== null) ?? "SOL"} compact />
+          <Suspense fallback={world().configured ? <WorldRoundsWait asset={roundsAsset} compact /> : null}>
+            <WorldRoundsServer asset={roundsAsset} compact />
           </Suspense>
           {page.crowd ? <Crowd page={page} /> : null}
           <Impact page={page} />
@@ -575,9 +580,11 @@ function Outcomes({ e }: { e: SlateEvent }) {
     <section className="box" aria-labelledby="out-h">
       <div className="box-head">
         <h2 id="out-h">Outcomes and modeled moves</h2>
+        <ModeledBadge title="Moves are Brace's model. Market odds here are a fixed Polymarket read from Dec 3, 2026, not live: the live odds are above." />
       </div>
       <div className="tbl-wrap">
         <table className="tbl">
+          <caption className="sr-only">Each outcome&apos;s odds and the modeled move it would cause</caption>
           <thead>
             <tr>
               <th scope="col">Outcome</th>
@@ -595,7 +602,16 @@ function Outcomes({ e }: { e: SlateEvent }) {
             {e.outcomes.map((o) => (
               <tr key={o.label}>
                 <td>
-                  {o.label} <span className="tag">{o.source === "polymarket" ? <SourceBadge source={o.source} /> : "Model"}</span>
+                  {o.label}{" "}
+                  <span className="tag" title={o.source === "polymarket" ? "Polymarket's odds as read on Dec 3, 2026; the live odds are above" : undefined}>
+                    {o.source === "polymarket" ? (
+                      <>
+                        <SourceBadge source={o.source} /> Dec 3
+                      </>
+                    ) : (
+                      "Model"
+                    )}
+                  </span>
                 </td>
                 <td className="r num">{fmtProb(o.prob)}</td>
                 {assets.map((a) => {

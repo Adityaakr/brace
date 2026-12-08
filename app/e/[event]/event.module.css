@@ -77,20 +77,27 @@
   font-size: 14px;
 }
 .clockBox {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   gap: 10px;
-  align-content: start;
   min-width: 240px;
   padding: 14px 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: rgb(0 0 0 / 0.25);
 }
-/* Beside the head's text the clock box is as tall as the head, its content in the middle: no ragged gap under a short box. */
+/* Beside the head's text the clock box is as tall as the head: the countdown
+   reads first at the top, the actions sit on its floor, no empty band above. */
 @media (min-width: 900px) {
   .clockBox {
     align-self: stretch;
-    align-content: center;
+  }
+  .clockActions {
+    margin-top: auto;
+  }
+  .clockBox .clock {
+    font-size: 40px;
   }
 }
 .clock {
