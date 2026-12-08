@@ -2869,6 +2869,15 @@ a.roadItem:focus-visible .roadGo {
   line-height: 1.6;
   color: var(--text-soft);
 }
+/* The line streams in after first paint, so its fallback holds the room it
+ * will take: two lines from 430 px up, three on a narrower phone (measured
+ * at 320 to 414 px, Dec 8). Less room and the buttons and logos below drop a
+ * line when it lands. */
+@media (max-width: 459px) {
+  .heroLive {
+    min-height: 4.8em;
+  }
+}
 .heroLive a {
   color: var(--text);
   text-decoration: underline;

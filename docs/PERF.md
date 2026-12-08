@@ -1770,6 +1770,8 @@ A first version also rose the headline and the paragraph (transform only, no fad
 
 With reduced motion, nothing is held back and no animation runs after load. The 32 bars on the page each grow once, with the section that holds them.
 
+**A line that dropped the hero on phones.** Once live, the throttled phone run showed CLS 0.001: the logo rows moved down 24 px at about 0.6 s (1.2 s on brace-beta). The cause was older than this work. The hero's live sentence ("Next: Fed decision in … on a quiet afternoon.") streams in after first paint, and its fallback held two lines. From 320 to 414 px wide the sentence takes three, so the buttons and logos dropped a line when it landed. Before, the logos were still fading in at that moment, which kept the shift out of CLS. The fallback now holds three lines below 460 px. On the same build after the fix, three loads each at 320, 360, 390, 430 and 1440 px report no layout shift.
+
 ## The one-page landing restored — brace-landing-restore
 
 The captain preferred the landing as it was before the split (`d2ac541`), so the homepage again renders every section (plus Fix my odds, alerts and Brace AI under Inside the app, and the backtest leading the proof grid). Before is `d6841ce` (the six-section homepage), after is this branch. Both were built and served with `next start` on the same machine within minutes of each other, warm, with Chrome on localhost. LCP is the median of three loads, and the curl figures are the median of five.
