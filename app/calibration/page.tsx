@@ -175,7 +175,7 @@ function ReliabilitySection({ v }: { v: CalibrationView }) {
       <div className={s.relGrid}>
         <ReliabilityDiagram series={series} id="rel-bt" />
         <div className="table-scroll">
-          <table className={`table ${s.tight}`} style={{ minWidth: 340 }}>
+          <table className={`table ${s.tight} ${s.nowrap}`} style={{ minWidth: 340 }}>
             <caption className={`tiny faint ${s.cap}`}>Each cell: mean quote → share touched, then its 95% interval and n, the quotes in the bucket.</caption>
             <thead>
               <tr>

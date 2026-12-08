@@ -36,7 +36,8 @@
 }
 /* Tables that scroll sideways on phones rather than crush their columns. */
 .nowrap th,
-.nowrap td {
+.nowrap td,
+.nowrap.nowrap tbody th {
   white-space: nowrap;
 }
 .tight th,
