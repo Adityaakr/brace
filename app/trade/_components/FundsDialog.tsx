@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { fundWallet, useAuth } from "@/lib/auth/store";
+import { useAuth } from "@/lib/auth/store";
 import { SignerGate } from "../../_components/trade/SignerGate";
 import { walletBalance, type WalletBalance } from "@/lib/terminal/account";
 import { usd } from "@/lib/terminal/format";
@@ -96,11 +96,7 @@ export function FundsDialog({ kind, onClose }: { kind: "deposit" | "withdraw"; o
             <button type="button" className={d.max} onClick={() => navigator.clipboard?.writeText(authority)}>
               Copy wallet address
             </button>
-            {kind === "deposit" && embedded ? (
-              <button type="button" className={d.max} onClick={() => void fundWallet(authority).then(() => walletBalance(authority).then(setBal))}>
-                Buy or transfer USDC
-              </button>
-            ) : null}
+            {kind === "deposit" && embedded ? <span className="tiny faint">Send USDC (and about 0.01 SOL for fees) to this address from an exchange or another wallet.</span> : null}
           </div>
         ) : null}
       </div>

@@ -2,6 +2,7 @@
  * Turn RPC, program and wallet failures into one sentence a trader can act on.
  * Pure: no SDK imports, so the browser bundle can use it too.
  */
+import { toSignerError } from "@/lib/wallet/errors";
 
 const BY_NAME: Record<string, string> = {
   MarginInsufficient:
@@ -73,21 +74,13 @@ export function humanizeSimulationError({ err, logs, programErrorName, programEr
   return SIMULATION_FAILED;
 }
 
-/** Wallet adapters reject with assorted shapes; normalise the common ones. */
+/**
+ * Wallet adapters reject with assorted shapes; normalise the common ones.
+ * The wording lives in lib/wallet/errors.ts so every ticket says the same.
+ */
 export function humanizeWalletError(e: unknown): { message: string; rejected: boolean } {
-  const raw = e instanceof Error ? e.message : typeof e === "string" ? e : JSON.stringify(e ?? "");
-  const code = (e as { code?: unknown } | null)?.code;
-  if (code === 4001 || /reject|declin|cancel|denied/i.test(raw)) {
-    return { message: "You declined in your wallet. Nothing was sent.", rejected: true };
-  }
-  if (/not connected|no account|disconnected/i.test(raw)) {
-    return { message: "Your wallet disconnected. Connect again to continue.", rejected: false };
-  }
-  if (/locked/i.test(raw)) return { message: "Unlock your wallet and try again.", rejected: false };
-  if (/timeout|timed out/i.test(raw)) {
-    return { message: "The wallet did not answer in time. Open it and try again.", rejected: false };
-  }
-  return { message: `Wallet error: ${raw.slice(0, 160)}`, rejected: false };
+  const err = toSignerError(e);
+  return { message: err.message, rejected: err.rejected };
 }
 
 /** Keep the logs that matter: program errors and the tail, capped. */

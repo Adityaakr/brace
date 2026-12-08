@@ -1,0 +1,383 @@
+/* Brace's connect modal: email sign-in and wallets. A centered card on
+ * desktop, a bottom sheet on phones. Each step keeps one footprint (the input
+ * row, the hint line), so sending a code or connecting a wallet never moves
+ * what sits below it. Entrance: .dialog-in in app/motion.css. */
+.modal {
+  width: min(420px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--text);
+  overflow: visible;
+}
+.modal::backdrop {
+  background: rgb(0 0 0 / 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.card {
+  position: relative;
+  display: grid;
+  max-height: calc(100dvh - 32px);
+  border-radius: 22px;
+  background:
+    radial-gradient(120% 70% at 0% 0%, rgb(64 241 240 / 0.09) 0%, transparent 55%),
+    radial-gradient(90% 60% at 100% 0%, rgb(255 139 115 / 0.07) 0%, transparent 60%),
+    var(--grad-card-2);
+  box-shadow: var(--shadow-pop), 0 0 0 1px var(--line-strong) inset;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  border-radius: 22px 22px 0 0;
+  background: var(--grad-brand);
+  opacity: 0.85;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 22px 20px 6px;
+}
+.mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: url("/brand/logo-dark.png") center / 22px no-repeat, var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.titles {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.lede {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.x {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -4px -6px 0 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: background-color 160ms, color 160ms;
+}
+.x:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.body {
+  display: grid;
+  gap: 14px;
+  padding: 14px 20px 6px;
+}
+
+/* ---------- Email ---------- */
+.email {
+  display: grid;
+  gap: 8px;
+  /* Input row + hint + one error line, on every step. */
+  min-height: 102px;
+  align-content: start;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.row :global(.btn) {
+  height: 46px;
+  min-width: 108px;
+}
+.input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.35);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  transition: border-color 160ms, box-shadow 160ms;
+}
+.input::placeholder {
+  color: var(--text-3);
+}
+.input:focus {
+  outline: none;
+  border-color: rgb(64 241 240 / 0.6);
+  box-shadow: 0 0 0 3px rgb(64 241 240 / 0.14);
+}
+.input:disabled {
+  opacity: 0.6;
+}
+.code {
+  font-family: var(--font-head);
+  font-size: 20px;
+  letter-spacing: 0.42em;
+  text-align: center;
+}
+.hint {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.hint b {
+  color: var(--text-2);
+  font-weight: 500;
+}
+.textBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cyan);
+  font: inherit;
+  cursor: pointer;
+}
+.textBtn:hover {
+  text-decoration: underline;
+}
+.textBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.fieldErr {
+  margin: 0;
+  color: var(--danger);
+  font-size: 12.5px;
+}
+.working {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--accent-bg);
+  font-size: 13.5px;
+}
+.working b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.or {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-3);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.or::before,
+.or::after {
+  content: "";
+  height: 1px;
+  background: var(--line);
+}
+
+/* ---------- Wallets ---------- */
+.wallets {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wallet {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 160ms,
+    background-color 160ms;
+}
+.wallet:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.wallet:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.wallet:disabled {
+  cursor: default;
+}
+.wallet:disabled:not([aria-busy="true"]) {
+  opacity: 0.55;
+}
+.logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  object-fit: contain;
+}
+.logoText {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #e33e3f 0%, #ff7b5a 100%);
+  color: #fff;
+  font-family: var(--font-head);
+  font-size: 14px;
+  font-weight: 700;
+}
+.wname {
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  /* Wide enough for "Connecting…", so the row never reflows. */
+  min-width: 96px;
+  justify-content: flex-end;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.tag[data-tone="ready"] {
+  color: var(--cyan);
+}
+.tag[data-tone="on"] {
+  color: var(--text);
+}
+.tag[data-tone="busy"] {
+  color: var(--text-2);
+}
+
+.alert {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.alert:global(.toast-in) {
+  display: block;
+}
+.note {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+/* ---------- Success ---------- */
+.success {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 26px 20px 18px;
+  text-align: center;
+}
+.check {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accent-bg);
+  color: var(--cyan);
+  box-shadow: 0 0 0 1px rgb(64 241 240 / 0.35), 0 0 28px rgb(64 241 240 / 0.25);
+}
+.successLine {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* ---------- Footer ---------- */
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px 18px;
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+.net {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-2);
+}
+.netDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--calm);
+}
+.net[data-test] .netDot {
+  background: var(--watch);
+}
+
+@media (max-width: 560px) {
+  .modal {
+    width: 100%;
+    margin: auto 0 0;
+    max-height: calc(100dvh - 12px);
+    border-radius: 22px 22px 0 0;
+  }
+  .card {
+    max-height: calc(100dvh - 12px);
+    border-radius: 22px 22px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .head {
+    padding-top: 20px;
+  }
+}

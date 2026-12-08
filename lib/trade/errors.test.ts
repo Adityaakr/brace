@@ -31,7 +31,7 @@ describe("humanizeWalletError", () => {
     expect(humanizeWalletError({ code: 4001, message: "x" }).rejected).toBe(true);
     expect(humanizeWalletError(new Error("User rejected the request.")).rejected).toBe(true);
     expect(humanizeWalletError(new Error("Wallet is locked")).message).toMatch(/Unlock/);
-    expect(humanizeWalletError("boom").message).toBe("Wallet error: boom");
+    expect(humanizeWalletError("boom").message).toBe("The wallet could not sign: boom");
   });
 });
 

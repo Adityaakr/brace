@@ -3,28 +3,27 @@
 /**
  * The only module that imports Privy. Loaded on demand by AuthIsland, so the
  * SDK never sits on a page's first load. It renders no UI of its own besides
- * Privy's modals: it publishes the session to lib/auth/store and attaches the
- * active wallet as the signer in lib/wallet/store, where the trade code
- * already calls signTransaction().
+ * Privy's signing confirmations: Brace's connect modal drives email sign-in
+ * headlessly (a one-time code), this bridge publishes the session to
+ * lib/auth/store, and attaches the embedded Solana wallet as a signer in
+ * lib/wallet/store, where every Brace transaction is signed.
  *
- * Sign-in: email, Google, X, or a Solana wallet. Users without a wallet get a
- * Privy embedded Solana wallet on first sign-in; Phantom, Solflare and
- * Backpack can sign in or be linked. Brace never holds keys: the embedded
- * wallet's key lives in Privy's isolated iframe and every transaction is
- * approved by the user in Privy's confirmation screen.
+ * Every email account gets a Privy embedded Solana wallet on first sign-in.
+ * Its key lives in Privy's isolated iframe; Brace never sees it, and the
+ * trader approves every transaction in Privy's confirmation screen.
+ * Phantom, Solflare and other wallets do not go through Privy: they connect
+ * directly (lib/wallet/store.ts), because Solana wallet sign-in is off in the
+ * Brace Markets Privy app.
  */
-import { PrivyProvider, usePrivy, type User } from "@privy-io/react-auth";
-import { toSolanaWalletConnectors, useCreateWallet, useExportWallet, useSignAndSendTransaction, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
+import { PrivyProvider, useLoginWithEmail, usePrivy, type User } from "@privy-io/react-auth";
+import { useCreateWallet, useExportWallet, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
 import { useEffect, useMemo, useRef } from "react";
 import { LOGIN_METHODS } from "@/lib/auth/config";
 import { preferredWallet, publishAuth, registerAuthActions, useAuth, type AuthUser, type AuthWallet } from "@/lib/auth/store";
+import { privyChain } from "@/lib/wallet/network";
 import { attachExternalWallet } from "@/lib/wallet/store";
 import { BRAND_NAME } from "../../_lib/brand";
 import { HEADLINE } from "../../_lib/headline";
-import { forgetBook, rememberBook } from "../shell/SideNav";
-
-const CHAIN = "solana:mainnet" as const;
-const connectors = toSolanaWalletConnectors({ shouldAutoConnect: true });
 
 export default function PrivyBridge({ appId, clientId }: { appId: string; clientId?: string | null }) {
   return (
@@ -40,15 +39,12 @@ export default function PrivyBridge({ appId, clientId }: { appId: string; client
           landingHeader: `Sign in to ${BRAND_NAME}`,
           loginMessage: HEADLINE,
           walletChainType: "solana-only",
-          walletList: ["phantom", "solflare", "backpack", "detected_solana_wallets"],
-          showWalletLoginFirst: false,
         },
         embeddedWallets: {
-          solana: { createOnLogin: "users-without-wallets" },
+          solana: { createOnLogin: "all-users" },
           ethereum: { createOnLogin: "off" },
           showWalletUIs: true,
         },
-        externalWallets: { solana: { connectors } },
       }}
     >
       <Bridge />
@@ -73,22 +69,33 @@ function embeddedAddresses(u: User | null): Set<string> {
   return out;
 }
 
+/** Privy's errors carry a machine code; turn the common ones into a sentence. */
+function emailError(e: unknown, step: "send" | "verify"): Error {
+  const raw = e instanceof Error ? e.message : String(e);
+  if (/invalid.*(code|otp)|incorrect|wrong code/i.test(raw)) return new Error("That code is not right. Check the latest email and try again.");
+  if (/expired/i.test(raw)) return new Error("That code expired. Send a new one.");
+  if (/too many|rate/i.test(raw)) return new Error("Too many tries. Wait a minute, then send a new code.");
+  if (/invalid.*email|email.*invalid/i.test(raw)) return new Error("That email address does not look right.");
+  if (/network|fetch|failed to fetch/i.test(raw)) return new Error("You look offline. Check the connection and try again.");
+  return new Error(step === "send" ? `Could not send the code: ${raw.slice(0, 120)}` : `Could not sign in: ${raw.slice(0, 120)}`);
+}
+
 function Bridge() {
-  const { ready, authenticated, user, login, logout, linkWallet } = usePrivy();
+  const { ready, authenticated, user, logout } = usePrivy();
   const { ready: walletsReady, wallets } = useWallets();
   const { signTransaction } = useSignTransaction();
-  const { signAndSendTransaction } = useSignAndSendTransaction();
   const { exportWallet } = useExportWallet();
   const { createWallet } = useCreateWallet();
+  const { sendCode, loginWithCode } = useLoginWithEmail();
   const { active } = useAuth();
 
   const embedded = useMemo(() => embeddedAddresses(user), [user]);
+  // Only embedded wallets sign through Privy; browser wallets sign through Wallet Standard.
   const list: AuthWallet[] = useMemo(
     () =>
-      wallets.map((w) => {
-        const isEmbedded = embedded.has(w.address) || w.standardWallet.name === "Privy";
-        return { address: w.address, name: isEmbedded ? "Brace wallet" : w.standardWallet.name, icon: w.standardWallet.icon, kind: isEmbedded ? "embedded" : "linked" };
-      }),
+      wallets
+        .filter((w) => embedded.has(w.address) || w.standardWallet.name === "Privy")
+        .map((w) => ({ address: w.address, name: "Brace wallet", icon: w.standardWallet.icon, kind: "embedded" as const })),
     [wallets, embedded],
   );
 
@@ -98,7 +105,7 @@ function Bridge() {
     const signedIn = authenticated && Boolean(user);
     const pick = signedIn ? preferredWallet(list) : null;
     publishAuth({
-      phase: ready && (!signedIn || walletsReady) ? "ready" : "loading",
+      phase: !signedIn || walletsReady ? "ready" : "loading",
       authenticated: signedIn,
       user: signedIn ? userOf(user) : null,
       wallets: signedIn ? list : [],
@@ -107,53 +114,79 @@ function Bridge() {
     });
   }, [ready, authenticated, user, list, walletsReady, active]);
 
-  // The active wallet signs: attach it to the wallet store and save it as the book.
-  const lastBook = useRef<string | null>(null);
+  // A signed-in account with no embedded wallet yet (created on first sign-in; this covers a
+  // sign-in where Privy's automatic creation did not run): create it once.
+  const creating = useRef(false);
+  const needsWallet = ready && authenticated && walletsReady && !list.length;
+  useEffect(() => {
+    if (!needsWallet || creating.current) return;
+    publishAuth({ creatingWallet: true });
+    // Give Privy's own create-on-login a head start, so the two never race.
+    const t = setTimeout(() => {
+      creating.current = true;
+      createWallet()
+        .catch((e: unknown) => {
+          const raw = e instanceof Error ? e.message : String(e);
+          // "already has" means create-on-login finished first: not a failure.
+          if (!/already/i.test(raw)) publishAuth({ error: `Could not create your Brace wallet: ${raw.slice(0, 120)}` });
+        })
+        .finally(() => publishAuth({ creatingWallet: false }));
+    }, 4_000);
+    return () => clearTimeout(t);
+  }, [needsWallet, createWallet]);
+  useEffect(() => {
+    if (list.length) publishAuth({ creatingWallet: false });
+  }, [list.length]);
+
+  // The chosen embedded wallet is a signer in the wallet store.
   useEffect(() => {
     if (!ready) return;
-    const w = authenticated ? wallets.find((x) => x.address === active) : undefined;
-    const meta = list.find((x) => x.address === w?.address);
-    if (w && meta) {
+    const w = authenticated ? wallets.find((x) => x.address === active && list.some((l) => l.address === x.address)) : undefined;
+    if (w) {
+      const chain = privyChain();
       attachExternalWallet({
-        name: meta.kind === "embedded" ? "Brace wallet (Privy)" : `${meta.name} (via Privy)`,
-        icon: meta.icon,
+        name: "Brace wallet",
+        icon: w.standardWallet.icon,
         address: w.address,
-        signTransaction: async (tx) => (await signTransaction({ transaction: tx, wallet: w, chain: CHAIN })).signedTransaction,
-        signAndSendTransaction: async (tx) => (await signAndSendTransaction({ transaction: tx, wallet: w, chain: CHAIN })).signature,
+        signTransaction: async (tx) => (await signTransaction({ transaction: tx, wallet: w, chain })).signedTransaction,
         disconnect: () => logout(),
       });
-      if (lastBook.current !== w.address) {
-        lastBook.current = w.address;
-        if (rememberBook(w.address)) window.dispatchEvent(new Event("brace:refresh"));
-      }
-    } else if (!authenticated) {
+    } else {
       attachExternalWallet(null);
-      if (lastBook.current) {
-        lastBook.current = null;
-        forgetBook();
-        window.dispatchEvent(new Event("brace:refresh"));
-      }
     }
-  }, [ready, authenticated, wallets, list, active, signTransaction, signAndSendTransaction, logout]);
+  }, [ready, authenticated, wallets, list, active, signTransaction, logout]);
 
   // Actions, once the SDK is ready.
   useEffect(() => {
     if (!ready) return;
     registerAuthActions({
-      login: () => login(),
+      sendEmailCode: async (email) => {
+        try {
+          await sendCode({ email });
+        } catch (e) {
+          throw emailError(e, "send");
+        }
+      },
+      verifyEmailCode: async (code) => {
+        try {
+          await loginWithCode({ code });
+        } catch (e) {
+          throw emailError(e, "verify");
+        }
+      },
       logout: async () => {
         await logout();
         attachExternalWallet(null);
       },
       exportWallet: (address) => exportWallet({ address }),
-      linkWallet: () => linkWallet({ walletChainType: "solana-only" }),
       createWallet: async () => {
         await createWallet();
       },
+      // The Brace Markets Privy app has no on-ramp: the deposit dialog shows the address to send to instead.
       fund: async () => undefined,
     });
     return () => registerAuthActions(null);
-  }, [ready, login, logout, linkWallet, exportWallet, createWallet]);
+  }, [ready, sendCode, loginWithCode, logout, exportWallet, createWallet]);
 
   return null;
 }

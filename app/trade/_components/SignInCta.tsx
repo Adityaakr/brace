@@ -1,17 +1,17 @@
 "use client";
 
 import { signIn, useAuth } from "@/lib/auth/store";
-import { WalletMenu } from "../../_components/trade/WalletMenu";
+import { useWallet } from "@/lib/wallet/store";
 
 /**
- * The terminal's sign-in button: Privy (email, Google, X or a wallet, with an
- * embedded Solana wallet created on first sign-in) when this deployment has a
- * Privy app; a browser wallet otherwise, so local development can still trade.
+ * The terminal's sign-in button. Opens Brace's connect modal: email (a
+ * Privy embedded Solana wallet is created on first sign-in) when this
+ * deployment has a Privy app, and Phantom, Solflare or any browser wallet.
  */
 export function SignInCta({ className, label = "Sign in to trade" }: { className?: string; label?: string }) {
   const auth = useAuth();
-  if (!auth.configured) return <WalletMenu label="Connect a wallet" primary />;
-  if (auth.authenticated) {
+  const w = useWallet();
+  if (auth.authenticated && !w.address) {
     return (
       <button type="button" className={className} disabled>
         Preparing your wallet…
@@ -19,8 +19,8 @@ export function SignInCta({ className, label = "Sign in to trade" }: { className
     );
   }
   return (
-    <button type="button" className={className} onClick={() => signIn()} disabled={auth.phase === "loading"}>
-      {auth.phase === "loading" ? "Opening sign-in…" : label}
+    <button type="button" className={className} onClick={() => signIn()}>
+      {auth.configured ? label : "Connect a wallet"}
     </button>
   );
 }

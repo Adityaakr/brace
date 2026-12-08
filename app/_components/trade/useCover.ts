@@ -6,7 +6,7 @@ import type { TicketSeed } from "@/lib/trade/seed";
 import type { GateDecision, QuoteRequest, QuoteResponse, Ticket as MarketTicket, VenueStatus } from "@/lib/markets/types";
 import { fromBase64, toBase64 } from "@/lib/trade/client";
 import { humanizeWalletError } from "@/lib/trade/errors";
-import { signTransaction } from "@/lib/wallet/store";
+import { signWithBrace } from "@/lib/wallet/signer";
 
 export interface CoverState {
   loading: boolean;
@@ -155,7 +155,7 @@ export async function executeCover(args: {
   for (const tx of j.plan.transactions) {
     let signed: Uint8Array;
     try {
-      signed = await signTransaction(fromBase64(tx.base64));
+      signed = await signWithBrace(fromBase64(tx.base64), { owner: args.wallet });
     } catch (e) {
       throw new Error(humanizeWalletError(e).message);
     }

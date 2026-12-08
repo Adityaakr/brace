@@ -2,18 +2,33 @@
 
 /**
  * Wallet connection as a tiny external store (no React provider, no
- * wallet-adapter UI kit). Wallet Standard discovery finds Phantom, Solflare,
- * Backpack and any other compliant wallet; the discovery module is imported
- * lazily on first use so pages that never touch a wallet ship none of it.
+ * wallet-adapter UI kit). It holds the two kinds of signer Brace supports and
+ * says which one is active:
+ *
+ * - **browser**: a Wallet Standard wallet in this browser (Phantom,
+ *   Solflare, Backpack, or any other compliant Solana wallet), connected
+ *   directly. Discovery is imported lazily on first use so pages that never
+ *   touch a wallet ship none of it.
+ * - **embedded**: the Privy embedded Solana wallet of a trader who signed in
+ *   with email. The auth layer attaches it with `attachExternalWallet`; the
+ *   Privy SDK stays in its own lazy chunk and this store only holds callbacks.
+ *
+ * When both exist, the one the trader last chose signs (connecting a browser
+ * wallet chooses it; the account menu switches back). Every Brace
+ * transaction goes through `lib/wallet/signer.ts`, which calls
+ * `signTransaction` here: one signer path for the whole app.
  *
  * Components read it with `useWallet()`; it survives client navigations
  * because it lives at module scope.
  */
 import { useSyncExternalStore } from "react";
 import type { Wallet, WalletAccount } from "@wallet-standard/base";
+import { braceNetwork } from "./network";
 
-const CHAIN = "solana:mainnet" as const;
 const LAST_KEY = "brace.wallet.last";
+const PREFER_KEY = "brace.wallet.prefer";
+
+export type SignerKind = "embedded" | "browser";
 
 export interface WalletInfo {
   name: string;
@@ -24,15 +39,31 @@ export interface WalletInfo {
   canSignAndSend: boolean;
 }
 
+/** One wallet that can sign, as the account menu lists it. */
+export interface SignerSource {
+  kind: SignerKind;
+  address: string;
+  name: string;
+  icon: string | null;
+}
+
 export interface WalletState {
   ready: boolean;
   wallets: WalletInfo[];
   status: "idle" | "connecting" | "connected" | "error";
-  /** Connected wallet name. */
+  /** Active signer's wallet name. */
   name: string | null;
   icon: string | null;
-  /** Connected account address (base58). */
+  /** Active signer's address (base58): the account every Brace transaction is signed by. */
   address: string | null;
+  /** Which kind of wallet is the active signer. */
+  kind: SignerKind | null;
+  /** The signed-in trader's embedded wallet, when attached. */
+  embedded: SignerSource | null;
+  /** The browser wallet connected directly, when connected. */
+  browser: SignerSource | null;
+  /** The wallet being connected right now (for per-wallet spinners). */
+  connecting: string | null;
   error: string | null;
 }
 
@@ -43,6 +74,10 @@ let state: WalletState = {
   name: null,
   icon: null,
   address: null,
+  kind: null,
+  embedded: null,
+  browser: null,
+  connecting: null,
   error: null,
 };
 const listeners = new Set<() => void>();
@@ -50,17 +85,14 @@ let registry: Wallet[] = [];
 let current: { wallet: Wallet; account: WalletAccount } | null = null;
 let init: Promise<void> | null = null;
 let offChange: (() => void) | null = null;
+let preferBrowser = safeGet(PREFER_KEY) === "browser";
 
 /**
- * A wallet that lives outside Wallet Standard: Privy's embedded Solana wallet
- * (or an external wallet Privy linked). The auth layer attaches it with
- * `attachExternalWallet` once the user signs in and detaches it (null) on
- * sign-out; while attached it is the signer for every Brace transaction.
- * The provider SDK stays in the auth layer's lazy chunk; this store only
- * holds the two callbacks.
+ * A signer that lives outside Wallet Standard: Privy's embedded Solana wallet.
+ * While attached it signs whenever it is the active signer.
  */
 export interface ExternalWallet {
-  /** Label shown in the account menu, e.g. "Privy wallet" or "Phantom (via Privy)". */
+  /** Label shown in the account menu, e.g. "Brace wallet". */
   name: string;
   icon?: string;
   address: string;
@@ -68,21 +100,48 @@ export interface ExternalWallet {
   signTransaction(tx: Uint8Array): Promise<Uint8Array>;
   /** Optional: sign and broadcast; return the signature bytes. */
   signAndSendTransaction?(tx: Uint8Array): Promise<Uint8Array>;
-  /** Called when the user disconnects from Brace's menu. */
+  /** Called when the trader signs out from Brace's menu. */
   disconnect?(): Promise<void> | void;
 }
 let external: ExternalWallet | null = null;
 
-/** Attach (or with null, detach) the signed-in user's external wallet. */
+function activeKind(): SignerKind | null {
+  if (current && (preferBrowser || !external)) return "browser";
+  if (external) return "embedded";
+  return null;
+}
+
+/** Recompute the active signer and tell subscribers. */
+function publish(patch: Partial<WalletState> = {}) {
+  const kind = activeKind();
+  const embedded: SignerSource | null = external ? { kind: "embedded", address: external.address, name: external.name, icon: external.icon ?? null } : null;
+  const browser: SignerSource | null = current ? { kind: "browser", address: current.account.address, name: current.wallet.name, icon: current.wallet.icon } : null;
+  const active = kind === "embedded" ? embedded : kind === "browser" ? browser : null;
+  const status = patch.status ?? (active ? "connected" : state.status === "connecting" ? "connecting" : state.status === "error" ? "error" : "idle");
+  set({
+    ...patch,
+    status,
+    kind,
+    embedded,
+    browser,
+    name: active?.name ?? null,
+    icon: active?.icon ?? null,
+    address: active?.address ?? null,
+  });
+}
+
+/** Attach (or with null, detach) the signed-in trader's embedded wallet. */
 export function attachExternalWallet(w: ExternalWallet | null): void {
+  if (w && external && w.address === external.address && w.name === external.name && w.signTransaction === external.signTransaction) return;
   external = w;
-  if (w) {
-    set({ status: "connected", name: w.name, icon: w.icon ?? null, address: w.address, error: null });
-  } else if (current) {
-    set({ status: "connected", name: current.wallet.name, icon: current.wallet.icon, address: current.account.address });
-  } else {
-    set({ status: "idle", name: null, icon: null, address: null, error: null });
-  }
+  publish({ error: null });
+}
+
+/** Choose which connected wallet signs. */
+export function selectSigner(kind: SignerKind): void {
+  preferBrowser = kind === "browser";
+  safeSet(PREFER_KEY, kind);
+  publish();
 }
 
 function set(patch: Partial<WalletState>) {
@@ -92,6 +151,8 @@ function set(patch: Partial<WalletState>) {
 
 function isSolana(w: Wallet): boolean {
   const f = w.features as Record<string, unknown>;
+  // Privy registers its embedded wallet as a Wallet Standard wallet too; that one is reached through the auth layer.
+  if (/^privy/i.test(w.name)) return false;
   return w.chains.some((c) => c.startsWith("solana:")) && "standard:connect" in f;
 }
 
@@ -134,7 +195,7 @@ let reconnecting = false;
  * (Phantom and Solflare inject after page scripts), at most once at a time.
  */
 async function reconnectLast(): Promise<void> {
-  if (reconnecting || current || external) return;
+  if (reconnecting || current) return;
   const last = safeGet(LAST_KEY);
   const w = last ? registry.find((x) => x.name === last) : undefined;
   if (!w) return;
@@ -151,14 +212,19 @@ export function lastWalletName(): string | null {
   return safeGet(LAST_KEY);
 }
 
+/**
+ * Connect a browser wallet by name. A trader's own connect (not `silent`)
+ * also makes it the active signer.
+ */
 export async function connect(name: string, opts: { silent?: boolean } = {}): Promise<string | null> {
   await initWallets();
   const wallet = registry.find((w) => w.name === name);
   if (!wallet) {
-    set({ status: "error", error: `${name} is not available in this browser.` });
+    if (!opts.silent) publish({ status: activeKind() ? "connected" : "error", error: `${name} is not available in this browser.` });
     return null;
   }
-  set({ status: "connecting", error: null });
+  // Keep an active signer "connected" while another wallet connects; the per-wallet spinner reads `connecting`.
+  if (!opts.silent) set({ status: state.address ? state.status : "connecting", connecting: name, error: null });
   try {
     const feature = (wallet.features as Record<string, { connect: (i?: { silent?: boolean }) => Promise<{ accounts: readonly WalletAccount[] }> }>)[
       "standard:connect"
@@ -166,20 +232,25 @@ export async function connect(name: string, opts: { silent?: boolean } = {}): Pr
     const { accounts } = await feature.connect(opts.silent ? { silent: true } : undefined);
     const account = accounts.find((a) => a.chains.some((c) => c.startsWith("solana:"))) ?? accounts[0];
     if (!account) {
-      set({ status: opts.silent ? "idle" : "error", error: opts.silent ? null : "The wallet returned no account." });
+      if (opts.silent) publish({ connecting: null });
+      else publish({ status: activeKind() ? "connected" : "error", connecting: null, error: "The wallet returned no account." });
       return null;
     }
     current = { wallet, account };
     watch(wallet);
     safeSet(LAST_KEY, wallet.name);
-    if (!external) set({ status: "connected", name: wallet.name, icon: wallet.icon, address: account.address, error: null });
+    if (!opts.silent) {
+      preferBrowser = true;
+      safeSet(PREFER_KEY, "browser");
+    }
+    publish({ status: "connected", connecting: null, error: null });
     return account.address;
   } catch (e) {
     if (opts.silent) {
-      set({ status: "idle" });
+      publish({ connecting: null });
       return null;
     }
-    set({ status: "error", error: e instanceof Error ? e.message : String(e) });
+    publish({ status: activeKind() ? "connected" : "error", connecting: null, error: e instanceof Error ? e.message : String(e) });
     throw e;
   }
 }
@@ -192,62 +263,84 @@ function watch(wallet: Wallet) {
   offChange =
     events?.on?.("change", ({ accounts }) => {
       if (!accounts || !current || current.wallet !== wallet) return;
+      // The trader switched accounts inside the wallet: follow it.
       const next = accounts[0];
-      if (!next) return void disconnect();
+      if (!next) return void disconnectBrowser();
       current = { wallet, account: next };
-      if (!external) set({ address: next.address });
+      publish();
     }) ?? null;
 }
 
-export async function disconnect(): Promise<void> {
-  if (external) {
-    const ext = external;
-    external = null;
-    await Promise.resolve(ext.disconnect?.()).catch(() => undefined);
-    attachExternalWallet(null);
-    if (current) return;
-  }
+/** Disconnect the browser wallet only (an email session, if any, stays signed in). */
+export async function disconnectBrowser(): Promise<void> {
   const w = current?.wallet;
   current = null;
   offChange?.();
   offChange = null;
   safeDel(LAST_KEY);
-  set({ status: "idle", name: null, icon: null, address: null, error: null });
+  preferBrowser = false;
+  safeDel(PREFER_KEY);
+  publish({ status: external ? "connected" : "idle", connecting: null, error: null });
   const feature = (w?.features as Record<string, { disconnect?: () => Promise<void> }> | undefined)?.["standard:disconnect"];
   await feature?.disconnect?.().catch(() => undefined);
 }
 
+/** Sign out of everything: the email session (if any) and the browser wallet. */
+export async function disconnect(): Promise<void> {
+  if (external) {
+    const ext = external;
+    external = null;
+    await Promise.resolve(ext.disconnect?.()).catch(() => undefined);
+  }
+  await disconnectBrowser();
+}
+
+/** The chains the active signer says it supports (empty when unknown). */
+export function activeChains(): readonly string[] {
+  return activeKind() === "browser" && current ? current.account.chains : [];
+}
+
 /**
- * Ask the connected wallet to sign one transaction. Returns the signed wire
+ * Ask the active signer to sign one transaction. Returns the signed wire
  * bytes. Throws if no wallet is connected or the wallet cannot sign.
+ * App code calls `signWithBrace` in lib/wallet/signer.ts, which adds the
+ * checks and the error wording; this is its last step.
  */
 export async function signTransaction(tx: Uint8Array): Promise<Uint8Array> {
-  if (external) return external.signTransaction(tx);
+  const kind = activeKind();
+  if (kind === "embedded" && external) return external.signTransaction(tx);
   if (!current) throw new Error("Wallet not connected.");
   const f = current.wallet.features as Record<string, { signTransaction?: (...i: unknown[]) => Promise<readonly { signedTransaction: Uint8Array }[]> }>;
   const sign = f["solana:signTransaction"]?.signTransaction;
   if (!sign) throw new Error(`${current.wallet.name} cannot sign transactions for Brace to relay.`);
-  const [out] = await sign({ account: current.account, transaction: tx, chain: CHAIN });
+  const [out] = await sign({ account: current.account, transaction: tx, chain: braceNetwork().chain });
   if (!out) throw new Error("The wallet returned no signed transaction.");
   return out.signedTransaction;
 }
 
-/** Fallback for wallets that only sign-and-send: returns the base58 signature bytes. */
+/** Fallback for wallets that only sign-and-send: returns the signature bytes. */
 export async function signAndSendTransaction(tx: Uint8Array): Promise<Uint8Array> {
-  if (external?.signAndSendTransaction) return external.signAndSendTransaction(tx);
+  const kind = activeKind();
+  if (kind === "embedded" && external?.signAndSendTransaction) return external.signAndSendTransaction(tx);
   if (!current) throw new Error("Wallet not connected.");
   const f = current.wallet.features as Record<string, { signAndSendTransaction?: (...i: unknown[]) => Promise<readonly { signature: Uint8Array }[]> }>;
   const send = f["solana:signAndSendTransaction"]?.signAndSendTransaction;
   if (!send) throw new Error(`${current.wallet.name} cannot send transactions.`);
-  const [out] = await send({ account: current.account, transaction: tx, chain: CHAIN });
+  const [out] = await send({ account: current.account, transaction: tx, chain: braceNetwork().chain });
   if (!out) throw new Error("The wallet returned no signature.");
   return out.signature;
 }
 
 export function canSignCurrent(): { sign: boolean; signAndSend: boolean } {
-  if (external) return { sign: true, signAndSend: !!external.signAndSendTransaction };
+  const kind = activeKind();
+  if (kind === "embedded" && external) return { sign: true, signAndSend: !!external.signAndSendTransaction };
   const f = (current?.wallet.features ?? {}) as Record<string, unknown>;
   return { sign: "solana:signTransaction" in f, signAndSend: "solana:signAndSendTransaction" in f };
+}
+
+/** Current state, outside React. */
+export function walletSnapshot(): WalletState {
+  return state;
 }
 
 function subscribe(l: () => void) {
@@ -265,7 +358,7 @@ export function useWallet(): WalletState {
 
 function safeGet(k: string): string | null {
   try {
-    return localStorage.getItem(k);
+    return typeof localStorage === "undefined" ? null : localStorage.getItem(k);
   } catch {
     return null;
   }

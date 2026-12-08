@@ -15,5 +15,10 @@ export function privyClientId(): string | null {
   return id ? id : null;
 }
 
-/** Sign-in methods offered in the Privy modal, in order. */
-export const LOGIN_METHODS = ["email", "google", "twitter", "wallet"] as const;
+/**
+ * Sign-in methods Privy handles. Email only: the Brace Markets Privy app has
+ * email enabled and Google, X and Solana wallet sign-in off, so Phantom,
+ * Solflare and other wallets connect directly through Wallet Standard
+ * (lib/wallet/store.ts) instead of through Privy.
+ */
+export const LOGIN_METHODS = ["email"] as const;

@@ -5,19 +5,26 @@
  * trader's wallet sign, relay, confirm. No keys, no SDK: two fetches and one
  * wallet call.
  */
-import { humanizeWalletError } from "./errors";
 import type { BuildRequest, BuildResult, TxStatus } from "./types";
-import { canSignCurrent, signAndSendTransaction, signTransaction } from "@/lib/wallet/store";
+import { braceNetwork } from "@/lib/wallet/network";
+import { signAndSendWithBrace, signerMode, signWithBrace, toSignerError, type SignerErrorCode } from "@/lib/wallet/signer";
 
 export class LegError extends Error {
   constructor(
     message: string,
     readonly stage: "build" | "sign" | "send",
     readonly rejected = false,
+    /** For a signing failure: what went wrong, so the ticket can offer the right next step. */
+    readonly code?: SignerErrorCode,
   ) {
     super(message);
     this.name = "LegError";
   }
+}
+
+function signFailure(e: unknown): LegError {
+  const err = toSignerError(e);
+  return new LegError(err.message, "sign", err.rejected, err.code);
 }
 
 async function postJson<T>(url: string, body: unknown, stage: "build" | "send"): Promise<T> {
@@ -70,18 +77,21 @@ export function toBase58(bytes: Uint8Array): string {
   return out;
 }
 
-/** Sign the simulated transaction in the connected wallet and relay it. */
-export async function signAndRelay(build: BuildResult): Promise<TxStatus> {
+/**
+ * Sign the simulated transaction with the trader's active wallet (the one
+ * signer path, lib/wallet/signer.ts) and relay it. `owner` is the account the
+ * leg acts for: signing refuses any other wallet before the wallet is asked.
+ */
+export async function signAndRelay(build: BuildResult, owner?: string | null): Promise<TxStatus> {
   if (!build.simulation.ok) throw new LegError(build.simulation.error ?? "Simulation failed; nothing to sign.", "sign");
   const tx = fromBase64(build.transaction);
-  const caps = canSignCurrent();
-  if (caps.sign) {
+  const mode = signerMode();
+  if (mode === "sign" || mode === null) {
     let signed: Uint8Array;
     try {
-      signed = await signTransaction(tx);
+      signed = await signWithBrace(tx, { owner });
     } catch (e) {
-      const h = humanizeWalletError(e);
-      throw new LegError(h.message, "sign", h.rejected);
+      throw signFailure(e);
     }
     return postJson<TxStatus>(
       "/api/trade/send",
@@ -93,18 +103,18 @@ export async function signAndRelay(build: BuildResult): Promise<TxStatus> {
       "send",
     );
   }
-  if (caps.signAndSend && build.relay !== "phoenix-onboard") {
+  if (build.relay !== "phoenix-onboard") {
     try {
-      const sig = await signAndSendTransaction(tx);
+      const sig = await signAndSendWithBrace(tx, { owner });
       return { state: "sent", signature: toBase58(sig) };
     } catch (e) {
-      const h = humanizeWalletError(e);
-      throw new LegError(h.message, "sign", h.rejected);
+      throw signFailure(e);
     }
   }
-  throw new LegError("Connect a wallet that can sign Solana transactions.", "sign");
+  throw new LegError("This step needs a wallet that signs for Brace to relay. Use another wallet or sign in with email.", "sign", false, "unsupported");
 }
 
+/** Explorer link for a signature on the cluster this deployment signs for. */
 export function explorerTx(signature: string): string {
-  return `https://solscan.io/tx/${signature}`;
+  return braceNetwork().explorerTx(signature);
 }

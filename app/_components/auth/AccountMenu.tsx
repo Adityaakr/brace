@@ -3,57 +3,59 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { exportWallet, linkWallet, selectWallet, signIn, signOut, useAuth } from "@/lib/auth/store";
+import { exportWallet, signIn } from "@/lib/auth/store";
+import { refreshBalances } from "@/lib/wallet/balance";
+import { disconnectWallet, shortAddress as short, signOutBrace, switchSigner, useBraceAccount, type SignerSource } from "@/lib/wallet/account";
+import { MIN_FEE_SOL } from "@/lib/wallet/signer";
 import { Icon } from "../Icon";
 import { forgetBook, useSavedBook } from "../shell/SideNav";
-import { WalletMenu } from "../trade/WalletMenu";
-import s from "./account.module.css";
 import { SourceBadge } from "../SourceBadge";
+import s from "./account.module.css";
 
-const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const usd = (x: number) => x.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
+const sol = (x: number) => (x >= 100 ? x.toFixed(1) : x >= 1 ? x.toFixed(3) : x.toFixed(4));
 
-interface Balances {
-  sol: number | null;
-  usdc: number | null;
-  phoenix: { hasAccount: boolean; equity: number; positions: number } | null;
+function walletType(w: SignerSource): string {
+  return w.kind === "embedded" ? "Brace wallet · Privy embedded" : `${w.name} · browser wallet`;
 }
 
-/** SOL, USDC and Phoenix equity for the menu; refetched each time it opens (CDN-cached 10 s). */
-function useBalances(address: string | null, open: boolean): Balances | null {
-  const [b, setB] = useState<Balances | null>(null);
-  useEffect(() => {
-    if (!address || !open) return;
-    const ac = new AbortController();
-    fetch(`/api/v1/balances/${address}`, { signal: ac.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: Balances | null) => j && setB(j))
-      .catch(() => undefined);
-    return () => ac.abort();
-  }, [address, open]);
-  return b;
+/** The signer's own mark: the wallet's icon, or Brace's avatar for the embedded wallet. */
+function SignerMark({ w, large = false, net }: { w: SignerSource | null; large?: boolean; net?: "main" | "test" }) {
+  return (
+    <span className={large ? s.markLg : s.mark}>
+      {w?.kind === "browser" && w.icon ? (
+        // Wallet icons are data: URIs from the wallet itself.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={w.icon} alt="" width={large ? 36 : 22} height={large ? 36 : 22} />
+      ) : (
+        <span className={large ? s.avatarLg : s.avatar} aria-hidden="true" />
+      )}
+      {net ? <span className={s.netPip} data-net={net} aria-hidden="true" /> : null}
+    </span>
+  );
 }
 
 /**
- * The header's account control. Signed out: "Sign in" (Privy: email, Google,
- * X or a Solana wallet; an embedded Solana wallet is created for users
- * without one). Signed in: the active wallet, and a menu with balances, the
- * other wallets, export, link and sign out. When this deployment has no
- * Privy app id, it falls back to connecting a browser wallet directly.
+ * The header's account control, for email and wallet sign-ins alike.
+ * Signed out: "Sign in", which opens Brace's connect modal. Signed in: the
+ * identity (email or wallet), the signing wallet with its type, the network,
+ * its SOL; the menu adds the address (copy, explorer), balances, the wallets
+ * to switch between, and disconnect or sign out. A saved account with no
+ * wallet connected shows "View only".
  */
 export function AccountMenu() {
-  const auth = useAuth();
+  const acct = useBraceAccount();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const menuId = useId();
-  const active = auth.wallets.find((w) => w.address === auth.active) ?? null;
   const book = useSavedBook();
   const router = useRouter();
-  const bal = useBalances(active?.address ?? book, open);
+  const { signer, identity, network, balances } = acct;
 
   useEffect(() => {
     if (!open) return;
+    if (signer) void refreshBalances(signer.address, { maxAgeMs: 10_000 });
     const onDoc = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", onDoc);
@@ -62,14 +64,35 @@ export function AccountMenu() {
       document.removeEventListener("mousedown", onDoc);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, signer]);
 
-  if (!auth.configured) return <WalletMenu compact header label="Connect wallet" primary />;
+  const copy = (a: string) => {
+    void navigator.clipboard?.writeText(a);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1400);
+  };
+  const signOutAll = () => {
+    setOpen(false);
+    void signOutBrace().then(() => {
+      forgetBook();
+      router.refresh();
+    });
+  };
 
-  if (!auth.authenticated) {
-    const busy = auth.phase === "loading";
+  // Restoring a session or wallet from a previous visit: hold the pill's place.
+  if (acct.status === "restoring" && !book) {
+    return (
+      <span className={`${s.acct} ${s.ghost}`} aria-busy="true" data-testid="account-restoring">
+        <span className={s.avatar} aria-hidden="true" />
+        <span className={s.addr}>Signing in…</span>
+      </span>
+    );
+  }
+
+  if (!signer && acct.status !== "creating-wallet") {
     if (book) {
-      // Pages render this saved account as yours; say so here, with sign-in to act on it and a way out.
+      // Pages render this saved account as yours; say so here, with a way to sign for it and a way out.
+      const busy = acct.status === "restoring";
       return (
         <div className={s.wrap} ref={ref}>
           <button
@@ -92,30 +115,33 @@ export function AccountMenu() {
                 <span className={s.avatarLg} aria-hidden="true" />
                 <div className={s.who}>
                   <strong className="num">{short(book)}</strong>
-                  <span className="tiny faint">View only: sign in to trade, deposit or withdraw</span>
+                  <span className="tiny faint">View only: sign in or connect its wallet to trade</span>
                 </div>
               </div>
-              <dl className={s.bal}>
-                <div>
-                  <dt>
-                    <SourceBadge source="phoenix" label="Phoenix equity" />
-                  </dt>
-                  <dd className="num">{bal?.phoenix ? (bal.phoenix.hasAccount ? usd(bal.phoenix.equity) : "No account yet") : "—"}</dd>
-                </div>
-                <div>
-                  <dt>Positions</dt>
-                  <dd className="num">{bal?.phoenix ? bal.phoenix.positions : "—"}</dd>
-                </div>
-              </dl>
               <div className={s.actions}>
-                <button type="button" className="btn btn-sm btn-primary" onClick={() => signIn()} disabled={busy} data-testid="sign-in">
-                  {busy ? "Signing in…" : "Sign in"}
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  onClick={() => {
+                    setOpen(false);
+                    signIn();
+                  }}
+                  disabled={busy}
+                  data-testid="sign-in"
+                >
+                  {busy ? "Signing in…" : acct.emailEnabled ? "Sign in" : "Connect wallet"}
                 </button>
                 <Link href="/portfolio" className="btn btn-sm" onClick={() => setOpen(false)}>
                   Portfolio
                 </Link>
               </div>
               <div className={s.group}>
+                <button role="menuitem" type="button" className={s.item} onClick={() => copy(book)}>
+                  <Icon name="copy" size={16} />
+                  <span key={copied ? "c" : "i"} className={copied ? "toast-in" : undefined}>
+                    {copied ? "Copied" : "Copy address"}
+                  </span>
+                </button>
                 <button
                   role="menuitem"
                   type="button"
@@ -136,11 +162,16 @@ export function AccountMenu() {
       );
     }
     return (
-      <button type="button" className={`btn btn-sm btn-primary ${s.signIn}`} onClick={() => signIn()} disabled={busy} data-testid="sign-in">
-        {busy ? "Signing in…" : "Sign in"}
+      <button type="button" className={`btn btn-sm btn-primary ${s.signIn}`} onClick={() => signIn()} data-testid="sign-in">
+        {acct.emailEnabled ? "Sign in" : "Connect wallet"}
       </button>
     );
   }
+
+  const solBal = balances?.sol ?? null;
+  const lowSol = solBal !== null && solBal < MIN_FEE_SOL * 50;
+  const label = identity?.label ?? (signer ? short(signer.address) : "");
+  const net = network.test ? "test" : "main";
 
   return (
     <div className={s.wrap} ref={ref}>
@@ -152,54 +183,65 @@ export function AccountMenu() {
         aria-controls={menuId}
         onClick={() => setOpen((o) => !o)}
         data-testid="account"
+        title={signer ? `${label} · ${walletType(signer)} · ${network.label}` : label}
       >
-        <span className={s.avatar} aria-hidden="true" />
-        <span className={`num ${s.addr}`}>{active ? short(active.address) : auth.user?.label}</span>
-        {bal?.phoenix?.hasAccount ? <span className={`num ${s.eq}`}>{usd(bal.phoenix.equity)}</span> : null}
+        <SignerMark w={signer} net={net} />
+        <span className={`${s.addr} ${identity?.kind === "email" ? "" : "num"}`} data-testid="account-identity">
+          {label}
+        </span>
+        <span className={`num ${s.sol}`} data-testid="account-sol">
+          {signer ? (solBal === null ? "— SOL" : `${sol(solBal)} SOL`) : "Creating wallet…"}
+        </span>
       </button>
       {open ? (
-        <div className={s.menu} id={menuId} role="menu">
+        <div className={s.menu} id={menuId} role="menu" data-testid="account-menu">
           <div className={s.head}>
-            <span className={s.avatarLg} aria-hidden="true" />
+            <SignerMark w={signer} large />
             <div className={s.who}>
-              <strong>{auth.user?.label}</strong>
-              <span className="tiny faint">{active ? (active.kind === "embedded" ? "Brace wallet · embedded, you hold the key" : `${active.name} · linked`) : "No wallet yet"}</span>
+              <strong>{label}</strong>
+              <span className="tiny faint" data-testid="account-wallet-type">
+                {signer ? walletType(signer) : "Creating your Brace wallet…"}
+              </span>
             </div>
+            <span className={s.netChip} data-net={net} data-testid="account-network" title={`Transactions are signed for ${network.label}`}>
+              {network.short}
+            </span>
           </div>
 
-          {active ? (
+          {signer ? (
             <>
-              <button
-                type="button"
-                className={s.addrRow}
-                onClick={() => {
-                  void navigator.clipboard?.writeText(active.address);
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1400);
-                }}
-                title="Copy address"
-              >
-                <span className="num">{short(active.address)}</span>
-                <span key={copied ? "copied" : "idle"} className={copied ? "tiny faint toast-in" : "tiny faint"}>
-                  {copied ? "Copied" : "Copy"}
-                </span>
-              </button>
-              <dl className={s.bal}>
+              <div className={s.addrRow}>
+                <button type="button" className={s.addrCopy} onClick={() => copy(signer.address)} title="Copy address" data-testid="copy-address">
+                  <span className="num">{short(signer.address)}</span>
+                  <span key={copied ? "copied" : "idle"} className={copied ? "tiny toast-in" : "tiny faint"}>
+                    {copied ? "Copied" : "Copy"}
+                  </span>
+                </button>
+                <a className={s.explorer} href={network.explorerAddress(signer.address)} target="_blank" rel="noreferrer" aria-label="Open in explorer">
+                  <Icon name="external" size={14} />
+                </a>
+              </div>
+              <dl className={s.bal} aria-busy={acct.balancesLoading && !balances}>
+                <div>
+                  <dt>SOL in wallet</dt>
+                  <dd className="num">{solBal === null ? "—" : sol(solBal)}</dd>
+                </div>
+                <div>
+                  <dt>USDC in wallet</dt>
+                  <dd className="num">{balances?.usdc == null ? "—" : usd(balances.usdc)}</dd>
+                </div>
                 <div>
                   <dt>
                     <SourceBadge source="phoenix" label="Phoenix equity" />
                   </dt>
-                  <dd className="num">{bal?.phoenix ? (bal.phoenix.hasAccount ? usd(bal.phoenix.equity) : "No account yet") : "—"}</dd>
-                </div>
-                <div>
-                  <dt>USDC in wallet</dt>
-                  <dd className="num">{bal?.usdc == null ? "—" : usd(bal.usdc)}</dd>
-                </div>
-                <div>
-                  <dt>SOL in wallet</dt>
-                  <dd className="num">{bal?.sol == null ? "—" : bal.sol.toFixed(4)}</dd>
+                  <dd className="num">{balances?.phoenix ? (balances.phoenix.hasAccount ? usd(balances.phoenix.equity) : "No account yet") : "—"}</dd>
                 </div>
               </dl>
+              {lowSol ? (
+                <p className={s.warn} role="note" data-testid="low-sol">
+                  {solBal === 0 ? "This wallet has no SOL." : "SOL is low."} Every Solana transaction pays a small fee: send about 0.01 SOL to {short(signer.address)} before trading.
+                </p>
+              ) : null}
               <div className={s.actions}>
                 <Link href="/portfolio?action=deposit" className="btn btn-sm btn-primary" onClick={() => setOpen(false)}>
                   Deposit
@@ -211,22 +253,21 @@ export function AccountMenu() {
             </>
           ) : null}
 
-          {auth.wallets.length > 1 ? (
-            <div className={s.group}>
+          {acct.signers.length > 1 ? (
+            <div className={s.group} role="group" aria-label="Signing wallet">
               <p className="tiny faint">Signing wallet</p>
-              {auth.wallets.map((w) => (
+              {acct.signers.map((w) => (
                 <button
-                  key={w.address}
+                  key={w.kind}
                   role="menuitemradio"
-                  aria-checked={w.address === auth.active}
+                  aria-checked={w.address === signer?.address}
                   type="button"
                   className={s.item}
-                  onClick={() => selectWallet(w.address)}
+                  onClick={() => switchSigner(w.kind)}
+                  data-testid={`signer-${w.kind}`}
                 >
-                  {/* Wallet icons are data: URIs from the wallet itself. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {w.icon ? <img src={w.icon} alt="" width={16} height={16} /> : <Icon name="wallet" size={16} />}
-                  <span>{w.name}</span>
+                  <SignerMark w={w} />
+                  <span>{w.kind === "embedded" ? "Brace wallet" : w.name}</span>
                   <span className="num tiny faint">{short(w.address)}</span>
                 </button>
               ))}
@@ -237,41 +278,43 @@ export function AccountMenu() {
             <Link role="menuitem" href="/portfolio" className={s.item} onClick={() => setOpen(false)}>
               <Icon name="wallet" size={16} /> Portfolio
             </Link>
-            {active?.kind === "embedded" ? (
-              <button role="menuitem" type="button" className={s.item} onClick={() => void exportWallet(active.address)}>
-                <Icon name="external" size={16} /> Export wallet key
-              </button>
-            ) : null}
-            <button role="menuitem" type="button" className={s.item} onClick={() => linkWallet()}>
-              <Icon name="arrow" size={16} /> Link Phantom, Solflare or Backpack
-            </button>
             <button
               role="menuitem"
               type="button"
               className={s.item}
               onClick={() => {
                 setOpen(false);
-                void signOut().then(() => {
-                  forgetBook();
-                  router.refresh();
-                });
+                signIn("wallets");
               }}
-              data-testid="sign-out"
+              data-testid="switch-wallet"
             >
-              <Icon name="close" size={16} /> Sign out
+              <Icon name="arrow" size={16} /> {acct.signers.some((w) => w.kind === "browser") ? "Switch wallet" : "Use Phantom, Solflare or Backpack"}
+            </button>
+            {signer?.kind === "embedded" ? (
+              <button role="menuitem" type="button" className={s.item} onClick={() => void exportWallet(signer.address)}>
+                <Icon name="external" size={16} /> Export wallet key
+              </button>
+            ) : null}
+            {identity?.kind === "email" && acct.signers.some((w) => w.kind === "browser") ? (
+              <button role="menuitem" type="button" className={s.item} onClick={() => void disconnectWallet()} data-testid="disconnect-wallet">
+                <Icon name="close" size={16} /> Disconnect {acct.signers.find((w) => w.kind === "browser")?.name}
+              </button>
+            ) : null}
+            <button role="menuitem" type="button" className={s.item} onClick={signOutAll} data-testid="sign-out">
+              <Icon name="close" size={16} /> {identity?.kind === "email" ? "Sign out" : "Disconnect"}
             </button>
           </div>
+          {acct.error ? (
+            <p className={s.warn} role="alert">
+              {acct.error}
+            </p>
+          ) : null}
           <p className="tiny faint">
-            {active?.kind === "embedded"
-              ? "Your embedded wallet's key stays in Privy's secure enclave. Brace never sees it; you approve every transaction."
+            {signer?.kind === "embedded"
+              ? "Your Brace wallet's key stays in Privy's secure enclave. Brace never sees it; you approve every transaction."
               : "You approve every transaction in your own wallet. Brace never holds keys."}
           </p>
         </div>
-      ) : null}
-      {auth.error ? (
-        <p className="tiny" role="alert" data-band-text="danger">
-          {auth.error}
-        </p>
       ) : null}
     </div>
   );

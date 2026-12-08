@@ -421,6 +421,20 @@ div[aria-busy="true"]:empty::after {
       opacity: 0;
     }
   }
+  /* .dialog-in: an entrance for a dialog that carries none of its own (the
+   * connect modal). It rises a few pixels and fades in through the shared
+   * transition, eased out; keyframe names in CSS modules are scoped per file,
+   * so module-level `animation: rise` never finds the global keyframes. */
+  dialog.dialog-in[open] {
+    transition-duration: 240ms;
+    transition-timing-function: var(--ease-out);
+  }
+  @starting-style {
+    dialog.dialog-in[open] {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
 }
 
 /* ---------- Toasts and inline confirmations ---------- */

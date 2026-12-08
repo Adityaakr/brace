@@ -37,18 +37,93 @@
   flex: none;
 }
 .addr {
+  overflow: hidden;
+  max-width: 132px;
   font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.eq {
+.ghost {
+  width: 128px;
+  cursor: default;
+  color: var(--text-3);
+}
+.ghost:hover {
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+/* The signer's mark: the wallet's icon (or Brace's avatar) with the network pip. */
+.mark,
+.markLg {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+.mark img {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+.markLg img {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.netPip {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--calm);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.netPip[data-net="test"] {
+  background: var(--watch);
+}
+/* SOL in the signing wallet. Fixed width, so the pill never changes size as balances load. */
+.sol {
   display: none;
+  min-width: 78px;
   padding-left: 8px;
   border-left: 1px solid var(--line-strong);
   color: var(--text-2);
+  text-align: right;
+  white-space: nowrap;
 }
-@media (min-width: 1200px) {
-  .eq {
+@media (min-width: 720px) {
+  .sol {
     display: inline;
   }
+  .addr {
+    max-width: 168px;
+  }
+}
+.netChip {
+  flex: none;
+  align-self: flex-start;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--calm-bg);
+  color: var(--calm);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.netChip[data-net="test"] {
+  background: var(--watch-bg);
+  color: var(--watch);
+}
+.warn {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--watch-bg);
+  color: var(--watch);
+  font-size: 12px;
+  line-height: 1.45;
 }
 .menu {
   position: absolute;
@@ -62,7 +137,7 @@
   border-radius: 16px;
   background: var(--grad-nav);
   box-shadow: var(--shadow-pop);
-  animation: rise 260ms var(--spring) both;
+  /* Entrance: the shared menu drop in app/motion.css ([role="menu"]). */
 }
 .head {
   display: flex;
@@ -83,6 +158,11 @@
   white-space: nowrap;
 }
 .addrRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  gap: 6px;
+}
+.addrCopy {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -92,11 +172,22 @@
   border-radius: 10px;
   background: var(--surface);
   color: var(--text);
+  font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
-.addrRow:hover {
+.addrCopy:hover,
+.explorer:hover {
   border-color: var(--line-strong);
+}
+.explorer {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-2);
 }
 .bal {
   display: grid;

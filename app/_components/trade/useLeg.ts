@@ -13,7 +13,7 @@ export type LegState =
   | { phase: "review"; req: BuildRequest; build: BuildResult; builtAt: number }
   | { phase: "signing"; req: BuildRequest; build: BuildResult }
   | { phase: "done"; req: BuildRequest; build: BuildResult; status: DoneStatus }
-  | { phase: "error"; req: BuildRequest | null; build: BuildResult | null; message: string; stage: LegError["stage"] };
+  | { phase: "error"; req: BuildRequest | null; build: BuildResult | null; message: string; stage: LegError["stage"]; code?: LegError["code"] };
 
 /** Built transactions carry a blockhash; past this age we rebuild before signing. */
 const STALE_MS = 45_000;
@@ -62,7 +62,7 @@ export function useLeg(onDone?: (req: BuildRequest, build: BuildResult, status: 
         }
       }
       setState({ phase: "signing", req, build });
-      const status = await signAndRelay(build);
+      const status = await signAndRelay(build, "authority" in req ? req.authority : null);
       if (my !== seq.current) return;
       if (status.state === "failed") {
         setState({ phase: "error", req, build, message: status.error, stage: "send" });
@@ -88,6 +88,7 @@ export function useLeg(onDone?: (req: BuildRequest, build: BuildResult, status: 
         build,
         message: e instanceof Error ? e.message : String(e),
         stage: e instanceof LegError ? e.stage : "sign",
+        code: e instanceof LegError ? e.code : undefined,
       });
     }
   }, [state, onDone]);

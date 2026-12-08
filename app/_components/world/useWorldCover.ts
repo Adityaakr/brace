@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { fromBase64, toBase64 } from "@/lib/trade/client";
 import { humanizeWalletError } from "@/lib/trade/errors";
-import { signTransaction } from "@/lib/wallet/store";
+import { signWithBrace } from "@/lib/wallet/signer";
 import { announceWorldFill, orderWorld, quoteWorld, sendOutcome, signedTxId, submitWorld, waitWorldConfirmed, WorldBuyError, worldExplorer } from "@/lib/world/browser";
 import { quoteAge, REQUOTE_MS } from "@/lib/world/hedge";
 import type { WorldCoverRequest, WorldCoverResult } from "@/lib/world/types";
@@ -256,7 +256,8 @@ export function useWorldBuy(args: WorldCoverArgs | null, market: string | undefi
           // A wallet that never answers must not hold every World ticket on the page: past the order's
           // two-minute life /submit would refuse it anyway, so give up then and never send what it signs later.
           signed = await Promise.race([
-            signTransaction(fromBase64(order.transaction)),
+            // The one signer path; the World order's own two-minute budget below stays the deadline.
+            signWithBrace(fromBase64(order.transaction), { owner: wallet, timeoutMs: SIGN_BUDGET_MS + 1_000 }),
             new Promise<never>((_, reject) => {
               gaveUp = setTimeout(() => reject(new WorldBuyError("The wallet did not answer within two minutes, so this order expired. Nothing was sent; quote again.", "sign")), SIGN_BUDGET_MS);
             }),

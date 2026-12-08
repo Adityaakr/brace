@@ -3,13 +3,14 @@
 /**
  * Sign-in state as a tiny external store, like lib/wallet/store.ts.
  *
- * Privy's SDK is large (hundreds of KB with its wallet connectors), so it is
- * never part of a page's first load. The store is: the header's Sign in
- * button and every "Sign in to trade" call to action read it; the Privy
- * island (app/_components/auth/AuthIsland.tsx) mounts the SDK only when the
- * visitor asks to sign in or already has a session on this device, and then
- * publishes the user, the wallets and the actions here. Components never
- * import Privy.
+ * Privy's SDK is large, so it is never part of a page's first load. Every
+ * "Sign in" opens Brace's own connect modal (app/_components/auth/
+ * ConnectModal.tsx): email sign-in through Privy (a one-time code, then an
+ * embedded Solana wallet), or Phantom, Solflare and other browser wallets
+ * connected directly. The Privy island (app/_components/auth/AuthIsland.tsx)
+ * mounts the SDK when the modal opens or when this device already has a
+ * session, and publishes the user, the wallets and the actions here.
+ * Components never import Privy.
  */
 import { useSyncExternalStore } from "react";
 import { privyAppId } from "./config";
@@ -23,29 +24,38 @@ export interface AuthWallet {
 
 export interface AuthUser {
   id: string;
-  /** What the account menu shows: the email, the X handle, the Google email or the wallet. */
+  /** What the account menu shows: the email, or the wallet for wallet-only Privy users. */
   label: string;
   method: "email" | "google" | "twitter" | "wallet" | "other";
 }
 
+/** Where the headless email sign-in stands (mirrors Privy's OTP flow). */
+export type EmailStep = "idle" | "sending" | "code" | "verifying" | "done";
+
 export interface AuthState {
-  /** False when NEXT_PUBLIC_PRIVY_APP_ID is not set: sign-in is off and pages stay read-only. */
+  /** False when NEXT_PUBLIC_PRIVY_APP_ID is not set: email sign-in is off; wallets still connect. */
   configured: boolean;
   /** idle: SDK not loaded · loading: SDK loading or restoring a session · ready: SDK answered. */
   phase: "idle" | "loading" | "ready";
   authenticated: boolean;
   user: AuthUser | null;
   wallets: AuthWallet[];
-  /** The wallet that signs: the embedded one by default, or the one the trader picked. */
+  /** The embedded wallet that signs when the trader picks it. */
   active: string | null;
+  /** The embedded wallet is being created for a new email account. */
+  creatingWallet: boolean;
+  /** The connect modal: closed, or open on a view. */
+  modal: null | "all" | "wallets";
   error: string | null;
 }
 
 export interface AuthActions {
-  login(): void;
+  /** Send a one-time code to `email`. */
+  sendEmailCode(email: string): Promise<void>;
+  /** Finish email sign-in with the code. */
+  verifyEmailCode(code: string): Promise<void>;
   logout(): Promise<void>;
   exportWallet(address: string): Promise<void>;
-  linkWallet(): void;
   createWallet(): Promise<void>;
   fund(address: string): Promise<void>;
 }
@@ -60,11 +70,13 @@ let state: AuthState = {
   user: null,
   wallets: [],
   active: null,
+  creatingWallet: false,
+  modal: null,
   error: null,
 };
 const listeners = new Set<() => void>();
 let actions: AuthActions | null = null;
-let wantLogin = false;
+let waiting: ((a: AuthActions) => void)[] = [];
 const loadRequests = new Set<() => void>();
 
 function emit() {
@@ -85,12 +97,13 @@ export function publishAuth(patch: Partial<AuthState>): void {
   emit();
 }
 
-/** The bridge registers its actions once the SDK is ready; a pending "Sign in" fires then. */
+/** The bridge registers its actions once the SDK is ready. */
 export function registerAuthActions(a: AuthActions | null): void {
   actions = a;
-  if (a && wantLogin) {
-    wantLogin = false;
-    a.login();
+  if (a) {
+    const w = waiting;
+    waiting = [];
+    for (const cb of w) cb(a);
   }
 }
 
@@ -109,26 +122,52 @@ export function hasSessionHint(): boolean {
   }
 }
 
-/** Open the sign-in flow, loading the SDK first when needed. */
-export function signIn(): void {
-  if (!state.configured) {
-    publishAuth({ error: "Sign-in is not configured on this deployment (NEXT_PUBLIC_PRIVY_APP_ID)." });
-    return;
-  }
-  if (actions) return actions.login();
-  wantLogin = true;
+/** Start loading the Privy SDK (no-op without an app id or once loaded). */
+export function loadAuth(): void {
+  if (!state.configured || actions) return;
   if (state.phase === "idle") publishAuth({ phase: "loading" });
   for (const cb of loadRequests) cb();
 }
 
+/** The registered actions, once the SDK is up (loads it if needed). Rejects after 20 s. */
+function whenReady(): Promise<AuthActions> {
+  if (actions) return Promise.resolve(actions);
+  if (!state.configured) return Promise.reject(new Error("Email sign-in is not configured on this deployment."));
+  loadAuth();
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => {
+      waiting = waiting.filter((x) => x !== done);
+      reject(new Error("Sign-in took too long to load. Check the connection and try again."));
+    }, 20_000);
+    const done = (a: AuthActions) => {
+      clearTimeout(t);
+      resolve(a);
+    };
+    waiting.push(done);
+  });
+}
+
+/** Open Brace's connect modal: email and wallets ("all"), or wallets only. */
+export function signIn(view: "all" | "wallets" = "all"): void {
+  loadAuth();
+  publishAuth({ modal: view, error: null });
+}
+
+export function closeConnect(): void {
+  publishAuth({ modal: null });
+}
+
+export async function sendEmailCode(email: string): Promise<void> {
+  await (await whenReady()).sendEmailCode(email);
+}
+export async function verifyEmailCode(code: string): Promise<void> {
+  await (await whenReady()).verifyEmailCode(code);
+}
 export async function signOut(): Promise<void> {
   await actions?.logout();
 }
 export async function exportWallet(address: string): Promise<void> {
   await actions?.exportWallet(address);
-}
-export function linkWallet(): void {
-  actions?.linkWallet();
 }
 export async function createWallet(): Promise<void> {
   await actions?.createWallet();
@@ -137,7 +176,7 @@ export async function fundWallet(address: string): Promise<void> {
   await actions?.fund(address);
 }
 
-/** Pick which of the user's wallets signs. Remembered on this device. */
+/** Pick which of the user's embedded wallets signs. Remembered on this device. */
 export function selectWallet(address: string): void {
   try {
     localStorage.setItem(ACTIVE_KEY, address);
@@ -155,6 +194,11 @@ export function preferredWallet(wallets: AuthWallet[]): string | null {
   }
   if (saved && wallets.some((w) => w.address === saved)) return saved;
   return (wallets.find((w) => w.kind === "embedded") ?? wallets[0])?.address ?? null;
+}
+
+/** Current state, outside React. */
+export function authSnapshot(): AuthState {
+  return state;
 }
 
 function subscribe(l: () => void) {
