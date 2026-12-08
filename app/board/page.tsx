@@ -139,7 +139,7 @@ async function Heat() {
       <div className="box-head">
         <h2 id="heat-h">Where leverage breaks into the next release</h2>
         <span className="tiny faint">
-          Live · {rows.length} largest markets · {fmtUsdCompact(oi)} OI
+          Live OI · modeled odds · {rows.length} largest markets · {fmtUsdCompact(oi)}
         </span>
       </div>
       <div>

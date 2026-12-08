@@ -82,6 +82,10 @@
   grid-area: world;
   min-width: 0;
 }
+/* The compact rounds card's height (157 px; 289 px in one column), held while it streams. */
+.worldWait {
+  min-height: 157px;
+}
 .terminal[data-world] {
   grid-template-rows: auto auto auto minmax(600px, calc(100vh - 470px)) minmax(300px, auto);
   grid-template-areas:
@@ -154,6 +158,9 @@
   .terminal[data-world] {
     grid-template-rows: none;
     grid-template-areas: "deck" "head" "tabs" "pane" "world" "bottom" "account";
+  }
+  .worldWait {
+    min-height: 289px;
   }
   .mobileTabs {
     grid-area: tabs;

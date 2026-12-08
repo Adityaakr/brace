@@ -1333,3 +1333,21 @@ a.perpChip:hover {
 .list[data-vt] > li {
   view-transition-name: var(--vt);
 }
+
+/* Room for World's rounds card and odds strip while they stream (their live heights). */
+.worldRoundsWait {
+  min-height: 254px;
+}
+.worldStripWait {
+  min-height: 62px;
+}
+@media (max-width: 899px) {
+  .worldRoundsWait {
+    min-height: 467px;
+  }
+}
+@media (max-width: 599px) {
+  .worldStripWait {
+    min-height: 156px;
+  }
+}

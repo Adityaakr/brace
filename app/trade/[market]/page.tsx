@@ -10,7 +10,9 @@ import { EventDeck } from "../_components/EventDeck";
 import { Terminal } from "../_components/Terminal";
 import { TerminalSkeleton } from "../_components/TerminalSkeleton";
 import { WorldRoundsServer } from "../../_components/world/WorldRoundsServer";
+import { world } from "@/lib/world/client";
 import { roundAsset } from "@/lib/world/updown";
+import t from "../_components/terminal.module.css";
 
 export async function generateMetadata({ params }: PageProps<"/trade/[market]">): Promise<Metadata> {
   const { market } = await params;
@@ -55,9 +57,11 @@ async function Body({ params }: Pick<PageProps<"/trade/[market]">, "params">) {
     ) : null;
   // World, the venue: its live Up/Down rounds for this asset (SOL, BTC, ETH, HYPE, XRP). Streams on its
   // own, so the chart, book and ticket never wait on World.
-  const asset = roundAsset(sym);
+  // Off (no key), the card renders nothing, so the row is left out; on, its slot holds the card's
+  // height while it streams, so the chart below does not jump when it lands.
+  const asset = world().configured ? roundAsset(sym) : null;
   const worldCard = asset ? (
-    <Suspense fallback={null}>
+    <Suspense fallback={<div className={t.worldWait} aria-busy="true" />}>
       <WorldRoundsServer asset={asset} compact />
     </Suspense>
   ) : null;
