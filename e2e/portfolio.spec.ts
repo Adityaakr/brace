@@ -27,6 +27,10 @@ async function asOwner(page: Page, baseURL: string, phoenix: "ok" | "throttled" 
       ? r.fulfill({ status: 200, contentType: "application/json", body: STATE, headers: { "access-control-allow-origin": "*" } })
       : r.fulfill({ status: 429, contentType: "application/json", body: '{"error":"rate_limited"}', headers: { "access-control-allow-origin": "*", "retry-after": "30" } }),
   );
+  // Brace's server copy, the second source when the browser cannot read Phoenix: down too when Phoenix is throttled.
+  await page.route(/\/api\/portfolio\/state/, (r) =>
+    phoenix === "ok" ? r.fallback() : r.fulfill({ status: 502, contentType: "application/json", body: '{"error":"Phoenix is not answering Brace either."}' }),
+  );
   await page.route(/\/api\/trade\/build/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(BUILD) }));
   await page.route(/\/api\/trade\/balance/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ owner: OWNER, usdc: 0, sol: 0.04 }) }));
 }
