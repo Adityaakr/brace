@@ -13,6 +13,7 @@ import { RiskMatrix } from "../book/RiskMatrix";
 import { PnlChart } from "../charts/PnlChart";
 import type { WindowStats } from "./AccountCard";
 import { AccountCard, LiveAccount, LiveOrders, OtherWallets, PnlEmpty, PositionCards, PositionCount, Protection, RetryButton } from "./client";
+import { flatNote } from "./flat-note";
 import { VenuePositions } from "./VenuePositions";
 import { WorldPositions } from "../world/WorldPositions";
 import type { FundsMode } from "./figures";
@@ -38,6 +39,8 @@ export function rangeOf(v: unknown): Range {
 }
 
 const DAY = 86_400_000;
+/** Fills read for the stats and Trade history: the most recent ones, newest first. */
+const FILLS_READ = 200;
 
 function when(ms: number): string {
   return new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/New_York" });
@@ -58,7 +61,7 @@ export async function Portfolio({ address, now, tab, range, base, readOnly, acti
     getAccount(address).catch(() => null),
     getSummary(address, range),
     readOnly ? Promise.resolve(null) : walletBalances(address),
-    getFills(address, 200),
+    getFills(address, FILLS_READ),
   ]);
   const fills = fillsRead?.data ?? null;
   const positions: Position[] = view.ok ? view.data.wallet.positions : [];
@@ -66,7 +69,7 @@ export async function Portfolio({ address, now, tab, range, base, readOnly, acti
   const pnl = summary.pnl;
   const last = pnl?.at(-1);
   const since = now - (range === "24h" ? DAY : range === "7d" ? 7 * DAY : 30 * DAY);
-  const vol = volumeSince(fills ?? [], since, (fills?.length ?? 0) < 200);
+  const vol = volumeSince(fills ?? [], since, (fills?.length ?? 0) < FILLS_READ);
   const stats: WindowStats = {
     range,
     pnl: last ? last.pnl : null,
@@ -136,7 +139,7 @@ export async function Portfolio({ address, now, tab, range, base, readOnly, acti
           {tab === "positions" ? (
             <>
               {readOnly ? null : <OtherWallets current={address} />}
-              <PositionCards emptyHint={readOnly ? "This wallet holds nothing on Phoenix right now." : undefined} />
+              <PositionCards emptyHint={flatNote(fills, now, readOnly, href("trades"), FILLS_READ) ?? (readOnly ? "This wallet holds nothing on Phoenix right now." : undefined)} />
               <Protection />
               <WorldPositions address={address} />
               <Suspense fallback={null}>
@@ -159,9 +162,9 @@ export async function Portfolio({ address, now, tab, range, base, readOnly, acti
           ) : tab === "balances" ? (
             <Balances account={account} bal={bal} totals={summary.totals} />
           ) : tab === "orders" ? (
-            <LiveOrders fallback={<History tab={tab} address={address} fills={fillsRead} />} />
+            <LiveOrders fallback={<History tab={tab} address={address} fills={fillsRead} tradesHref={href("trades")} />} />
           ) : (
-            <History tab={tab} address={address} fills={fillsRead} />
+            <History tab={tab} address={address} fills={fillsRead} tradesHref={href("trades")} />
           )}
         </section>
       </div>
@@ -169,15 +172,22 @@ export async function Portfolio({ address, now, tab, range, base, readOnly, acti
   );
 }
 
-function Empty({ title, body, retry = false }: { title: string; body: string; retry?: boolean }) {
+function Empty({ title, body, retry = false, link }: { title: string; body: string; retry?: boolean; link?: { href: string; label: string } }) {
   return (
     <div className="empty" role={retry ? "alert" : undefined}>
       <strong>{title}</strong>
       <p>{body}</p>
       {retry ? <RetryButton /> : null}
+      {link ? (
+        <Link href={link.href} className="btn btn-sm" scroll={false} prefetch={false}>
+          {link.label}
+        </Link>
+      ) : null}
     </div>
   );
 }
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** Over a history table served from the last good copy while Phoenix is failing: say when it was read. */
 function AsOf({ read }: { read: Read<unknown> }) {
@@ -232,7 +242,7 @@ function Balances({ account, bal, totals }: { account: Account | null; bal: { so
   );
 }
 
-async function History({ tab, address, fills: fillsRead }: { tab: Tab; address: string; fills: Read<Fill[]> | null }) {
+async function History({ tab, address, fills: fillsRead, tradesHref }: { tab: Tab; address: string; fills: Read<Fill[]> | null; tradesHref: string }) {
   const failed = <Empty title="Phoenix did not answer." body="History is read live from Phoenix, and this server has no recent copy. Retry, or it loads on the next visit." retry />;
   if (tab === "trades") {
     if (!fillsRead) return failed;
@@ -249,7 +259,14 @@ async function History({ tab, address, fills: fillsRead }: { tab: Tab; address: 
             <strong>{f.symbol}</strong>
           </Link>,
           <span key="s" className={f.side === "buy" ? "up" : "down"}>
-            {f.side === "buy" ? "Buy" : "Sell"} <span className="tiny faint">{f.liquidity}</span>
+            {f.side === "buy" ? "Buy" : "Sell"}{" "}
+            {f.liquidation ? (
+              <span className="tag" data-tone="danger" title="Phoenix closed this position: its margin fell below maintenance">
+                Liquidated
+              </span>
+            ) : (
+              <span className="tiny faint">{f.liquidity}</span>
+            )}
           </span>,
           f.size.toLocaleString("en-US", { maximumFractionDigits: 4 }),
           fmtPrice(f.price),
@@ -328,7 +345,20 @@ async function History({ tab, address, fills: fillsRead }: { tab: Tab; address: 
   const read = await getOrders(address, open);
   if (!read) return failed;
   const rows = read.data;
-  if (!rows.length) return <Empty title={open ? "No open orders." : "No orders yet."} body={open ? "Resting limit orders and triggers show here, with cancel in the terminal." : "Every order you place shows here with its fill."} />;
+  if (!rows.length) {
+    const filled = fillsRead?.data.length ?? 0;
+    if (!open && filled) {
+      // Phoenix keeps orders that rest on the book; a market order fills at once and leaves only its fills.
+      return (
+        <Empty
+          title="No resting orders."
+          body={`Phoenix lists limit orders and triggers here. Market orders fill at once and are not kept as orders, so they are in Trade history: ${plural(filled, "fill")}.`}
+          link={{ href: tradesHref, label: "See trade history" }}
+        />
+      );
+    }
+    return <Empty title={open ? "No open orders." : "No orders yet."} body={open ? "Resting limit orders and triggers show here, with cancel in the terminal." : "Every order you place shows here with its fill."} />;
+  }
   return (
     <Table
       read={read}

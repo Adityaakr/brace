@@ -32,6 +32,10 @@ export interface Fill {
   realizedPnl: number;
   liquidity: string;
   type: string;
+  /** The fill shrank the position (a close, partial close or liquidation). */
+  closes: boolean;
+  /** Phoenix closed it: a liquidation, not the trader's own order. */
+  liquidation: boolean;
   signature: string;
 }
 
@@ -165,17 +169,26 @@ function rows(v: unknown): Rec[] {
 export function parseFills(raw: { data?: unknown } | null): Fill[] {
   return rows(raw?.data).map((f) => {
     const delta = n(f.baseLotsDelta);
+    const size = Math.abs(delta);
+    const price = n(f.price);
+    const type = String(f.tradeType ?? f.instructionType ?? "");
+    // A close's quote delta is the position's entry cost, not what traded: the value is size × fill price.
+    const notional = size > 0 && price > 0 ? size * price : Math.abs(n(f.virtualQuoteLotsDelta));
+    const before = f.baseLotsBefore === undefined ? null : Math.abs(n(f.baseLotsBefore));
+    const after = f.baseLotsAfter === undefined ? null : Math.abs(n(f.baseLotsAfter));
     return {
       at: ts(f.timestamp) ?? 0,
       symbol: String(f.marketSymbol ?? ""),
       side: delta >= 0 ? "buy" : "sell",
-      size: Math.abs(delta),
-      price: n(f.price),
-      notional: Math.abs(n(f.virtualQuoteLotsDelta)),
+      size,
+      price,
+      notional,
       fee: n(f.fees),
       realizedPnl: n(f.realizedPnl),
       liquidity: String(f.liquidity ?? ""),
-      type: String(f.tradeType ?? f.instructionType ?? ""),
+      type,
+      closes: before !== null && after !== null ? after < before : n(f.realizedPnl) !== 0,
+      liquidation: /liquidat/i.test(type) || /liquidat/i.test(String(f.instructionType ?? "")),
       signature: String(f.signature ?? ""),
     };
   });

@@ -27,6 +27,25 @@ History parsers read a non-array as no rows rather than throwing. Phoenix
 answers `404 {"error":"User not found"}` for a wallet it has no user for (a
 new or never-used wallet); that reads as no history yet, not as a failure.
 
+## A flat account
+
+An account with no open positions says what happened to the last ones. Under
+"No open positions." the Positions tab counts the fills that closed a position
+in the last 7 days, sums their realized PnL, and names a liquidation ("Phoenix
+liquidated your SOL long on Dec 4 at $56.00"), with a link to Trade history
+([`flat-note.tsx`](../app/_components/portfolio/flat-note.tsx)). The page
+reads the latest 200 fills. When the oldest of them is still inside the week,
+the count reads "at least". Trade history tags a liquidation fill
+"Liquidated". Phoenix's order history lists only orders that rested on the
+book. A market order fills at once and leaves only its fills, so an empty
+Order history next to fills says so and links to Trade history.
+
+A fill's value is its size times its fill price. Phoenix's
+`virtualQuoteLotsDelta` is not used for it, because on a close that field is
+the position's entry cost: on Dec 8 2026 an account's liquidation fill (0.09
+SOL at $56) carried a quote delta of $6.03, while the fill traded $5.04
+(`app/_lib/portfolio.test.ts`). Volume (7d) sums these values.
+
 ## After a transaction
 
 Closing, reducing, cancelling, depositing, withdrawing or transferring from the

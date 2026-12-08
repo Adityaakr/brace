@@ -16,9 +16,12 @@ const FILL = {
 };
 
 describe("portfolio parsers", () => {
-  it("reads a fill: sell side from a negative base delta, notional from the quote delta", () => {
+  it("reads a fill: sell side from a negative base delta, value as size × fill price", () => {
     const [f] = parseFills({ data: [FILL] });
-    expect(f).toMatchObject({ symbol: "SNDK", side: "sell", size: 10.48, notional: 1056.211929, fee: 0.315727, realizedPnl: -53.904729, liquidity: "taker" });
+    // The quote delta (1056.21) is this close's entry cost: it minus the value traded is the realized loss.
+    expect(f).toMatchObject({ symbol: "SNDK", side: "sell", size: 10.48, fee: 0.315727, realizedPnl: -53.904729, liquidity: "taker", closes: true, liquidation: false });
+    expect(f.notional).toBeCloseTo(10.48 * 95.64, 6);
+    expect(1056.211929 - f.notional).toBeCloseTo(-f.realizedPnl, 4);
     expect(f!.at).toBe(Date.parse("2026-12-04T05:38:26Z"));
   });
 
@@ -56,12 +59,25 @@ describe("portfolio parsers", () => {
   });
 
   it("flags volume as partial when the fills read do not reach back to the window start", () => {
-    const fills = parseFills({ data: [FILL, { ...FILL, timestamp: "2026-12-04T01:00:00Z", virtualQuoteLotsDelta: "-100" }] });
+    const fills = parseFills({ data: [FILL, { ...FILL, timestamp: "2026-12-04T01:00:00Z", baseLotsDelta: "1", price: "100" }] });
     const since = Date.parse("2026-12-03T00:00:00Z");
-    expect(volumeSince(fills, since, false)).toEqual({ usd: 1156.211929, partial: true });
+    const v = volumeSince(fills, since, false);
+    expect(v.usd).toBeCloseTo(10.48 * 95.64 + 100, 6);
+    expect(v.partial).toBe(true);
     expect(volumeSince(fills, since, true).partial).toBe(false);
   });
 
+
+  it("reads an open and its liquidation (a real account, Dec 4 2026): value traded, the close, and who closed it", () => {
+    const open = { marketSymbol: "SOL", signature: "4V87", timestamp: "2026-12-04T11:50:35Z", instructionType: "PlaceMarketOrder", baseLotsBefore: "0", baseLotsAfter: "0.09", baseLotsDelta: "0.09", virtualQuoteLotsDelta: "-6.0336", price: "67.04", realizedPnl: "0", fees: "0.002112", liquidity: "taker", tradeType: "market" };
+    const liq = { marketSymbol: "SOL", signature: "5Cd8", timestamp: "2026-12-04T22:47:31Z", instructionType: "LiquidateViaMarketOrder", baseLotsBefore: "0.09", baseLotsAfter: "0", baseLotsDelta: "-0.09", virtualQuoteLotsDelta: "6.0336", price: "56", realizedPnl: "-0.9936", fees: "0.001764", liquidity: "taker", tradeType: "liquidation" };
+    const [l, o] = parseFills({ data: [liq, open] });
+    expect(o).toMatchObject({ side: "buy", closes: false, liquidation: false });
+    expect(o.notional).toBeCloseTo(6.0336, 6);
+    expect(l).toMatchObject({ side: "sell", closes: true, liquidation: true, realizedPnl: -0.9936 });
+    expect(l.notional).toBeCloseTo(5.04, 6);
+    expect(volumeSince([l, o], Date.parse("2026-12-01T00:00:00Z"), true).usd).toBeCloseTo(11.0736, 6);
+  });
 
   it("reads a changed or truncated answer as no rows, never a crash", () => {
     for (const bad of [null, {}, { data: null }, { data: "x" }, { data: [null, 1, "row"] }, { data: { 0: FILL } }]) {
