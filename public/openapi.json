@@ -925,7 +925,7 @@
       "get": {
         "operationId": "getSearchIndex",
         "summary": "The search index",
-        "description": "Every Phoenix market (symbol, name, class, mark, 24h change) and every calendar row of the next 60 days.",
+        "description": "Every Phoenix market (symbol s, name n, class c, mark p, 24h change ch, open interest oi, logo l, colour k), every calendar row of the next 60 days, and world: the World markets Brace trades (Up/Down series per asset and the Fed decisions World lists) with their leading odds o when World answers. world is empty when World is not configured on the deployment. asOf is the build time, epoch ms.",
         "tags": [
           "markets"
         ],
