@@ -429,12 +429,12 @@ const latestReceipt = cache(async (now: number) => {
 
 /* ---------- Live strips ---------- */
 
-function Strip({ label, children, aria }: { label: React.ReactNode; children: React.ReactNode; aria: string }) {
+function Strip({ label, children, aria, seconds }: { label: React.ReactNode; children: React.ReactNode; aria: string; seconds?: number }) {
   return (
     <div className={s.strip} aria-label={aria}>
       <span className={s.stripLabel}>{label}</span>
       <div className={s.ticker}>
-        <div className={s.tickerTrack}>
+        <div className={s.tickerTrack} style={seconds ? ({ "--ticker-s": `${seconds}s` } as React.CSSProperties) : undefined}>
           {children}
           <span aria-hidden="true" className={s.tickerDup}>
             {children}
@@ -447,7 +447,10 @@ function Strip({ label, children, aria }: { label: React.ReactNode; children: Re
 
 export function Strips({ data, now }: { data: LandingData; now: number }) {
   const items = [...data.home.markets].sort((a, b) => b.oiUsd - a.oiUsd).slice(0, 18);
-  const crowd = data.home.crowdTicker.slice(0, 8);
+  // World's markets lead (Brace trades them), then the odds data for questions World does not list.
+  const crowd = data.home.crowdTicker.slice(0, 30);
+  // Loop time from the text length (about 8 px a character), so the row moves at the Phoenix strip's ~55 px/s however many items it holds.
+  const crowdSeconds = Math.max(70, Math.round(crowd.reduce((a, c) => a + c.title.length + (c.stale ? 18 : c.headline.length) + c.label.length + 12, 0) * 0.15));
   const ago = data.home.statsAt ? Math.max(1, Math.round((now - data.home.statsAt) / 1000)) : null;
   return (
     <div className={s.tickerWrap}>
@@ -465,13 +468,13 @@ export function Strips({ data, now }: { data: LandingData; now: number }) {
           <span className={s.tick}>Source unavailable</span>
         )}
       </Strip>
-      <Strip aria="What the crowd expects" label="What the crowd expects">
+      <Strip aria="What the crowd expects" label="What the crowd expects" seconds={crowdSeconds}>
         {crowd.length ? (
           crowd.map((c) => (
-            <a key={c.key} href={c.url} className={s.tick} target="_blank" rel="noreferrer">
+            <a key={c.key} href={c.url} className={s.tick} target="_blank" rel="noreferrer" title={c.source === "world" && !c.stale ? "Trade it on World" : undefined}>
               <strong>{c.title}</strong>
               <span className="num">{c.stale ? "Source unavailable" : c.headline}</span>
-              <SourceBadge source={c.source} label={SOURCE_LABEL[c.source]} className="faint" />
+              <SourceBadge source={c.source} label={c.label} className="faint" />
             </a>
           ))
         ) : (
@@ -2054,7 +2057,7 @@ export async function ProofCards({ lead }: { lead?: React.ReactNode }) {
   const ahead = calendar?.filter((e) => Date.parse(e.at) > now) ?? [];
   const earnings = ahead.filter((e) => e.kind === "earnings").length;
   const crowd = home.crowdTicker.filter((c) => !c.stale);
-  const sources = [...new Set(crowd.map((c) => c.source))].map((src) => ({ source: src, label: SOURCE_LABEL[src] }));
+  const sources = [...new Map(crowd.map((c) => [c.source, { source: c.source, label: c.label }])).values()];
   return (
     <div className={`${s.proofGrid} stagger`}>
       {lead}

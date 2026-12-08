@@ -11,7 +11,28 @@ Brace trades on two venues, both on Solana: [Phoenix](https://phoenix.trade) for
 | Neutralize ticket, **Hedge** | buy the Fed bracket that hurts the position: hawkish tail for a long, the dovish side for a short | `useWorldCover.ts`, `WorldCover.tsx` |
 | Neutralize ticket, **Floor** | buy the release hour's Down round (Up for a short) on SOL, BTC, ETH, XRP or HYPE (`WX{ASSET}60M`) | same |
 | Portfolio `/portfolio`, `/w/<address>` | the wallet's World positions, refreshed after a fill | `WorldPositions.tsx` |
+| Landing `/`, How it works, the app's ticker | **"What the crowd expects" strip**: World's live economics, crypto and finance markets first, each linking to the market on world.xyz, then the odds data for questions World does not list | `lib/world/ticker.ts`, `worldTicker()` in `app/_lib/home.ts` |
 | Brace AI | `get_world_markets`: the open rounds for an asset with the price to beat, odds, asks and settlement rule | `lib/ai/tools.ts` |
+
+## The crowd strip
+
+The landing's "What the crowd expects" strip leads with World. `worldTicker()` (`app/_lib/home.ts`) reads `GET /api/v1/events?category=…&status=active&withNestedMarkets=true` for `economics`, `crypto` and `finance` in parallel, through `WorldClient.categoryEvents` (30 s cache per instance, no stale fallback). The page waits at most 2.5 s; it runs alongside the other home reads, so it adds no round trip in the browser. `lib/world/ticker.ts` (pure) maps each event to one line:
+
+| World event | Line | Example (Dec 8, 2026) |
+|---|---|---|
+| One market | `Yes` and its odds | S&P 500 Finishes 2026 Positive · Yes 85% |
+| Exclusive outcomes | the likeliest at its own mid | Fed Decision, December 2026 · 25 bps increase 97% |
+| Ranges of one number | most likely bucket and the median (renormalised) | S&P 500 Year-End 2026 Close · Most likely 7,200 to 7,399.99 (22%) |
+| Independent thresholds | the rung nearest even odds | US Inflation 2026 Peak (CPI YoY) · Above 4.5% 3% |
+| Hourly Up/Down round (SOL, BTC, ETH, HYPE, XRP) | Up odds and the price to beat | SOL up or down this hour · Up 53%, to beat $60.30 |
+
+- **Quotes:** the YES mid, else both NO sides, else the one YES side. A lone NO quote is ignored: World leaves half-cent NO asks on markets nobody trades. Where an event has two-sided YES books, only those are read, so the ~1¢ asks on far buckets do not outweigh the traded ones. An event with nothing quoted is left out.
+- **Left out:** 5- and 15-minute rounds, which sit near 0% or 100% within minutes; rounds on assets Brace does not trade; a round in its last minute; sports, weather, culture and politics.
+- **Order:** economics with the next Fed decision first, then crypto, then finance, by World's traded volume. At most 22 World lines, then Jupiter, Polymarket and Hyperliquid.
+- **Dedupe:** another source's line is dropped when World asks the same question. That means the same catalog key resolving within three days of World's (World's `WXFEDTARGET` meeting against the crowd's `fed`), or the same title. World's figure wins.
+- **World failing:** one line, "World markets · Source unavailable", and every other source still shows. **No key** (CI, previews): no World line at all.
+- **Motion:** the loop time follows the text length (about 45 px/s). The second copy of the row is the same width as the first, so the loop has no jump. Nothing loads after first paint, so there is no layout shift.
+- **Tested:** `lib/world/ticker.test.ts` checks mapping, ordering, round filtering and dedupe against World listings recorded on Dec 8, 2026 (`lib/world/__fixtures__/ticker-events.json`). Locally, with the key, without it, and with World unreachable (desktop and phone, CLS 0), the strip showed 22 World lines then 8 others; the Jupiter Fed line was dropped for World's; and it showed "Source unavailable" plus the 11 other sources.
 
 ## Up/Down rounds
 

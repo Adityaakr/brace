@@ -7,8 +7,11 @@
  */
 import type { CalendarRow } from "@/lib/calendar";
 import { cachedCalendar } from "@/lib/calendar/cached";
-import type { CrowdMarket, CrowdSource } from "@/lib/crowd";
+import type { CrowdMarket } from "@/lib/crowd";
+import { SOURCE_LABEL } from "@/lib/crowd/types";
 import type { MarketInfo } from "@/lib/phoenix";
+import { world } from "@/lib/world/client";
+import { mergeTicker, TICKER_CATEGORIES, worldTickerItems, worldUnavailable, type TickerItem } from "@/lib/world/ticker";
 import { getMarketsView, sharedMarkets as getMarkets, type MarketRow } from "./catalog";
 import { crowdFor, crowdHistory, crowdSeries, type CrowdSeries } from "./crowd";
 import { getVenueScan } from "./data";
@@ -63,11 +66,34 @@ export interface HomeData {
   atRisk: AtRisk[];
   watch: MarketRow[];
   calendar: CalendarRow[];
-  /** Crowd odds for the strip; stale means the source is failing and the number is old. */
-  crowdTicker: { key: string; title: string; headline: string; source: CrowdSource; url: string; stale: boolean }[];
+  /**
+   * The "What the crowd expects" strip: World's live markets first (Brace trades
+   * them), then the odds data (Jupiter, Polymarket, Hyperliquid) for questions
+   * World does not list. Stale means the source is failing: the strip says so.
+   */
+  crowdTicker: TickerItem[];
 }
 
 const DAY = 86_400_000;
+/** How long the page waits for World's listings; past it the strip says World is unavailable (the read still fills the cache). */
+const WORLD_WAIT_MS = 2_500;
+
+/**
+ * World's live economics, crypto and finance markets as strip items (30 s
+ * cache per instance, the three categories in parallel). Nothing when World
+ * is not configured here; one "Source unavailable" line when it is but none
+ * of the three listings answers in time. A category that fails is left out.
+ */
+export async function worldTicker(now: number): Promise<TickerItem[]> {
+  const w = world();
+  if (!w.configured) return [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const reads = Promise.all(TICKER_CATEGORIES.map(async (category) => ({ category, events: await w.categoryEvents(category).catch(() => null) })));
+  const got = await Promise.race([reads, new Promise<null>((r) => (timer = setTimeout(() => r(null), WORLD_WAIT_MS)))]).finally(() => clearTimeout(timer));
+  const ok = (got ?? []).filter((g): g is { category: (typeof TICKER_CATEGORIES)[number]; events: NonNullable<typeof g.events> } => g.events !== null);
+  if (!ok.length) return [worldUnavailable()];
+  return worldTickerItems(ok, now);
+}
 const TICKER_KEYS = ["fed", "cpi", "payrolls", "core-pce", "boe", "ecb", "boj", "btc-week", "sol-week", "eth-week", "shutdown"];
 
 /**
@@ -96,10 +122,11 @@ function pickHeroes(rows: CalendarRow[], now: number, n: number): CalendarRow[] 
 }
 
 export async function getHome(now: number): Promise<HomeData> {
-  const [view, info, rows] = await Promise.all([
+  const [view, info, rows, worldItems] = await Promise.all([
     getMarketsView(now).catch(() => null),
     getMarkets().catch(() => new Map<string, MarketInfo>()),
     cachedCalendar({ from: now - 2 * 3600_000, to: now + 21 * DAY }).catch(() => [] as CalendarRow[]),
+    worldTicker(now).catch(() => [] as TickerItem[]),
   ]);
   const markets = view?.rows ?? [];
 
@@ -146,9 +173,14 @@ export async function getHome(now: number): Promise<HomeData> {
   const watch = [...new Map([...firstPerEvent.values(), ...upcoming, ...markets].map((m) => [m.symbol, m])).values()].slice(0, 8);
 
   const tickerCrowds = await Promise.all(TICKER_KEYS.map((k) => crowdFor(k)));
-  const crowdTicker = tickerCrowds
-    .map((c, i) => (c && c.headline ? { key: TICKER_KEYS[i]!, title: c.title, headline: c.headline, source: c.source, url: c.url, stale: !!c.stale } : null))
-    .filter((x): x is NonNullable<typeof x> => x !== null);
+  const others = tickerCrowds
+    .map((c, i): TickerItem | null =>
+      c && c.headline
+        ? { key: TICKER_KEYS[i]!, title: c.title, headline: c.headline, source: c.source, label: SOURCE_LABEL[c.source], url: c.url, stale: !!c.stale, closesAt: c.closesAt, topic: TICKER_KEYS[i] }
+        : null,
+    )
+    .filter((x): x is TickerItem => x !== null);
+  const crowdTicker = mergeTicker(worldItems, others);
 
   return {
     now,

@@ -141,6 +141,17 @@ export class WorldClient {
     return this.read(`/api/v1/events?${q}`, parseEvents, 15_000, meter);
   }
 
+  /**
+   * Every active event in one of World's categories ("economics", "crypto",
+   * "finance"), with its markets, for the crowd strip. Cached 30 s and shared
+   * by every page on this instance. No stale fallback: a failing World shows
+   * as unavailable instead of an old number with no age on it.
+   */
+  categoryEvents(category: string, meter?: Meter): Promise<WorldEvent[]> {
+    const q = new URLSearchParams({ category, status: "active", withNestedMarkets: "true", limit: "100" });
+    return this.read(`/api/v1/events?${q}`, parseEvents, 30_000, meter, 0);
+  }
+
   /** YES-probability history per market (event chart), resolution in minutes. */
   history(ticker: string, startMs: number, endMs: number, resolutionMin = 60, meter?: Meter): Promise<WorldHistory> {
     const q = new URLSearchParams({

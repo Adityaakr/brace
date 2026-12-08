@@ -392,7 +392,7 @@ function Ticker({ home }: { home: HomeData }) {
         <a key={`c-${c.key}`} href={c.url} target="_blank" rel="noreferrer" className={s.tick} tabIndex={-1}>
           <strong>{c.title}</strong>
           <span className="num">{c.stale ? "Source unavailable" : c.headline}</span>
-          <SourceBadge source={c.source} label={SOURCE_LABEL[c.source]} className="faint" />
+          <SourceBadge source={c.source} label={c.label} className="faint" />
         </a>
       ))}
     </>

@@ -1805,7 +1805,7 @@
 .tickerTrack {
   display: flex;
   width: max-content;
-  animation: ticker 70s linear infinite;
+  animation: ticker var(--ticker-s, 70s) linear infinite;
 }
 .tickerTrack:hover {
   animation-play-state: paused;
