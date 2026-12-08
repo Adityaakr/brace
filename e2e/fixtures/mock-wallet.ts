@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
  * A scripted Solana wallet for Playwright: registers through the Wallet
@@ -222,4 +222,20 @@ export function setMockMode(page: Page, name: string, mode: MockWalletControl["m
   return page.evaluate(([n, m]) => {
     (window as unknown as { __mockWallets: MockWalletControl }).__mockWallets.mode[n] = m;
   }, [name, mode] as const);
+}
+
+/**
+ * The open connect modal, on its wallet step. With email sign-in on (a Privy
+ * app id in the build) the modal opens on "Log in or sign up" and the wallets
+ * are one step in, behind "Continue with Wallet"; keyless (CI), or opened to
+ * switch wallets, it opens on the wallets.
+ */
+export async function walletStep(page: Page): Promise<Locator> {
+  const modal = page.getByTestId("connect-modal");
+  // An opening modal is on one of the two first steps; wait for it before choosing.
+  await expect(modal).toBeVisible();
+  await expect(modal).toHaveAttribute("data-step", /^(start|wallets)$/);
+  if ((await modal.getAttribute("data-step")) === "start") await modal.getByTestId("connect-wallets").click();
+  await expect(modal).toHaveAttribute("data-step", "wallets");
+  return modal;
 }

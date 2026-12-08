@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { walletStep } from "./fixtures/mock-wallet";
 
 /*
  * The portfolio never hides a position: one failing source, a browser that
@@ -229,7 +230,7 @@ test.describe("portfolio: a position never goes missing", () => {
     await expect(sheet.getByText("Simulation passed")).toBeVisible();
     // Connect the owner's (test) wallet from the sheet, as a trader would: the gate opens the connect modal.
     await sheet.getByTestId("signer-gate").getByRole("button").click();
-    const modal = page.getByTestId("connect-modal");
+    const modal = await walletStep(page);
     await modal.getByRole("button", { name: /E2E Wallet/ }).click();
     await expect(modal).toBeHidden({ timeout: 5_000 });
     await sheet.getByRole("button", { name: "Sign and close" }).click();

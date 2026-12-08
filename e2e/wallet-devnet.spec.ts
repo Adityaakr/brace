@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { installMockWallets } from "./fixtures/mock-wallet";
+import { installMockWallets, walletStep } from "./fixtures/mock-wallet";
 
 /*
  * Real devnet transactions through Brace's one signer path, with scripted
@@ -27,7 +27,7 @@ test.describe("devnet signing", () => {
       await installMockWallets(page, [{ name, seed: w.seed }]);
       await page.goto("/calibration");
       await page.getByRole("banner").getByTestId("sign-in").click();
-      await page.getByTestId("connect-modal").getByTestId(`wallet-${name.toLowerCase()}`).click();
+      await (await walletStep(page)).getByTestId(`wallet-${name.toLowerCase()}`).click();
       await expect(page.getByTestId("connect-modal")).toBeHidden({ timeout: 10_000 });
 
       const account = page.getByRole("banner").getByTestId("account");

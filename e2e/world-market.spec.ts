@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { walletStep } from "./fixtures/mock-wallet";
 
 /*
  * The World market view (/world/<market>, and the same view in a dialog):
@@ -190,7 +191,7 @@ async function testWallet(page: Page) {
 
 /** The ticket's Connect wallet opens Brace's connect modal; pick the test wallet there. */
 async function connectTestWallet(page: Page) {
-  const modal = page.getByTestId("connect-modal");
+  const modal = await walletStep(page);
   await modal.getByRole("button", { name: /E2E Wallet/ }).click();
   await expect(modal).toBeHidden({ timeout: 5_000 });
 }

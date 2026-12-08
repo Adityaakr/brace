@@ -13,7 +13,7 @@ import {
   type Blockhash,
 } from "@solana/kit";
 import { getAddMemoInstruction } from "@solana-program/memo";
-import { installMockWallets, mockWallets, setMockMode } from "./fixtures/mock-wallet";
+import { installMockWallets, mockWallets, setMockMode, walletStep } from "./fixtures/mock-wallet";
 
 /*
  * Connecting and signing, with scripted Wallet Standard wallets named
@@ -48,11 +48,10 @@ async function mockBalances(page: Page, sol: number) {
   );
 }
 
+/** Sign in from the header, through to the modal's wallet step. */
 async function openConnect(page: Page) {
   await page.getByRole("banner").getByTestId("sign-in").click();
-  const modal = page.getByTestId("connect-modal");
-  await expect(modal).toBeVisible();
-  return modal;
+  return walletStep(page);
 }
 
 test.describe("wallets", () => {
@@ -68,10 +67,14 @@ test.describe("wallets", () => {
     await page.goto("/calibration");
 
     const modal = await openConnect(page);
-    await expect(modal.getByRole("heading", { name: /Sign in to Brace|Connect a wallet/ })).toBeVisible();
+    await expect(modal.getByRole("heading", { name: "Connect a wallet" })).toBeVisible();
     await expect(modal.getByTestId("wallet-phantom")).toContainText("Detected");
     await expect(modal.getByTestId("wallet-solflare")).toContainText("Detected");
+    // Wallets this browser does not have: their own install page (or, on a phone, their app).
+    for (const id of ["backpack", "metamask", "nightly"]) await expect(modal.getByTestId(`wallet-${id}`)).toContainText(/Install|Open in app/);
     await expect(modal.getByText(/Solana mainnet/)).toBeVisible();
+    await expect(modal.getByText("Brace never holds your keys")).toBeVisible();
+    await expect(modal.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms");
 
     await modal.getByTestId("wallet-phantom").click();
     await expect(modal.getByTestId("connect-success")).toBeVisible();
@@ -91,8 +94,7 @@ test.describe("wallets", () => {
 
     // Switch to Solflare: the modal's wallet view, and the header follows.
     await menu.getByTestId("switch-wallet").click();
-    await expect(page.getByTestId("connect-modal")).toBeVisible();
-    await page.getByTestId("connect-modal").getByTestId("wallet-solflare").click();
+    await (await walletStep(page)).getByTestId("wallet-solflare").click();
     await expect(page.getByTestId("connect-modal")).toBeHidden({ timeout: 5_000 });
     const solflare = (await mockWallets(page)).addresses.Solflare;
     await expect(account.getByTestId("account-identity")).toHaveText(short(solflare));
@@ -103,6 +105,33 @@ test.describe("wallets", () => {
     await page.getByRole("banner").getByTestId("account").click();
     await page.getByTestId("account-menu").getByTestId("sign-out").click();
     await expect(page.getByRole("banner").getByTestId("sign-in")).toBeVisible();
+  });
+
+  test("Log in or sign up: Continue waits for a valid email; Continue with Wallet opens the wallets, and Back keeps the email", async ({ page }) => {
+    await installMockWallets(page, [{ name: "Phantom" }]);
+    await page.goto("/calibration");
+    await page.getByRole("banner").getByTestId("sign-in").click();
+    const modal = page.getByTestId("connect-modal");
+    await expect(modal).toBeVisible();
+    test.skip((await modal.getAttribute("data-step")) !== "start", "email sign-in is off in this build (no Privy app id): the modal opens on the wallets");
+
+    await expect(modal.getByRole("heading", { name: "Log in or sign up" })).toBeVisible();
+    const go = modal.getByRole("button", { name: "Continue", exact: true });
+    await expect(go).toBeDisabled();
+    await modal.getByTestId("email-input").fill("trader@example");
+    await expect(go).toBeDisabled();
+    await modal.getByTestId("email-input").fill("trader@example.com");
+    await expect(go).toBeEnabled();
+    await expect(modal.getByTestId("connect-back")).toHaveCount(0);
+    await expect(modal.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms");
+
+    await modal.getByTestId("connect-wallets").click();
+    await expect(modal.getByRole("heading", { name: "Connect a wallet" })).toBeVisible();
+    for (const id of ["phantom", "solflare", "backpack", "metamask", "nightly"]) await expect(modal.getByTestId(`wallet-${id}`)).toBeVisible();
+    await expect(modal.getByTestId("wallet-phantom")).toContainText("Detected");
+    await modal.getByTestId("connect-back").click();
+    await expect(modal.getByTestId("email-input")).toHaveValue("trader@example.com");
+    await expect(go).toBeEnabled();
   });
 
   test("a declined connect says so and the wallet can be chosen again", async ({ page }) => {
@@ -199,7 +228,7 @@ test.describe("wallets", () => {
 
       // Not connected: the gate opens the same connect modal.
       await sheet.getByTestId("signer-gate").getByRole("button").click();
-      await page.getByTestId("connect-modal").getByTestId("wallet-phantom").click();
+      await (await walletStep(page)).getByTestId("wallet-phantom").click();
       await expect(page.getByTestId("connect-modal")).toBeHidden({ timeout: 5_000 });
       await expect(sheet.getByTestId("signer-gate")).toHaveCount(0);
 
@@ -222,7 +251,7 @@ test.describe("wallets", () => {
       const sent = await asOwner(page, baseURL!, 0);
       const sheet = await openClose(page);
       await sheet.getByTestId("signer-gate").getByRole("button").click();
-      await page.getByTestId("connect-modal").getByTestId("wallet-phantom").click();
+      await (await walletStep(page)).getByTestId("wallet-phantom").click();
       await expect(page.getByTestId("connect-modal")).toBeHidden({ timeout: 5_000 });
 
       // No SOL for the fee: refused before the wallet is asked, with the address to fund.
@@ -238,7 +267,7 @@ test.describe("wallets", () => {
       await asOwner(page, baseURL!, 0.5);
       const sheet = await openClose(page);
       await sheet.getByTestId("signer-gate").getByRole("button").click();
-      await page.getByTestId("connect-modal").getByTestId("wallet-solflare").click();
+      await (await walletStep(page)).getByTestId("wallet-solflare").click();
       await expect(page.getByTestId("connect-modal")).toBeHidden({ timeout: 5_000 });
       await expect(sheet.getByTestId("signer-gate")).toContainText(`but this account belongs to ${short(OWNER)}`);
       await expect(sheet.getByTestId("signer-gate").getByRole("button", { name: "Switch wallet" })).toBeVisible();
