@@ -23,15 +23,15 @@
   },
   "links": {
     "live": "https://brace-market.vercel.app",
-    "repo": "https://github.com/builderbroxd/brace-market",
-    "readme": "https://github.com/builderbroxd/brace-market#readme",
-    "judgePath": "https://github.com/builderbroxd/brace-market#judge-it-in-two-minutes",
+    "repo": "https://github.com/Adityaakr/brace",
+    "readme": "https://github.com/Adityaakr/brace#readme",
+    "judgePath": "https://github.com/Adityaakr/brace#judge-it-in-two-minutes",
     "llms": "https://brace-market.vercel.app/llms.txt",
     "llmsFull": "https://brace-market.vercel.app/llms-full.txt",
     "openapi": "https://brace-market.vercel.app/openapi.json",
-    "onchain": "https://github.com/builderbroxd/brace-market/blob/main/docs/ONCHAIN.md",
-    "selfReview": "https://github.com/builderbroxd/brace-market/blob/main/docs/JUDGE-REVIEW.md",
-    "ci": "https://github.com/builderbroxd/brace-market/actions/workflows/ci.yml",
+    "onchain": "https://github.com/Adityaakr/brace/blob/main/docs/ONCHAIN.md",
+    "selfReview": "https://github.com/Adityaakr/brace/blob/main/docs/JUDGE-REVIEW.md",
+    "ci": "https://github.com/Adityaakr/brace/actions/workflows/ci.yml",
     "demoWallet": "https://brace-market.vercel.app/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH"
   },
   "claims": [
@@ -232,11 +232,11 @@
       "evidence": [
         {
           "label": "CI",
-          "url": "https://github.com/builderbroxd/brace-market/actions/workflows/ci.yml"
+          "url": "https://github.com/Adityaakr/brace/actions/workflows/ci.yml"
         },
         {
           "label": "CI run, Dec 8 (green)",
-          "url": "https://github.com/builderbroxd/brace-market/actions/runs/48030136173"
+          "url": "https://github.com/Adityaakr/brace/actions/runs/48030136173"
         },
         {
           "label": "Program CI",
@@ -244,7 +244,7 @@
         },
         {
           "label": "Program CI run, Dec 8 (green; first on this repo)",
-          "url": "https://github.com/builderbroxd/brace-market/actions/runs/48030135878"
+          "url": "https://github.com/Adityaakr/brace/actions/runs/48030135878"
         },
         {
           "label": "E2E suites",

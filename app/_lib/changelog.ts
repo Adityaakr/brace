@@ -38,38 +38,38 @@ export interface PlannedItem {
 
 /** Newest first. */
 export const LIVE: LiveItem[] = [
-  { text: "Share the liquidation board as a link or an image, with live numbers", since: "2026-12-05", commit: "e877860", href: "/board" },
-  { text: "Liq odds embed card for any wallet's perps tab", since: "2026-12-05", commit: "19d7339" },
-  { text: "Jupiter Perps positions priced by Brace, read-only", since: "2026-12-05", commit: "72bd244", href: "/portfolio" },
-  { text: "Timeout: cut leverage now, get a one-tap restore when the window closes", since: "2026-12-05", commit: "40d121b", href: "/portfolio" },
-  { text: "Custom alert rules per wallet: odds line, hold or window, lead time, channel", since: "2026-12-05", commit: "56c8ec9", href: "/alerts" },
-  { text: "Brace AI opens with a question about the page you're on", since: "2026-12-05", commit: "ac64432" },
-  { text: "The next two weeks of releases as a heat calendar", since: "2026-12-05", commit: "267eaeb", href: "/events" },
-  { text: "Prediction markets as a reader, every question filterable", since: "2026-12-05", commit: "74e8ad9", href: "/predictions" },
-  { text: "Brace AI, an assistant grounded in Brace's live data", since: "2026-12-05", commit: "120c5c6" },
-  { text: "Neutralize ticket: risk, method, before and after, one action", since: "2026-12-05", commit: "dcf1731", href: "/portfolio" },
-  { text: "Live portfolio with PnL, histories and event risk", since: "2026-12-04", commit: "0dd4d46", href: "/portfolio" },
-  { text: "Trade terminal for every Phoenix perp, releases on the chart", since: "2026-12-04", commit: "af4873a", href: "/trade" },
-  { text: "Every Phoenix action simulated before you sign", since: "2026-12-04", commit: "a0d6044", href: "/trade" },
-  { text: "Event hub with a page for every row", since: "2026-12-04", commit: "a89a50a", href: "/events" },
-  { text: "Every market with its next event and event risk", since: "2026-12-04", commit: "94a4c58", href: "/markets" },
-  { text: "Liq-odds engine with every input visible", since: "2026-12-03", commit: "6c074a9", href: "/markets" },
-  { text: "Receipts: every Phoenix position quoted before the print, scored after", since: "2026-12-03", commit: "4842d85", href: "/receipts" },
-  { text: "Pre-event alerts by browser push, email and Telegram", since: "2026-12-03", commit: "020ac72", href: "/alerts" },
-  { text: "Public read-only odds API", since: "2026-12-03", commit: "0013816", href: "/api/v1/odds?symbol=SOL&leverage=20&side=long" },
-  { text: "Verified market calendar across ten categories", since: "2026-12-03", commit: "da0d162", href: "/events" },
+  { text: "Share the liquidation board as a link or an image, with live numbers", since: "2026-12-05", commit: "4d3acf0", href: "/board" },
+  { text: "Liq odds embed card for any wallet's perps tab", since: "2026-12-05", commit: "78e0da9" },
+  { text: "Jupiter Perps positions priced by Brace, read-only", since: "2026-12-05", commit: "6ac17c9", href: "/portfolio" },
+  { text: "Timeout: cut leverage now, get a one-tap restore when the window closes", since: "2026-12-05", commit: "2ae5f71", href: "/portfolio" },
+  { text: "Custom alert rules per wallet: odds line, hold or window, lead time, channel", since: "2026-12-05", commit: "0befe9d", href: "/alerts" },
+  { text: "Brace AI opens with a question about the page you're on", since: "2026-12-05", commit: "ebf3bf6" },
+  { text: "The next two weeks of releases as a heat calendar", since: "2026-12-05", commit: "522af3f", href: "/events" },
+  { text: "Prediction markets as a reader, every question filterable", since: "2026-12-05", commit: "3990d8f", href: "/predictions" },
+  { text: "Brace AI, an assistant grounded in Brace's live data", since: "2026-12-05", commit: "99b4b7e" },
+  { text: "Neutralize ticket: risk, method, before and after, one action", since: "2026-12-05", commit: "cb00566", href: "/portfolio" },
+  { text: "Live portfolio with PnL, histories and event risk", since: "2026-12-04", commit: "7c85507", href: "/portfolio" },
+  { text: "Trade terminal for every Phoenix perp, releases on the chart", since: "2026-12-04", commit: "734b0f2", href: "/trade" },
+  { text: "Every Phoenix action simulated before you sign", since: "2026-12-04", commit: "d86a154", href: "/trade" },
+  { text: "Event hub with a page for every row", since: "2026-12-04", commit: "ae26bb2", href: "/events" },
+  { text: "Every market with its next event and event risk", since: "2026-12-04", commit: "aeb9904", href: "/markets" },
+  { text: "Liq-odds engine with every input visible", since: "2026-12-03", commit: "d3479ed", href: "/markets" },
+  { text: "Receipts: every Phoenix position quoted before the print, scored after", since: "2026-12-03", commit: "1ae7ff9", href: "/receipts" },
+  { text: "Pre-event alerts by browser push, email and Telegram", since: "2026-12-03", commit: "9ea080f", href: "/alerts" },
+  { text: "Public read-only odds API", since: "2026-12-03", commit: "f2335f2", href: "/api/v1/odds?symbol=SOL&leverage=20&side=long" },
+  { text: "Verified market calendar across ten categories", since: "2026-12-03", commit: "73460a8", href: "/events" },
 ];
 
 export const NEXT: PlannedItem[] = [
-  { text: "A Blink that opens your liq odds in Solflare, Phantom and Backpack", target: "2026-12-07", commit: "19d7339", note: "Action built and simulated; wallet sign-off pending" },
-  { text: "A receipt after every high-impact release, scheduled with retries", target: "2026-12-07", commit: "94ba438", note: "judging-week releases and a watchdog built" },
-  { text: "Hedge and Floor bought on World from the ticket", target: "2026-12-07", commit: "c1c7018", note: "quotes priced" },
-  { text: "Quotes committed on Solana before each release", target: "2026-12-07", commit: "30fe8f8", note: "built, waiting for the commit key" },
+  { text: "A Blink that opens your liq odds in Solflare, Phantom and Backpack", target: "2026-12-07", commit: "78e0da9", note: "Action built and simulated; wallet sign-off pending" },
+  { text: "A receipt after every high-impact release, scheduled with retries", target: "2026-12-07", commit: "ed0a041", note: "judging-week releases and a watchdog built" },
+  { text: "Hedge and Floor bought on World from the ticket", target: "2026-12-07", commit: "cdeb7fd", note: "quotes priced" },
+  { text: "Quotes committed on Solana before each release", target: "2026-12-07", commit: "4e785b4", note: "built, waiting for the commit key" },
   { text: "Game day: World sports positions with a one-tap cash out", target: "2026-12-08" },
 ];
 
 export const LATER: PlannedItem[] = [
-  { text: "Timeout without custody: sign once, a keeper cuts and restores", target: "after-judging", commit: "0298d09", note: "devnet-tested" },
+  { text: "Timeout without custody: sign once, a keeper cuts and restores", target: "after-judging", commit: "ae1335d", note: "devnet-tested" },
   { text: "A wallet embed pilot inside a perps tab", target: "after-judging" },
 ];
 

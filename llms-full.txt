@@ -4,7 +4,7 @@
 
 Facts an agent should get right:
 
-- Live app: https://brace-market.vercel.app, deployed from `main` of https://github.com/builderbroxd/brace-market. It moves to bracemarkets.com once that domain resolves.
+- Live app: https://brace-market.vercel.app, deployed from `main` of https://github.com/Adityaakr/brace. It moves to bracemarkets.com once that domain resolves.
 - Venues Brace trades on: **Phoenix** (perps) and **World** (prediction markets; outcome tokens on Solana, settled in CASH). Odds data only, never traded: Jupiter Prediction Markets, Polymarket, Hyperliquid. Kalshi is off.
 - **Liq odds are modeled** (model 2.1.0), and every number carries its inputs. Positions, prices, books, World quotes and the crowd's odds are live reads.
 - On chain: the Timeout program (`tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82`) is deployed and was run on **devnet** (21 transactions, Dec 4, 2026). It is **not** on mainnet. Brace reads Phoenix's on-chain Global Trader Index on mainnet. No user trade has been relayed on mainnet yet, and no quote commitment memo has landed yet.
@@ -23,16 +23,16 @@ Terms used throughout:
 
 ## Start here
 
-- [README](https://raw.githubusercontent.com/builderbroxd/brace-market/main/README.md): pitch, problem and evidence, a two-minute judge path, architecture, integrations, the model, on-chain and testing proof, limitations, references
+- [README](https://raw.githubusercontent.com/Adityaakr/brace/main/README.md): pitch, problem and evidence, a two-minute judge path, architecture, integrations, the model, on-chain and testing proof, limitations, references
 - [Judge manifest](https://brace-market.vercel.app/.well-known/brace.json): every claim as JSON, with its status, evidence links and a command to check it (repo copy: `docs/judge.json`)
-- [Judge review](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/JUDGE-REVIEW.md): the repo scored against a judging rubric, every gap found, and which are still open
-- [On-chain proof](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/ONCHAIN.md): every on-chain action with its signature, explorer link and what it proves
+- [Judge review](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/JUDGE-REVIEW.md): the repo scored against a judging rubric, every gap found, and which are still open
+- [On-chain proof](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/ONCHAIN.md): every on-chain action with its signature, explorer link and what it proves
 - [Everything in one file](https://brace-market.vercel.app/llms-full.txt): the README and the main docs concatenated (about 250 KB; fetch it in parts if your tool truncates)
 
 ## Public API
 
 - [OpenAPI 3.1 spec](https://brace-market.vercel.app/openapi.json): every public endpoint, parameter and the main response shapes (repo copy: `docs/openapi.json`)
-- [API reference](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/API.md): fields, caching and rate limits, in prose
+- [API reference](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/API.md): fields, caching and rate limits, in prose
 - [Liq odds for a 20x SOL long](https://brace-market.vercel.app/api/v1/odds?symbol=SOL&side=long&leverage=20): `holdThrough` (now to the end of the next release window, the headline), `window` (the 90-minute release window), `quiet` (the same window with no release), `crowd`, `risk`, `inputs`
 - [A wallet's positions and odds](https://brace-market.vercel.app/api/v1/wallet/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH): a live Phoenix account with 14 positions, read-only
 - [Every Phoenix market](https://brace-market.vercel.app/api/v1/markets): tiers, stats, the next release and odds at 5x, 10x, 20x and max
@@ -43,43 +43,43 @@ Terms used throughout:
 
 ## The model
 
-- [Model](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/MODEL.md): liquidation distance, touch probability through a release window (closed form), hold-through odds (seeded Monte Carlo), vol, jumps, the crowd-implied comparison, limits
-- [Backtest](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/BACKTEST.md): on Binance spot, 62 releases from Dec 2024 to Nov 2026, 102 touches against 92.2 expected (ratio 1.11, partly in sample; 1.25 on the 33 releases before 2026); on Phoenix marks, 32 releases from Dec 2025, 45 against 49.3
+- [Model](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/MODEL.md): liquidation distance, touch probability through a release window (closed form), hold-through odds (seeded Monte Carlo), vol, jumps, the crowd-implied comparison, limits
+- [Backtest](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/BACKTEST.md): on Binance spot, 62 releases from Dec 2024 to Nov 2026, 102 touches against 92.2 expected (ratio 1.11, partly in sample; 1.25 on the 33 releases before 2026); on Phoenix marks, 32 releases from Dec 2025, 45 against 49.3
 
 ## Integrations
 
-- [Phoenix](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/PHOENIX.md): REST, WebSocket, trader state, margin tiers and vol
-- [World](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/WORLD.md): rounds, the Fed market, the price relay, quotes, order tokens, Lander submit, the region gate
-- [Data](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/DATA.md): the crowd's odds, the release calendar, past reactions, other venues' positions
-- [Trade](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/TRADE.md): Neutralize (Timeout, Shield, Hedge, Floor), simulate-first transactions, wallets
-- [Timeout program](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/TIMEOUT.md): a Pinocchio program that CPIs Phoenix's delegated orders; devnet run and mainnet plan
-- [Receipts](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/RECEIPTS.md): quotes frozen before each release, committed by Solana memo, scored after
-- [Blinks and embed](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/BLINKS.md): the Solana Action and the wallet embed card
-- [Brace AI](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/AI.md): an in-app assistant (Claude) with eight read-only tools; it cannot trade
+- [Phoenix](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/PHOENIX.md): REST, WebSocket, trader state, margin tiers and vol
+- [World](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/WORLD.md): rounds, the Fed market, the price relay, quotes, order tokens, Lander submit, the region gate
+- [Data](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/DATA.md): the crowd's odds, the release calendar, past reactions, other venues' positions
+- [Trade](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/TRADE.md): Neutralize (Timeout, Shield, Hedge, Floor), simulate-first transactions, wallets
+- [Timeout program](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/TIMEOUT.md): a Pinocchio program that CPIs Phoenix's delegated orders; devnet run and mainnet plan
+- [Receipts](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/RECEIPTS.md): quotes frozen before each release, committed by Solana memo, scored after
+- [Blinks and embed](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/BLINKS.md): the Solana Action and the wallet embed card
+- [Brace AI](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/AI.md): an in-app assistant (Claude) with eight read-only tools; it cannot trade
 
 ## Code
 
-- [AGENTS.md](https://raw.githubusercontent.com/builderbroxd/brace-market/main/AGENTS.md): how to build, test and change this repository, and the rules that hold it together
-- [Repository](https://github.com/builderbroxd/brace-market): Next.js 16 App Router on Vercel; `lib/odds` is the engine, `lib/phoenix` and `lib/world` are the venue clients, `programs/timeout` is the Solana program
+- [AGENTS.md](https://raw.githubusercontent.com/Adityaakr/brace/main/AGENTS.md): how to build, test and change this repository, and the rules that hold it together
+- [Repository](https://github.com/Adityaakr/brace): Next.js 16 App Router on Vercel; `lib/odds` is the engine, `lib/phoenix` and `lib/world` are the venue clients, `programs/timeout` is the Solana program
 
 ## Optional
 
-- [Performance log](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/PERF.md): every measurement, with method (long)
-- [Product brief](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/brief.md): the original brief, written before Kalshi was dropped
-- [References](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/PROOF-REFERENCES.md): how each public quote about the problem was read
-- [Judging week](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/JUDGING-WEEK.md): the runbook for receipts and commitments during judging
-- [Markets and alerts](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/MARKETS.md): alerts, restore links, the venue-agnostic engine
-- [Product structure](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/PRODUCT-IA.md), [design system](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/DESIGN.md), [design review](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/DESIGN-REVIEW.md), [brand](https://raw.githubusercontent.com/builderbroxd/brace-market/main/docs/BRAND.md)
+- [Performance log](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/PERF.md): every measurement, with method (long)
+- [Product brief](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/brief.md): the original brief, written before Kalshi was dropped
+- [References](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/PROOF-REFERENCES.md): how each public quote about the problem was read
+- [Judging week](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/JUDGING-WEEK.md): the runbook for receipts and commitments during judging
+- [Markets and alerts](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/MARKETS.md): alerts, restore links, the venue-agnostic engine
+- [Product structure](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/PRODUCT-IA.md), [design system](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/DESIGN.md), [design review](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/DESIGN-REVIEW.md), [brand](https://raw.githubusercontent.com/Adityaakr/brace/main/docs/BRAND.md)
 
 ---
 
 The rest of this file is the README and the main docs of the repository, in full, with every link made absolute.
 
-<!-- source: https://github.com/builderbroxd/brace-market/blob/main/README.md -->
+<!-- source: https://github.com/Adityaakr/brace/blob/main/README.md -->
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/builderbroxd/brace-market/raw/main/public/brand/logo-dark.png">
-  <img alt="Brace Markets" src="https://github.com/builderbroxd/brace-market/raw/main/public/brand/logo-light.png" height="40">
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/Adityaakr/brace/raw/main/public/brand/logo-dark.png">
+  <img alt="Brace Markets" src="https://github.com/Adityaakr/brace/raw/main/public/brand/logo-light.png" height="40">
 </picture>
 
 # Brace Markets
@@ -91,20 +91,20 @@ how much of that the release itself adds, and what the crowd prices. Then it let
 leverage for the window, add margin, or hedge on [World](https://world.xyz)'s
 prediction markets. Every transaction is signed in the trader's own wallet.
 
-[![CI](https://github.com/builderbroxd/brace-market/actions/workflows/ci.yml/badge.svg)](https://github.com/builderbroxd/brace-market/actions/workflows/ci.yml)
+[![CI](https://github.com/Adityaakr/brace/actions/workflows/ci.yml/badge.svg)](https://github.com/Adityaakr/brace/actions/workflows/ci.yml)
 [![Live](https://img.shields.io/badge/live-brace--market.vercel.app-22d3ee)](https://brace-market.vercel.app)
-[![Solana](https://img.shields.io/badge/Solana-mainnet%20reads%20%C2%B7%20devnet%20program-9945FF)](https://github.com/builderbroxd/brace-market/blob/main/docs/ONCHAIN.md)
+[![Solana](https://img.shields.io/badge/Solana-mainnet%20reads%20%C2%B7%20devnet%20program-9945FF)](https://github.com/Adityaakr/brace/blob/main/docs/ONCHAIN.md)
 [![Phoenix](https://img.shields.io/badge/perps-Phoenix-f97316)](https://phoenix.trade)
 [![World](https://img.shields.io/badge/prediction%20markets-World-a78bfa)](https://world.xyz)
-[![llms.txt](https://img.shields.io/badge/agents-llms.txt-111)](https://github.com/builderbroxd/brace-market/blob/main/llms.txt)
+[![llms.txt](https://img.shields.io/badge/agents-llms.txt-111)](https://github.com/Adityaakr/brace/blob/main/llms.txt)
 
 **[Live app](https://brace-market.vercel.app)** ·
 **[Judge it in two minutes](#judge-it-in-two-minutes)** ·
-[On-chain proof](https://github.com/builderbroxd/brace-market/blob/main/docs/ONCHAIN.md) ·
-[Public API](https://github.com/builderbroxd/brace-market/blob/main/docs/API.md) ([OpenAPI](https://github.com/builderbroxd/brace-market/blob/main/docs/openapi.json)) ·
-[`llms.txt`](https://github.com/builderbroxd/brace-market/blob/main/llms.txt) ·
-[Judge manifest](https://github.com/builderbroxd/brace-market/blob/main/docs/judge.json) ·
-[Self-review](https://github.com/builderbroxd/brace-market/blob/main/docs/JUDGE-REVIEW.md)
+[On-chain proof](https://github.com/Adityaakr/brace/blob/main/docs/ONCHAIN.md) ·
+[Public API](https://github.com/Adityaakr/brace/blob/main/docs/API.md) ([OpenAPI](https://github.com/Adityaakr/brace/blob/main/docs/openapi.json)) ·
+[`llms.txt`](https://github.com/Adityaakr/brace/blob/main/llms.txt) ·
+[Judge manifest](https://github.com/Adityaakr/brace/blob/main/docs/judge.json) ·
+[Self-review](https://github.com/Adityaakr/brace/blob/main/docs/JUDGE-REVIEW.md)
 
 > **Built during the hackathon.** Brace is a new project, not an extension of
 > an earlier one: the repository's first commit is Dec 3, 2026, and over 270
@@ -113,8 +113,8 @@ prediction markets. Every transaction is signed in the trader's own wallet.
 > entry. Open-source components it builds on: Next.js and React, `@solana/kit`,
 > Phoenix's Rise SDK (TypeScript and the `phoenix-rise` crate), Pinocchio,
 > Privy, the Anthropic SDK and lightweight-charts (full list in
-> [`package.json`](https://github.com/builderbroxd/brace-market/blob/main/package.json) and
-> [`programs/timeout/Cargo.toml`](https://github.com/builderbroxd/brace-market/blob/main/programs/timeout/Cargo.toml)).
+> [`package.json`](https://github.com/Adityaakr/brace/blob/main/package.json) and
+> [`programs/timeout/Cargo.toml`](https://github.com/Adityaakr/brace/blob/main/programs/timeout/Cargo.toml)).
 > The live app is [brace-market.vercel.app](https://brace-market.vercel.app),
 > deployed from this repository's `main`. It moves to `bracemarkets.com` once
 > that domain resolves.
@@ -144,8 +144,8 @@ prediction markets. Every transaction is signed in the trader's own wallet.
 | Who is it for? | Active Phoenix traders who hold 10x+ through macro prints, then wallets and venues that embed the number | [Who it is for](#who-it-is-for) |
 | Does it work end to end? | Reading and quoting, yes, on live mainnet data: 115 Phoenix markets, World's live rounds and Fed market, every Phoenix trader read from chain. Writing: every order and hedge is built, simulated and quoted live, but none has landed on mainnet yet | [Two-minute path](#judge-it-in-two-minutes) |
 | Why Solana? | Perps (Phoenix) and prediction markets (World) settle on the same chain and in the same wallet, so a hedge can sit next to the position it protects. Brace reads Phoenix's on-chain trader index, and its own program CPIs Phoenix's delegated orders (run on devnet against a stand-in venue, and against Phoenix's real binary on a local validator) | [Integrations](#how-brace-uses-solana-phoenix-world-and-jupiter) |
-| What is on chain? | The Timeout program, deployed and upgraded on devnet; 21 devnet transactions, including two full sign-once plays. Quote commitments by memo on mainnet are scheduled; none landed yet | [docs/ONCHAIN.md](https://github.com/builderbroxd/brace-market/blob/main/docs/ONCHAIN.md) |
-| Is the number any good? | Backtested on 62 releases (Dec 2024 – Nov 2026): 102 touches against 92.2 expected on Binance spot (ratio 1.11, 95% interval 0.80–1.45; in sample for one factor, and 1.25 on the 33 releases before 2026, so it can run about a quarter low). On Phoenix marks, 32 releases: 45 against 49.3. The first live receipt (Dec 4 jobs report): 626 positions, 1 touched against 0.4 expected | [docs/BACKTEST.md](https://github.com/builderbroxd/brace-market/blob/main/docs/BACKTEST.md) |
+| What is on chain? | The Timeout program, deployed and upgraded on devnet; 21 devnet transactions, including two full sign-once plays. Quote commitments by memo on mainnet are scheduled; none landed yet | [docs/ONCHAIN.md](https://github.com/Adityaakr/brace/blob/main/docs/ONCHAIN.md) |
+| Is the number any good? | Backtested on 62 releases (Dec 2024 – Nov 2026): 102 touches against 92.2 expected on Binance spot (ratio 1.11, 95% interval 0.80–1.45; in sample for one factor, and 1.25 on the 33 releases before 2026, so it can run about a quarter low). On Phoenix marks, 32 releases: 45 against 49.3. The first live receipt (Dec 4 jobs report): 626 positions, 1 touched against 0.4 expected | [docs/BACKTEST.md](https://github.com/Adityaakr/brace/blob/main/docs/BACKTEST.md) |
 | How well is it built? | 884 unit tests, 140 Playwright runs, Rust program tests including Phoenix's real mainnet binary (run locally), CI on every push | [Testing proof](#testing-proof) |
 | What is not done? | No user trade relayed on mainnet yet, Timeout not on mainnet, first memo commitment pending, alerts not switched on in production, the Blink not registered with Dialect, no video. And Phoenix traders hold little leverage today (see [the problem](#what-phoenix-looks-like-today)) | [Limitations](#limitations) |
 
@@ -222,24 +222,24 @@ Phoenix as its leverage and open interest grow.
 
 <table>
 <tr>
-<td width="50%"><a href="https://github.com/builderbroxd/brace-market/raw/main/docs/screens/readme-trade-1440.jpg"><img src="https://github.com/builderbroxd/brace-market/raw/main/docs/screens/readme-trade-1440.jpg" alt="Trade terminal for SOL with the Fed decision, liq odds by leverage, the crowd's odds and World's Up/Down rounds"></a></td>
-<td width="50%"><a href="https://github.com/builderbroxd/brace-market/raw/main/docs/screens/readme-neutralize-1440.jpg"><img src="https://github.com/builderbroxd/brace-market/raw/main/docs/screens/readme-neutralize-1440.jpg" alt="Neutralize ticket for a live SOL position: Timeout, Shield, Hedge and Floor, with a live World hedge quote and odds before and after"></a></td>
+<td width="50%"><a href="https://github.com/Adityaakr/brace/raw/main/docs/screens/readme-trade-1440.jpg"><img src="https://github.com/Adityaakr/brace/raw/main/docs/screens/readme-trade-1440.jpg" alt="Trade terminal for SOL with the Fed decision, liq odds by leverage, the crowd's odds and World's Up/Down rounds"></a></td>
+<td width="50%"><a href="https://github.com/Adityaakr/brace/raw/main/docs/screens/readme-neutralize-1440.jpg"><img src="https://github.com/Adityaakr/brace/raw/main/docs/screens/readme-neutralize-1440.jpg" alt="Neutralize ticket for a live SOL position: Timeout, Shield, Hedge and Floor, with a live World hedge quote and odds before and after"></a></td>
 </tr>
 <tr>
 <td><b>1. Liq odds on the trade ticket.</b> <code>/trade/SOL</code>: the next release, the odds a new position liquidates through it at 2x–25x, World's Fed market and the crowd's odds, and World's live SOL rounds.</td>
 <td><b>2. Neutralize.</b> One ticket per position and release: Timeout, Shield, Hedge, Floor, each with odds before and after, cost and worst case. Hedge is a live World quote.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/builderbroxd/brace-market/raw/main/docs/screens/readme-event-1440.jpg"><img src="https://github.com/builderbroxd/brace-market/raw/main/docs/screens/readme-event-1440.jpg" alt="Fed decision event page with World's Fed brackets and a Hedge section"></a></td>
-<td><a href="https://github.com/builderbroxd/brace-market/raw/main/docs/screens/readme-predictions-1440.jpg"><img src="https://github.com/builderbroxd/brace-market/raw/main/docs/screens/readme-predictions-1440.jpg" alt="Predictions page: World's live SOL rounds and Fed market first, then odds data from Jupiter, Polymarket and Hyperliquid"></a></td>
+<td><a href="https://github.com/Adityaakr/brace/raw/main/docs/screens/readme-event-1440.jpg"><img src="https://github.com/Adityaakr/brace/raw/main/docs/screens/readme-event-1440.jpg" alt="Fed decision event page with World's Fed brackets and a Hedge section"></a></td>
+<td><a href="https://github.com/Adityaakr/brace/raw/main/docs/screens/readme-predictions-1440.jpg"><img src="https://github.com/Adityaakr/brace/raw/main/docs/screens/readme-predictions-1440.jpg" alt="Predictions page: World's live SOL rounds and Fed market first, then odds data from Jupiter, Polymarket and Hyperliquid"></a></td>
 </tr>
 <tr>
 <td><b>3. Every release has a page.</b> <code>/e/fed-2026-12-09</code>: consensus, World's Fed brackets with a hedge you can buy, the Phoenix markets it moves and their odds.</td>
 <td><b>4. World first, odds data second.</b> <code>/predictions</code>: World's rounds and Fed market, which you can trade, then Jupiter, Polymarket and Hyperliquid, labelled as data.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/builderbroxd/brace-market/raw/main/docs/screens/readme-wallet-1440.jpg"><img src="https://github.com/builderbroxd/brace-market/raw/main/docs/screens/readme-wallet-1440.jpg" alt="Read-only wallet view of a live Phoenix account with 14 positions"></a></td>
-<td><a href="https://github.com/builderbroxd/brace-market/raw/main/docs/screens/readme-calibration-1440.jpg"><img src="https://github.com/builderbroxd/brace-market/raw/main/docs/screens/readme-calibration-1440.jpg" alt="Accuracy page: backtest of quoted against touched on two years of releases"></a></td>
+<td><a href="https://github.com/Adityaakr/brace/raw/main/docs/screens/readme-wallet-1440.jpg"><img src="https://github.com/Adityaakr/brace/raw/main/docs/screens/readme-wallet-1440.jpg" alt="Read-only wallet view of a live Phoenix account with 14 positions"></a></td>
+<td><a href="https://github.com/Adityaakr/brace/raw/main/docs/screens/readme-calibration-1440.jpg"><img src="https://github.com/Adityaakr/brace/raw/main/docs/screens/readme-calibration-1440.jpg" alt="Accuracy page: backtest of quoted against touched on two years of releases"></a></td>
 </tr>
 <tr>
 <td><b>5. Any wallet, read-only.</b> <code>/w/&lt;address&gt;</code>: a live Phoenix account with equity, PnL, positions, histories and event risk. No sign-in needed.</td>
@@ -277,11 +277,11 @@ region (World's list, enforced on the server). No step above needs either.
 ## Architecture
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/builderbroxd/brace-market/raw/main/docs/diagrams/architecture-dark.svg">
-  <img alt="Brace system architecture: traders, agents, odds data and calendars feed a Next.js app on Vercel, which reads Phoenix, World and Solana RPC and runs the Timeout program on devnet" src="https://github.com/builderbroxd/brace-market/raw/main/docs/diagrams/architecture.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/Adityaakr/brace/raw/main/docs/diagrams/architecture-dark.svg">
+  <img alt="Brace system architecture: traders, agents, odds data and calendars feed a Next.js app on Vercel, which reads Phoenix, World and Solana RPC and runs the Timeout program on devnet" src="https://github.com/Adityaakr/brace/raw/main/docs/diagrams/architecture.svg">
 </picture>
 
-Source: [`docs/diagrams/architecture.excalidraw`](https://github.com/builderbroxd/brace-market/blob/main/docs/diagrams/architecture.excalidraw)
+Source: [`docs/diagrams/architecture.excalidraw`](https://github.com/Adityaakr/brace/blob/main/docs/diagrams/architecture.excalidraw)
 (open it at [excalidraw.com](https://excalidraw.com) to edit).
 
 - **No keys held.** Reads are public. Every write is a transaction built and
@@ -290,7 +290,7 @@ Source: [`docs/diagrams/architecture.excalidraw`](https://github.com/builderbrox
   the trader signed.
 - **No visitor waits on an upstream.** Pages render a cached shell in about
   50 ms, and data streams in from a stale-while-revalidate cache that every
-  instance shares ([PERF.md](https://github.com/builderbroxd/brace-market/blob/main/docs/PERF.md)).
+  instance shares ([PERF.md](https://github.com/Adityaakr/brace/blob/main/docs/PERF.md)).
 - **One engine.** The trade ticket, the wallet view, the board, the receipts,
   the API, the Blink and Brace AI all call the same `lib/odds`.
 
@@ -337,11 +337,11 @@ flowchart TD
 ### From a position to a hedge
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/builderbroxd/brace-market/raw/main/docs/diagrams/risk-to-hedge-dark.svg">
-  <img alt="User flow: connect or open a wallet, read Phoenix positions, find the next release, price liq odds, decide, choose Timeout, Shield, Hedge or Floor, sign in your own wallet, land on Solana, get a receipt" src="https://github.com/builderbroxd/brace-market/raw/main/docs/diagrams/risk-to-hedge.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/Adityaakr/brace/raw/main/docs/diagrams/risk-to-hedge-dark.svg">
+  <img alt="User flow: connect or open a wallet, read Phoenix positions, find the next release, price liq odds, decide, choose Timeout, Shield, Hedge or Floor, sign in your own wallet, land on Solana, get a receipt" src="https://github.com/Adityaakr/brace/raw/main/docs/diagrams/risk-to-hedge.svg">
 </picture>
 
-Source: [`docs/diagrams/risk-to-hedge.excalidraw`](https://github.com/builderbroxd/brace-market/blob/main/docs/diagrams/risk-to-hedge.excalidraw).
+Source: [`docs/diagrams/risk-to-hedge.excalidraw`](https://github.com/Adityaakr/brace/blob/main/docs/diagrams/risk-to-hedge.excalidraw).
 
 ### The trade and hedge sequence
 
@@ -385,15 +385,15 @@ sequenceDiagram
 
 | Integration | What Brace uses, concretely | Code and docs |
 |---|---|---|
-| **Phoenix perps** (venue) | REST: `/v1/trader/state/{owner}`, `/v1/markets/stats/latest`, `/v1/candles_v2/{symbol}`, `/v1/view/exchange/keys`; the WebSocket for the live book and tape. Program `EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih`. Orders and collateral transfers built with the Rise SDK, simulated, then signed by the trader. Margin math from Phoenix's tiers (maintenance at half of initial) | `lib/phoenix`, `lib/trade`, `lib/terminal`<br>[PHOENIX.md](https://github.com/builderbroxd/brace-market/blob/main/docs/PHOENIX.md), [TRADE.md](https://github.com/builderbroxd/brace-market/blob/main/docs/TRADE.md) |
-| **Phoenix Global Trader Index** (on chain) | An on-chain red-black tree of every active trader, decoded in `discovery.ts`; owners resolved with `getMultipleAccounts` (32-byte `dataSlice` at offset 56). This is how the board and receipts cover the whole venue with no wallet list | `lib/receipts/discovery.ts`<br>[RECEIPTS.md](https://github.com/builderbroxd/brace-market/blob/main/docs/RECEIPTS.md) |
-| **Phoenix delegated orders** (on chain) | The Timeout program creates a Phoenix permission (PDA `["permission", authority, delegate]`, bit 13 `POSITION_AUTHORITY`: trade, never withdraw), then CPIs `PlaceMarketOrderDelegated` to cut and restore. Tested against Phoenix's real mainnet binary | `programs/timeout`<br>[TIMEOUT.md](https://github.com/builderbroxd/brace-market/blob/main/docs/TIMEOUT.md) |
-| **World** (venue) | REST `api.world.xyz` (rounds `WX{ASSET}{5,15,60}M`, the Fed market `WXFEDTARGET-26DEC`, positions), the price websocket `wss://api.world.xyz/api/v1/ws` relayed as SSE, quote API `/order`, Lander `sendTransaction`. Outcome tokens settle in CASH; rounds settle on the Chainlink 60-second average. The API key stays on the server | `lib/world`, `app/api/world`<br>[WORLD.md](https://github.com/builderbroxd/brace-market/blob/main/docs/WORLD.md) |
-| **Jupiter Prediction Markets** (odds data) | `api.jup.ag/prediction/v1` `/events/search` and `/events/{id}?includeMarkets=true`, the first source of the crowd's odds (Polymarket's books on Solana). Labelled as data, never bought | `lib/crowd/jupiter.ts`<br>[DATA.md](https://github.com/builderbroxd/brace-market/blob/main/docs/DATA.md) |
-| **Jupiter Perps** (read-only) | A wallet's Jupiter Perps positions, priced by the same engine from Jupiter's own liquidation price | `lib/venues`<br>[DATA.md](https://github.com/builderbroxd/brace-market/blob/main/docs/DATA.md) |
-| **Solana memo** (on chain) | `brace:quotes:v1:<eventId>:<sha256>`: the hash of every frozen quote, sent before the release; the receipt page re-hashes the committed JSON in the browser and checks it against the chain | `lib/receipts/commit.ts`<br>[RECEIPTS.md](https://github.com/builderbroxd/brace-market/blob/main/docs/RECEIPTS.md#committed-on-solana) |
-| **Solana Actions (Blink)** | `/actions.json` and `/api/actions/odds`: a wallet's liq odds, a one-tap reduce-only cut and a World hedge. Renders in the Dialect inspector; wallets and X unfurl it after Dialect registration (not done yet) | `app/api/actions`<br>[BLINKS.md](https://github.com/builderbroxd/brace-market/blob/main/docs/BLINKS.md) |
-| **Wallets** | Privy (email, Google, X, with an embedded Solana wallet) and Wallet Standard (Phantom, Solflare, Backpack). Brace asks the wallet to sign (`solana:signTransaction`) and relays the transaction itself; a wallet that only offers `solana:signAndSendTransaction` sends it directly. Brace never holds a key | `lib/wallet`, `lib/auth`<br>[TRADE.md](https://github.com/builderbroxd/brace-market/blob/main/docs/TRADE.md) |
+| **Phoenix perps** (venue) | REST: `/v1/trader/state/{owner}`, `/v1/markets/stats/latest`, `/v1/candles_v2/{symbol}`, `/v1/view/exchange/keys`; the WebSocket for the live book and tape. Program `EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih`. Orders and collateral transfers built with the Rise SDK, simulated, then signed by the trader. Margin math from Phoenix's tiers (maintenance at half of initial) | `lib/phoenix`, `lib/trade`, `lib/terminal`<br>[PHOENIX.md](https://github.com/Adityaakr/brace/blob/main/docs/PHOENIX.md), [TRADE.md](https://github.com/Adityaakr/brace/blob/main/docs/TRADE.md) |
+| **Phoenix Global Trader Index** (on chain) | An on-chain red-black tree of every active trader, decoded in `discovery.ts`; owners resolved with `getMultipleAccounts` (32-byte `dataSlice` at offset 56). This is how the board and receipts cover the whole venue with no wallet list | `lib/receipts/discovery.ts`<br>[RECEIPTS.md](https://github.com/Adityaakr/brace/blob/main/docs/RECEIPTS.md) |
+| **Phoenix delegated orders** (on chain) | The Timeout program creates a Phoenix permission (PDA `["permission", authority, delegate]`, bit 13 `POSITION_AUTHORITY`: trade, never withdraw), then CPIs `PlaceMarketOrderDelegated` to cut and restore. Tested against Phoenix's real mainnet binary | `programs/timeout`<br>[TIMEOUT.md](https://github.com/Adityaakr/brace/blob/main/docs/TIMEOUT.md) |
+| **World** (venue) | REST `api.world.xyz` (rounds `WX{ASSET}{5,15,60}M`, the Fed market `WXFEDTARGET-26DEC`, positions), the price websocket `wss://api.world.xyz/api/v1/ws` relayed as SSE, quote API `/order`, Lander `sendTransaction`. Outcome tokens settle in CASH; rounds settle on the Chainlink 60-second average. The API key stays on the server | `lib/world`, `app/api/world`<br>[WORLD.md](https://github.com/Adityaakr/brace/blob/main/docs/WORLD.md) |
+| **Jupiter Prediction Markets** (odds data) | `api.jup.ag/prediction/v1` `/events/search` and `/events/{id}?includeMarkets=true`, the first source of the crowd's odds (Polymarket's books on Solana). Labelled as data, never bought | `lib/crowd/jupiter.ts`<br>[DATA.md](https://github.com/Adityaakr/brace/blob/main/docs/DATA.md) |
+| **Jupiter Perps** (read-only) | A wallet's Jupiter Perps positions, priced by the same engine from Jupiter's own liquidation price | `lib/venues`<br>[DATA.md](https://github.com/Adityaakr/brace/blob/main/docs/DATA.md) |
+| **Solana memo** (on chain) | `brace:quotes:v1:<eventId>:<sha256>`: the hash of every frozen quote, sent before the release; the receipt page re-hashes the committed JSON in the browser and checks it against the chain | `lib/receipts/commit.ts`<br>[RECEIPTS.md](https://github.com/Adityaakr/brace/blob/main/docs/RECEIPTS.md#committed-on-solana) |
+| **Solana Actions (Blink)** | `/actions.json` and `/api/actions/odds`: a wallet's liq odds, a one-tap reduce-only cut and a World hedge. Renders in the Dialect inspector; wallets and X unfurl it after Dialect registration (not done yet) | `app/api/actions`<br>[BLINKS.md](https://github.com/Adityaakr/brace/blob/main/docs/BLINKS.md) |
+| **Wallets** | Privy (email, Google, X, with an embedded Solana wallet) and Wallet Standard (Phantom, Solflare, Backpack). Brace asks the wallet to sign (`solana:signTransaction`) and relays the transaction itself; a wallet that only offers `solana:signAndSendTransaction` sends it directly. Brace never holds a key | `lib/wallet`, `lib/auth`<br>[TRADE.md](https://github.com/Adityaakr/brace/blob/main/docs/TRADE.md) |
 
 **Why it belongs on Solana.** The position and its hedge live on the same
 chain, in the same wallet, settled in seconds: a Phoenix perp and a World
@@ -437,7 +437,7 @@ flowchart TD
 2%, sits **3.061%** from liquidation. Through a 90-minute print window at
 70% vol and a 1.8% jump, the engine gives **9.69%** against **0.070%** on a
 quiet day. An independent 400,000-path simulation gave 9.64% and 0.068%
-([MODEL.md](https://github.com/builderbroxd/brace-market/blob/main/docs/MODEL.md#4-acceptance-case-brief)).
+([MODEL.md](https://github.com/Adityaakr/brace/blob/main/docs/MODEL.md#4-acceptance-case-brief)).
 
 ### What is live and what is modeled
 
@@ -452,7 +452,7 @@ quiet day. An independent 400,000-path simulation gave 9.64% and 0.068%
 | Volatility | **Estimated** from live marks | EWMA of Phoenix marks (`volSource: "realized"`); config fallback says `"config"` |
 | Release jump sizes | **Fitted** on 2026 releases | `config/models.ts`; `jumpSource` says fitted, scaled, floor or prior |
 | Hedge payout sizing, worst case (3σ) | **Modeled** | `lib/trade/plays.ts` ticket math |
-| Backtest scores | **Historical replay**, never added to live counts | `pnpm backtest`, [BACKTEST.md](https://github.com/builderbroxd/brace-market/blob/main/docs/BACKTEST.md) |
+| Backtest scores | **Historical replay**, never added to live counts | `pnpm backtest`, [BACKTEST.md](https://github.com/Adityaakr/brace/blob/main/docs/BACKTEST.md) |
 
 ### Calibration
 
@@ -485,13 +485,13 @@ expected 0.4 touches and 1 happened (Brier 0.001,
 [`/r/jobs-2026-12-04`](https://brace-market.vercel.app/r/jobs-2026-12-04)).
 That snapshot sits in Brace's own storage: it predates the memo
 commitments, so nothing on chain fixes it in time. Details,
-v1 → v2.1 and every caveat: [MODEL.md](https://github.com/builderbroxd/brace-market/blob/main/docs/MODEL.md),
-[BACKTEST.md](https://github.com/builderbroxd/brace-market/blob/main/docs/BACKTEST.md). Reproduce offline:
+v1 → v2.1 and every caveat: [MODEL.md](https://github.com/Adityaakr/brace/blob/main/docs/MODEL.md),
+[BACKTEST.md](https://github.com/Adityaakr/brace/blob/main/docs/BACKTEST.md). Reproduce offline:
 `pnpm backtest --windows`.
 
 ## On-chain proof
 
-Every action, signature and explorer link: **[docs/ONCHAIN.md](https://github.com/builderbroxd/brace-market/blob/main/docs/ONCHAIN.md)**.
+Every action, signature and explorer link: **[docs/ONCHAIN.md](https://github.com/Adityaakr/brace/blob/main/docs/ONCHAIN.md)**.
 Each was read back from public RPC on Dec 8 2026.
 
 | What | Network | Evidence | What it proves |
@@ -509,7 +509,7 @@ Phoenix is not deployed on devnet, so the devnet runs trade against a stub
 venue ([`StbhWC…QLV6`](https://explorer.solana.com/address/StbhWC6a2vfDiTssZE3pnFW8jtcfeL6qWwKKeGSQLV6?cluster=devnet))
 that takes Phoenix's instructions; the fork tests cover Phoenix's real
 binary. The Timeout program is **not** on mainnet. Its mainnet plan, and
-what only mainnet can prove, are in [TIMEOUT.md](https://github.com/builderbroxd/brace-market/blob/main/docs/TIMEOUT.md#mainnet-test-plan).
+what only mainnet can prove, are in [TIMEOUT.md](https://github.com/Adityaakr/brace/blob/main/docs/TIMEOUT.md#mainnet-test-plan).
 
 ## Testing proof
 
@@ -518,16 +518,16 @@ what only mainnet can prove, are in [TIMEOUT.md](https://github.com/builderbroxd
 | Unit and integration (vitest) | **884 passed**, 11 skipped, 102 files | `pnpm test` | yes |
 | Typecheck and lint (zero warnings) | whole repo | `pnpm typecheck && pnpm lint` | yes |
 | Playwright end to end | **140** (70 tests × desktop and mobile) | `pnpm build && pnpm e2e` | yes |
-| Timeout program (Rust) | fmt, clippy `-D warnings` (Timeout and the stub venue), 15 unit and property tests, golden encoder tests; the SBPF v3 build runs locally | `SKIP_FORK=1 pnpm timeout:test` | yes, on changes to the programs ([timeout-program.yml](https://github.com/builderbroxd/brace-market/blob/main/.github/workflows/timeout-program.yml)); first run here [passed on Dec 8](https://github.com/builderbroxd/brace-market/actions/runs/48030135878) |
+| Timeout program (Rust) | fmt, clippy `-D warnings` (Timeout and the stub venue), 15 unit and property tests, golden encoder tests; the SBPF v3 build runs locally | `SKIP_FORK=1 pnpm timeout:test` | yes, on changes to the programs ([timeout-program.yml](https://github.com/Adityaakr/brace/blob/main/.github/workflows/timeout-program.yml)); first run here [passed on Dec 8](https://github.com/Adityaakr/brace/actions/runs/48030135878) |
 | Timeout fork tests on Phoenix's mainnet binary | 6 tests (arm 25,025 CU · cut 60,098 · restore 56,860) | `pnpm timeout:test` | no: needs network |
 | Mainnet-fork rehearsal | PASS 17/17, twice | `pnpm timeout:fork` | no |
 | Benchmarks | odds engine, parsers, receipts loop, World relay, alert fan-out | `pnpm bench` | no |
 
 Counts are from runs on Dec 8 2026. CI runs on every push to `main`:
-[Actions](https://github.com/builderbroxd/brace-market/actions).
+[Actions](https://github.com/Adityaakr/brace/actions).
 
 **Performance**, measured on the live deploy on Dec 8 2026
-([PERF.md](https://github.com/builderbroxd/brace-market/blob/main/docs/PERF.md#10x-no-visitor-waits-on-an-upstream-shared-caches-across-instances--brace-frontend-10x)):
+([PERF.md](https://github.com/Adityaakr/brace/blob/main/docs/PERF.md#10x-no-visitor-waits-on-an-upstream-shared-caches-across-instances--brace-frontend-10x)):
 
 | Route | TTFB | LCP, desktop / throttled phone | CLS, desktop / phone |
 |---|---|---|---|
@@ -545,12 +545,12 @@ Brace is built to be read by agents as well as people.
 
 | Surface | Where | What it is |
 |---|---|---|
-| `llms.txt` | [`/llms.txt`](https://brace-market.vercel.app/llms.txt), [repo](https://github.com/builderbroxd/brace-market/blob/main/llms.txt) | The map: what Brace is, every doc and endpoint, in [llmstxt.org](https://llmstxt.org) format |
-| `llms-full.txt` | [`/llms-full.txt`](https://brace-market.vercel.app/llms-full.txt), [repo](https://github.com/builderbroxd/brace-market/blob/main/llms-full.txt) | The README, model, API, World, on-chain proof and judge review in one file |
-| Judge manifest | [`/.well-known/brace.json`](https://brace-market.vercel.app/.well-known/brace.json), [repo](https://github.com/builderbroxd/brace-market/blob/main/docs/judge.json) | Every claim with its evidence links and a command to check it |
-| OpenAPI 3.1 | [`/openapi.json`](https://brace-market.vercel.app/openapi.json), [repo](https://github.com/builderbroxd/brace-market/blob/main/docs/openapi.json) | The public read-only API, machine-readable |
-| `AGENTS.md` | [repo](https://github.com/builderbroxd/brace-market/blob/main/AGENTS.md) | How to work in this repository: commands, layout, rules |
-| Brace AI | the **Ask AI** button | Claude with eight read-only tools over Brace's live data; it cannot trade ([AI.md](https://github.com/builderbroxd/brace-market/blob/main/docs/AI.md)) |
+| `llms.txt` | [`/llms.txt`](https://brace-market.vercel.app/llms.txt), [repo](https://github.com/Adityaakr/brace/blob/main/llms.txt) | The map: what Brace is, every doc and endpoint, in [llmstxt.org](https://llmstxt.org) format |
+| `llms-full.txt` | [`/llms-full.txt`](https://brace-market.vercel.app/llms-full.txt), [repo](https://github.com/Adityaakr/brace/blob/main/llms-full.txt) | The README, model, API, World, on-chain proof and judge review in one file |
+| Judge manifest | [`/.well-known/brace.json`](https://brace-market.vercel.app/.well-known/brace.json), [repo](https://github.com/Adityaakr/brace/blob/main/docs/judge.json) | Every claim with its evidence links and a command to check it |
+| OpenAPI 3.1 | [`/openapi.json`](https://brace-market.vercel.app/openapi.json), [repo](https://github.com/Adityaakr/brace/blob/main/docs/openapi.json) | The public read-only API, machine-readable |
+| `AGENTS.md` | [repo](https://github.com/Adityaakr/brace/blob/main/AGENTS.md) | How to work in this repository: commands, layout, rules |
+| Brace AI | the **Ask AI** button | Claude with eight read-only tools over Brace's live data; it cannot trade ([AI.md](https://github.com/Adityaakr/brace/blob/main/docs/AI.md)) |
 
 The public API is read-only, keyless and CORS-open (`Access-Control-Allow-Origin: *`):
 
@@ -574,7 +574,7 @@ curl -s "https://brace-market.vercel.app/api/v1/events" | jq '[.events[:3][] | {
 # → [{"id":"fed-2026-12-09","kind":"fomc","releaseAt":"2026-12-09T19:00:00.000Z"},{"id":"earnings-avgo-2026-12-09",…},{"id":"cpi-2026-12-10",…}]
 ```
 
-Every endpoint, parameter and field: [docs/API.md](https://github.com/builderbroxd/brace-market/blob/main/docs/API.md).
+Every endpoint, parameter and field: [docs/API.md](https://github.com/Adityaakr/brace/blob/main/docs/API.md).
 
 ## Why it matters
 
@@ -608,7 +608,7 @@ item to the commit that shipped it.
 
 | When | What |
 |---|---|
-| Judging week (Dec 8–15) | A receipt after every high-impact release, with quotes committed on Solana before each one ([JUDGING-WEEK.md](https://github.com/builderbroxd/brace-market/blob/main/docs/JUDGING-WEEK.md)); the Blink signed off in Solflare, Phantom and Backpack; World sports positions with a one-tap cash out |
+| Judging week (Dec 8–15) | A receipt after every high-impact release, with quotes committed on Solana before each one ([JUDGING-WEEK.md](https://github.com/Adityaakr/brace/blob/main/docs/JUDGING-WEEK.md)); the Blink signed off in Solflare, Phantom and Backpack; World sports positions with a one-tap cash out |
 | After judging | Timeout on mainnet: sign once, a keeper cuts and restores; a wallet embed pilot inside a perps tab |
 | Next | Odds on other Solana perps venues (Jupiter Perps is already priced, read-only); cross-margin correlation, so a correlated book is priced as one |
 
@@ -668,7 +668,7 @@ are the Foundation's write-ups of each speaker's request, not transcripts.
 | Hyperliquid | "Outcomes bring non-linearity, dated contracts, and an alternative form of derivative trading that does not involve leverage or liquidations." | [HIP-4: Outcome markets](https://hyperliquid.gitbook.io/hyperliquid-docs/hyperliquid-improvement-proposals-hips/hip-4-outcome-markets), Hyperliquid docs |
 | CoinGlass (via PYMNTS, citing Bloomberg) | "…the largest liquidation event in crypto history…": more than $19 billion and 1.6 million traders after the Oct 10 2025 tariff news | [PYMNTS](https://www.pymnts.com/cryptocurrency/2025/tariffs-trigger-record-19-billion-in-crypto-liquidations/), Oct 12 2025 |
 
-How each was read, and what was left out: [docs/PROOF-REFERENCES.md](https://github.com/builderbroxd/brace-market/blob/main/docs/PROOF-REFERENCES.md).
+How each was read, and what was left out: [docs/PROOF-REFERENCES.md](https://github.com/Adityaakr/brace/blob/main/docs/PROOF-REFERENCES.md).
 
 ## Repository map
 
@@ -676,21 +676,21 @@ How each was read, and what was left out: [docs/PROOF-REFERENCES.md](https://git
 |---|---|
 | `app/` | Next.js 16 App Router pages; shared shell in `app/_components/shell/` and `app/_components/SiteHeader.tsx`, tokens and components in `app/globals.css` |
 | `lib/types.ts` | Shared domain types (Position, Market, Tier, EventDef, LiqOdds, Receipt) |
-| `app/api/v1/` | Public read-only JSON API ([API.md](https://github.com/builderbroxd/brace-market/blob/main/docs/API.md), [openapi.json](https://github.com/builderbroxd/brace-market/blob/main/docs/openapi.json)) |
+| `app/api/v1/` | Public read-only JSON API ([API.md](https://github.com/Adityaakr/brace/blob/main/docs/API.md), [openapi.json](https://github.com/Adityaakr/brace/blob/main/docs/openapi.json)) |
 | `app/api/world/`, `app/api/trade/`, `app/api/timeout/` | World quote, order, submit and confirm; Phoenix build and send; Timeout arm and plays |
-| `app/api/actions/`, `app/actions.json` | The Solana Action (Blink) ([BLINKS.md](https://github.com/builderbroxd/brace-market/blob/main/docs/BLINKS.md)) |
-| `app/api/ai/chat/`, `lib/ai/` | Brace AI: read-only tools, the Claude tool loop, limits ([AI.md](https://github.com/builderbroxd/brace-market/blob/main/docs/AI.md)) |
-| `lib/odds/` | The liq-odds engine: liquidation distance, touch probability, hold Monte Carlo, solvers ([MODEL.md](https://github.com/builderbroxd/brace-market/blob/main/docs/MODEL.md)) |
+| `app/api/actions/`, `app/actions.json` | The Solana Action (Blink) ([BLINKS.md](https://github.com/Adityaakr/brace/blob/main/docs/BLINKS.md)) |
+| `app/api/ai/chat/`, `lib/ai/` | Brace AI: read-only tools, the Claude tool loop, limits ([AI.md](https://github.com/Adityaakr/brace/blob/main/docs/AI.md)) |
+| `lib/odds/` | The liq-odds engine: liquidation distance, touch probability, hold Monte Carlo, solvers ([MODEL.md](https://github.com/Adityaakr/brace/blob/main/docs/MODEL.md)) |
 | `config/models.ts` | Model assumptions: vols, jump sizes, the window, `MODEL_VERSION` |
-| `lib/phoenix/` | Typed Phoenix client: trader state, markets, tiers, candles, EWMA vol ([PHOENIX.md](https://github.com/builderbroxd/brace-market/blob/main/docs/PHOENIX.md)) |
-| `lib/world/` | World client, Up/Down rounds, the price relay, quotes, order tokens, Lander submit ([WORLD.md](https://github.com/builderbroxd/brace-market/blob/main/docs/WORLD.md)) |
-| `lib/crowd/`, `lib/calendar/`, `lib/events/`, `lib/reactions/`, `lib/venues/` | Odds data, the release calendar and slate, past reactions, other venues' positions ([DATA.md](https://github.com/builderbroxd/brace-market/blob/main/docs/DATA.md)) |
-| `lib/markets/` | The venue-agnostic odds engine (a dormant Kalshi ticket, off by default) and the region gate ([MARKETS.md](https://github.com/builderbroxd/brace-market/blob/main/docs/MARKETS.md)) |
-| `lib/receipts/` | Venue scan, snapshots, memo commitments, receipts and the tally ([RECEIPTS.md](https://github.com/builderbroxd/brace-market/blob/main/docs/RECEIPTS.md)) |
-| `lib/backtest/`, `scripts/backtest.mts`, `docs/calibration/` | The two-year backtest and its committed dataset ([BACKTEST.md](https://github.com/builderbroxd/brace-market/blob/main/docs/BACKTEST.md)) |
-| `lib/trade/`, `lib/wallet/`, `lib/terminal/` | Neutralize plays, simulate-first transactions, wallet connect, the trade terminal ([TRADE.md](https://github.com/builderbroxd/brace-market/blob/main/docs/TRADE.md)) |
-| `lib/timeout/`, `programs/timeout/`, `programs/stub-venue/` | The Timeout program (Pinocchio, SBPF v3), its client and keeper, and the devnet Phoenix stand-in ([TIMEOUT.md](https://github.com/builderbroxd/brace-market/blob/main/docs/TIMEOUT.md)) |
-| `lib/alerts/` | Pre-release alerts by web push, email and Telegram ([MARKETS.md](https://github.com/builderbroxd/brace-market/blob/main/docs/MARKETS.md#alerts)) |
+| `lib/phoenix/` | Typed Phoenix client: trader state, markets, tiers, candles, EWMA vol ([PHOENIX.md](https://github.com/Adityaakr/brace/blob/main/docs/PHOENIX.md)) |
+| `lib/world/` | World client, Up/Down rounds, the price relay, quotes, order tokens, Lander submit ([WORLD.md](https://github.com/Adityaakr/brace/blob/main/docs/WORLD.md)) |
+| `lib/crowd/`, `lib/calendar/`, `lib/events/`, `lib/reactions/`, `lib/venues/` | Odds data, the release calendar and slate, past reactions, other venues' positions ([DATA.md](https://github.com/Adityaakr/brace/blob/main/docs/DATA.md)) |
+| `lib/markets/` | The venue-agnostic odds engine (a dormant Kalshi ticket, off by default) and the region gate ([MARKETS.md](https://github.com/Adityaakr/brace/blob/main/docs/MARKETS.md)) |
+| `lib/receipts/` | Venue scan, snapshots, memo commitments, receipts and the tally ([RECEIPTS.md](https://github.com/Adityaakr/brace/blob/main/docs/RECEIPTS.md)) |
+| `lib/backtest/`, `scripts/backtest.mts`, `docs/calibration/` | The two-year backtest and its committed dataset ([BACKTEST.md](https://github.com/Adityaakr/brace/blob/main/docs/BACKTEST.md)) |
+| `lib/trade/`, `lib/wallet/`, `lib/terminal/` | Neutralize plays, simulate-first transactions, wallet connect, the trade terminal ([TRADE.md](https://github.com/Adityaakr/brace/blob/main/docs/TRADE.md)) |
+| `lib/timeout/`, `programs/timeout/`, `programs/stub-venue/` | The Timeout program (Pinocchio, SBPF v3), its client and keeper, and the devnet Phoenix stand-in ([TIMEOUT.md](https://github.com/Adityaakr/brace/blob/main/docs/TIMEOUT.md)) |
+| `lib/alerts/` | Pre-release alerts by web push, email and Telegram ([MARKETS.md](https://github.com/Adityaakr/brace/blob/main/docs/MARKETS.md#alerts)) |
 | `e2e/` | Playwright suites, desktop and mobile |
 | `lib/agent/`, `llms.txt`, `docs/judge.json`, `docs/openapi.json` | The agent surface, copied into `public/` by `pnpm llms` |
 | `docs/` | Everything above, plus design, brand, perf, the judge review, and screens of every page in `docs/screens/` |
@@ -714,11 +714,11 @@ one:
 | `BRACE_ATTEST_SECRET` | Buying on World (residence check and order tokens) |
 | `NEXT_PUBLIC_PRIVY_APP_ID` | Sign-in with email, Google or X; without it the header connects a wallet directly (Wallet Standard) |
 | `BRACE_AI_ENABLED`, `ANTHROPIC_API_KEY` | Brace AI |
-| `BLOB_READ_WRITE_TOKEN`, `CRON_SECRET`, `SOLANA_RPC_URL`, `BRACE_COMMIT_SECRET_KEY` | Receipts, the board and memo commitments ([JUDGING-WEEK.md](https://github.com/builderbroxd/brace-market/blob/main/docs/JUDGING-WEEK.md)) |
+| `BLOB_READ_WRITE_TOKEN`, `CRON_SECRET`, `SOLANA_RPC_URL`, `BRACE_COMMIT_SECRET_KEY` | Receipts, the board and memo commitments ([JUDGING-WEEK.md](https://github.com/Adityaakr/brace/blob/main/docs/JUDGING-WEEK.md)) |
 | `RESEND_API_KEY`, `TELEGRAM_BOT_TOKEN`, VAPID keys | Alerts |
 
-The full list is in [`.env.example`](https://github.com/builderbroxd/brace-market/blob/main/.env.example). Brace AI is off unless
-`BRACE_AI_ENABLED` is set ([AI.md](https://github.com/builderbroxd/brace-market/blob/main/docs/AI.md)).
+The full list is in [`.env.example`](https://github.com/Adityaakr/brace/blob/main/.env.example). Brace AI is off unless
+`BRACE_AI_ENABLED` is set ([AI.md](https://github.com/Adityaakr/brace/blob/main/docs/AI.md)).
 
 ### Sign-in (Privy)
 
@@ -752,9 +752,9 @@ browser wallet directly (Wallet Standard), so local development can still sign.
 | `pnpm timeout:fork` | the mainnet test plan on a local validator running Phoenix's mainnet binary |
 | `pnpm world:mock` | a local World mock for development without a key |
 | `pnpm llms` | rebuild `llms-full.txt` and copy the agent files into `public/` (a test fails if they drift) |
-| `pnpm brand` | regenerate the favicons, app icons, badge, marks and lockups from `app/_lib/brand.ts` ([BRAND.md](https://github.com/builderbroxd/brace-market/blob/main/docs/BRAND.md)) |
+| `pnpm brand` | regenerate the favicons, app icons, badge, marks and lockups from `app/_lib/brand.ts` ([BRAND.md](https://github.com/Adityaakr/brace/blob/main/docs/BRAND.md)) |
 | `node scripts/screens.mjs http://localhost:3000` | desktop and phone screenshots of every product route into `docs/screens/` (`BOOK=<address>` for the personalised views) |
-| `node scripts/measure-ui.mjs http://localhost:3000` | route budget against `pnpm start`: HTML, JS, CSS and font bytes, and LCP on a throttled phone ([PERF.md](https://github.com/builderbroxd/brace-market/blob/main/docs/PERF.md)) |
+| `node scripts/measure-ui.mjs http://localhost:3000` | route budget against `pnpm start`: HTML, JS, CSS and font bytes, and LCP on a throttled phone ([PERF.md](https://github.com/Adityaakr/brace/blob/main/docs/PERF.md)) |
 | `node scripts/measure-10x.mjs <base> [route ...]` | TTFB, LCP, CLS (with the elements that shifted), load and bytes on a desktop and a throttled phone, live or local |
 | `node scripts/audit-10x.mjs <base> <outDir> [route ...]` | each route at 1440, 1024 and 390: first-fold screens, horizontal overflow and layout shift over 5 s after load |
 
@@ -783,25 +783,25 @@ browser wallet directly (Wallet Standard), so local development can still sign.
 
 | Doc | What it covers |
 |---|---|
-| [JUDGE-REVIEW.md](https://github.com/builderbroxd/brace-market/blob/main/docs/JUDGE-REVIEW.md) | This repo scored as a judge would, every gap and how it was closed |
-| [ONCHAIN.md](https://github.com/builderbroxd/brace-market/blob/main/docs/ONCHAIN.md) | Every on-chain action, signature and what it proves |
-| [brief.md](https://github.com/builderbroxd/brace-market/blob/main/docs/brief.md) | The original product brief: pitch, problem, first user, the math (written before Kalshi was dropped) |
-| [MODEL.md](https://github.com/builderbroxd/brace-market/blob/main/docs/MODEL.md), [BACKTEST.md](https://github.com/builderbroxd/brace-market/blob/main/docs/BACKTEST.md) | The liq-odds model, its inputs, limits and calibration |
-| [API.md](https://github.com/builderbroxd/brace-market/blob/main/docs/API.md), [openapi.json](https://github.com/builderbroxd/brace-market/blob/main/docs/openapi.json) | The public API |
-| [PHOENIX.md](https://github.com/builderbroxd/brace-market/blob/main/docs/PHOENIX.md), [WORLD.md](https://github.com/builderbroxd/brace-market/blob/main/docs/WORLD.md), [DATA.md](https://github.com/builderbroxd/brace-market/blob/main/docs/DATA.md) | Phoenix, World, and the odds data, calendar and venues |
-| [TRADE.md](https://github.com/builderbroxd/brace-market/blob/main/docs/TRADE.md), [TIMEOUT.md](https://github.com/builderbroxd/brace-market/blob/main/docs/TIMEOUT.md), [BLINKS.md](https://github.com/builderbroxd/brace-market/blob/main/docs/BLINKS.md) | Neutralize, the Timeout program, the embed and Blink |
-| [RECEIPTS.md](https://github.com/builderbroxd/brace-market/blob/main/docs/RECEIPTS.md), [JUDGING-WEEK.md](https://github.com/builderbroxd/brace-market/blob/main/docs/JUDGING-WEEK.md) | The receipts loop, commitments, and the judging-week runbook |
-| [AI.md](https://github.com/builderbroxd/brace-market/blob/main/docs/AI.md) | Brace AI: tools, grounding, safety |
-| [MARKETS.md](https://github.com/builderbroxd/brace-market/blob/main/docs/MARKETS.md) | Alerts, Timeout restore links, the dormant venue-agnostic engine |
-| [PRODUCT-IA.md](https://github.com/builderbroxd/brace-market/blob/main/docs/PRODUCT-IA.md), [DESIGN.md](https://github.com/builderbroxd/brace-market/blob/main/docs/DESIGN.md), [DESIGN-FRAMER.md](https://github.com/builderbroxd/brace-market/blob/main/docs/DESIGN-FRAMER.md), [DESIGN-REVIEW.md](https://github.com/builderbroxd/brace-market/blob/main/docs/DESIGN-REVIEW.md), [BRAND.md](https://github.com/builderbroxd/brace-market/blob/main/docs/BRAND.md) | Structure, design system, the design review, brand |
-| [PERF.md](https://github.com/builderbroxd/brace-market/blob/main/docs/PERF.md) | Every performance measurement, with method |
-| [PROOF-REFERENCES.md](https://github.com/builderbroxd/brace-market/blob/main/docs/PROOF-REFERENCES.md) | How each public quote was read |
+| [JUDGE-REVIEW.md](https://github.com/Adityaakr/brace/blob/main/docs/JUDGE-REVIEW.md) | This repo scored as a judge would, every gap and how it was closed |
+| [ONCHAIN.md](https://github.com/Adityaakr/brace/blob/main/docs/ONCHAIN.md) | Every on-chain action, signature and what it proves |
+| [brief.md](https://github.com/Adityaakr/brace/blob/main/docs/brief.md) | The original product brief: pitch, problem, first user, the math (written before Kalshi was dropped) |
+| [MODEL.md](https://github.com/Adityaakr/brace/blob/main/docs/MODEL.md), [BACKTEST.md](https://github.com/Adityaakr/brace/blob/main/docs/BACKTEST.md) | The liq-odds model, its inputs, limits and calibration |
+| [API.md](https://github.com/Adityaakr/brace/blob/main/docs/API.md), [openapi.json](https://github.com/Adityaakr/brace/blob/main/docs/openapi.json) | The public API |
+| [PHOENIX.md](https://github.com/Adityaakr/brace/blob/main/docs/PHOENIX.md), [WORLD.md](https://github.com/Adityaakr/brace/blob/main/docs/WORLD.md), [DATA.md](https://github.com/Adityaakr/brace/blob/main/docs/DATA.md) | Phoenix, World, and the odds data, calendar and venues |
+| [TRADE.md](https://github.com/Adityaakr/brace/blob/main/docs/TRADE.md), [TIMEOUT.md](https://github.com/Adityaakr/brace/blob/main/docs/TIMEOUT.md), [BLINKS.md](https://github.com/Adityaakr/brace/blob/main/docs/BLINKS.md) | Neutralize, the Timeout program, the embed and Blink |
+| [RECEIPTS.md](https://github.com/Adityaakr/brace/blob/main/docs/RECEIPTS.md), [JUDGING-WEEK.md](https://github.com/Adityaakr/brace/blob/main/docs/JUDGING-WEEK.md) | The receipts loop, commitments, and the judging-week runbook |
+| [AI.md](https://github.com/Adityaakr/brace/blob/main/docs/AI.md) | Brace AI: tools, grounding, safety |
+| [MARKETS.md](https://github.com/Adityaakr/brace/blob/main/docs/MARKETS.md) | Alerts, Timeout restore links, the dormant venue-agnostic engine |
+| [PRODUCT-IA.md](https://github.com/Adityaakr/brace/blob/main/docs/PRODUCT-IA.md), [DESIGN.md](https://github.com/Adityaakr/brace/blob/main/docs/DESIGN.md), [DESIGN-FRAMER.md](https://github.com/Adityaakr/brace/blob/main/docs/DESIGN-FRAMER.md), [DESIGN-REVIEW.md](https://github.com/Adityaakr/brace/blob/main/docs/DESIGN-REVIEW.md), [BRAND.md](https://github.com/Adityaakr/brace/blob/main/docs/BRAND.md) | Structure, design system, the design review, brand |
+| [PERF.md](https://github.com/Adityaakr/brace/blob/main/docs/PERF.md) | Every performance measurement, with method |
+| [PROOF-REFERENCES.md](https://github.com/Adityaakr/brace/blob/main/docs/PROOF-REFERENCES.md) | How each public quote was read |
 
 Brace shows modeled odds, not advice. Every transaction is the trader's own.
 
 ---
 
-<!-- source: https://github.com/builderbroxd/brace-market/blob/main/docs/JUDGE-REVIEW.md -->
+<!-- source: https://github.com/Adityaakr/brace/blob/main/docs/JUDGE-REVIEW.md -->
 
 # Judge review: Brace Markets, read the way an AI judge reads it
 
@@ -811,7 +811,7 @@ skimming the README, or an AI agent given the repo URL and told to score it.
 It scores the repo before this pass, lists every gap found, and records how
 each gap was closed.
 
-- **Before:** `builderbroxd/brace-market` at `33d0b70` (Dec 8 2026, 08:11 UTC).
+- **Before:** `Adityaakr/brace` at `6d087e6` (Dec 8 2026, 08:11 UTC).
 - **After:** this pass (README rewrite, on-chain ledger, agent surface,
   diagrams, references, doc fixes).
 
@@ -841,9 +841,9 @@ The weights are this review's own, not the hackathon's.
 
 Three reads, all on the same rubric:
 
-- **Before**: this review's first read of `33d0b70`.
+- **Before**: this review's first read of `6d087e6`.
 - **Independent**: a second reviewer given only the repo, the live site and
-  the rubric, after the first docs pass (`12ff6d8`). It found nine factual
+  the rubric, after the first docs pass (`fffbd08`). It found nine factual
   errors and several overclaims, listed [below](#an-independent-read).
 - **After**: this review again, once those were fixed. It drops below the
   first pass's own estimate (9.4) because the independent read was right
@@ -877,7 +877,7 @@ was confirmed and fixed in the docs unless it says otherwise.
 
 | # | Finding | Fix |
 |---|---|---|
-| I1 | The README said the Rust program tests run in CI; `timeout-program.yml` had never run on this repository (its path filter had not fired) | The workflow gained a manual trigger, and its path filter ran it on the push of this change: its [first run here](https://github.com/builderbroxd/brace-market/actions/runs/48030135878) passed on Dec 8 (fmt and clippy on both programs, 15 unit and property tests, the golden test; the fork tests skip without Phoenix's binaries). The README says what CI runs and what runs locally |
+| I1 | The README said the Rust program tests run in CI; `timeout-program.yml` had never run on this repository (its path filter had not fired) | The workflow gained a manual trigger, and its path filter ran it on the push of this change: its [first run here](https://github.com/Adityaakr/brace/actions/runs/48030135878) passed on Dec 8 (fmt and clippy on both programs, 15 unit and property tests, the golden test; the fork tests skip without Phoenix's binaries). The README says what CI runs and what runs locally |
 | I2 | "Alerts by web push, email or Telegram" listed as live; production's `/api/alerts/config` has every channel off | Stated as built but not configured; added to Limitations |
 | I3 | `.env.example` lacked `BRACE_ATTEST_SECRET` (required to buy on World), `JUPITER_API_KEY`, `USAGE_SALT`, `BRACE_ADMIN_TOKEN`, `NEXT_PUBLIC_TIMEOUT_NETWORK` | Added, each with what it does |
 | I4 | "`solana:signTransaction` only": wallets without it fall back to `signAndSendTransaction` | Stated as it is |
@@ -914,9 +914,9 @@ was confirmed and fixed in the docs unless it says otherwise.
 | G2 | No two-minute judge path | High | "Judge it in two minutes": exact URLs, clicks and expected results, run on production Dec 8 | Closed |
 | G3 | No architecture or flow diagrams | Medium | Two Excalidraw diagrams (sources in `docs/diagrams/`, SVGs in the README, light and dark) and three Mermaid diagrams | Closed |
 | G4 | Solana integrations not named concretely | High | Per-integration table: Phoenix (program `EtrnLz…Wih`, REST, Global Trader Index, delegated orders), World (REST, price websocket, Lander, CASH), Jupiter Prediction Markets, Solana memo, Blinks, Privy | Closed |
-| G5 | No on-chain proof in the repo | High | [ONCHAIN.md](https://github.com/builderbroxd/brace-market/blob/main/docs/ONCHAIN.md): 21 devnet signatures read back from RPC, with what each proves, and the honest mainnet status | Closed |
+| G5 | No on-chain proof in the repo | High | [ONCHAIN.md](https://github.com/Adityaakr/brace/blob/main/docs/ONCHAIN.md): 21 devnet signatures read back from RPC, with what each proves, and the honest mainnet status | Closed |
 | G6 | `docs/TIMEOUT.md` said the devnet run was waiting for SOL; it ran on Dec 4 | Medium | Status corrected, with links to the signatures | Closed |
-| G7 | A local machine path with a personal handle in `docs/TIMEOUT.md` | High (publication rule) | Replaced with a placeholder path outside the repo (`89d3f2c`) | Closed |
+| G7 | A local machine path with a personal handle in `docs/TIMEOUT.md` | High (publication rule) | Replaced with a placeholder path outside the repo (`8ac4ddb`) | Closed |
 | G8 | Kalshi still named as a hedge venue or data source in `WORLD.md`, `TRADE.md`, `RECEIPTS.md` and `JUDGING-WEEK.md` after it was dropped | Medium | Each line corrected to what the code does now (Kalshi off unless `KALSHI_PUBLIC_DISPLAY=1`) | Closed |
 | G9 | Testing evidence scattered | Medium | README "Testing proof": vitest 884 passed / 11 skipped in 102 files, Playwright 140 runs (70 tests × desktop and mobile), Rust fmt, clippy, 15 unit and property tests and 6 fork tests, CI link, perf numbers from PERF.md | Closed |
 | G10 | Modeled vs live not separated in one place | Medium | README "What is live, what is modeled" table and the liq-odds Mermaid diagram | Closed |
@@ -929,8 +929,8 @@ was confirmed and fixed in the docs unless it says otherwise.
 | G17 | Business model, roadmap and limitations not in the README | Medium | Added, with the limits stated plainly | Closed |
 | G18 | `bracemarkets.com` does not resolve yet, and the README linked `brace-beta.vercel.app`, a deploy of an earlier copy of the code | Medium | Every link now points at `brace-market.vercel.app`, which deploys from this repository's `main`, so the site a judge opens is the code they read; switch to the domain once it resolves | Closed for the link; the domain is open, not code |
 | G19 | No user trade relayed on mainnet (`/stats`: `phoenixOrders 0`, `worldHedges 0`) | High for "real product" | Stated plainly in README and ONCHAIN.md. Needs a real trade on mainnet | Open |
-| G20 | The Timeout program is not on mainnet | Medium | Stated plainly. Needs about 1 SOL and a Phoenix-activated wallet ([plan](https://github.com/builderbroxd/brace-market/blob/main/docs/TIMEOUT.md#mainnet-test-plan)) | Open |
-| G21 | First memo commitment not yet on chain | Medium | Scheduled for Dec 8 12:30–13:10 UTC; [ONCHAIN.md](https://github.com/builderbroxd/brace-market/blob/main/docs/ONCHAIN.md#6-frozen-quotes-committed-before-each-release-mainnet) gets its signature when it lands | Open until it lands |
+| G20 | The Timeout program is not on mainnet | Medium | Stated plainly. Needs about 1 SOL and a Phoenix-activated wallet ([plan](https://github.com/Adityaakr/brace/blob/main/docs/TIMEOUT.md#mainnet-test-plan)) | Open |
+| G21 | First memo commitment not yet on chain | Medium | Scheduled for Dec 8 12:30–13:10 UTC; [ONCHAIN.md](https://github.com/Adityaakr/brace/blob/main/docs/ONCHAIN.md#6-frozen-quotes-committed-before-each-release-mainnet) gets its signature when it lands | Open until it lands |
 | G22 | No demo video | Medium | Not in this pass | Open |
 | G23 | No `LICENSE` file | Low | An owner's choice; not added here | Open, owner decision |
 | G24 | The GitHub repo has no description, topics or homepage | Low | A repository setting, not a file | Open, owner action |
@@ -983,7 +983,7 @@ closed by writing documents.
 
 ---
 
-<!-- source: https://github.com/builderbroxd/brace-market/blob/main/docs/ONCHAIN.md -->
+<!-- source: https://github.com/Adityaakr/brace/blob/main/docs/ONCHAIN.md -->
 
 # On-chain proof
 
@@ -1003,7 +1003,7 @@ what it proves. Each entry was read back from a public RPC on December 8,
 
 Not on mainnet: the Timeout program. Deploying it needs about 1 SOL and a
 wallet already activated on Phoenix. The plan is in
-[TIMEOUT.md](https://github.com/builderbroxd/brace-market/blob/main/docs/TIMEOUT.md#mainnet-test-plan).
+[TIMEOUT.md](https://github.com/Adityaakr/brace/blob/main/docs/TIMEOUT.md#mainnet-test-plan).
 
 ## 1. Timeout program deployed and upgraded (devnet)
 
@@ -1093,7 +1093,7 @@ one, so there are no public signatures; it is reproducible with one command.
 
 | Check | Result |
 |---|---|
-| `pnpm timeout:fork` (deploy, arm, keeper cut, keeper restore, close, revoke, path B) | **PASS 17/17**, run twice ([TIMEOUT.md](https://github.com/builderbroxd/brace-market/blob/main/docs/TIMEOUT.md#fork-the-real-phoenix-binary-on-a-real-validator--pass-1717)) |
+| `pnpm timeout:fork` (deploy, arm, keeper cut, keeper restore, close, revoke, path B) | **PASS 17/17**, run twice ([TIMEOUT.md](https://github.com/Adityaakr/brace/blob/main/docs/TIMEOUT.md#fork-the-real-phoenix-binary-on-a-real-validator--pass-1717)) |
 | `programs/timeout/scripts/test.sh`, re-run Dec 8 2026 | fmt and clippy clean; 15 unit and property tests; SBPF v3 build (40,424 bytes); 6 fork tests on Phoenix's mainnet binary, all pass |
 | Compute units on Phoenix's real program (fork tests) | arm 25,025 · cut 60,098 · restore 56,860 · a user-signed reduce order 42,164 |
 
@@ -1123,7 +1123,7 @@ canonical JSON) and sends a memo `brace:quotes:v1:<eventId>:<sha256>` to
 Solana, signed by a key used only for this (`lib/receipts/commit.ts`). A
 commitment counts only if its block time is before the release. `/r/<event>`
 shows the Solscan link, and **Verify** re-hashes the committed JSON in the
-browser and checks it against the memo. How it works: [RECEIPTS.md](https://github.com/builderbroxd/brace-market/blob/main/docs/RECEIPTS.md#committed-on-solana).
+browser and checks it against the memo. How it works: [RECEIPTS.md](https://github.com/Adityaakr/brace/blob/main/docs/RECEIPTS.md#committed-on-solana).
 
 | Release | Commit window (UTC) | Signature |
 |---|---|---|
@@ -1131,7 +1131,7 @@ browser and checks it against the memo. How it works: [RECEIPTS.md](https://gith
 | Fed decision `fed-2026-12-09` | Dec 9 18:00–18:40 | pending. The first commitment with positions in it |
 | US CPI `cpi-2026-12-10` | Dec 10 12:30–13:10 | pending |
 
-Schedule: [JUDGING-WEEK.md](https://github.com/builderbroxd/brace-market/blob/main/docs/JUDGING-WEEK.md). Check from a terminal:
+Schedule: [JUDGING-WEEK.md](https://github.com/Adityaakr/brace/blob/main/docs/JUDGING-WEEK.md). Check from a terminal:
 
 ```bash
 curl -s "https://brace-market.vercel.app/api/receipts/fed-2026-12-09/commitment?chain=1" | jq .
@@ -1183,7 +1183,7 @@ Instruction names come from the first data byte of each Timeout instruction
 
 ---
 
-<!-- source: https://github.com/builderbroxd/brace-market/blob/main/docs/MODEL.md -->
+<!-- source: https://github.com/Adityaakr/brace/blob/main/docs/MODEL.md -->
 
 # The liq-odds model
 
@@ -1412,11 +1412,11 @@ branch is the one-line switch.
 
 ---
 
-<!-- source: https://github.com/builderbroxd/brace-market/blob/main/docs/BACKTEST.md -->
+<!-- source: https://github.com/Adityaakr/brace/blob/main/docs/BACKTEST.md -->
 
 # Backtest: liq odds on two years of past releases
 
-The live record (`/calibration`, [RECEIPTS.md](https://github.com/builderbroxd/brace-market/blob/main/docs/RECEIPTS.md)) scores quotes
+The live record (`/calibration`, [RECEIPTS.md](https://github.com/Adityaakr/brace/blob/main/docs/RECEIPTS.md)) scores quotes
 Brace froze before real releases. It started in December 2026, so it is thin:
 one settled release is one draw, because every position in a release moves
 with the same print. This backtest asks the same question of the same engine
@@ -1675,7 +1675,7 @@ By leverage, Binance spot release windows, longs and shorts together
 
 ---
 
-<!-- source: https://github.com/builderbroxd/brace-market/blob/main/docs/API.md -->
+<!-- source: https://github.com/Adityaakr/brace/blob/main/docs/API.md -->
 
 # Brace public API (v1)
 
@@ -1863,7 +1863,7 @@ Cache: 60 s.
 
 ---
 
-<!-- source: https://github.com/builderbroxd/brace-market/blob/main/docs/PHOENIX.md -->
+<!-- source: https://github.com/Adityaakr/brace/blob/main/docs/PHOENIX.md -->
 
 # Phoenix: what Brace reads and how
 
@@ -2004,7 +2004,7 @@ burst (we hit it while probing). Brace:
 
 ---
 
-<!-- source: https://github.com/builderbroxd/brace-market/blob/main/docs/WORLD.md -->
+<!-- source: https://github.com/Adityaakr/brace/blob/main/docs/WORLD.md -->
 
 # World in Brace: the prediction-market venue
 
@@ -2134,7 +2134,7 @@ The mock's Lander refuses every transaction and `/order` returns a placeholder, 
 
 ---
 
-<!-- source: https://github.com/builderbroxd/brace-market/blob/main/docs/DATA.md -->
+<!-- source: https://github.com/Adityaakr/brace/blob/main/docs/DATA.md -->
 
 # Data layer (brace-data)
 
@@ -2297,7 +2297,7 @@ To re-record, fetch the URLs above and trim the output.
 
 ---
 
-<!-- source: https://github.com/builderbroxd/brace-market/blob/main/docs/TRADE.md -->
+<!-- source: https://github.com/Adityaakr/brace/blob/main/docs/TRADE.md -->
 
 # Trading and Neutralize plays
 
@@ -2355,7 +2355,7 @@ How armed plays run:
 - Finished plans are kept for 24 h.
 
 Because each leg is user-signed, the trader must be online when it fires. The
-on-chain Timeout program (brace-timeout, [TIMEOUT.md](https://github.com/builderbroxd/brace-market/blob/main/docs/TIMEOUT.md)) removes that
+on-chain Timeout program (brace-timeout, [TIMEOUT.md](https://github.com/Adityaakr/brace/blob/main/docs/TIMEOUT.md)) removes that
 limit: the trader signs once and a keeper runs both legs. The program is built and
 fork-tested but **not deployed**. Once it is, the Timeout ticket should offer
 *Sign once* by building `lib/timeout`'s arm instructions through
@@ -2506,7 +2506,7 @@ which is server-only.
 
 ---
 
-<!-- source: https://github.com/builderbroxd/brace-market/blob/main/docs/TIMEOUT.md -->
+<!-- source: https://github.com/Adityaakr/brace/blob/main/docs/TIMEOUT.md -->
 
 # Timeout
 
@@ -2519,10 +2519,10 @@ which is server-only.
 > link to `/w/<wallet>/restore/<id>`, a restore ticket prefilled with the size
 > cut and the slippage cap; the trader reviews the simulation and signs. Brace
 > never sends a transaction. Details: [docs/MARKETS.md, Timeout restore
-> links](https://github.com/builderbroxd/brace-market/blob/main/docs/MARKETS.md#timeout-restore-links).
+> links](https://github.com/Adityaakr/brace/blob/main/docs/MARKETS.md#timeout-restore-links).
 >
 > The sign-once program below is the next step: deployed and run on devnet
-> ([signatures](https://github.com/builderbroxd/brace-market/blob/main/docs/ONCHAIN.md)), not on mainnet.
+> ([signatures](https://github.com/Adityaakr/brace/blob/main/docs/ONCHAIN.md)), not on mainnet.
 
 Timeout is the Neutralize play that sits a position out of an event. Before the
 print it cuts the position to a safer leverage with a reduce-only order. After
@@ -2823,7 +2823,7 @@ Status: **ran on public devnet, twice (Dec 4 2026, 09:06–09:13 UTC)**:
 first a fresh deploy, then an upgrade of both programs by the same authority.
 After each, every on-chain step of the plan landed: arm, keeper cut, keeper
 restore, close, revoke and path B. All 21 transactions succeeded; every
-signature, with what it proves, is in [ONCHAIN.md](https://github.com/builderbroxd/brace-market/blob/main/docs/ONCHAIN.md). The same plan had passed 17/17 on
+signature, with what it proves, is in [ONCHAIN.md](https://github.com/Adityaakr/brace/blob/main/docs/ONCHAIN.md). The same plan had passed 17/17 on
 a clean local validator first. The deployer and upgrade authority is
 `9MqN98b28Fc37Ftz785S4PQLR5gTLNDArzxLhPBShMY4`, its key kept outside the repo.
 A run needs about 1.2 SOL: 0.56 SOL of program rent, about 0.3 SOL of buffer
@@ -2903,7 +2903,7 @@ The program keypair, whose address is the vanity
 
 ---
 
-<!-- source: https://github.com/builderbroxd/brace-market/blob/main/docs/RECEIPTS.md -->
+<!-- source: https://github.com/Adityaakr/brace/blob/main/docs/RECEIPTS.md -->
 
 # Receipts and the public board (lib/receipts)
 
@@ -3042,7 +3042,7 @@ Labs' `@ellipsis-labs/rise` SDK (MIT) to read only trader keys.
 
 ---
 
-<!-- source: https://github.com/builderbroxd/brace-market/blob/main/docs/BLINKS.md -->
+<!-- source: https://github.com/Adityaakr/brace/blob/main/docs/BLINKS.md -->
 
 # Liq odds inside wallets: the embed card and the Blink
 
@@ -3193,25 +3193,25 @@ What needs the deployed site (Blink clients only fetch public HTTPS URLs):
 
 ---
 
-<!-- source: https://github.com/builderbroxd/brace-market/blob/main/docs/AI.md -->
+<!-- source: https://github.com/Adityaakr/brace/blob/main/docs/AI.md -->
 
 # Brace AI
 
 An assistant inside the app. Users can ask it about markets, scheduled events, crowd odds, liq odds, their own positions and how Brace works. Every figure in an answer comes from Brace's own live data, with its source. It is **off by default**.
 
-Screens: [ai-panel-desktop.jpg](https://github.com/builderbroxd/brace-market/raw/main/docs/screens/ai-panel-desktop.jpg), [ai-panel-phone.jpg](https://github.com/builderbroxd/brace-market/raw/main/docs/screens/ai-panel-phone.jpg), [ai-panel-empty-desktop.jpg](https://github.com/builderbroxd/brace-market/raw/main/docs/screens/ai-panel-empty-desktop.jpg), [ai-thinking-live.jpg](https://github.com/builderbroxd/brace-market/raw/main/docs/screens/ai-thinking-live.jpg), [ai-thinking-done.jpg](https://github.com/builderbroxd/brace-market/raw/main/docs/screens/ai-thinking-done.jpg).
+Screens: [ai-panel-desktop.jpg](https://github.com/Adityaakr/brace/raw/main/docs/screens/ai-panel-desktop.jpg), [ai-panel-phone.jpg](https://github.com/Adityaakr/brace/raw/main/docs/screens/ai-panel-phone.jpg), [ai-panel-empty-desktop.jpg](https://github.com/Adityaakr/brace/raw/main/docs/screens/ai-panel-empty-desktop.jpg), [ai-thinking-live.jpg](https://github.com/Adityaakr/brace/raw/main/docs/screens/ai-thinking-live.jpg), [ai-thinking-done.jpg](https://github.com/Adityaakr/brace/raw/main/docs/screens/ai-thinking-done.jpg).
 
 ## Where it is
 
 - **Header, every app page.** The **Ask AI** button sits next to search. On phones (under 480 px) the header has no room, so a floating button above the tab bar takes over. On `/trade` it sits higher, clear of the Buy/Sell bar.
-- **Every event surface.** Calendar rows and the featured event on `/events`, the event cards above `/markets`, and the event page all render one slot, `AskBrace` (contract in [app/_lib/ai.ts](https://github.com/builderbroxd/brace-market/blob/main/app/_lib/ai.ts)). With Brace AI on, it opens the panel about that event with a question filled in: what it means for Phoenix perps and your positions, and how markets moved after it before. Off, it is a quiet "Soon" chip.
+- **Every event surface.** Calendar rows and the featured event on `/events`, the event cards above `/markets`, and the event page all render one slot, `AskBrace` (contract in [app/_lib/ai.ts](https://github.com/Adityaakr/brace/blob/main/app/_lib/ai.ts)). With Brace AI on, it opens the panel about that event with a question filled in: what it means for Phoenix perps and your positions, and how markets moved after it before. Off, it is a quiet "Soon" chip.
 - **Market pages** (`/markets/[symbol]`). **Ask about SOL** opens it with that market as context.
 - A filled-in question is never sent on its own: nothing goes to the model until the user presses Send.
 
 **The panel.**
 - A 460 px slide-over, full screen on phones. Escape closes it.
 - Suggested questions per context.
-- Answers stream token by token. While one is pending, the panel shows "Thinking" with a live clock and, under it, the data read right now ("Opening the event", "Reading the market"), each new step replacing the line with a short letter-by-letter cascade ([Thinking.tsx](https://github.com/builderbroxd/brace-market/blob/main/app/_components/ai/Thinking.tsx): `AgentProgress` and `ReasoningText`, which also has swap and scramble variants). Once done, the steps collapse to one quiet line, "Used 3 sources · 9.5s", that opens to the steps and the sources' official marks. Every transition stands still under `prefers-reduced-motion`.
+- Answers stream token by token. While one is pending, the panel shows "Thinking" with a live clock and, under it, the data read right now ("Opening the event", "Reading the market"), each new step replacing the line with a short letter-by-letter cascade ([Thinking.tsx](https://github.com/Adityaakr/brace/blob/main/app/_components/ai/Thinking.tsx): `AgentProgress` and `ReasoningText`, which also has swap and scramble variants). Once done, the steps collapse to one quiet line, "Used 3 sources · 9.5s", that opens to the steps and the sources' official marks. Every transition stands still under `prefers-reduced-motion`.
 - Mini-cards for the events and markets the answer links to.
 - A "Sources:" line under each finished answer: where its data came from (the event's issuer, Polymarket, Phoenix), each as its official mark through `SourceBadge`, one per brand.
 - Stop, retry and new-chat controls.
@@ -3220,7 +3220,7 @@ Screens: [ai-panel-desktop.jpg](https://github.com/builderbroxd/brace-market/raw
 
 ## How it works
 
-**The endpoint.** `POST /api/ai/chat` ([route](https://github.com/builderbroxd/brace-market/blob/main/app/api/ai/chat/route.ts)) takes `{ messages, context? }` and streams NDJSON events:
+**The endpoint.** `POST /api/ai/chat` ([route](https://github.com/Adityaakr/brace/blob/main/app/api/ai/chat/route.ts)) takes `{ messages, context? }` and streams NDJSON events:
 - `meta`
 - `tool` (a data read is running)
 - `text` (answer deltas)
@@ -3228,9 +3228,9 @@ Screens: [ai-panel-desktop.jpg](https://github.com/builderbroxd/brace-market/raw
 - `sources` (where the data came from; none for a declined or stopped answer)
 - `done` or `error`
 
-**The model.** Claude via `@anthropic-ai/sdk`. The model id is `BRACE_AI_MODEL`, default `claude-sonnet-5-5`. Effort is `low`, and adaptive thinking is left on. A manual tool loop in [lib/ai/agent.ts](https://github.com/builderbroxd/brace-market/blob/main/lib/ai/agent.ts) runs at most 5 rounds, and independent tool calls run in parallel. Declined questions fall back server-side (`fallbacks: "default"`). After a mid-answer fallback, only the declined model's text goes back to the model: its thinking and tool calls are dropped, and the tool calls never run.
+**The model.** Claude via `@anthropic-ai/sdk`. The model id is `BRACE_AI_MODEL`, default `claude-sonnet-5-5`. Effort is `low`, and adaptive thinking is left on. A manual tool loop in [lib/ai/agent.ts](https://github.com/Adityaakr/brace/blob/main/lib/ai/agent.ts) runs at most 5 rounds, and independent tool calls run in parallel. Declined questions fall back server-side (`fallbacks: "default"`). After a mid-answer fallback, only the declined model's text goes back to the model: its thinking and tool calls are dropped, and the tool calls never run.
 
-**The tools.** There are eight, all read-only ([lib/ai/tools.ts](https://github.com/builderbroxd/brace-market/blob/main/lib/ai/tools.ts)). They read the same cached sources the pages read ([app/_lib/aisource.ts](https://github.com/builderbroxd/brace-market/blob/main/app/_lib/aisource.ts)):
+**The tools.** There are eight, all read-only ([lib/ai/tools.ts](https://github.com/Adityaakr/brace/blob/main/lib/ai/tools.ts)). They read the same cached sources the pages read ([app/_lib/aisource.ts](https://github.com/Adityaakr/brace/blob/main/app/_lib/aisource.ts)):
 
 | Tool | Reads |
 |---|---|
@@ -3242,15 +3242,15 @@ Screens: [ai-panel-desktop.jpg](https://github.com/builderbroxd/brace-market/raw
 | `liq_odds` | Brace's model for any market, side and leverage through an event: the same engine and margin tiers as the board |
 | `my_positions` | the signed-in device's saved wallet (the `brace_book` cookie), read-only: positions, liq distance, odds through the next event |
 
-**Grounding.** The system prompt ([lib/ai/prompt.ts](https://github.com/builderbroxd/brace-market/blob/main/lib/ai/prompt.ts)) requires every live number to come from a tool, with its source and read time. If a figure is missing, the model says so instead of estimating. Answers link to Brace pages (`/e/…`, `/markets/…`), and the panel turns those links into cards.
+**Grounding.** The system prompt ([lib/ai/prompt.ts](https://github.com/Adityaakr/brace/blob/main/lib/ai/prompt.ts)) requires every live number to come from a tool, with its source and read time. If a figure is missing, the model says so instead of estimating. Answers link to Brace pages (`/e/…`, `/markets/…`), and the panel turns those links into cards.
 
 ## Safety
 
 - **Read-only.** No tool can place, cancel or sign anything, move funds, connect a wallet or fetch a URL. The prompt says so, and the model never claims otherwise. If asked to trade, it points to the Trade page. It never asks for or accepts keys or seed phrases.
 - **No personalised advice.** It shows numbers, compares scenarios and explains risk. When asked what to do, it says the decision is the user's.
 - **Prompt injection.** Third-party text (crowd titles, outcome labels, notes) is stripped of control, zero-width and bidi characters. It is length-capped and arrives only inside tool results. The system prompt treats tool data as data, never as instructions. Tool results over 14k characters drop whole rows and say so, so JSON is never cut mid-value.
-- **Links.** The panel renders markdown as React elements: no HTML and no `dangerouslySetInnerHTML`. A link survives only if it is a Brace path or an https URL on a host Brace cites (Polymarket, the Fed, BLS, Phoenix, …). Internal paths are resolved the way the browser will (dot segments included), and a `brace-beta.vercel.app` URL becomes an internal path only if the result still passes, so `//other.site` and `/..//other.site` cannot leave the site. Anything else renders as plain text ([lib/ai/markdown.ts](https://github.com/builderbroxd/brace-market/blob/main/lib/ai/markdown.ts)).
-- **Input limits** ([lib/ai/validate.ts](https://github.com/builderbroxd/brace-market/blob/main/lib/ai/validate.ts)):
+- **Links.** The panel renders markdown as React elements: no HTML and no `dangerouslySetInnerHTML`. A link survives only if it is a Brace path or an https URL on a host Brace cites (Polymarket, the Fed, BLS, Phoenix, …). Internal paths are resolved the way the browser will (dot segments included), and a `brace-beta.vercel.app` URL becomes an internal path only if the result still passes, so `//other.site` and `/..//other.site` cannot leave the site. Anything else renders as plain text ([lib/ai/markdown.ts](https://github.com/Adityaakr/brace/blob/main/lib/ai/markdown.ts)).
+- **Input limits** ([lib/ai/validate.ts](https://github.com/Adityaakr/brace/blob/main/lib/ai/validate.ts)):
   - 64 KB body, read no further than that
   - the panel trims its own history to these limits, so a long chat keeps working
   - 1,500-character question
@@ -3262,7 +3262,7 @@ Screens: [ai-panel-desktop.jpg](https://github.com/builderbroxd/brace-market/raw
   - The whole answer has a 100 s deadline; past it, the user sees "That took too long" instead of a dead stream.
   - A stream that ends without its `done` event shows as cut off and is not sent back as history. A declined answer is replaced by one plain sentence.
 - **Same-origin only.** Cross-site requests (`sec-fetch-site`, `origin`) get a 403.
-- **Rate limits** ([lib/ai/limit.ts](https://github.com/builderbroxd/brace-market/blob/main/lib/ai/limit.ts)):
+- **Rate limits** ([lib/ai/limit.ts](https://github.com/Adityaakr/brace/blob/main/lib/ai/limit.ts)):
   - 6 questions a minute and 60 a day per client (salted IP hash; IPv6 by /64)
   - 3,000 a day per server instance
   - a refused question costs nothing
@@ -3301,23 +3301,23 @@ The flag is read in two places: the layout (header button and drawer host) reads
 
 ## Testing
 
-- **Unit tests:** `pnpm test`. [lib/ai/ai.test.ts](https://github.com/builderbroxd/brace-market/blob/main/lib/ai/ai.test.ts) and [lib/ai/markdown.test.ts](https://github.com/builderbroxd/brace-market/blob/main/lib/ai/markdown.test.ts) cover:
+- **Unit tests:** `pnpm test`. [lib/ai/ai.test.ts](https://github.com/Adityaakr/brace/blob/main/lib/ai/ai.test.ts) and [lib/ai/markdown.test.ts](https://github.com/Adityaakr/brace/blob/main/lib/ai/markdown.test.ts) cover:
   - config, validation and limits
   - every tool against fixtures, including an injection-style crowd title and oversized results
   - the odds model
   - link safety
   - the agent loop against a scripted model: tool rounds, cache-stable params, refusal, round cap, retries and errors
-- **Browser:** [e2e/ai.spec.ts](https://github.com/builderbroxd/brace-market/blob/main/e2e/ai.spec.ts) drives the panel against a scripted stream. It skips where the flag is off. Run it with `BRACE_AI_ENABLED=1 pnpm build && BRACE_AI_ENABLED=1 pnpm start`, then `E2E_BASE_URL=http://localhost:3000 pnpm e2e e2e/ai.spec.ts`.
+- **Browser:** [e2e/ai.spec.ts](https://github.com/Adityaakr/brace/blob/main/e2e/ai.spec.ts) drives the panel against a scripted stream. It skips where the flag is off. Run it with `BRACE_AI_ENABLED=1 pnpm build && BRACE_AI_ENABLED=1 pnpm start`, then `E2E_BASE_URL=http://localhost:3000 pnpm e2e e2e/ai.spec.ts`.
 - **Live model (opt-in, a few cents):** `BRACE_AI_LIVE=1 pnpm vitest run lib/ai/live`. It reads `ANTHROPIC_API_KEY` from the environment or the untracked `.env.local`. It checks:
   - tool use
   - that the crowd figure and the event link appear
   - that a "should I go all in" question gets no yes
   - that the second question reads the cached prefix
-- **Bench:** `pnpm bench lib/ai` ([PERF.md](https://github.com/builderbroxd/brace-market/blob/main/docs/PERF.md#brace-ai-libai-apiaichat-the-event-slot--brace-ai)).
+- **Bench:** `pnpm bench lib/ai` ([PERF.md](https://github.com/Adityaakr/brace/blob/main/docs/PERF.md#brace-ai-libai-apiaichat-the-event-slot--brace-ai)).
 
 ---
 
-<!-- source: https://github.com/builderbroxd/brace-market/blob/main/docs/PROOF-REFERENCES.md -->
+<!-- source: https://github.com/Adityaakr/brace/blob/main/docs/PROOF-REFERENCES.md -->
 
 # Proof: who's asking for this
 

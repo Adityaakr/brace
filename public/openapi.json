@@ -4,16 +4,16 @@
     "title": "Brace Markets public API",
     "version": "1.0.0",
     "summary": "Read-only, keyless, CORS-open JSON: liquidation odds for Phoenix perp positions through scheduled releases, the release calendar, Phoenix market data, the crowd's odds and venue-wide risk.",
-    "description": "All probabilities are fractions (0.0969 = 9.69%). Liq odds are MODELED, not market prices: every odds object carries its model inputs and modelVersion. Errors are {\"error\": {\"code\", \"message\"}} with a matching HTTP status. Responses are CDN-cached; rate limits are per IP. Human docs: https://github.com/builderbroxd/brace-market/blob/main/docs/API.md",
+    "description": "All probabilities are fractions (0.0969 = 9.69%). Liq odds are MODELED, not market prices: every odds object carries its model inputs and modelVersion. Errors are {\"error\": {\"code\", \"message\"}} with a matching HTTP status. Responses are CDN-cached; rate limits are per IP. Human docs: https://github.com/Adityaakr/brace/blob/main/docs/API.md",
     "license": {
       "name": "See repository",
-      "url": "https://github.com/builderbroxd/brace-market"
+      "url": "https://github.com/Adityaakr/brace"
     }
   },
   "servers": [
     {
       "url": "https://brace-market.vercel.app",
-      "description": "Production, deployed from builderbroxd/brace-market main"
+      "description": "Production, deployed from Adityaakr/brace main"
     }
   ],
   "externalDocs": {

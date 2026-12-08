@@ -12,7 +12,7 @@ how much of that the release itself adds, and what the crowd prices. Then it let
 leverage for the window, add margin, or hedge on [World](https://world.xyz)'s
 prediction markets. Every transaction is signed in the trader's own wallet.
 
-[![CI](https://github.com/builderbroxd/brace-market/actions/workflows/ci.yml/badge.svg)](https://github.com/builderbroxd/brace-market/actions/workflows/ci.yml)
+[![CI](https://github.com/Adityaakr/brace/actions/workflows/ci.yml/badge.svg)](https://github.com/Adityaakr/brace/actions/workflows/ci.yml)
 [![Live](https://img.shields.io/badge/live-brace--market.vercel.app-22d3ee)](https://brace-market.vercel.app)
 [![Solana](https://img.shields.io/badge/Solana-mainnet%20reads%20%C2%B7%20devnet%20program-9945FF)](docs/ONCHAIN.md)
 [![Phoenix](https://img.shields.io/badge/perps-Phoenix-f97316)](https://phoenix.trade)
@@ -439,13 +439,13 @@ what only mainnet can prove, are in [TIMEOUT.md](docs/TIMEOUT.md#mainnet-test-pl
 | Unit and integration (vitest) | **884 passed**, 11 skipped, 102 files | `pnpm test` | yes |
 | Typecheck and lint (zero warnings) | whole repo | `pnpm typecheck && pnpm lint` | yes |
 | Playwright end to end | **140** (70 tests × desktop and mobile) | `pnpm build && pnpm e2e` | yes |
-| Timeout program (Rust) | fmt, clippy `-D warnings` (Timeout and the stub venue), 15 unit and property tests, golden encoder tests; the SBPF v3 build runs locally | `SKIP_FORK=1 pnpm timeout:test` | yes, on changes to the programs ([timeout-program.yml](.github/workflows/timeout-program.yml)); first run here [passed on Dec 8](https://github.com/builderbroxd/brace-market/actions/runs/48030135878) |
+| Timeout program (Rust) | fmt, clippy `-D warnings` (Timeout and the stub venue), 15 unit and property tests, golden encoder tests; the SBPF v3 build runs locally | `SKIP_FORK=1 pnpm timeout:test` | yes, on changes to the programs ([timeout-program.yml](.github/workflows/timeout-program.yml)); first run here [passed on Dec 8](https://github.com/Adityaakr/brace/actions/runs/48030135878) |
 | Timeout fork tests on Phoenix's mainnet binary | 6 tests (arm 25,025 CU · cut 60,098 · restore 56,860) | `pnpm timeout:test` | no: needs network |
 | Mainnet-fork rehearsal | PASS 17/17, twice | `pnpm timeout:fork` | no |
 | Benchmarks | odds engine, parsers, receipts loop, World relay, alert fan-out | `pnpm bench` | no |
 
 Counts are from runs on Dec 8 2026. CI runs on every push to `main`:
-[Actions](https://github.com/builderbroxd/brace-market/actions).
+[Actions](https://github.com/Adityaakr/brace/actions).
 
 **Performance**, measured on the live deploy on Dec 8 2026
 ([PERF.md](docs/PERF.md#10x-no-visitor-waits-on-an-upstream-shared-caches-across-instances--brace-frontend-10x)):

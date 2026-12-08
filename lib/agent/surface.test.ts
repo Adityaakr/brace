@@ -28,7 +28,7 @@ describe("agent surface", () => {
   });
 
   it("every repo file llms.txt links to exists", () => {
-    const raw = "https://raw.githubusercontent.com/builderbroxd/brace-market/main/";
+    const raw = "https://raw.githubusercontent.com/Adityaakr/brace/main/";
     const paths = [...read("llms.txt").matchAll(/\]\((https:[^)\s]+)\)/g)].map((m) => m[1]).filter((u) => u.startsWith(raw));
     expect(paths.length).toBeGreaterThan(10);
     for (const u of paths) expect(existsSync(join(root, u.slice(raw.length))), u).toBe(true);

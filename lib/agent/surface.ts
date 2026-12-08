@@ -8,7 +8,7 @@ import { dirname, join, normalize } from "node:path";
  * `surface.test.ts` fails when any copy drifts.
  */
 
-export const REPO = "https://github.com/builderbroxd/brace-market";
+export const REPO = "https://github.com/Adityaakr/brace";
 export const SITE = "https://brace-market.vercel.app";
 
 /** Served copies: [source in the repo, path under public/]. */

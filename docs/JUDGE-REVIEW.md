@@ -6,7 +6,7 @@ skimming the README, or an AI agent given the repo URL and told to score it.
 It scores the repo before this pass, lists every gap found, and records how
 each gap was closed.
 
-- **Before:** `builderbroxd/brace-market` at `33d0b70` (Dec 8 2026, 08:11 UTC).
+- **Before:** `Adityaakr/brace` at `6d087e6` (Dec 8 2026, 08:11 UTC).
 - **After:** this pass (README rewrite, on-chain ledger, agent surface,
   diagrams, references, doc fixes).
 
@@ -36,9 +36,9 @@ The weights are this review's own, not the hackathon's.
 
 Three reads, all on the same rubric:
 
-- **Before**: this review's first read of `33d0b70`.
+- **Before**: this review's first read of `6d087e6`.
 - **Independent**: a second reviewer given only the repo, the live site and
-  the rubric, after the first docs pass (`12ff6d8`). It found nine factual
+  the rubric, after the first docs pass (`fffbd08`). It found nine factual
   errors and several overclaims, listed [below](#an-independent-read).
 - **After**: this review again, once those were fixed. It drops below the
   first pass's own estimate (9.4) because the independent read was right
@@ -72,7 +72,7 @@ was confirmed and fixed in the docs unless it says otherwise.
 
 | # | Finding | Fix |
 |---|---|---|
-| I1 | The README said the Rust program tests run in CI; `timeout-program.yml` had never run on this repository (its path filter had not fired) | The workflow gained a manual trigger, and its path filter ran it on the push of this change: its [first run here](https://github.com/builderbroxd/brace-market/actions/runs/48030135878) passed on Dec 8 (fmt and clippy on both programs, 15 unit and property tests, the golden test; the fork tests skip without Phoenix's binaries). The README says what CI runs and what runs locally |
+| I1 | The README said the Rust program tests run in CI; `timeout-program.yml` had never run on this repository (its path filter had not fired) | The workflow gained a manual trigger, and its path filter ran it on the push of this change: its [first run here](https://github.com/Adityaakr/brace/actions/runs/48030135878) passed on Dec 8 (fmt and clippy on both programs, 15 unit and property tests, the golden test; the fork tests skip without Phoenix's binaries). The README says what CI runs and what runs locally |
 | I2 | "Alerts by web push, email or Telegram" listed as live; production's `/api/alerts/config` has every channel off | Stated as built but not configured; added to Limitations |
 | I3 | `.env.example` lacked `BRACE_ATTEST_SECRET` (required to buy on World), `JUPITER_API_KEY`, `USAGE_SALT`, `BRACE_ADMIN_TOKEN`, `NEXT_PUBLIC_TIMEOUT_NETWORK` | Added, each with what it does |
 | I4 | "`solana:signTransaction` only": wallets without it fall back to `signAndSendTransaction` | Stated as it is |
@@ -111,7 +111,7 @@ was confirmed and fixed in the docs unless it says otherwise.
 | G4 | Solana integrations not named concretely | High | Per-integration table: Phoenix (program `EtrnLz…Wih`, REST, Global Trader Index, delegated orders), World (REST, price websocket, Lander, CASH), Jupiter Prediction Markets, Solana memo, Blinks, Privy | Closed |
 | G5 | No on-chain proof in the repo | High | [ONCHAIN.md](ONCHAIN.md): 21 devnet signatures read back from RPC, with what each proves, and the honest mainnet status | Closed |
 | G6 | `docs/TIMEOUT.md` said the devnet run was waiting for SOL; it ran on Dec 4 | Medium | Status corrected, with links to the signatures | Closed |
-| G7 | A local machine path with a personal handle in `docs/TIMEOUT.md` | High (publication rule) | Replaced with a placeholder path outside the repo (`89d3f2c`) | Closed |
+| G7 | A local machine path with a personal handle in `docs/TIMEOUT.md` | High (publication rule) | Replaced with a placeholder path outside the repo (`8ac4ddb`) | Closed |
 | G8 | Kalshi still named as a hedge venue or data source in `WORLD.md`, `TRADE.md`, `RECEIPTS.md` and `JUDGING-WEEK.md` after it was dropped | Medium | Each line corrected to what the code does now (Kalshi off unless `KALSHI_PUBLIC_DISPLAY=1`) | Closed |
 | G9 | Testing evidence scattered | Medium | README "Testing proof": vitest 884 passed / 11 skipped in 102 files, Playwright 140 runs (70 tests × desktop and mobile), Rust fmt, clippy, 15 unit and property tests and 6 fork tests, CI link, perf numbers from PERF.md | Closed |
 | G10 | Modeled vs live not separated in one place | Medium | README "What is live, what is modeled" table and the liq-odds Mermaid diagram | Closed |
