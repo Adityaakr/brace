@@ -678,6 +678,16 @@ describe("followUps", () => {
     expect(qs).toEqual(["Fed decision: what are 10x and 20x liq odds on the markets it moves?", "Fed decision: how did markets move after past releases?", "How risky is a 20x ETH long through the Fed decision?"]);
     expect(followUps({ cards: [lead, eth], tools: ["get_event"], asked: [], signedIn: false, answer: "| Market | 10x | 20x |" })).toEqual(["Fed decision: what else lands that day?", "Fed decision: how did markets move after past releases?", "ETH: funding, open interest and 24h move"]);
   });
+
+  it("asks about a market at a leverage it allows, and not for an event the answer is about", () => {
+    const crwv = { kind: "market" as const, symbol: "CRWV", href: "/markets/CRWV", name: "CoreWeave", mark: 90, change24h: 0.01, odds10: 0.07, odds20: 0.07, maxLeverage: 10 };
+    expect(followUps({ cards: [crwv], tools: ["list_markets"], asked: [], signedIn: false })).toEqual(["How risky is a 10x CRWV long through the next event?", "CRWV: funding, open interest and 24h move", "What's the next event that moves CRWV?"]);
+    // The answer already priced 10x: that question goes.
+    expect(followUps({ cards: [crwv], tools: ["list_markets"], asked: [], signedIn: false, answer: "CRWV has a 10x maximum." })[0]).toBe("CRWV: funding, open interest and 24h move");
+    const btc = { kind: "market" as const, symbol: "BTC", href: "/markets/BTC", name: "Bitcoin", mark: 47000, change24h: -0.006, odds10: 0, odds20: 0.0012, maxLeverage: 40, nextEvent: { id: ev.id, title: ev.title, at: "" } };
+    const qs = followUps({ cards: [lead, btc], tools: ["get_event"], asked: [], signedIn: false, answer: "| BTC | 0.004% | 0.12% |, 10x and 20x. Past Fed decisions: hour after. Broadcom also lands the same day." });
+    expect(qs).toEqual(["BTC: funding, open interest and 24h move", "Which markets are most at risk into the next print?", "What are the riskiest events for leveraged positions this week?"]);
+  });
 });
 
 describe("errorFor", () => {

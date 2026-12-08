@@ -45,6 +45,8 @@ export interface MarketCard {
   odds10: number | null;
   /** Worst-side isolated liq odds at 20x (or the max) through its next event, fraction. */
   odds20: number | null;
+  /** The market's max leverage: under 20 (or 10), the odds above are at the max, and say so. */
+  maxLeverage?: number;
   nextEvent?: { id: string; title: string; at: string };
 }
 

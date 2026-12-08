@@ -55,6 +55,8 @@ function EventLink({ c, onNav }: { c: EventCard; onNav: () => void }) {
 }
 
 function MarketLink({ c, onNav }: { c: MarketCard; onNav: () => void }) {
+  // The odds are at 10x and 20x, or at the market's max when that is lower: label the leverage they are at.
+  const at = (lev: number) => (c.maxLeverage && c.maxLeverage < lev ? c.maxLeverage : lev);
   return (
     <Link href={c.href} prefetch={false} className={`${s.card} ${s.linkCard}`} onClick={onNav}>
       <span className={s.cardTop}>
@@ -69,11 +71,14 @@ function MarketLink({ c, onNav }: { c: MarketCard; onNav: () => void }) {
       {(c.odds10 !== null || c.odds20 !== null) && c.nextEvent ? (
         <>
           <span className={s.cardMeta}>
+            {at(10) < at(20) ? (
+              <span>
+                {fmtLev(at(10))} <Odds p={c.odds10 ?? null} />
+              </span>
+            ) : null}
             <span>
-              10x <Odds p={c.odds10 ?? null} />
-            </span>
-            <span>
-              20x <Odds p={c.odds20} />
+              {fmtLev(at(20))}
+              {at(20) < 20 ? " max" : ""} <Odds p={c.odds20} />
             </span>
           </span>
           <span className={s.cardFoot}>Modeled, worst side, through {c.nextEvent.title}</span>

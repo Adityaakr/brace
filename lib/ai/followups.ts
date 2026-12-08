@@ -63,9 +63,13 @@ export function followUps({ cards, tools, asked, signedIn, answer = "" }: Follow
   }
   if (market && market.kind === "market" && market.symbol !== odds?.symbol) {
     const sym = market.symbol;
-    if (!odds && sym !== lead) out.push(`How risky is a 20x ${sym} long through the next event?`);
+    // 20x, or the market's max when lower; not when the answer already priced that leverage.
+    const lev = Math.min(20, market.maxLeverage ?? 20);
+    if (!odds && sym !== lead && !new RegExp(`\\b${lev}x\\b`, "i").test(answer)) out.push(`How risky is a ${lev}x ${sym} long through the next event?`);
     if (!ran.has("get_market")) out.push(`${sym}: funding, open interest and 24h move`);
-    out.push(`What's the next event that moves ${sym}?`);
+    // Not when its next event is the one this answer is about.
+    const here = event?.kind === "event" ? event.id : event?.kind === "moves" ? event.event.id : undefined;
+    if (!market.nextEvent || market.nextEvent.id !== here) out.push(`What's the next event that moves ${sym}?`);
   }
   if (world && world.kind === "world") out.push(`How risky is a 20x ${world.asset} long through the next event?`);
   if (ran.has("my_positions") && signedIn) out.push("Which of my positions is closest to liquidation?");

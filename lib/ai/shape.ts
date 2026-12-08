@@ -203,6 +203,7 @@ export function marketCard(m: MarketLike): MarketCard {
     change24h: m.change24h,
     odds10: oddsAt(m, 10),
     odds20: odds20(m),
+    maxLeverage: m.maxLeverage,
     ...(m.nextEvent ? { nextEvent: { id: m.nextEvent.id, title: text(m.nextEvent.title, 60) ?? "", at: new Date(m.nextEvent.releaseAt).toISOString() } } : {}),
   };
 }
