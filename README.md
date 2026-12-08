@@ -5,108 +5,664 @@
 
 # Brace Markets
 
-**Live:** https://brace-beta.vercel.app · API: https://brace-beta.vercel.app/api/v1/events ([docs](docs/API.md))
+**The event-risk desk for leveraged traders on Solana.** Before the Fed, CPI
+or a jobs report, Brace shows each [Phoenix](https://phoenix.trade) perp
+position the modeled odds that the release liquidates it, next to what the
+crowd prices. Then it lets the trader take that risk off in one ticket: cut
+leverage for the window, add margin, or hedge on [World](https://world.xyz)'s
+prediction markets. Every transaction is signed in the trader's own wallet.
 
-Brace Markets trades on two venues, both on Solana: **[Phoenix](https://phoenix.trade) perps** (crypto, stocks, FX and commodities) and **[World](https://world.xyz) prediction markets**, with every scheduled event priced in. It covers every event that can move a position: jobs, Fed, CPI, earnings, unlocks, sports. For each event it shows the **modeled liq odds** that it liquidates each position, a quiet-day comparison, and the crowd's odds.
+[![CI](https://github.com/builderbroxd/brace-market/actions/workflows/ci.yml/badge.svg)](https://github.com/builderbroxd/brace-market/actions/workflows/ci.yml)
+[![Live](https://img.shields.io/badge/live-brace--market.vercel.app-22d3ee)](https://brace-market.vercel.app)
+[![Solana](https://img.shields.io/badge/Solana-mainnet%20reads%20%C2%B7%20devnet%20program-9945FF)](docs/ONCHAIN.md)
+[![Phoenix](https://img.shields.io/badge/perps-Phoenix-f97316)](https://phoenix.trade)
+[![World](https://img.shields.io/badge/prediction%20markets-World-a78bfa)](https://world.xyz)
+[![llms.txt](https://img.shields.io/badge/agents-llms.txt-111)](llms.txt)
 
-- **World, the prediction-market venue.** Live Up/Down rounds for SOL, BTC, ETH, HYPE and XRP (every 5 minutes, 15 minutes and hour) on the trade page, landing and Predictions, with prices relayed live from World's websocket, and the Fed decision market on the Fed page. Up, Down, Hedge and Floor are bought in the trader's own wallet and landed through World's Lander. Rounds settle on the Chainlink 60-second average. The API key stays on the server, and World's restricted regions are blocked server-side. [docs/WORLD.md](docs/WORLD.md)
-- **Odds data, not venues.** The crowd's odds come from Jupiter Prediction Markets first (Polymarket's books on Solana), then Polymarket and Hyperliquid. Kalshi is not shown (its terms bar public display without written consent). They are labelled "Odds data" wherever they appear; nothing is bought on them. [docs/DATA.md](docs/DATA.md)
+**[Live app](https://brace-market.vercel.app)** ·
+**[Judge it in two minutes](#judge-it-in-two-minutes)** ·
+[On-chain proof](docs/ONCHAIN.md) ·
+[Public API](docs/API.md) ([OpenAPI](docs/openapi.json)) ·
+[`llms.txt`](llms.txt) ·
+[Judge manifest](docs/judge.json) ·
+[Self-review](docs/JUDGE-REVIEW.md)
 
-- Sign in with email, Google or X (Privy creates a Solana wallet) or connect Phantom, Solflare or Backpack. You sign every transaction; Brace never holds a key.
-- Any wallet can be viewed read-only at `/w/<address>`.
-- Positions, collateral and margin mode come from Phoenix's public API.
-- Liq odds = probability that price **touches** the liquidation level in a 90-minute window around the release, from a diffusion + release-jump model whose inputs are shown next to every number.
+> **Built during the hackathon.** Brace is a new project, not an extension of
+> an earlier one: the repository's first commit is Dec 3, 2026, and over 270
+> commits followed by Dec 8. It is a Solana Foundation
+> [Perps & Prediction Markets](https://hackathons.solana.com/hackathons/perps-and-prediction-markets)
+> entry. Open-source components it builds on: Next.js and React, `@solana/kit`,
+> Phoenix's Rise SDK (TypeScript and the `phoenix-rise` crate), Pinocchio,
+> Privy, the Anthropic SDK and lightweight-charts (full list in
+> [`package.json`](package.json) and
+> [`programs/timeout/Cargo.toml`](programs/timeout/Cargo.toml)).
+> The live app is [brace-market.vercel.app](https://brace-market.vercel.app),
+> deployed from this repository's `main`. It moves to `bracemarkets.com` once
+> that domain resolves.
 
-Product brief: [docs/brief.md](docs/brief.md). Design system and its reasons: [docs/DESIGN.md](docs/DESIGN.md); the name, the mark and every icon: [docs/BRAND.md](docs/BRAND.md), with screens of every page in [docs/screens/](docs/screens/). How the product is structured (five sections: Trade, Markets, Events, Portfolio, Proof) and why: [docs/PRODUCT-IA.md](docs/PRODUCT-IA.md). Brace AI, the in-app assistant (off unless `BRACE_AI_ENABLED`): [docs/AI.md](docs/AI.md).
+## Contents
 
-## Pages
+- [For judges, in one table](#for-judges-in-one-table)
+- [The problem](#the-problem)
+- [Who it is for](#who-it-is-for)
+- [What it does](#what-it-does)
+- [Judge it in two minutes](#judge-it-in-two-minutes)
+- [Architecture](#architecture)
+- [How Brace uses Solana, Phoenix, World and Jupiter](#how-brace-uses-solana-phoenix-world-and-jupiter)
+- [The model: liq odds](#the-model-liq-odds)
+- [On-chain proof](#on-chain-proof)
+- [Testing proof](#testing-proof)
+- [For agents](#for-agents)
+- [Why it matters](#why-it-matters) · [Business model](#business-model) · [Roadmap](#roadmap) · [Limitations](#limitations)
+- [People who said this should exist](#people-who-said-this-should-exist)
+- [Repository map](#repository-map) · [Run it locally](#run-it-locally) · [Pages](#pages) · [Docs](#docs)
 
-| Route | What it is |
+## For judges, in one table
+
+| Question | Answer | Check it |
+|---|---|---|
+| What is it? | Liquidation odds for every open perp position through every scheduled release, plus a one-ticket way to cut, shield or hedge that risk | [Live app](https://brace-market.vercel.app) |
+| Who is it for? | Active Phoenix traders who hold 10x+ through macro prints, then wallets and venues that embed the number | [Who it is for](#who-it-is-for) |
+| Does it work end to end? | Yes, on live mainnet data: 115 Phoenix markets, World's live rounds and Fed market, 139 Phoenix traders read from chain | [Two-minute path](#judge-it-in-two-minutes) |
+| Why Solana? | Perps (Phoenix) and prediction markets (World) settle on the same chain and in the same wallet, so a hedge can sit next to the position it protects. Brace reads Phoenix's on-chain trader index and CPIs Phoenix's delegated orders from its own program | [Integrations](#how-brace-uses-solana-phoenix-world-and-jupiter) |
+| What is on chain? | The Timeout program, deployed and upgraded on devnet; 21 devnet transactions, including two full sign-once plays. Quote commitments by memo on mainnet are scheduled; none landed yet | [docs/ONCHAIN.md](docs/ONCHAIN.md) |
+| Is the number any good? | Backtested on 62 releases (Dec 2024 – Nov 2026): 102 touches against 92.2 expected on Binance spot (ratio 1.11, 95% interval 0.80–1.45), and 45 against 49.3 on Phoenix marks | [docs/BACKTEST.md](docs/BACKTEST.md) |
+| How well is it built? | 884 unit tests, 140 Playwright runs, Rust program tests including Phoenix's real mainnet binary, CI on every push | [Testing proof](#testing-proof) |
+| What is not done? | No user trade relayed on mainnet yet, Timeout not on mainnet, first memo commitment pending, no video | [Limitations](#limitations) |
+
+## The problem
+
+**Leveraged positions die around scheduled releases, and the trading screen
+prices none of it.** A position shows a liquidation price. It does not show
+the chance of getting there before Wednesday at 2:00 PM ET.
+
+- **Liquidations bunch up around prints.** After hotter-than-expected CPI and
+  PPI data, "crypto liquidations reached $948.22 million in 24 hours across
+  177,440 traders, with long positions accounting for 90.6%, per CoinGlass"
+  ([Decrypt, Oct 15 2026](https://decrypt.co/381044/bitcoin-whipsaws-crypto-liquidations-near-1-billion)).
+  After a hawkish Fed hold, a drop below $70,000 "triggered over $511 million
+  in liquidations across the market over the past 24 hours, according to
+  CoinGlass data"
+  ([Decrypt, Mar 19 2026](https://decrypt.co/361683/bitcoin-dips-under-70k-as-stocks-tumble-on-hawkish-fed-hold-whats-next)).
+- **The losses are large and fall on retail.** On Hyperliquid, "forced
+  liquidations impose a $344 million loss on front-end traders"
+  ([Jia, Moallemi, Wang and Zeng, AFT 2026](https://drops.dagstuhl.de/storage/00lipics/lipics-vol395-aft2026/LIPIcs.AFT.2026.36/LIPIcs.AFT.2026.36.pdf)).
+  Across crypto, CoinGlass put 2025's forced liquidations above $150 billion
+  ([ForkLog](https://forklog.com/en/forced-liquidations-in-2025-surpass-150-billion/)).
+- **A price stop is a blunt tool.** Phoenix's take-profit and stop-loss
+  triggers "are evaluated against the market's mark price"
+  ([Phoenix docs](https://docs.phoenix.trade/phoenix/matching-engine/take-profit-stop-loss)),
+  so an ordinary wick fires them and a 1-second print jumps past them.
+- **The hedge exists, but nobody sizes it to a position.** World lists the
+  Fed decision and hourly Up/Down rounds as Solana tokens. As Galaxy Research
+  put it about perps venues adding event contracts: "A trader long ETH perp
+  going into a Fed meeting has historically had two choices: reduce the
+  position or accept the binary exposure."
+  ([Galaxy, Jun 9 2026](https://www.galaxy.com/insights/research/hyperliquid-hip-4-prediction-markets-polymarket-kalshi-analysis)).
+  A trader who wants that third option today opens a second app, finds the
+  right contract, sizes it by hand and remembers to unwind it.
+
+**The gap in one line:** a position shows where it gets liquidated, and
+nothing shows how likely that is through the next print, or what it costs to
+change it.
+
+## Who it is for
+
+| User | What they get | Status |
+|---|---|---|
+| **Active Phoenix perp trader** with a $1k–$50k account, often 10x or more, who holds through Fed, CPI and jobs prints | Liq odds on every position through every release, and a ticket that cuts, shields or hedges it, signed in their own wallet | Live |
+| **Prediction-market trader** on World | Live SOL, BTC, ETH, HYPE and XRP Up/Down rounds and the Fed market, next to the perps each event moves | Live |
+| **Wallets and venues** (Phantom, Solflare, Backpack, perps front ends) | The same number as an embed card, a Solana Action (Blink) and a public JSON API | Live, no partner integration yet |
+| **AI agents** | `llms.txt`, an OpenAPI spec, a CORS-open read-only API, and Brace AI's read-only tools | Live |
+
+## What it does
+
+<table>
+<tr>
+<td width="50%"><a href="docs/screens/readme-trade-1440.jpg"><img src="docs/screens/readme-trade-1440.jpg" alt="Trade terminal for SOL with the Fed decision, liq odds by leverage, the crowd's odds and World's Up/Down rounds"></a></td>
+<td width="50%"><a href="docs/screens/readme-neutralize-1440.jpg"><img src="docs/screens/readme-neutralize-1440.jpg" alt="Neutralize ticket for a live SOL position: Timeout, Shield, Hedge and Floor, with a live World hedge quote and odds before and after"></a></td>
+</tr>
+<tr>
+<td><b>1. Liq odds on the trade ticket.</b> <code>/trade/SOL</code>: the next release, the odds a new position liquidates through it at 2x–25x, World's Fed market and the crowd's odds, and World's live SOL rounds.</td>
+<td><b>2. Neutralize.</b> One ticket per position and release: Timeout, Shield, Hedge, Floor, each with odds before and after, cost and worst case. Hedge is a live World quote.</td>
+</tr>
+<tr>
+<td><a href="docs/screens/readme-event-1440.jpg"><img src="docs/screens/readme-event-1440.jpg" alt="Fed decision event page with World's Fed brackets and a Hedge section"></a></td>
+<td><a href="docs/screens/readme-predictions-1440.jpg"><img src="docs/screens/readme-predictions-1440.jpg" alt="Predictions page: World's live SOL rounds and Fed market first, then odds data from Jupiter, Polymarket and Hyperliquid"></a></td>
+</tr>
+<tr>
+<td><b>3. Every release has a page.</b> <code>/e/fed-2026-12-09</code>: consensus, World's Fed brackets with a hedge you can buy, the Phoenix markets it moves and their odds.</td>
+<td><b>4. World first, odds data second.</b> <code>/predictions</code>: World's rounds and Fed market, which you can trade, then Jupiter, Polymarket and Hyperliquid, labelled as data.</td>
+</tr>
+<tr>
+<td><a href="docs/screens/readme-wallet-1440.jpg"><img src="docs/screens/readme-wallet-1440.jpg" alt="Read-only wallet view of a live Phoenix account with 14 positions"></a></td>
+<td><a href="docs/screens/readme-calibration-1440.jpg"><img src="docs/screens/readme-calibration-1440.jpg" alt="Accuracy page: backtest of quoted against touched on two years of releases"></a></td>
+</tr>
+<tr>
+<td><b>5. Any wallet, read-only.</b> <code>/w/&lt;address&gt;</code>: a live Phoenix account with equity, PnL, positions, histories and event risk. No sign-in needed.</td>
+<td><b>6. Receipts and accuracy.</b> Quotes frozen before each release and scored after; the two-year backtest until the live record has data.</td>
+</tr>
+</table>
+
+Also live: the **liquidation board** (`/board`, open interest at risk into
+each release across all of Phoenix), **alerts** before a release by web push,
+email or Telegram, **Brace AI** (an assistant whose every number comes from a
+read-only tool), an **embed card** for wallets and a **Blink**.
+
+## Judge it in two minutes
+
+Checked against production on Dec 8 2026. Numbers move with the market;
+what to look for does not.
+
+| # | Do this | What you should see |
+|---|---|---|
+| 1 | Open **[brace-market.vercel.app/trade/SOL](https://brace-market.vercel.app/trade/SOL)** | The next release that moves SOL (the Fed, Dec 9 at 19:00 UTC) with a countdown; a grid of liq odds for a new long and short at 2x, 5x, 10x, 20x and 25x; World's Fed brackets and the crowd's odds from Jupiter; and World's live 5-minute, 15-minute and 1-hour SOL rounds above the chart |
+| 2 | In the order ticket on the right, drag **leverage to 20x** and type a **size of 100** (USD) | The card "Liq odds through Fed" appears: on Dec 8 it read **Severe, 61%** through the hold, "The release adds +2.0%" (7.3% in its 90-minute window against 5.3% quiet), the vol it used ("121% live vol (Phoenix 1-min EWMA) · model 2.1.0") and **Fix my odds** |
+| 3 | Open **[a live Phoenix wallet](https://brace-market.vercel.app/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH)** (`J7cQ…NbrH`, read-only) | Equity, a 7-day PnL chart, and 14 open positions, each with its odds through the next release that moves it |
+| 4 | Open **[Neutralize on its SOL position](https://brace-market.vercel.app/w/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH/n/SOL-0?e=fed-2026-12-09)** | Four plays with odds before and after. Hedge shows a live World quote ("Hedge: the Fed's decision is “50+ bps increase” for $…"), re-quoted every 5 seconds. **Connect wallet** is the only way to act |
+| 5 | Open **[the Fed event page](https://brace-market.vercel.app/e/fed-2026-12-09)** | World's `WXFEDTARGET-26DEC` brackets with live prices, "Hedge your book through it", and the 115 Phoenix markets it moves |
+| 6 | Open **[the liquidation board](https://brace-market.vercel.app/board)** | Open interest by market, the next release, and modeled odds at 5x, 10x and 20x for longs and shorts |
+| 7 | Open **[Accuracy](https://brace-market.vercel.app/calibration)** | The backtest: 62 releases, quoted against touched by bucket, with sample sizes and 95% intervals |
+| 8 | Run `curl -s "https://brace-market.vercel.app/api/v1/odds?symbol=SOL&side=long&leverage=20" \| jq '{holdThrough, window, quiet, risk, inputs}'` | The same number as JSON, with every model input (`volSource: "realized"`, `modelVersion: "2.1.0"`) |
+
+To sign anything you need a wallet. Buying on World needs a non-restricted
+region (World's list, enforced on the server). No step above needs either.
+
+## Architecture
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-dark.svg">
+  <img alt="Brace system architecture: traders, agents, odds data and calendars feed a Next.js app on Vercel, which reads Phoenix, World and Solana RPC and runs the Timeout program on devnet" src="docs/diagrams/architecture.svg">
+</picture>
+
+Source: [`docs/diagrams/architecture.excalidraw`](docs/diagrams/architecture.excalidraw)
+(open it at [excalidraw.com](https://excalidraw.com) to edit).
+
+- **No keys held.** Reads are public. Every write is a transaction built and
+  simulated on the server, then signed in the trader's wallet. The Timeout
+  program is the only part that acts on its own, and only inside the bounds
+  the trader signed.
+- **No visitor waits on an upstream.** Pages render a cached shell in about
+  50 ms, and data streams in from a stale-while-revalidate cache that every
+  instance shares ([PERF.md](docs/PERF.md)).
+- **One engine.** The trade ticket, the wallet view, the board, the receipts,
+  the API, the Blink and Brace AI all call the same `lib/odds`.
+
+### The data pipeline
+
+```mermaid
+flowchart TD
+  subgraph Sources["Sources, all public"]
+    direction LR
+    PX["Phoenix REST and WebSocket<br/>markets · trader state · candles"]
+    GTI["Phoenix Global Trader Index<br/>on chain, read by RPC"]
+    WD["World API and<br/>price websocket"]
+    CR["Jupiter · Polymarket<br/>Hyperliquid"]
+    CAL["BLS · Fed · BEA<br/>calendars, earnings"]
+  end
+  subgraph Brace["Brace on Vercel"]
+    direction LR
+    VOL["EWMA vol<br/>lib/phoenix/vol.ts"]
+    SLATE["Release slate<br/>lib/calendar"]
+    CROWD["Crowd odds, labelled data<br/>lib/crowd"]
+    ODDS(["Liq-odds engine<br/>lib/odds"])
+    SCAN["Venue scan, receipts<br/>lib/receipts"]
+    RELAY["World relay<br/>one socket to SSE"]
+  end
+  subgraph Out["Where it shows up"]
+    direction LR
+    UI["Pages"]
+    API["/api/v1 JSON"]
+    AI["Brace AI"]
+    BL["Blink, embed"]
+    MEMO["Solana memo<br/>hash of frozen quotes"]
+  end
+  PX --> VOL --> ODDS
+  CAL --> SLATE --> ODDS
+  CR --> CROWD --> ODDS
+  GTI --> SCAN
+  ODDS --> SCAN
+  WD --> RELAY
+  ODDS --> UI & API & AI & BL
+  RELAY --> UI
+  SCAN --> MEMO
+```
+
+### From a position to a hedge
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/risk-to-hedge-dark.svg">
+  <img alt="User flow: connect or open a wallet, read Phoenix positions, find the next release, price liq odds, decide, choose Timeout, Shield, Hedge or Floor, sign in your own wallet, land on Solana, get a receipt" src="docs/diagrams/risk-to-hedge.svg">
+</picture>
+
+Source: [`docs/diagrams/risk-to-hedge.excalidraw`](docs/diagrams/risk-to-hedge.excalidraw).
+
+### The trade and hedge sequence
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor T as Trader and wallet
+  participant UI as Brace ticket
+  participant API as Brace server
+  participant PX as Phoenix
+  participant W as World
+  participant SOL as Solana
+  T->>UI: Open Neutralize on a position
+  UI->>API: Seed: account, market, live book, model
+  API-->>UI: Odds now and after each play
+  alt Timeout or Shield (Phoenix)
+    UI->>API: POST /api/trade/build
+    API->>PX: Rise SDK packet: reduce-only order or collateral transfer
+    API->>SOL: simulateTransaction
+    API-->>UI: Unsigned transaction and its simulation
+    T->>UI: Sign in own wallet
+    UI->>API: POST /api/trade/send
+    API->>SOL: Send, rebroadcast until confirmed
+    API-->>UI: Confirmed, with the Solscan link
+  else Hedge or Floor (World)
+    UI->>API: POST /api/world/quote, then /api/world/order
+    API->>W: Re-quote for this wallet, region gate, slippage check
+    W-->>API: Unsigned order transaction
+    API-->>UI: Transaction and a 2-minute HMAC token
+    T->>UI: Sign in own wallet
+    UI->>API: POST /api/world/submit
+    API->>API: Check token, exact bytes, ed25519 signature
+    API->>W: Lander sendTransaction
+    W->>SOL: Land
+    UI->>API: GET /api/world/confirm, every second
+    API-->>UI: Confirmed, with the Solscan link
+  end
+```
+
+## How Brace uses Solana, Phoenix, World and Jupiter
+
+| Integration | What Brace uses, concretely | Code | Docs |
+|---|---|---|---|
+| **Phoenix perps** (venue) | REST: `/v1/trader/state/{owner}`, `/v1/markets/stats/latest`, `/v1/candles_v2/{symbol}`, `/v1/view/exchange/keys`; the WebSocket for the live book and tape. Program `EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih`. Orders and collateral transfers built with the Rise SDK, simulated, then signed by the trader. Margin math from Phoenix's tiers (maintenance at half of initial) | `lib/phoenix`, `lib/trade`, `lib/terminal` | [PHOENIX.md](docs/PHOENIX.md), [TRADE.md](docs/TRADE.md) |
+| **Phoenix Global Trader Index** (on chain) | An on-chain red-black tree of every active trader, decoded in `discovery.ts`; owners resolved with `getMultipleAccounts` (32-byte `dataSlice` at offset 56). This is how the board and receipts cover the whole venue with no wallet list | `lib/receipts/discovery.ts` | [RECEIPTS.md](docs/RECEIPTS.md) |
+| **Phoenix delegated orders** (on chain) | The Timeout program creates a Phoenix permission (PDA `["permission", authority, delegate]`, bit 13 `POSITION_AUTHORITY`: trade, never withdraw), then CPIs `PlaceMarketOrderDelegated` to cut and restore. Tested against Phoenix's real mainnet binary | `programs/timeout` | [TIMEOUT.md](docs/TIMEOUT.md) |
+| **World** (venue) | REST `api.world.xyz` (rounds `WX{ASSET}{5,15,60}M`, the Fed market `WXFEDTARGET-26DEC`, positions), the price websocket `wss://api.world.xyz/api/v1/ws` relayed as SSE, quote API `/order`, Lander `sendTransaction`. Outcome tokens settle in CASH; rounds settle on the Chainlink 60-second average. The API key stays on the server | `lib/world`, `app/api/world` | [WORLD.md](docs/WORLD.md) |
+| **Jupiter Prediction Markets** (odds data) | `api.jup.ag/prediction/v1` `/events/search` and `/events/{id}?includeMarkets=true`, the first source of the crowd's odds (Polymarket's books on Solana). Labelled as data, never bought | `lib/crowd/jupiter.ts` | [DATA.md](docs/DATA.md) |
+| **Jupiter Perps** (read-only) | A wallet's Jupiter Perps positions, priced by the same engine from Jupiter's own liquidation price | `lib/venues` | [DATA.md](docs/DATA.md) |
+| **Solana memo** (on chain) | `brace:quotes:v1:<eventId>:<sha256>`: the hash of every frozen quote, sent before the release; the receipt page re-hashes the committed JSON in the browser and checks it against the chain | `lib/receipts/commit.ts` | [RECEIPTS.md](docs/RECEIPTS.md#committed-on-solana) |
+| **Solana Actions (Blink)** | `/actions.json` and `/api/actions/odds`: a wallet's liq odds, a one-tap reduce-only cut and a World hedge, rendered by wallets and X | `app/api/actions` | [BLINKS.md](docs/BLINKS.md) |
+| **Wallets** | Privy (email, Google, X, with an embedded Solana wallet) and Wallet Standard (Phantom, Solflare, Backpack). `solana:signTransaction` only; Brace never holds a key | `lib/wallet`, `lib/auth` | [TRADE.md](docs/TRADE.md) |
+
+**Why it belongs on Solana.** The position and its hedge live on the same
+chain, in the same wallet, settled in seconds: a Phoenix perp and a World
+outcome token can be bought minutes before a print and unwound minutes
+after. Phoenix's trader state and trader index are public on chain, so the
+risk of the whole venue can be priced without anyone's permission. Phoenix's
+delegated orders let a small program act on a trader's behalf within bounds
+it enforces, which no custodial exchange allows.
+
+## The model: liq odds
+
+**Liq odds** = the modeled probability that the mark price **touches** a
+position's liquidation level, three ways: through the whole hold (now to the
+end of the next release's window, the headline), through the 90-minute
+release window, and against the same window on a quiet day. A fourth number
+is what the crowd's price ladders imply for the same level.
+
+```mermaid
+flowchart TD
+  POS["Phoenix position<br/>side · notional · collateral · margin mode"] --> DIST["Liquidation distance d<br/>long: d = (E − MM) / (N × (1 − m))"]
+  MARKS["Phoenix 1-minute and 15-minute marks"] --> VOL["Vol σ: EWMA, 3-day half-life, 30-day lookback<br/>config only when Phoenix has no data"]
+  HIST["2026 releases on Phoenix marks"] --> JUMP["Release jump J, fitted per market and kind<br/>×1.3 for touches, floor at half the prior"]
+  SLATE["Release slate: Fed · CPI · jobs · earnings"] --> WIN["Window T−30 to T+60<br/>hold: now to the end of the target window"]
+  DIST --> W90["90-minute window<br/>closed-form first passage, Simpson over the jump<br/>Student-t(4) as a variance mixture"]
+  VOL --> W90
+  JUMP --> W90
+  WIN --> W90
+  DIST --> HOLD["Hold-through<br/>seeded Monte Carlo, 20,000 Brownian-bridge paths<br/>a jump at every release on the way"]
+  VOL --> HOLD
+  JUMP --> HOLD
+  WIN --> HOLD
+  LAD["Crowd price ladders<br/>Polymarket · Hyperliquid"] --> CROWD["Crowd-implied touch vol<br/>same barrier formula, shown only if the ladder traded 10k+"]
+  DIST --> CROWD
+  W90 --> OUT["holdThrough · window · quiet · releaseAdds<br/>crowd · disagreement above 2×<br/>safe leverage at 1% and 5%<br/>every input and modelVersion 2.1.0"]
+  HOLD --> OUT
+  CROWD --> OUT
+  OUT --> BAND{"Risk band on holdThrough<br/>Low under 1% · Watch under 5%<br/>High under 25% · Severe above"}
+```
+
+**Acceptance case** (the brief's): a SOL long at 20x, isolated, maintenance
+2%, sits **3.061%** from liquidation. Through a 90-minute print window at
+70% vol and a 1.8% jump, the engine gives **9.69%** against **0.070%** on a
+quiet day. An independent 400,000-path simulation gave 9.64% and 0.068%
+([MODEL.md](docs/MODEL.md#4-acceptance-case-brief)).
+
+### What is live and what is modeled
+
+| Number | Live or modeled | Where it comes from |
+|---|---|---|
+| Positions, collateral, margin mode, Phoenix's own liquidation price | **Live** | Phoenix API, on-chain trader state |
+| Mark, book, tape, funding, open interest | **Live** | Phoenix REST and WebSocket |
+| World prices, rounds, Fed brackets, hedge quotes | **Live** | World API, relayed from World's websocket |
+| The crowd's odds (Jupiter, Polymarket, Hyperliquid) | **Live data**, labelled "Odds data" | Each source's public API, with read time |
+| Release dates and times | **Official** | BLS, Fed and BEA calendars; earnings dates from Phoenix's listings |
+| **Liq odds** (hold, window, quiet) | **Modeled**, labelled "Modeled" | `lib/odds`, model 2.1.0, inputs shown next to every number and in every API answer |
+| Volatility | **Estimated** from live marks | EWMA of Phoenix marks (`volSource: "realized"`); config fallback says `"config"` |
+| Release jump sizes | **Fitted** on 2026 releases | `config/models.ts`; `jumpSource` says fitted, scaled, floor or prior |
+| Hedge payout sizing, worst case (3σ) | **Modeled** | `lib/trade/plays.ts` ticket math |
+| Backtest scores | **Historical replay**, never added to live counts | `pnpm backtest`, [BACKTEST.md](docs/BACKTEST.md) |
+
+### Calibration
+
+Every jobs, CPI and Fed release from Dec 2024 to Nov 2026 was replayed minute
+by minute, and each quoted level was checked against the real price path.
+Intervals resample whole releases (cluster bootstrap, 2,000 draws, fixed seed).
+
+| Source | Releases | Quotes | Touched / expected | Ratio (95% interval) |
+|---|---|---|---|---|
+| Binance spot, release windows | 62 | 3,224 | 102 / 92.2 | **1.11** (0.80–1.45) |
+| Phoenix mark, release windows | 32 | 2,482 | 45 / 49.3 | **0.91** (0.49–1.39) |
+
+| Quoted bucket | Binance: quoted → touched (n) | Phoenix: quoted → touched (n) |
+|---|---|---|
+| 1–5% | 2.2% → 2.6% (348) | 2.3% → 1.3% (233) |
+| 5–10% | 7.7% → 10.8% (241) | 7.4% → 7.8% (141) |
+| 10–25% | 17.5% → 18.1% (332) | 17.5% → 16.1% (174) |
+| 25–50% | 26.7% → 26.9% (26) | 26.3% → 25% (8) |
+
+Quiet windows still run hot (41 touched against 18 expected on Binance at
+config vol), so the "N× a quiet day" multiple is, if anything, high. Details,
+v1 → v2.1 and every caveat: [MODEL.md](docs/MODEL.md),
+[BACKTEST.md](docs/BACKTEST.md). Reproduce offline:
+`pnpm backtest --windows`.
+
+## On-chain proof
+
+Every action, signature and explorer link: **[docs/ONCHAIN.md](docs/ONCHAIN.md)**.
+Each was read back from public RPC on Dec 8 2026.
+
+| What | Network | Evidence | What it proves |
+|---|---|---|---|
+| Timeout program deployed, then upgraded by the same authority | devnet | Program [`tmoX8b…DG82`](https://explorer.solana.com/address/tmoX8b9HAnmzmJo936Khr4JMJ2QQFkeKBFgbVifDG82?cluster=devnet); deploy [`4fbXa2…hnTP`](https://explorer.solana.com/tx/4fbXa2NRpzhi4WkN6gvDZyytiSTdLa4TmwBt5A4Z6dWc7TVUBRfP2VuS8tAKLyVJ53YA9ubfwR2H7oqDStnshnTP?cluster=devnet), upgrade [`2CGoAB…4Mcc`](https://explorer.solana.com/tx/2CGoABLaoRXgfzNLafYBBLJ7B4GdYQgJz25oCJZBHZtuWbY6bA1cQHcahUA5cbCRLoy24RseUzgDjTdSEXg64Mcc?cluster=devnet) | The program builds, deploys and upgrades on a public cluster |
+| A trader arms a play with **one** signature | devnet | `Timeout.Arm` + `CreatePermission` + `SetPermission`: [`2HjGsT…B9P`](https://explorer.solana.com/tx/2HjGsTzyiUDW95M6HsE1nozuKSNtvSjyU6bYr9zhQFeuN42kS1RKFT1mRSxgKexTiXRAfdmP4sZKDznXYQPfpB9P?cluster=devnet) | Sign once, offline after |
+| A keeper cuts, then restores, within the program's bounds | devnet | Cut [`XRedzs…AqdC`](https://explorer.solana.com/tx/XRedzsz9gyioBdNwgvtumCmyQP4f9US8tZiwYQo9th7Cpj6iyHkY9aRTM8MtTj9aGwPwJsJaJviA2E55revAqdC?cluster=devnet), restore [`61gCUu…ZdH`](https://explorer.solana.com/tx/61gCUuTYK4RuHRojayJr48ixEvWLpBtR9jWDpwJGtG2Dm3aL3SP1QuUfW7Ug4tnmMfvLnkRt1sJhHkg8PaW4yZdH?cluster=devnet), close [`3qrXKc…mX6b`](https://explorer.solana.com/tx/3qrXKcZJeKZzA2C4pAviuRpWMehVxU763zkEBSpb9N3QRSnd12hsGtH9EHUSC89Pu5ugK8jZ2HScYgSzQ84zmX6b?cluster=devnet) | Permissionless keepers; the trader trusts the program, not the keeper |
+| A pre-signed, guarded reduce order on a durable nonce | devnet | `AdvanceNonce` + `Timeout.Guard` + order: [`5crDJC…HKmp`](https://explorer.solana.com/tx/5crDJCea28GmHQfAYga1w7H6sp5VYaVKLxkUcutJfRatJjDLT27DravBGhJamThfM8UWX28q3sfAVBZsrZCRHKmp?cluster=devnet) | The fallback that delegates nothing works |
+| The same plan on Phoenix's **real mainnet binary** | local validator | `pnpm timeout:fork`: PASS 17/17, twice; 6 fork tests re-run Dec 8 | The CPI into Phoenix's real program works |
+| Every Phoenix trader read from chain | mainnet, read-only | `curl -s https://brace-market.vercel.app/api/v1/venue/risk \| jq .coverage` → 139 traders, 568 positions, slot `478916816` (Dec 8) | Venue-wide coverage with no wallet list |
+| Frozen quotes committed by memo | mainnet | First scheduled Dec 8 12:30–13:10 UTC | **Pending**: no commitment has landed yet |
+| User trades relayed | mainnet | `/stats`: `phoenixOrders: 0`, `worldHedges: 0` (7 days to Dec 8) | None yet, and Brace does not claim any |
+
+Phoenix is not deployed on devnet, so the devnet runs trade against a stub
+venue ([`StbhWC…QLV6`](https://explorer.solana.com/address/StbhWC6a2vfDiTssZE3pnFW8jtcfeL6qWwKKeGSQLV6?cluster=devnet))
+that takes Phoenix's instructions; the fork tests cover Phoenix's real
+binary. The Timeout program is **not** on mainnet. Its mainnet plan, and
+what only mainnet can prove, are in [TIMEOUT.md](docs/TIMEOUT.md#mainnet-test-plan).
+
+## Testing proof
+
+| Suite | Count | Command | Runs in CI |
+|---|---|---|---|
+| Unit and integration (vitest) | **884 passed**, 11 skipped, 102 files | `pnpm test` | yes |
+| Typecheck and lint (zero warnings) | whole repo | `pnpm typecheck && pnpm lint` | yes |
+| Playwright end to end | **140** (70 tests × desktop and mobile) | `pnpm build && pnpm e2e` | yes |
+| Timeout program (Rust) | fmt, clippy `-D warnings`, 15 unit and property tests, SBPF v3 build | `SKIP_FORK=1 pnpm timeout:test` | yes ([timeout-program.yml](.github/workflows/timeout-program.yml)) |
+| Timeout fork tests on Phoenix's mainnet binary | 6 tests (arm 25,025 CU · cut 60,098 · restore 56,860) | `pnpm timeout:test` | no: needs network |
+| Mainnet-fork rehearsal | PASS 17/17, twice | `pnpm timeout:fork` | no |
+| Benchmarks | odds engine, parsers, receipts loop, World relay, alert fan-out | `pnpm bench` | no |
+
+Counts are from runs on Dec 8 2026. CI runs on every push to `main`:
+[Actions](https://github.com/builderbroxd/brace-market/actions).
+
+**Performance**, measured on the live deploy on Dec 8 2026
+([PERF.md](docs/PERF.md#10x-no-visitor-waits-on-an-upstream-shared-caches-across-instances--brace-frontend-10x)):
+
+| Route | TTFB | LCP, desktop / throttled phone | CLS, desktop / phone |
+|---|---|---|---|
+| `/` | 70 ms | 244 / 1564 ms | 0.000 / 0.001 |
+| `/app` | 70 ms | 236 / 1548 ms | 0.001 / 0.000 |
+| `/trade/SOL` | 51 ms | 740 / 1920 ms | 0.001 / 0.001 |
+| `/predictions` | 47 ms | 236 / 1608 ms | 0.001 / 0.000 |
+
+The odds engine prices one position through one release in **0.14 ms**
+(closed form, error under 1e-5 against a 16× finer grid).
+
+## For agents
+
+Brace is built to be read by agents as well as people.
+
+| Surface | Where | What it is |
+|---|---|---|
+| `llms.txt` | [`/llms.txt`](https://brace-market.vercel.app/llms.txt), [repo](llms.txt) | The map: what Brace is, every doc and endpoint, in [llmstxt.org](https://llmstxt.org) format |
+| `llms-full.txt` | [`/llms-full.txt`](https://brace-market.vercel.app/llms-full.txt), [repo](llms-full.txt) | The README, model, API, World, on-chain proof and judge review in one file |
+| Judge manifest | [`/.well-known/brace.json`](https://brace-market.vercel.app/.well-known/brace.json), [repo](docs/judge.json) | Every claim with its evidence links and a command to check it |
+| OpenAPI 3.1 | [`/openapi.json`](https://brace-market.vercel.app/openapi.json), [repo](docs/openapi.json) | The public read-only API, machine-readable |
+| `AGENTS.md` | [repo](AGENTS.md) | How to work in this repository: commands, layout, rules |
+| Brace AI | the **Ask AI** button | Claude with eight read-only tools over Brace's live data; it cannot trade ([AI.md](docs/AI.md)) |
+
+The public API is read-only, keyless and CORS-open (`Access-Control-Allow-Origin: *`):
+
+```bash
+# liq odds for a hypothetical 20x SOL long through the next release that moves SOL
+curl -s "https://brace-market.vercel.app/api/v1/odds?symbol=SOL&side=long&leverage=20" \
+  | jq '{event: .event.id, holdThrough, window, quiet, risk: .risk.label, vol: .inputs.volSource}'
+# → {"event":"fed-2026-12-09","holdThrough":0.6071,"window":0.07059063,"quiet":0.0509263446,"risk":"Severe","vol":"realized"}  (Dec 8, 08:50 UTC)
+
+# a wallet's Phoenix positions and odds through every release it is exposed to
+curl -s "https://brace-market.vercel.app/api/v1/wallet/J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH" \
+  | jq '{positions: (.positions | length), events: [.events[].id]}'
+# → {"positions":14,"events":["fed-2026-12-09","cpi-2026-12-10","earnings-mu-2026-12-17"]}
+
+# every Phoenix market with its next release and odds at 5x, 10x, 20x and max
+curl -s "https://brace-market.vercel.app/api/v1/markets" | jq '.count'
+# → 115
+
+# the upcoming release slate
+curl -s "https://brace-market.vercel.app/api/v1/events" | jq '[.events[:3][] | {id, kind, releaseAt}]'
+# → [{"id":"fed-2026-12-09","kind":"fomc","releaseAt":"2026-12-09T19:00:00.000Z"},{"id":"earnings-avgo-2026-12-09",…},{"id":"cpi-2026-12-10",…}]
+```
+
+Every endpoint, parameter and field: [docs/API.md](docs/API.md).
+
+## Why it matters
+
+- **For traders:** the moment a leveraged position is most likely to die is
+  on a calendar. Brace turns that calendar into a number per position, and
+  the number into an action that costs cents (a Timeout cut is a Phoenix
+  taker fee) or a premium the trader can see before signing (a World hedge).
+- **For Solana:** it joins the two things this hackathon is about. Perps
+  traders get a reason to hold prediction-market tokens, and prediction
+  markets get a buyer who is hedging, not betting.
+- **For venues and wallets:** fewer surprise liquidations is better
+  retention. The same number ships as an API, an embed card and a Blink, so
+  a wallet can show it in its perps tab without building a model.
+- **For trust:** the quotes are frozen and committed on chain before each
+  release and scored in public after, so the number has to earn its keep.
+
+## Business model
+
+These are plans; nothing here earns revenue today.
+
+| Stream | How | What exists |
+|---|---|---|
+| Fee on hedges | A platform fee on World orders placed from Brace | World's order API takes a fee account (`WORLD_FEE_ACCOUNT`, `WORLD_FEE_SCALE`); off unless set |
+| Builder fee on protective orders | A few basis points on Timeout and Shield orders | Priced into the ticket's cost line (`builderFeeBps` in `lib/trade/plays.ts`) |
+| Licensing the engine | API, embed and Blink for wallets and perps front ends | The public API, embed and Blink are live; no partner yet |
+
+## Roadmap
+
+From the in-app changelog (`app/_lib/changelog.ts`), which links each live
+item to the commit that shipped it.
+
+| When | What |
 |---|---|
-| `/` | Landing: what Brace is, on live data. Next release and a live dashboard, live marks ticker, World's live SOL rounds, sourced liquidation stats with live odds, top markets, the week ahead, how it works, an interactive leverage vs liq-odds explainer, self-custody, data sources, proof, roadmap, FAQ |
-| `/app` | App home: the next high-impact event with the crowd's odds and how it moves Phoenix markets, breaking moves, the markets most at risk into the next print, markets to watch, the week ahead |
-| `/events`, `/e/[id]` | The fixture list: the next two weeks as a heat calendar you can pick a day from, the next high-impact event opened up, and every event (macro, rates, earnings, crypto, commodities, politics, sports) with its crowd and forecast, the markets it moves and their liq odds at 5x, 10x, 20x or max; a row opens into its analysis (past releases, open interest riding in, one line on what it means). One event with crowd odds and their day's move, how BTC, ETH and SOL moved after past releases, its impact on every market at 5x–max, the board and your positions |
-| `/markets`, `/markets/[symbol]` | Every Phoenix perp: sortable table with sparklines, watchlist, asset-class tabs and event risk; a market's chart with releases and liq lines marked |
-| `/trade/[market]` | The trade terminal: live chart with releases on the axis, book and tape, order ticket with liq odds through the next release, positions and orders, funds; for SOL, BTC, ETH, HYPE and XRP, World's live Up/Down rounds under the chart, buyable in the wallet |
-| `/predictions` | World first (the SOL rounds and the Fed market), then the crowd's odds on every event that moves a Phoenix perp, labelled as odds data |
-| `/portfolio` | Your Phoenix account, live: equity, PnL chart (24h/7d/30d), positions with next-event odds, open orders, event risk, balances, trade/funding/order history, transfers; deposit, withdraw and transfer |
-| `/w/[address]` | The same portfolio for any wallet, read-only |
-| `/w/[address]/n/[pos]` | The Neutralize ticket: Timeout, Shield, Hedge, Floor |
-| `/board` | Liquidation board: where leverage breaks into the next release, and the pre-print snapshot of Phoenix OI at risk |
-| `/receipts`, `/r/[id]` | What was quoted before each release and what happened |
-| `/calibration` | Accuracy: the live tally, and the 2026 backtest until it has data |
-| `/alerts` | A heads-up before a release moves your positions |
-| `/terms` | Terms and privacy (`#privacy`) |
+| Judging week (Dec 8–15) | A receipt after every high-impact release, with quotes committed on Solana before each one ([JUDGING-WEEK.md](docs/JUDGING-WEEK.md)); the Blink signed off in Solflare, Phantom and Backpack; World sports positions with a one-tap cash out |
+| After judging | Timeout on mainnet: sign once, a keeper cuts and restores; a wallet embed pilot inside a perps tab |
+| Next | Odds on other Solana perps venues (Jupiter Perps is already priced, read-only); cross-margin correlation, so a correlated book is priced as one |
 
-## Quick start
+## Limitations
+
+Stated plainly, so nobody has to find them.
+
+- **No user trade relayed on mainnet yet.** The buy and order paths are built,
+  simulated and tested against live quotes, but `/stats` shows 0 Phoenix
+  orders and 0 World hedges relayed by Brace in the seven days to Dec 8.
+- **Timeout's sign-once program is on devnet only.** On mainnet today each
+  Timeout leg is a Phoenix order the trader signs when it is due.
+- **No memo commitment has landed yet.** The first is scheduled for Dec 8.
+- **Liq odds are modeled.** One price moves at a time, so a cross book with
+  correlated positions is riskier than shown (and labelled so). Funding and
+  the liquidation fee are ignored over 90 minutes. Quiet windows run hotter
+  than the model.
+- **The backtest is a backtest.** Prints are clustered: one release is one
+  draw for every position. Eleven releases per kind in 2026 cannot settle the
+  jump sizes.
+- **World is region-gated.** Buying is refused from World's restricted
+  regions, enforced on the server.
+- **Usage is small:** 2 wallets and 695 quotes in the seven days to Dec 8
+  (`/stats`).
+
+## People who said this should exist
+
+Each quote was checked word for word against its source on Dec 8 2026. None
+of them is about Brace, and none endorses it. Requests for Startups entries
+are the Foundation's write-ups of each speaker's request, not transcripts.
+
+| Who | What they said | Source |
+|---|---|---|
+| Solana Foundation | Perpetuals: "…margin and risk engines, liquidations and keepers…"; Infrastructure: "…risk dashboards…" | [Perps & Prediction Markets hackathon brief](https://hackathons.solana.com/hackathons/perps-and-prediction-markets), Dec 2026 |
+| Solana Foundation | "We also welcome teams building complementary infrastructure and products to perps: frontend integrations, vaults, structured products, aggregators, advanced trading interfaces…" | [Build Fully Onchain Perps on Solana](https://solana.com/news/build-onchain-perps), Jun 1 2026 ([source](https://github.com/solana-foundation/solana-com/blob/main/apps/media/content/posts/build-onchain-perps.mdx)) |
+| Solana Foundation, on Toly's request | "…grow Solana's share of perpetual trading and keep expanding across other markets." | [Request for Startups: Perps and onchain trading](https://solana.com/request-for-startups#perps-and-onchain-trading), Nov 9 2026 ([source](https://github.com/solana-foundation/solana-com/blob/main/apps/web/public/request-for-startups.md)) |
+| Solana Foundation, on Kyle Samani's request | "Fans managing many positions have a specific workflow that a general trading screen does not fully serve." | [Request for Startups: Game-day mode for prediction markets](https://solana.com/request-for-startups#prediction-markets), Nov 9 2026 |
+| Will Owens, Galaxy Research | "A trader long ETH perp going into a Fed meeting has historically had two choices: reduce the position or accept the binary exposure. HIP-4 introduces a third option which is to buy a YES or NO contract on the event itself in the same margin account." | [The Race to Trade Everything](https://www.galaxy.com/insights/research/hyperliquid-hip-4-prediction-markets-polymarket-kalshi-analysis), Jun 9 2026 |
+| Will Owens, Galaxy Research | "Even if a trader's long-run thesis or hedge is directionally correct, coordinated squeezes can trigger forced liquidations before the hedged event occurs." | [The Shape of Prediction Markets to Come](https://www.galaxy.com/insights/research/prediction-markets-leverage-ai-agents-defi), Jan 19 2026 |
+| Vitalik Buterin (X post, via Decrypt), on prediction markets in general | "…we should try harder to push them into a totally different use case: hedging, in a very generalized sense…" | [Decrypt](https://decrypt.co/358165/vitalik-buterin-hedging-on-prediction-markets-could-replace-fiat-currency), Feb 16 2026 |
+| Drift, a Solana perps DEX (2024) | "Create hedged positions by going long on a prediction market while simultaneously shorting Bitcoin." | [Introducing BET](https://web.archive.org/web/20240829153611/https://www.drift.trade/updates/introducing-bet-the-first-capital-efficient-prediction-market-on-solana) (archived), Aug 19 2024 |
+| Carlos Guzman, GSR (via Decrypt) | "[These levels of leverage] create the potential for a cascade dynamic. People take significant leverage that might seem individually rational," | [Are Perps and Leverage Creating Systemic Risk?](https://decrypt.co/344452/are-perps-leverage-creating-systemic-risk-crypto-markets), Oct 15 2025 |
+| Jia, Moallemi, Wang and Zeng (Stanford, Columbia) | "Forced liquidations impose a $344 million loss on front-end traders, against which auto-deleveraging returns $118 million." | [Who Loses and Why? (AFT 2026)](https://drops.dagstuhl.de/storage/00lipics/lipics-vol395-aft2026/LIPIcs.AFT.2026.36/LIPIcs.AFT.2026.36.pdf) |
+| Phoenix | "Always monitor your maintenance margin and account health to avoid liquidation." | [Risk Warning](https://docs.phoenix.trade/phoenix/margin-and-risk/risk-warning), Phoenix docs |
+| Hyperliquid | "Outcomes bring non-linearity, dated contracts, and an alternative form of derivative trading that does not involve leverage or liquidations." | [HIP-4: Outcome markets](https://hyperliquid.gitbook.io/hyperliquid-docs/hyperliquid-improvement-proposals-hips/hip-4-outcome-markets), Hyperliquid docs |
+| CoinGlass (via PYMNTS, citing Bloomberg) | "…the largest liquidation event in crypto history…": more than $19 billion and 1.6 million traders after the Oct 10 2025 tariff news | [PYMNTS](https://www.pymnts.com/cryptocurrency/2025/tariffs-trigger-record-19-billion-in-crypto-liquidations/), Oct 12 2025 |
+
+How each was read, and what was left out: [docs/PROOF-REFERENCES.md](docs/PROOF-REFERENCES.md).
+
+## Repository map
+
+| Path | Owns |
+|---|---|
+| `app/` | Next.js 16 App Router pages; shared shell in `app/_components/shell/` and `app/_components/SiteHeader.tsx`, tokens and components in `app/globals.css` |
+| `lib/types.ts` | Shared domain types (Position, Market, Tier, EventDef, LiqOdds, Receipt) |
+| `app/api/v1/` | Public read-only JSON API ([API.md](docs/API.md), [openapi.json](docs/openapi.json)) |
+| `app/api/world/`, `app/api/trade/`, `app/api/timeout/` | World quote, order, submit and confirm; Phoenix build and send; Timeout arm and plays |
+| `app/api/actions/`, `app/actions.json` | The Solana Action (Blink) ([BLINKS.md](docs/BLINKS.md)) |
+| `app/api/ai/chat/`, `lib/ai/` | Brace AI: read-only tools, the Claude tool loop, limits ([AI.md](docs/AI.md)) |
+| `lib/odds/` | The liq-odds engine: liquidation distance, touch probability, hold Monte Carlo, solvers ([MODEL.md](docs/MODEL.md)) |
+| `config/models.ts` | Model assumptions: vols, jump sizes, the window, `MODEL_VERSION` |
+| `lib/phoenix/` | Typed Phoenix client: trader state, markets, tiers, candles, EWMA vol ([PHOENIX.md](docs/PHOENIX.md)) |
+| `lib/world/` | World client, Up/Down rounds, the price relay, quotes, order tokens, Lander submit ([WORLD.md](docs/WORLD.md)) |
+| `lib/crowd/`, `lib/calendar/`, `lib/events/`, `lib/reactions/`, `lib/venues/` | Odds data, the release calendar and slate, past reactions, other venues' positions ([DATA.md](docs/DATA.md)) |
+| `lib/markets/` | The venue-agnostic odds engine (a dormant Kalshi ticket, off by default) and the region gate ([MARKETS.md](docs/MARKETS.md)) |
+| `lib/receipts/` | Venue scan, snapshots, memo commitments, receipts and the tally ([RECEIPTS.md](docs/RECEIPTS.md)) |
+| `lib/backtest/`, `scripts/backtest.mts`, `docs/calibration/` | The two-year backtest and its committed dataset ([BACKTEST.md](docs/BACKTEST.md)) |
+| `lib/trade/`, `lib/wallet/`, `lib/terminal/` | Neutralize plays, simulate-first transactions, wallet connect, the trade terminal ([TRADE.md](docs/TRADE.md)) |
+| `lib/timeout/`, `programs/timeout/`, `programs/stub-venue/` | The Timeout program (Pinocchio, SBPF v3), its client and keeper, and the devnet Phoenix stand-in ([TIMEOUT.md](docs/TIMEOUT.md)) |
+| `lib/alerts/` | Pre-release alerts by web push, email and Telegram ([MARKETS.md](docs/MARKETS.md#alerts)) |
+| `e2e/` | Playwright suites, desktop and mobile |
+| `lib/agent/`, `llms.txt`, `docs/judge.json`, `docs/openapi.json` | The agent surface, copied into `public/` by `pnpm llms` |
+| `docs/` | Everything above, plus design, brand, perf, the judge review, and screens of every page in `docs/screens/` |
+
+## Run it locally
 
 ```bash
 pnpm install
 pnpm dev            # http://localhost:3000
 ```
 
-No keys are needed to run it locally. With no `.env` at all, every page renders from live public data:
-- Phoenix markets, trader state and candles;
-- the BLS, Fed and BEA calendars;
-- Jupiter, Polymarket and Hyperliquid odds data.
+No keys are needed. With no `.env` at all, every page renders from live
+public data: Phoenix markets, trader state and candles; the BLS, Fed and BEA
+calendars; and Jupiter, Polymarket and Hyperliquid odds. Keys only turn on
+writes and outbound paths, and each shows its empty or "off" state without
+one:
 
-`WORLD_API_KEY` (server only, in `.env.local`; never a `NEXT_PUBLIC_` variable) turns on World: the rounds cards, live prices and buying. Without it the World cards are not rendered.
+| Variable | Turns on |
+|---|---|
+| `WORLD_API_KEY` (server only) | World: the rounds cards, live prices, Hedge and Floor quotes. Without it the World cards are not rendered |
+| `BRACE_ATTEST_SECRET` | Buying on World (residence check and order tokens) |
+| `NEXT_PUBLIC_PRIVY_APP_ID` | Sign-in with email, Google or X; without it the header connects a wallet directly (Wallet Standard) |
+| `BRACE_AI_ENABLED`, `ANTHROPIC_API_KEY` | Brace AI |
+| `BLOB_READ_WRITE_TOKEN`, `CRON_SECRET`, `SOLANA_RPC_URL`, `BRACE_COMMIT_SECRET_KEY` | Receipts, the board and memo commitments ([JUDGING-WEEK.md](docs/JUDGING-WEEK.md)) |
+| `RESEND_API_KEY`, `TELEGRAM_BOT_TOKEN`, VAPID keys | Alerts |
 
-Any Phoenix wallet can be viewed read-only. Sign-in needs `NEXT_PUBLIC_PRIVY_APP_ID` (see below); without it, the header falls back to a Wallet Standard connect.
+The full list is in [`.env.example`](.env.example). Brace AI is off unless
+`BRACE_AI_ENABLED` is set ([AI.md](docs/AI.md)).
 
-Keys only turn on the write and outbound paths:
-- Blob storage for receipts and the board;
-- push, email and Telegram alerts;
-- the Timeout keeper.
+### Sign-in (Privy)
 
-Without a key, each of those shows its empty or "pending" state instead of failing.
+Sign-in and wallets run on [Privy](https://www.privy.io): email, Google or X,
+an embedded Solana wallet created for users who don't have one, and Phantom,
+Solflare or Backpack as sign-in or linked wallets. The SDK loads only when
+someone presses **Sign in** or already has a session, so read-only pages never
+download it. Brace never holds keys and never needs the Privy app secret.
 
-## Sign-in (Privy)
-
-Sign-in and wallets run on [Privy](https://www.privy.io): email, Google or X, an embedded Solana wallet created for users who don't have one, and Phantom, Solflare or Backpack as sign-in or linked wallets. The SDK loads only when someone presses **Sign in** or already has a session, so read-only pages never download it. Brace never holds keys and never needs the Privy app secret: every transaction is approved by the user in Privy's confirmation screen or their own wallet.
-
-To turn it on:
 1. Create an app at [dashboard.privy.io](https://dashboard.privy.io) (one per environment if you like).
 2. **Login methods:** enable Email, Google, Twitter (X) and External wallets.
-3. **Wallets › Embedded wallets:** enable **Solana**, creation **on login for users without wallets**. Leave Ethereum off.
+3. **Wallets › Embedded wallets:** enable **Solana**, created **on login for users without wallets**. Leave Ethereum off.
 4. **Wallets › External wallets:** enable Solana wallets (Phantom, Solflare, Backpack).
-5. **Settings › Allowed origins (domains):** `http://localhost:3000` and `https://brace-beta.vercel.app` (plus any preview domain you use).
+5. **Settings › Allowed origins (domains):** `http://localhost:3000` and your deploy's domain (for this repo, `https://brace-market.vercel.app`), plus any preview domain you use.
 6. Copy the **App ID** into `NEXT_PUBLIC_PRIVY_APP_ID` (`.env.local` locally; Vercel › Project › Environment Variables for deploys) and redeploy.
 
-Without `NEXT_PUBLIC_PRIVY_APP_ID` the header's account button connects a browser wallet directly (Wallet Standard), so local development can still sign.
+Without `NEXT_PUBLIC_PRIVY_APP_ID` the header's account button connects a
+browser wallet directly (Wallet Standard), so local development can still sign.
 
-The site follows the Nebulink Framer template: tokens, type, components and section map are in [docs/DESIGN-FRAMER.md](docs/DESIGN-FRAMER.md). Screens of every page are in [docs/screens/](docs/screens/), named `<page>-<desktop|phone>.jpg`.
+### Commands
 
 | Command | What it does |
 |---|---|
 | `pnpm check` | typecheck + lint + unit tests (the pre-push gate) |
 | `pnpm test` | vitest unit tests |
-| `pnpm bench` | vitest benchmarks (odds engine, parsers, receipts loop, markets, alert fan-out, ticket repricing, World price relay, Jupiter parse) |
-| `pnpm receipts quote <event-id>` | quote the live Phoenix book for an event; `snapshot`, `settle`, `tick`, `calibration` run the loop ([docs/RECEIPTS.md](docs/RECEIPTS.md)) |
-| `pnpm backtest` | replay the liq-odds engine on every CPI, jobs and Fed release since Dec 2024 and score it; `--windows` re-quotes the committed window paths with the current model, offline ([docs/BACKTEST.md](docs/BACKTEST.md)) |
-| `pnpm build && pnpm e2e` | production build + Playwright smoke (desktop + mobile) |
-| `pnpm brand` | regenerate the favicons, app icons, badge, bare marks and lockups from `app/_lib/brand.ts` ([docs/BRAND.md](docs/BRAND.md)) |
+| `pnpm build && pnpm e2e` | production build + Playwright (desktop and mobile) |
+| `pnpm bench` | benchmarks: odds engine, parsers, receipts loop, World relay, alert fan-out |
+| `pnpm backtest` | replay the engine on every CPI, jobs and Fed release since Dec 2024; `--windows` re-scores offline |
+| `pnpm receipts quote <event-id>` | quote the live Phoenix book for a release; `snapshot`, `settle`, `tick`, `calibration` run the loop |
+| `pnpm timeout:test` | the Timeout program: fmt, clippy, unit and property tests, SBF build, mainnet-binary fork tests |
+| `pnpm timeout:fork` | the mainnet test plan on a local validator running Phoenix's mainnet binary |
+| `pnpm world:mock` | a local World mock for development without a key |
+| `pnpm llms` | rebuild `llms-full.txt` and copy the agent files into `public/` (a test fails if they drift) |
+| `pnpm brand` | regenerate the favicons, app icons, badge, marks and lockups from `app/_lib/brand.ts` ([BRAND.md](docs/BRAND.md)) |
 | `node scripts/screens.mjs http://localhost:3000` | desktop and phone screenshots of every product route into `docs/screens/` (`BOOK=<address>` for the personalised views) |
-| `node scripts/measure-ui.mjs http://localhost:3000` | route budget against `pnpm start`: HTML, JS, CSS and font bytes, and LCP on a throttled phone ([docs/PERF.md](docs/PERF.md)) |
-| `node scripts/measure-10x.mjs <base> [route ...]` | TTFB, LCP, CLS (with the elements that shifted), load and bytes on a desktop and a throttled phone, live or local ([docs/PERF.md](docs/PERF.md)) |
+| `node scripts/measure-ui.mjs http://localhost:3000` | route budget against `pnpm start`: HTML, JS, CSS and font bytes, and LCP on a throttled phone ([PERF.md](docs/PERF.md)) |
+| `node scripts/measure-10x.mjs <base> [route ...]` | TTFB, LCP, CLS (with the elements that shifted), load and bytes on a desktop and a throttled phone, live or local |
 | `node scripts/audit-10x.mjs <base> <outDir> [route ...]` | each route at 1440, 1024 and 390: first-fold screens, horizontal overflow and layout shift over 5 s after load |
 
-## Layout
+## Pages
 
-| Path | Owns |
+| Route | What it is |
 |---|---|
-| `lib/types.ts` | Shared domain types (Position, Market, Tier, EventDef, LiqOdds, Receipt) |
-| `lib/phoenix/` | Typed Phoenix REST client: trader state, markets, tiers, mark prices |
-| `lib/odds/` | Liq distance (isolated + cross) and the touch-probability engine |
-| `lib/backtest/` | Past release times, window replay and cluster-bootstrap scoring behind `pnpm backtest`, and a typed reader for its output ([docs/BACKTEST.md](docs/BACKTEST.md)) |
-| `lib/events/` | The slate: scheduled releases, time zones, countdowns |
-| `lib/world/` | World, the prediction-market venue: typed client, Up/Down rounds, the price relay (one websocket, SSE fan-out), Hedge/Floor/Up/Down quotes, order tokens and Lander submit ([docs/WORLD.md](docs/WORLD.md)) |
-| `lib/crowd/` | The crowd's odds as data: Jupiter Prediction Markets, Polymarket, Hyperliquid ([docs/DATA.md](docs/DATA.md)) |
-| `lib/markets/` | Venue-agnostic odds engine (a dormant Kalshi ticket, off by default), geo gate ([docs/MARKETS.md](docs/MARKETS.md)) |
-| `lib/alerts/` | Opt-in pre-event alerts by web push, email and Telegram ([docs/MARKETS.md](docs/MARKETS.md#alerts)) |
-| `lib/receipts/` | Calibration loop: whole-exchange snapshot before each release, realized path and receipt after, the tally ([docs/RECEIPTS.md](docs/RECEIPTS.md)) |
-| `lib/trade/`, `lib/wallet/` | Neutralize plays (Timeout, Shield, Hedge, Floor), simulate-first Phoenix transactions, Wallet Standard connect ([docs/TRADE.md](docs/TRADE.md)) |
-| `app/` | Next.js App Router routes; shared shell: header in `app/_components/SiteHeader.tsx`, sidebar and phone tab bar in `app/_components/shell/`, tokens and components in `app/globals.css` |
-| `app/api/v1/` | Public read-only JSON API for embeds ([docs/API.md](docs/API.md)) |
-| `lib/ai/`, `app/api/ai/chat/` | Brace AI: read-only tools over Brace's live data, the Claude tool loop, limits and the streaming route ([docs/AI.md](docs/AI.md)) |
-| `docs/` | Brief, Phoenix API notes ([PHOENIX.md](docs/PHOENIX.md)), performance log ([PERF.md](docs/PERF.md)) |
+| `/` | Landing, on live data: the next release, a live dashboard, World's SOL rounds, liquidation stats, how it works, proof, roadmap |
+| `/app` | App home: the next high-impact release, the crowd's odds and how it moves Phoenix markets |
+| `/events`, `/e/[id]` | Every scheduled release as a fixture list and a two-week heat calendar; one page per release |
+| `/markets`, `/markets/[symbol]` | Every Phoenix perp with sparklines and event risk; a market's chart with releases and liq lines |
+| `/trade/[market]` | The trade terminal: chart with releases on the axis, book, tape, ticket with liq odds, World rounds |
+| `/predictions` | World first, then the crowd's odds on every release that moves a Phoenix perp, labelled as data |
+| `/portfolio`, `/w/[address]` | Your Phoenix account, or any wallet read-only: equity, PnL, positions with odds, histories |
+| `/w/[address]/n/[pos]` | The Neutralize ticket: Timeout, Shield, Hedge, Floor |
+| `/board` | Liquidation board: where leverage breaks into the next release, across all of Phoenix |
+| `/receipts`, `/r/[id]`, `/calibration` | Quotes frozen before each release and what happened; accuracy and the backtest |
+| `/alerts` | A heads-up before a release moves your positions |
+| `/embed/[address]` | The embed card for wallets |
+| `/terms` | Terms and privacy |
+
+## Docs
+
+| Doc | What it covers |
+|---|---|
+| [JUDGE-REVIEW.md](docs/JUDGE-REVIEW.md) | This repo scored as a judge would, every gap and how it was closed |
+| [ONCHAIN.md](docs/ONCHAIN.md) | Every on-chain action, signature and what it proves |
+| [brief.md](docs/brief.md) | The original product brief: pitch, problem, first user, the math (written before Kalshi was dropped) |
+| [MODEL.md](docs/MODEL.md), [BACKTEST.md](docs/BACKTEST.md) | The liq-odds model, its inputs, limits and calibration |
+| [API.md](docs/API.md), [openapi.json](docs/openapi.json) | The public API |
+| [PHOENIX.md](docs/PHOENIX.md), [WORLD.md](docs/WORLD.md), [DATA.md](docs/DATA.md) | Phoenix, World, and the odds data, calendar and venues |
+| [TRADE.md](docs/TRADE.md), [TIMEOUT.md](docs/TIMEOUT.md), [BLINKS.md](docs/BLINKS.md) | Neutralize, the Timeout program, the embed and Blink |
+| [RECEIPTS.md](docs/RECEIPTS.md), [JUDGING-WEEK.md](docs/JUDGING-WEEK.md) | The receipts loop, commitments, and the judging-week runbook |
+| [AI.md](docs/AI.md) | Brace AI: tools, grounding, safety |
+| [MARKETS.md](docs/MARKETS.md) | Alerts, Timeout restore links, the dormant venue-agnostic engine |
+| [PRODUCT-IA.md](docs/PRODUCT-IA.md), [DESIGN.md](docs/DESIGN.md), [DESIGN-FRAMER.md](docs/DESIGN-FRAMER.md), [DESIGN-REVIEW.md](docs/DESIGN-REVIEW.md), [BRAND.md](docs/BRAND.md) | Structure, design system, the design review, brand |
+| [PERF.md](docs/PERF.md) | Every performance measurement, with method |
+| [PROOF-REFERENCES.md](docs/PROOF-REFERENCES.md) | How each public quote was read |
+
+Brace shows modeled odds, not advice. Every transaction is the trader's own.
