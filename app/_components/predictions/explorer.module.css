@@ -31,14 +31,26 @@
 .strip > div:nth-child(5) {
   grid-column: 1 / -1;
 }
+/* Laptops: two rows of three (the figures, then venues, sources and freshness),
+   so no cell clips a chip or wraps a label; one row of six only where all six fit. */
 @media (min-width: 900px) {
   .strip {
-    grid-template-columns: 0.75fr 0.9fr 0.9fr 1.25fr 1.6fr 0.8fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .strip > div:nth-child(4),
   .strip > div:nth-child(5) {
     grid-column: auto;
   }
+}
+@media (min-width: 1360px) {
+  .strip {
+    grid-template-columns: 0.75fr 0.9fr 0.9fr 1.25fr 1.6fr 0.9fr;
+  }
+}
+.strip dt {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .strip > div {
   display: grid;
@@ -1356,16 +1368,8 @@ a.perpChip:hover {
 }
 
 /* Room for World's rounds card and odds strip while they stream (their live heights). */
-.worldRoundsWait {
-  min-height: 254px;
-}
 .worldStripWait {
   min-height: 62px;
-}
-@media (max-width: 899px) {
-  .worldRoundsWait {
-    min-height: 467px;
-  }
 }
 @media (max-width: 599px) {
   .worldStripWait {

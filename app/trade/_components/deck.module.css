@@ -1058,7 +1058,9 @@
 .skeleton {
   /* An empty aria-busy box: the motion layer's shimmer sweeps it (app/motion.css). */
   grid-area: deck;
-  height: 330px;
+  /* The deck's measured height at each width (risk bar, cards, the 14-day list),
+     so the market below does not jump when the deck streams in. */
+  height: 466px;
   border: 1px solid var(--hair);
   border-radius: 12px;
   background-color: var(--panel);
@@ -1101,7 +1103,7 @@
     display: none;
   }
   .skeleton {
-    height: 480px;
+    height: 673px;
   }
 }
 
@@ -1199,7 +1201,7 @@
     width: 42px;
   }
   .skeleton {
-    height: 470px;
+    height: 522px;
   }
 }
 
@@ -1261,4 +1263,18 @@
 }
 .worldOuts > li > .num {
   font-weight: 600;
+}
+
+/* The crowd card is as tall as the event card beside it: spread its spare
+   height between its blocks rather than leave one empty band over the footer. */
+.crowdCard {
+  justify-content: space-between;
+}
+.crowdCard > .cardFoot {
+  margin-top: 0;
+}
+@media (max-width: 480px) {
+  .skeleton {
+    height: 561px;
+  }
 }

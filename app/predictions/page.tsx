@@ -11,6 +11,7 @@ import { Ticker } from "../_components/motion/Ticker";
 import { nextWorldEventId, WorldOddsStrip } from "../_components/world/WorldOdds";
 import { world } from "@/lib/world/client";
 import { WorldRoundsServer } from "../_components/world/WorldRoundsServer";
+import { WorldRoundsWait } from "../_components/world/WorldRoundsWait";
 import { fmtAgo, fmtUsdCompact } from "../_lib/format";
 import { getPredictions, resolveGroups, type PredCard } from "../_lib/predictions";
 import { questionTrends } from "../_lib/predtrends";
@@ -117,7 +118,7 @@ async function Body() {
       {/* World first: where Brace trades. The odds below are data. */}
       <div className="stack" style={{ "--gap": "12px", marginBottom: 16 } as React.CSSProperties}>
         {/* Each slot holds the height of what lands in it, so the lead below does not jump (CLS 0.12 live). */}
-        <Suspense fallback={world().configured ? <div className={x.worldRoundsWait} aria-busy="true" /> : null}>
+        <Suspense fallback={world().configured ? <WorldRoundsWait asset="SOL" /> : null}>
           <WorldRoundsServer asset="SOL" />
         </Suspense>
         <Suspense fallback={nextWorldEventId(now) ? <div className={x.worldStripWait} aria-busy="true" /> : null}>

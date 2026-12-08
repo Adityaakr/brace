@@ -22,7 +22,7 @@
 .title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s-2);
   margin: 0;
   font-size: 15px;
   font-weight: 600;
@@ -39,7 +39,7 @@
   align-items: center;
   gap: 6px;
   min-width: 96px;
-  font-size: 12px;
+  font-size: var(--fs-small);
   white-space: nowrap;
   color: var(--text-3);
 }
@@ -52,7 +52,7 @@
 .out {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--s-3);
   margin-left: auto;
   min-width: 0;
 }
@@ -87,7 +87,7 @@
 }
 .roundIn {
   display: grid;
-  gap: 8px;
+  gap: var(--s-2);
   min-width: 0;
 }
 @container round (min-width: 400px) {
@@ -111,14 +111,14 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--s-2);
 }
 .win {
   font-size: 13px;
   font-weight: 600;
 }
 .left {
-  font-size: 12px;
+  font-size: var(--fs-small);
   color: var(--text-2);
 }
 .track {
@@ -153,7 +153,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas: "name pct" "name px";
   align-items: center;
-  column-gap: 8px;
+  column-gap: var(--s-2);
   row-gap: 2px;
   min-width: 0;
   min-height: 44px;
@@ -192,7 +192,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 11px;
+  font-size: var(--fs-label);
   font-variant-numeric: tabular-nums;
   opacity: 0.75;
 }
@@ -249,7 +249,7 @@
 }
 /* Compact (trade and event pages): a tighter frame; each round's container query decides its layout. */
 .wrap[data-compact] {
-  gap: 8px;
+  gap: var(--s-2);
   padding: 10px 12px;
 }
 .wrap[data-compact] .round {

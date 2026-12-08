@@ -10,9 +10,9 @@ import { EventDeck } from "../_components/EventDeck";
 import { Terminal } from "../_components/Terminal";
 import { TerminalSkeleton } from "../_components/TerminalSkeleton";
 import { WorldRoundsServer } from "../../_components/world/WorldRoundsServer";
+import { WorldRoundsWait } from "../../_components/world/WorldRoundsWait";
 import { world } from "@/lib/world/client";
 import { roundAsset } from "@/lib/world/updown";
-import t from "../_components/terminal.module.css";
 
 export async function generateMetadata({ params }: PageProps<"/trade/[market]">): Promise<Metadata> {
   const { market } = await params;
@@ -61,7 +61,7 @@ async function Body({ params }: Pick<PageProps<"/trade/[market]">, "params">) {
   // height while it streams, so the chart below does not jump when it lands.
   const asset = world().configured ? roundAsset(sym) : null;
   const worldCard = asset ? (
-    <Suspense fallback={<div className={t.worldWait} aria-busy="true" />}>
+    <Suspense fallback={<WorldRoundsWait asset={asset} compact />}>
       <WorldRoundsServer asset={asset} compact />
     </Suspense>
   ) : null;

@@ -1,7 +1,7 @@
 /* World's bracket picker on the Hedge / Floor ticket: radio cards with the crowd's odds as bars. */
 .picker {
   display: grid;
-  gap: 4px;
+  gap: var(--s-1);
   padding: 6px;
   border-radius: 10px;
   background: var(--surface-2);
@@ -10,7 +10,7 @@
 .pickerHead {
   padding: 2px 6px 4px;
   color: var(--text-3);
-  font-size: 11px;
+  font-size: var(--fs-label);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -118,11 +118,11 @@
 .mktMeta {
   margin: 0;
   color: var(--text-3);
-  font-size: 12px;
+  font-size: var(--fs-small);
 }
 .mkt {
   display: grid;
-  gap: 4px;
+  gap: var(--s-1);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -202,7 +202,7 @@
 /* ---------- the event page's Hedge section: numbered steps, then the buy ---------- */
 .hedge {
   display: grid;
-  gap: 16px;
+  gap: var(--s-4);
   padding: 18px;
   border-radius: 14px;
   background: linear-gradient(180deg, rgb(139 108 255 / 0.1), rgb(139 108 255 / 0.02) 60%);
@@ -210,7 +210,7 @@
 }
 .hedgeHead {
   display: grid;
-  gap: 4px;
+  gap: var(--s-1);
 }
 .hedgeKicker {
   color: #b9a6ff;
@@ -227,13 +227,13 @@
   margin: 0;
   max-width: 62ch;
   color: var(--text-2);
-  font-size: 13.5px;
+  font-size: var(--fs-body);
   line-height: 1.5;
 }
 .step {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--s-3);
   align-items: start;
 }
 .stepN {
@@ -249,7 +249,7 @@
 }
 .stepBody {
   display: grid;
-  gap: 8px;
+  gap: var(--s-2);
   min-width: 0;
   justify-items: start;
 }
@@ -275,7 +275,7 @@
 }
 .summary > div {
   display: grid;
-  gap: 4px;
+  gap: var(--s-1);
 }
 .summary strong {
   font: 650 24px/1 var(--font-head);
@@ -296,13 +296,13 @@
   grid-column: 1 / -1;
   margin: 6px 0 0;
   color: var(--text-soft);
-  font-size: 13.5px;
+  font-size: var(--fs-body);
 }
 .sumMeta {
   grid-column: 1 / -1;
   margin: 0;
   color: var(--text-3);
-  font-size: 12px;
+  font-size: var(--fs-small);
 }
 .residence {
   display: grid;
@@ -325,12 +325,12 @@
 }
 .fieldLabel {
   color: var(--text-2);
-  font-size: 12px;
+  font-size: var(--fs-small);
 }
 .check {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--s-2);
   color: var(--text-soft);
   font-size: 13px;
   line-height: 1.4;
@@ -342,11 +342,11 @@
 }
 .notes {
   display: grid;
-  gap: 4px;
+  gap: var(--s-1);
   margin: 0 0 0 36px;
   padding: 0 0 0 14px;
   color: var(--text-3);
-  font-size: 12px;
+  font-size: var(--fs-small);
   line-height: 1.5;
 }
 .hedgeAction {
