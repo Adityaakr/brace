@@ -52,3 +52,16 @@ describe("cluster mismatch errors", () => {
     expect(humanizeSimulationError({ err: "ProgramAccountNotFound" })).toMatch(/not on this network/);
   });
 });
+
+describe("wallet and relay failures seen on devnet (scripts/onchain-devnet.ts)", () => {
+  it("tells a wallet with no SOL to add some, not the raw RPC code", () => {
+    expect(humanizeSimulationError({ err: "InvalidAccountForFee" })).toMatch(/no SOL/);
+    expect(humanizeSimulationError({ err: "Transaction simulation failed: InvalidAccountForFee", logs: [] })).toMatch(/no SOL/);
+  });
+
+  it("names a wrong-wallet signature and an expired blockhash refused at send", () => {
+    const sig = "failed to send transaction: Transaction signature verification failure";
+    expect(humanizeSimulationError({ err: sig, logs: [sig] })).toMatch(/different wallet/);
+    expect(humanizeSimulationError({ err: "Blockhash not found", logs: ["Blockhash not found"] })).toMatch(/expired/);
+  });
+});

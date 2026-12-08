@@ -1,16 +1,20 @@
 import { flight } from "@ellipsis-labs/rise";
 import { flightEnabled, readTradeConfig } from "@/lib/trade/config";
 import { getDefaultDeps, TradeError } from "@/lib/trade/server/build";
-import { inspectSigned, sendAndConfirm, sendViaPhoenixOnboarding } from "@/lib/trade/server/send";
+import { checkSignatures, inspectSigned, relayExtraPrograms, sendAndConfirm, sendViaPhoenixOnboarding } from "@/lib/trade/server/send";
 import { getTransactionDecoder, getBase64Encoder } from "@solana/kit";
 import { clientKey, rateLimiter } from "@/lib/trade/server/validate";
 import { noteSignature } from "@/lib/stats/usage";
+import { timeoutNetwork } from "@/lib/timeout/network";
 
 export const maxDuration = 60;
 
 const limit = rateLimiter(15, 60_000);
 const config = readTradeConfig();
-const extra = new Set<string>(flightEnabled(config) ? [flight.FLIGHT_PROGRAM_ADDRESS as string] : []);
+const extra = relayExtraPrograms({
+  flightProgram: flightEnabled(config) ? (flight.FLIGHT_PROGRAM_ADDRESS as string) : null,
+  timeoutVenue: timeoutNetwork().venueProgramId,
+});
 
 /**
  * POST /api/trade/send
@@ -33,6 +37,7 @@ export async function POST(request: Request) {
   }
   try {
     const { signature } = inspectSigned(body.transaction, extra);
+    await checkSignatures(body.transaction);
     const lastValidBlockHeight = BigInt(body.lastValidBlockHeight);
     if (body.relay === "phoenix-onboard") {
       // The fee payer (first static key) is the trader authority being activated.

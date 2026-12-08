@@ -19,6 +19,10 @@ const BY_NAME: Record<string, string> = {
 const BY_TX_ERROR: Record<string, string> = {
   BlockhashNotFound: "The transaction expired before it landed. Rebuild and sign again.",
   AccountNotFound: "The fee payer has no SOL. Add a little SOL (about 0.01) to pay network fees.",
+  // What simulation returns for a wallet that has never held SOL (seen on devnet, Dec 8 2026).
+  InvalidAccountForFee: "This wallet has no SOL to pay the network fee. Add a little SOL (about 0.01) and try again.",
+  SignatureFailure:
+    "The transaction was signed by a different wallet than the one it was built for. Reconnect the wallet that owns this position and sign again.",
   InsufficientFundsForFee: "Not enough SOL to pay the network fee. Add about 0.01 SOL to this wallet.",
   InsufficientFundsForRent: "Not enough SOL to cover account rent for this step. Add about 0.01 SOL.",
   AlreadyProcessed: "This transaction already landed.",
@@ -27,6 +31,12 @@ const BY_TX_ERROR: Record<string, string> = {
 };
 
 const BY_LOG: [RegExp, string][] = [
+  // RPC errors that arrive as text (a refused sendTransaction), not as a structured `err`.
+  [/signature verification fail|invalid signature/i,
+    "The transaction was signed by a different wallet than the one it was built for. Reconnect the wallet that owns this position and sign again."],
+  [/blockhash not found/i, "The transaction expired before it landed. Rebuild and sign again."],
+  [/invalid ?account ?for ?fee|could not be used to pay fee/i,
+    "This wallet has no SOL to pay the network fee. Add a little SOL (about 0.01) and try again."],
   [/reduce[ _-]?only/i, "Reduce-only check failed: the position is already smaller than the cut. Refresh the ticket."],
   [/slippage|price limit|did not fill|not fully filled|min(?:imum)? .*fill/i,
     "Not enough liquidity inside your slippage cap. Raise the cap or cut a smaller size."],
@@ -37,6 +47,9 @@ const BY_LOG: [RegExp, string][] = [
     "The transaction ran out of compute. Try again; Brace will raise the limit."],
   [/market (?:is )?(?:paused|halted|closed|inactive)/i, "This market is not trading right now."],
 ];
+
+/** The fallback when nothing more specific is known. */
+export const SIMULATION_FAILED = "The simulation failed. Nothing was sent. Open details for the program logs.";
 
 export interface SimFailureInput {
   /** RPC `err` object or string. */
@@ -54,10 +67,10 @@ export function humanizeSimulationError({ err, logs, programErrorName, programEr
     const key = Object.keys(err)[0];
     if (key && BY_TX_ERROR[key]) return BY_TX_ERROR[key];
   }
-  const text = (logs ?? []).join("\n");
+  const text = [...(logs ?? []), ...(typeof err === "string" ? [err] : [])].join("\n");
   for (const [re, msg] of BY_LOG) if (re.test(text)) return msg;
   if (programErrorMessage) return `Phoenix rejected the transaction: ${programErrorMessage}.`;
-  return "The simulation failed. Nothing was sent. Open details for the program logs.";
+  return SIMULATION_FAILED;
 }
 
 /** Wallet adapters reject with assorted shapes; normalise the common ones. */

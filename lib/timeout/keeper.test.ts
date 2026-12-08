@@ -57,7 +57,9 @@ describe("describeSimError", () => {
   it("maps our custom codes to copy", () => {
     expect(describeSimError({ InstructionError: [2, { Custom: 6011 }] }, [])).toMatch(/^NoFill/);
     expect(describeSimError({ InstructionError: [2, { Custom: 1 }] }, [])).toBe("program error 1");
-    expect(describeSimError("AccountNotFound", ["Program x failed: boom"])).toBe("Program x failed: boom");
+    // AccountNotFound is the fee payer with no SOL: say so, as the trade flow does.
+    expect(describeSimError("AccountNotFound", ["Program x failed: boom"])).toMatch(/no SOL/);
+    expect(describeSimError({ InstructionError: [0, "InvalidAccountData"] }, ["Program x failed: boom"])).toBe("Program x failed: boom");
   });
 });
 

@@ -6,7 +6,7 @@
  * cure for dropped transactions under load) and bounds the RPC calls an
  * action can cost: at most ~2 per 1.5 s tick for up to 45 s.
  */
-import { getBase58Decoder, getBase64Encoder, getTransactionDecoder } from "@solana/kit";
+import { address, getBase58Decoder, getBase64Encoder, getPublicKeyFromAddress, getTransactionDecoder, verifySignature } from "@solana/kit";
 import type { RelayStatus } from "../types";
 import { humanizeSimulationError } from "../errors";
 import { TradeError } from "./errors";
@@ -26,6 +26,21 @@ export const ALLOWED_PROGRAMS = new Set([
 /** Flight (builder routing) is allowed once configured; checked by prefix-free id. */
 export function allowProgram(id: string): void {
   ALLOWED_PROGRAMS.add(id);
+}
+
+/**
+ * Programs this deployment relays beyond `ALLOWED_PROGRAMS`: Flight when a
+ * builder is configured, and the Timeout venue when it is not Phoenix. On
+ * devnet that venue is the stub (`programs/stub-venue`), because Phoenix has no
+ * devnet: an arm or a revoke carries its permission instructions, and without
+ * it the relay refused every devnet arm. Its address is Brace's own program
+ * key, so no one else can deploy a program there on any cluster.
+ */
+export function relayExtraPrograms(o: { flightProgram?: string | null; timeoutVenue: string }): Set<string> {
+  const extra = new Set<string>();
+  if (o.flightProgram) extra.add(o.flightProgram);
+  if (!ALLOWED_PROGRAMS.has(o.timeoutVenue)) extra.add(o.timeoutVenue);
+  return extra;
 }
 
 const MAX_TX_BYTES = 1232;
@@ -67,6 +82,26 @@ export function inspectSigned(base64: string, extraPrograms: ReadonlySet<string>
     }
   }
   return { signature: getBase58Decoder().decode(first) };
+}
+
+/** What a trader reads when the bytes were signed by another wallet. */
+export const WRONG_SIGNER =
+  "The transaction was signed by a different wallet than the one it was built for. Reconnect the wallet that owns this position and sign again.";
+
+/**
+ * Check every signature present against its signer's key. The relay sends with
+ * skipPreflight, and a validator silently drops a bad signature, so without
+ * this a wallet that signed as the wrong account left the trader waiting 45 s
+ * for "expired" (seen on devnet, Dec 8 2026). Empty slots are skipped: a
+ * co-signer such as Phoenix's onboarder signs after the trader.
+ */
+export async function checkSignatures(base64: string): Promise<void> {
+  const tx = getTransactionDecoder().decode(new Uint8Array(getBase64Encoder().encode(base64)));
+  for (const [signer, sig] of Object.entries(tx.signatures)) {
+    if (!sig || sig.every((b) => b === 0)) continue;
+    const key = await getPublicKeyFromAddress(address(signer));
+    if (!(await verifySignature(key, sig, tx.messageBytes))) throw new TradeError(WRONG_SIGNER, 400, "bad_signature");
+  }
 }
 
 /**

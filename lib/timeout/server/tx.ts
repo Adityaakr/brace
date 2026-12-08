@@ -22,6 +22,7 @@ import {
 } from "@solana/kit";
 import type { RpcClient, RpcMetrics } from "@/lib/trade/server/rpc";
 import { sendAndConfirm, type SendOptions } from "@/lib/trade/server/send";
+import { humanizeSimulationError, SIMULATION_FAILED } from "@/lib/trade/errors";
 import { timeoutError } from "../constants";
 import type { TxInstruction } from "../instructions";
 
@@ -51,7 +52,11 @@ export function computeBudget(units: number, microLamports: number): Instruction
   ];
 }
 
-/** `{InstructionError:[i,{Custom:n}]}` -> our error copy, else a short string. */
+/**
+ * `{InstructionError:[i,{Custom:n}]}` -> our error copy; a transaction-level
+ * error (no SOL for the fee, an expired blockhash) -> the sentence the trade
+ * flow shows; else the last error log line.
+ */
 export function describeSimError(err: unknown, logs: readonly string[] | null): string {
   const ie = (err as { InstructionError?: [number, unknown] } | null)?.InstructionError;
   const custom = ie && typeof ie[1] === "object" && ie[1] !== null ? (ie[1] as { Custom?: number }).Custom : undefined;
@@ -60,6 +65,8 @@ export function describeSimError(err: unknown, logs: readonly string[] | null): 
     if (ours) return `${ours.name}: ${ours.message}`;
     return `program error ${custom}`;
   }
+  const human = humanizeSimulationError({ err, logs });
+  if (human !== SIMULATION_FAILED) return human;
   const last = logs?.filter((l) => /failed|error/i.test(l)).at(-1);
   return last ?? (typeof err === "string" ? err : JSON.stringify(err));
 }

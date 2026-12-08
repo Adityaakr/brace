@@ -10,11 +10,14 @@ import {
   pipe,
   setTransactionMessageFeePayerSigner,
   setTransactionMessageLifetimeUsingBlockhash,
+  getBase64Encoder,
+  getTransactionDecoder,
+  signBytes,
   signTransactionMessageWithSigners,
 } from "@solana/kit";
 import { computeBudgetIxs } from "./build";
 import type { RpcClient } from "./rpc";
-import { inspectSigned, sendAndConfirm } from "./send";
+import { checkSignatures, inspectSigned, relayExtraPrograms, sendAndConfirm } from "./send";
 
 const PHOENIX = address("EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih");
 const SYSTEM = address("11111111111111111111111111111111");
@@ -129,5 +132,38 @@ describe("sendAndConfirm", () => {
     });
     expect(s.state).toBe("expired");
     expect(rpc.log.length).toBeLessThanOrEqual(60);
+  });
+});
+
+describe("relayExtraPrograms", () => {
+  const STUB = "StbhWC6a2vfDiTssZE3pnFW8jtcfeL6qWwKKeGSQLV6";
+  it("relays the devnet Timeout venue (the stub), so a devnet arm is not refused", async () => {
+    const extra = relayExtraPrograms({ timeoutVenue: STUB });
+    expect([...extra]).toEqual([STUB]);
+    await expect(async () => inspectSigned(await signedTx(address(STUB)))).rejects.toThrow(/only relays Phoenix/);
+    expect(inspectSigned(await signedTx(address(STUB)), extra).signature).toBeTruthy();
+  });
+
+  it("adds nothing on mainnet, where the venue is Phoenix", () => {
+    expect(relayExtraPrograms({ timeoutVenue: PHOENIX }).size).toBe(0);
+    expect([...relayExtraPrograms({ flightProgram: "F1ight1111111111111111111111111111111111111", timeoutVenue: PHOENIX })]).toHaveLength(1);
+  });
+});
+
+describe("checkSignatures", () => {
+  it("passes a transaction its fee payer signed", async () => {
+    await expect(checkSignatures(await signedTx())).resolves.toBeUndefined();
+  });
+
+  it("refuses bytes another key signed, before anything is sent", async () => {
+    const tx = getTransactionDecoder().decode(new Uint8Array(getBase64Encoder().encode(await signedTx())));
+    const other = await generateKeyPairSigner();
+    const payer = Object.keys(tx.signatures)[0];
+    const forged = { ...tx, signatures: { ...tx.signatures, [payer]: await signBytes(other.keyPair.privateKey, tx.messageBytes) } };
+    await expect(checkSignatures(getBase64EncodedWireTransaction(forged as typeof tx))).rejects.toMatchObject({ code: "bad_signature", status: 400 });
+  });
+
+  it("skips an empty co-signer slot (Phoenix's onboarder signs after the trader)", async () => {
+    await expect(checkSignatures(await signedTx(PHOENIX, false))).resolves.toBeUndefined();
   });
 });

@@ -74,7 +74,7 @@ export const TIMEOUT_ERRORS: Record<number, { name: string; message: string }> =
   6010: { name: "PositionChanged", message: "The position closed or flipped since arming; Brace will not act on it." },
   6011: { name: "NoFill", message: "Nothing filled inside the price bound." },
   6012: { name: "AccountMismatch", message: "An account does not match the play." },
-  6013: { name: "WrongAuthority", message: "This Phoenix account belongs to another wallet." },
+  6013: { name: "WrongAuthority", message: "This play or Phoenix account belongs to another wallet." },
   6014: { name: "Overflow", message: "Arithmetic overflow." },
   6015: { name: "NotClosable", message: "The play is still live." },
   6016: { name: "RestoreBoundExceeded", message: "Restoring would take the position past its size before the cut." },
