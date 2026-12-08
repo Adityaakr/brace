@@ -68,12 +68,15 @@ export default function ConnectModal() {
   const signerReady =
     wallet.status === "connected" && wallet.address && (armed === "wallet" ? wallet.kind === "browser" : armed === "email" ? wallet.kind === "embedded" : false);
   useEffect(() => {
-    if (!armed || !signerReady || done) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setDone(true);
+    if (armed && signerReady) setDone(true);
+  }, [armed, signerReady]);
+  // Show the success line for a moment, then close.
+  useEffect(() => {
+    if (!done) return;
     const t = setTimeout(() => closeConnect(), 1100);
     return () => clearTimeout(t);
-  }, [armed, signerReady, done]);
+  }, [done]);
 
   const net = braceNetwork();
   const title = done ? "You're in" : view === "wallets" ? (auth.authenticated ? "Sign with a wallet" : "Connect a wallet") : "Sign in to Brace";

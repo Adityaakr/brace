@@ -169,7 +169,8 @@ function info(w: Wallet): WalletInfo {
 /** Load Wallet Standard discovery once; returns when the registry is populated. */
 export function initWallets(): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
-  init ??= (async () => {
+  if (init) return init;
+  init = (async () => {
     const { getWallets } = await import("@wallet-standard/app");
     const api = getWallets();
     const refresh = () => {
@@ -183,8 +184,11 @@ export function initWallets(): Promise<void> {
       void reconnectLast();
     });
     api.on("unregister", refresh);
-    await reconnectLast();
   })();
+  // Reconnect only after discovery has settled: connect() awaits `init`, so awaiting the
+  // reconnect inside it would deadlock whenever the wallet was injected before discovery
+  // started (Phantom and Solflare usually are), leaving a returning trader "View only".
+  void init.then(() => reconnectLast());
   return init;
 }
 

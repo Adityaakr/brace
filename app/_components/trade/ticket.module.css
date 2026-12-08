@@ -136,6 +136,14 @@
   color: var(--watch);
   font-size: 14px;
 }
+/* The next step after a signature failed: add SOL, switch or connect a wallet. */
+.recovery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .good {
   color: var(--calm);
   font-size: 14px;

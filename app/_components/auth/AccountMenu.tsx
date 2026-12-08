@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { exportWallet, signIn } from "@/lib/auth/store";
 import { refreshBalances } from "@/lib/wallet/balance";
+import { runWalletCheck, type CheckStep } from "@/lib/wallet/check-client";
 import { disconnectWallet, shortAddress as short, signOutBrace, switchSigner, useBraceAccount, type SignerSource } from "@/lib/wallet/account";
 import { MIN_FEE_SOL } from "@/lib/wallet/signer";
 import { Icon } from "../Icon";
@@ -43,6 +44,58 @@ function SignerMark({ w, large = false, net }: { w: SignerSource | null; large?:
  * to switch between, and disconnect or sign out. A saved account with no
  * wallet connected shows "View only".
  */
+type Check = { step: "idle" } | { step: CheckStep } | { step: "done"; explorer: string } | { step: "error"; message: string };
+
+/** "Test signing": one memo transaction, signed and confirmed, to prove the wallet works here. */
+function TestSigning({ walletName, networkLabel, test }: { walletName: string; networkLabel: string; test: boolean }) {
+  const [c, setC] = useState<Check>({ step: "idle" });
+  const busy = c.step === "building" || c.step === "signing" || c.step === "sending";
+  const label =
+    c.step === "building"
+      ? "Preparing a test transaction…"
+      : c.step === "signing"
+        ? `Approve it in ${walletName}…`
+        : c.step === "sending"
+          ? `Confirming on ${networkLabel}…`
+          : c.step === "done"
+            ? "Signed and confirmed"
+            : "Test signing";
+  return (
+    <>
+      <button
+        role="menuitem"
+        type="button"
+        className={s.item}
+        disabled={busy}
+        aria-busy={busy}
+        onClick={() => {
+          setC({ step: "building" });
+          runWalletCheck((step) => setC({ step }))
+            .then((r) => setC({ step: "done", explorer: r.explorer }))
+            .catch((e: unknown) => setC({ step: "error", message: e instanceof Error ? e.message : String(e) }));
+        }}
+        title={test ? "Sends a memo transaction to yourself on a test network." : "Sends a memo transaction to yourself; you pay the network fee, about 0.000005 SOL."}
+        data-testid="test-signing"
+      >
+        <Icon name={c.step === "done" ? "check" : "send"} size={16} />
+        <span key={c.step} className={`${s.grow}${c.step === "done" ? " toast-in" : ""}`}>
+          {label}
+        </span>
+        {c.step === "done" ? (
+          <a className="tiny link" href={c.explorer} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} data-testid="test-signing-tx">
+            View
+          </a>
+        ) : null}
+      </button>
+      {c.step === "error" ? (
+        <p key={c.message} className={`${s.warn} toast-in`} role="alert" data-testid="test-signing-error">
+          {c.message}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 export function AccountMenu() {
   const acct = useBraceAccount();
   const [open, setOpen] = useState(false);
@@ -290,6 +343,7 @@ export function AccountMenu() {
             >
               <Icon name="arrow" size={16} /> {acct.signers.some((w) => w.kind === "browser") ? "Switch wallet" : "Use Phantom, Solflare or Backpack"}
             </button>
+            {signer ? <TestSigning walletName={signer.kind === "embedded" ? "your Brace wallet" : signer.name} networkLabel={network.label} test={network.test} /> : null}
             {signer?.kind === "embedded" ? (
               <button role="menuitem" type="button" className={s.item} onClick={() => void exportWallet(signer.address)}>
                 <Icon name="external" size={16} /> Export wallet key

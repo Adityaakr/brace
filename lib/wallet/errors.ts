@@ -101,7 +101,7 @@ export function toSignerError(e: unknown): SignerError {
   const code = (e as { code?: unknown } | null)?.code;
   if (code === 4001 || /reject|declin|cancel|denied|exited|closed (?:the )?(?:modal|window|popup)|user abort/i.test(raw)) return signerError("rejected");
   if (/blockhash|block height exceeded|transaction.*expired|expired.*transaction/i.test(raw)) return signerError("expired-blockhash");
-  if (/insufficient (?:funds|lamports|sol)|InsufficientFundsFor(?:Fee|Rent)|AccountNotFound|attempt to debit an account but found no record/i.test(raw)) return signerError("insufficient-sol");
+  if (/insufficient (?:funds|lamports|sol)|InsufficientFundsFor(?:Fee|Rent)|AccountNotFound|attempt to debit an account but found no record|has no SOL|not enough SOL/i.test(raw)) return signerError("insufficient-sol");
   if (/wrong (?:network|cluster|chain)|unsupported (?:network|cluster|chain)|invalid (?:network|cluster|chain)|chain (?:is )?not supported|cluster mismatch/i.test(raw)) return signerError("wrong-network");
   if (/locked|unlock|not ready|WalletNotReady/i.test(raw)) return signerError("locked");
   if (code === 4100 || /not connected|no account|disconnected|not authori[sz]ed|WalletNotConnected/i.test(raw)) return signerError("no-wallet", "Your wallet disconnected or has not approved Brace. Connect it again to continue.");

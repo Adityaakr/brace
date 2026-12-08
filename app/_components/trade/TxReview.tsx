@@ -1,6 +1,8 @@
 "use client";
 
 import { explorerTx } from "@/lib/trade/client";
+import { braceNetwork } from "@/lib/wallet/network";
+import { SignerRecovery } from "./SignerRecovery";
 import type { LegState } from "./useLeg";
 import s from "./ticket.module.css";
 
@@ -34,7 +36,7 @@ export function TxReview({
     return (
       <div className={`${s.review} ${s.pulse}`} role="status" aria-live="polite">
         <span className={s.spinner} aria-hidden="true" />
-        Building and simulating against mainnet…
+        Building and simulating against {braceNetwork().short.toLowerCase()}…
       </div>
     );
   }
@@ -59,7 +61,7 @@ export function TxReview({
   return (
     <div className={s.review} aria-live="polite">
       <div className={s.reviewHead}>
-        <span className="eyebrow">Simulated on mainnet</span>
+        <span className="eyebrow">Simulated on {braceNetwork().short.toLowerCase()}</span>
         <span className="chip" data-band={sim.ok ? "calm" : "critical"}>
           {sim.ok ? "Simulation passed" : "Simulation failed"}
         </span>
@@ -99,7 +101,12 @@ export function TxReview({
       {build.fill && !build.fill.complete ? (
         <p className={s.warn}>The visible book does not fill the whole size inside your cap. Raise the cap or cut less.</p>
       ) : null}
-      {state.phase === "error" ? <p className={s.bad}>{state.message}</p> : null}
+      {state.phase === "error" ? (
+        <p className={s.bad} role="alert" data-testid="sign-error" data-code={state.code}>
+          {state.message}
+        </p>
+      ) : null}
+      {state.phase === "error" ? <SignerRecovery code={state.code} /> : null}
       <details className={s.logs}>
         <summary className="tiny">Program logs ({sim.logs.length})</summary>
         {sim.rawError ? <p className="tiny num">{sim.rawError}</p> : null}

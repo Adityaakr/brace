@@ -245,6 +245,13 @@
 .item > span:last-child {
   margin-left: auto;
 }
+.item > span.grow {
+  flex: 1;
+  margin-left: 0;
+}
+.item:disabled {
+  cursor: default;
+}
 .view {
   padding: 1px 6px;
   border: 1px solid var(--line-strong);
