@@ -83,7 +83,7 @@ button.row:hover {
 .row[data-side="ask"]::before {
   background: var(--sell-bg);
 }
-/* Your own order at this level: a cyan edge, not a dot. */
+/* Your own order at this level: a lavender edge, not a dot. */
 .row[data-mine]::after {
   content: "";
   position: absolute;

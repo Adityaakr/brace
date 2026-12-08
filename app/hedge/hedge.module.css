@@ -535,7 +535,7 @@
   stroke: var(--accent);
 }
 .curve[data-k="hit"] {
-  stroke: var(--peach);
+  stroke: var(--lilac);
   stroke-dasharray: 6 4;
 }
 /* SVG text is in the chart's own 640-unit space: on a phone the chart renders at
@@ -574,7 +574,7 @@
   background: var(--accent);
 }
 .legend [data-k="hit"] i {
-  background: repeating-linear-gradient(90deg, var(--peach) 0 5px, transparent 5px 8px);
+  background: repeating-linear-gradient(90deg, var(--lilac) 0 5px, transparent 5px 8px);
 }
 .legend [data-k="stress"] i {
   height: 10px;
