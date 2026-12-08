@@ -31,10 +31,9 @@ export function buildMoves(
   const symbols = [...new Set([...by.keys()].map((k) => k.split("|")[1]!))].sort();
   const markets: PackedMoves["markets"] = {};
   for (const sym of symbols) {
-    // Binance spot has the longer history; Phoenix's marks win only where they cover more releases.
-    const pick = SOURCES.map((source) => ({ source, rows: by.get(`${source}|${sym}`) })).filter((x) => x.rows && x.rows.event.length > 0);
-    pick.sort((a, b) => b.rows!.event.length - a.rows!.event.length);
-    const best = pick[0];
+    // Binance spot when the market has a pair (the longer history), else Phoenix's mark: the same rule as
+    // docs/calibration/moves.json (lib/backtest/proof.ts), so a market's past releases match across pages.
+    const best = SOURCES.map((source) => ({ source, rows: by.get(`${source}|${sym}`) })).find((x) => x.rows && x.rows.event.length > 0);
     if (!best) continue;
     const order = (a: PackedWindow, b: PackedWindow) => a[0] - b[0];
     markets[sym] = { source: best.source, event: [...best.rows!.event].sort(order), quiet: [...best.rows!.quiet].sort(order) };

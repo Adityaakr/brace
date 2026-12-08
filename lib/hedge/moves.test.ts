@@ -42,9 +42,10 @@ describe("release moves (the compact copy of the backtest's windows)", () => {
     expect(Math.abs(w.close / MOVE_UNIT - Math.round(w.close / MOVE_UNIT))).toBeLessThan(1e-6);
   });
 
-  it("uses Phoenix marks only where they cover more releases than Binance", () => {
+  it("uses Binance spot where the market has a pair, else Phoenix's mark, as docs/calibration/moves.json does", () => {
     expect(RELEASE_MOVES.markets.GOLD?.source).toBe("phoenix");
     expect(RELEASE_MOVES.markets.BTC?.source).toBe("reference");
+    expect(RELEASE_MOVES.markets.HYPE?.source).toBe("reference");
   });
 
   it("returns null for a market or kind it has no windows of", () => {
