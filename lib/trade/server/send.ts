@@ -107,39 +107,53 @@ export async function checkSignatures(base64: string): Promise<void> {
 /**
  * Parse the static account keys and each instruction's program index from a
  * legacy or v0 message. Enough to allowlist programs without a full decoder.
+ *
+ * The bytes come from anyone who can POST, so every read is bounded: a length
+ * prefix is a compact-u16 (at most 3 bytes), every count must fit in the bytes
+ * left, and any other message version is refused (its layout differs, so the
+ * program indexes read here would be wrong).
  */
 export function staticAccounts(msg: Uint8Array): { keys: string[]; programIndexes: number[] } {
+  const bad = () => new TradeError("The signed transaction could not be decoded.");
   let o = 0;
-  const versioned = (msg[0] & 0x80) !== 0;
-  if (versioned) o++;
+  if (msg.length < 4) throw bad();
+  if (msg[0] & 0x80) {
+    if (msg[0] !== 0x80) throw new TradeError("Brace relays legacy and version 0 transactions only.");
+    o++;
+  }
   o += 3; // header
+  const take = (n: number) => {
+    if (n < 0 || o + n > msg.length) throw bad();
+    const at = o;
+    o += n;
+    return at;
+  };
   const readLen = () => {
     let len = 0;
-    let shift = 0;
-    for (;;) {
-      const b = msg[o++];
-      len |= (b & 0x7f) << shift;
-      if (!(b & 0x80)) break;
-      shift += 7;
+    for (let i = 0; i < 3; i++) {
+      const b = msg[take(1)];
+      len |= (b & 0x7f) << (7 * i);
+      if (!(b & 0x80)) return len;
     }
-    return len;
+    throw bad();
   };
   const nKeys = readLen();
+  if (nKeys * 32 > msg.length - o) throw bad();
   const dec = getBase58Decoder();
   const keys: string[] = [];
   for (let i = 0; i < nKeys; i++) {
-    keys.push(dec.decode(msg.subarray(o, o + 32)));
-    o += 32;
+    const at = take(32);
+    keys.push(dec.decode(msg.subarray(at, at + 32)));
   }
-  o += 32; // recent blockhash
+  take(32); // recent blockhash
   const nIx = readLen();
+  // Each instruction takes at least 3 bytes (program index, two empty lengths).
+  if (nIx * 3 > msg.length - o) throw bad();
   const programIndexes: number[] = [];
   for (let i = 0; i < nIx; i++) {
-    programIndexes.push(msg[o++]);
-    const nAcc = readLen();
-    o += nAcc;
-    const nData = readLen();
-    o += nData;
+    programIndexes.push(msg[take(1)]);
+    take(readLen()); // account indexes
+    take(readLen()); // data
   }
   return { keys, programIndexes };
 }

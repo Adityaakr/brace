@@ -41,7 +41,7 @@ export async function POST(request: Request) {
       if (typeof body.transaction !== "string" || typeof body.lastValidBlockHeight !== "string" || !/^\d+$/.test(body.lastValidBlockHeight)) {
         return Response.json({ error: "transaction and lastValidBlockHeight are required." }, { status: 400 });
       }
-      const { signature } = inspectSignedCheck(body.transaction);
+      const { signature } = await inspectSignedCheck(body.transaction);
       const status = await sendAndConfirm(rpc, body.transaction, signature, { lastValidBlockHeight: BigInt(body.lastValidBlockHeight) });
       return Response.json(status, { headers });
     }

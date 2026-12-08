@@ -15,15 +15,17 @@ import {
   getBase58Decoder,
   getBase64EncodedWireTransaction,
   getBase64Encoder,
+  getPublicKeyFromAddress,
   getTransactionDecoder,
   pipe,
   setTransactionMessageFeePayer,
   setTransactionMessageLifetimeUsingBlockhash,
+  verifySignature,
   type Blockhash,
 } from "@solana/kit";
 import { getAddMemoInstruction, SUPPORTED_MEMO_PROGRAM_ADDRESSES } from "@solana-program/memo";
 import type { RpcClient } from "@/lib/trade/server/rpc";
-import { staticAccounts } from "@/lib/trade/server/send";
+import { WRONG_SIGNER } from "@/lib/trade/server/send";
 import { TradeError } from "@/lib/trade/server/errors";
 import { humanizeSimulationError } from "@/lib/trade/errors";
 
@@ -68,12 +70,19 @@ export async function buildWalletCheck(rpc: RpcClient, owner: string, now: numbe
   };
 }
 
+/** The memo `buildWalletCheck` writes, and nothing else. */
+const CHECK_MEMO = /^Brace wallet check \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
 /**
- * Accept a signed check for relay only if it is exactly that: signed by its
- * fee payer, and every instruction is the memo program with a Brace check
- * memo. Returns the signature.
+ * Accept a signed check for relay only if it is exactly what
+ * `buildWalletCheck` builds, signed by its fee payer: a legacy or v0 message
+ * with one signer, two static keys (the payer and a memo program), one memo
+ * instruction with no accounts whose text is a Brace check, and no lookup
+ * tables. The signature is verified here, so the relay never spends RPC calls
+ * on bytes nobody signed. Returns the signature and the payer.
  */
-export function inspectSignedCheck(base64: string): { signature: string; payer: string } {
+export async function inspectSignedCheck(base64: string): Promise<{ signature: string; payer: string }> {
+  const refuse = () => new TradeError("Brace only relays wallet checks it built.", 403, "program_not_allowed");
   let bytes: Uint8Array;
   try {
     bytes = new Uint8Array(getBase64Encoder().encode(base64));
@@ -90,12 +99,39 @@ export function inspectSignedCheck(base64: string): { signature: string; payer: 
   const entries = Object.entries(tx.signatures);
   const [payer, sig] = entries[0] ?? [];
   if (!payer || !sig || sig.every((b) => b === 0)) throw new TradeError("The transaction is not signed.");
-  if (entries.length !== 1) throw new TradeError("A wallet check has exactly one signer.", 403, "program_not_allowed");
+  if (entries.length !== 1) throw refuse();
+
+  // The message, byte by byte. Every length here is one byte: anything larger is not a check.
   const msg = tx.messageBytes as unknown as Uint8Array;
-  const accounts = staticAccounts(msg);
-  if (!accounts.programIndexes.length || accounts.programIndexes.some((i) => !MEMO_PROGRAMS.has(accounts.keys[i] ?? ""))) {
-    throw new TradeError("Brace only relays wallet checks it built.", 403, "program_not_allowed");
-  }
-  if (!new TextDecoder().decode(msg).includes(CHECK_PREFIX)) throw new TradeError("Brace only relays wallet checks it built.", 403, "program_not_allowed");
+  let o = 0;
+  const versioned = msg[0] === 0x80;
+  if (versioned) o++;
+  else if (msg[0] & 0x80) throw refuse();
+  const byte = () => {
+    if (o >= msg.length) throw refuse();
+    return msg[o++];
+  };
+  const slice = (n: number) => {
+    if (o + n > msg.length) throw refuse();
+    const out = msg.subarray(o, o + n);
+    o += n;
+    return out;
+  };
+  if (byte() !== 1 || byte() !== 0 || byte() !== 1) throw refuse(); // header: one signer, one read-only program
+  if (byte() !== 2) throw refuse();
+  const keys = [slice(32), slice(32)].map((k) => getBase58Decoder().decode(k));
+  if (keys[0] !== payer || !MEMO_PROGRAMS.has(keys[1])) throw refuse();
+  slice(32); // recent blockhash
+  if (byte() !== 1) throw refuse(); // one instruction
+  if (byte() !== 1 || byte() !== 0) throw refuse(); // the memo program, no accounts
+  const len = byte();
+  if (len & 0x80) throw refuse();
+  const memo = new TextDecoder("utf-8", { fatal: false }).decode(slice(len));
+  if (!CHECK_MEMO.test(memo)) throw refuse();
+  if (versioned && byte() !== 0) throw refuse(); // no address lookup tables
+  if (o !== msg.length) throw refuse();
+
+  const key = await getPublicKeyFromAddress(address(payer));
+  if (!(await verifySignature(key, sig, tx.messageBytes))) throw new TradeError(WRONG_SIGNER, 400, "bad_signature");
   return { signature: getBase58Decoder().decode(sig), payer };
 }

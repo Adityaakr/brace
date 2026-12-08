@@ -37,11 +37,16 @@ function fakeRpc(simErr: unknown = null): RpcClient & { sims: unknown[][] } {
   };
 }
 
-async function signed(memo: string, extra = false) {
+async function signed(memo: string, extra?: "transfer" | "memo") {
   const payer = await generateKeyPairSigner();
   const ixs = [getAddMemoInstruction({ memo })];
   const other = await generateKeyPairSigner();
-  const all = extra ? [...ixs, getTransferSolInstruction({ source: payer, destination: other.address, amount: 1n })] : ixs;
+  const all =
+    extra === "transfer"
+      ? [...ixs, getTransferSolInstruction({ source: payer, destination: other.address, amount: 1n })]
+      : extra === "memo"
+        ? [...ixs, getAddMemoInstruction({ memo })]
+        : ixs;
   const msg = pipe(
     createTransactionMessage({ version: 0 }),
     (m) => setTransactionMessageFeePayerSigner(payer, m),
@@ -72,17 +77,41 @@ describe("wallet check", () => {
   });
 
   it("relays only a signed Brace check", async () => {
-    const ok = await signed(`${CHECK_PREFIX} now`);
-    expect(inspectSignedCheck(ok.base64).payer).toBe(ok.payer.address);
+    const memo = `${CHECK_PREFIX} 2026-12-08T12:00:00.000Z`;
+    const ok = await signed(memo);
+    expect((await inspectSignedCheck(ok.base64)).payer).toBe(ok.payer.address);
 
     const other = await signed("hello");
-    expect(() => inspectSignedCheck(other.base64)).toThrow(/only relays wallet checks/);
-    const transfer = await signed(`${CHECK_PREFIX} now`, true);
-    expect(() => inspectSignedCheck(transfer.base64)).toThrow(/only relays wallet checks/);
+    await expect(inspectSignedCheck(other.base64)).rejects.toThrow(/only relays wallet checks/);
+    // The prefix alone is not enough: the memo is exactly what the build writes.
+    const loose = await signed(`${CHECK_PREFIX} now`);
+    await expect(inspectSignedCheck(loose.base64)).rejects.toThrow(/only relays wallet checks/);
+    const transfer = await signed(memo, "transfer");
+    await expect(inspectSignedCheck(transfer.base64)).rejects.toThrow(/only relays wallet checks/);
+    const twoMemos = await signed(memo, "memo");
+    await expect(inspectSignedCheck(twoMemos.base64)).rejects.toThrow(/only relays wallet checks/);
 
     // Unsigned: the build itself, sent back as is.
     const b = await buildWalletCheck(fakeRpc(), (await generateKeyPairSigner()).address, 0);
-    expect(() => inspectSignedCheck(b.transaction)).toThrow(/not signed/);
-    expect(() => inspectSignedCheck("@@")).toThrow();
+    await expect(inspectSignedCheck(b.transaction)).rejects.toThrow(/not signed/);
+    await expect(inspectSignedCheck("@@")).rejects.toThrow();
+  });
+
+  it("refuses a forged signature and any other message version", async () => {
+    const ok = await signed(`${CHECK_PREFIX} 2026-12-08T12:00:00.000Z`);
+    const bytes = new Uint8Array(getBase64Encoder().encode(ok.base64));
+    // Wire: [1 signature][64 bytes][message]. Flip a signature bit.
+    const forged = bytes.slice();
+    forged[10] ^= 1;
+    await expect(inspectSignedCheck(b64(forged))).rejects.toThrow(/different wallet/);
+    // The message starts at byte 65 with the version prefix 0x80 (v0): make it v1.
+    const v1 = bytes.slice();
+    expect(v1[65]).toBe(0x80);
+    v1[65] = 0x81;
+    await expect(inspectSignedCheck(b64(v1))).rejects.toThrow();
   });
 });
+
+function b64(u: Uint8Array): string {
+  return Buffer.from(u).toString("base64");
+}
