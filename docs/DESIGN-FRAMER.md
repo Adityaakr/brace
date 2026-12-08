@@ -32,7 +32,7 @@ Where to find the evidence:
 
 **Changed:**
 - **Content.** Every word and number is Brace's. The landing hero dashboard, the strips, the coverage chips and the proof cards are live data from `lib/`. The one exception is the problem bento's spike chart, which is labelled illustrative.
-- **Brand.** Nothing of Nebulink's appears in Brace: no name, logo, stock image or icon. The mark is new: square brackets around an event diamond, the diamond in the template's cyan-to-coral, and the product is named Brace Markets (see [BRAND.md](BRAND.md)).
+- **Brand.** Nothing of Nebulink's appears in Brace: no name, logo, stock image or icon. The mark is new: square brackets around an event diamond, the diamond in the template's cyan-to-coral (since Dec 8 2026 the B mark, in the mark's white-to-violet), and the product is named Brace Markets (see [BRAND.md](BRAND.md)).
 - **Fonts.** The template's two families are kept, because both are open source (see [Fonts](#fonts)).
 - **Product pages.** The template has no app screens, so the product pages use its parts (tag pills, cards, buttons, stat tiles, tables) and its centred inner-page hero with light leaks.
 
@@ -42,28 +42,31 @@ All tokens live in `app/globals.css` (`:root`).
 
 | Token | Value | Template use | Brace use |
 |---|---|---|---|
-| `--bg` | `#0e0e0e` | page | page |
-| `--surface` / `--surface-2` / `--surface-3` | `#171717` / `#1e1e1e` / `#2b2b2b` | card fills, rules | same, plus table rows and seg tracks |
+| `--bg` | `#0d0c10` (template `#0e0e0e`, with a faint violet cast) | page | page |
+| `--surface` / `--surface-2` / `--surface-3` | `#16151a` / `#1d1c22` / `#2a2930` | card fills, rules | same, plus table rows and seg tracks |
 | `--text` | `#fff` | headings | headings, figures |
 | `--text-2` | `rgb(255 255 255 / .6)` (`#fff9`) | body copy | body copy |
 | `--text-3` | `rgb(255 255 255 / .42)` | captions | captions, axis labels |
-| `--line` / `--line-strong` | white at 8% / 14% | hairlines | hairlines, card borders |
-| `--cyan` | `#40f1f0` | accent, plan chip text | accent, calm band, "up" |
-| `--cyan-hi` | `#6effff` | dashboard glow | dashboard glow |
-| `--coral` | `#ff8b73` | end of the brand gradient | end of the brand gradient, danger band |
-| `--amber` | `#eb9f2d` | right-hand light leak | right-hand light leak, watch band |
-| `--teal-deep` / `--teal` | `#054645` / `#048282` | plan chip fill | plan chip, icon tiles |
+| `--line` / `--line-strong` | lilac `#ebe6ff` at 8% / 14% | hairlines | hairlines, card borders |
+| `--violet` (`--accent`, `--brand`) | `#8b6cff`, the mark's fold | (template: cyan accent) | the one accent: fills, rails, selected states, left light leak |
+| `--lavender` (`--accent-hi`, `--brand-ink`) | `#c4b5ff` | (template: cyan text) | accent text on dark: links, hovers, live text, plan chip text |
+| `--lilac` | `#ebe6ff`, the mark's middle stop | (template: peach) | right light leak, "Next" states, glows |
+| `--accent-deep` | `#221c3a` | (template: `#054645` teal) | plan chip fill, icon tiles |
+| `--focus` | `#a28bff` | | focus rings (`--ring`) |
+| `--amber` | `#eb9f2d` | right-hand light leak | watch band only |
+
+`--accent-rgb`, `--lilac-rgb`, `--calm-rgb` and `--danger-rgb` hold the same colours as channels, for washes: `rgb(var(--accent-rgb) / 0.3)`. The template's `--cyan`, `--cyan-hi`, `--coral`, `--peach`, `--teal` and `--teal-deep` remain only as aliases onto this palette; new code uses the names above.
 
 The risk ramp maps the template's palette onto liquidation odds:
 
 | Band | Colour |
 |---|---|
-| calm | cyan |
+| calm | green `#44d39a` |
 | watch | amber `#eb9f2d` |
 | danger | coral `#ff8b73` |
 | critical | `#ff5b61` |
 
-Direction uses cyan for up and `#ff6b6b` for down.
+Direction uses green `#44d39a` (`--up`) for up and `#ff6b6b` for down. Data never takes the brand violet.
 
 Calendar categories carry one hue each (`--cat-*` in `app/globals.css`), set by `data-cat` on a `.tag`: the name in its hue on a 13% wash of it. They sit at one lightness, and none is the risk ramp's coral or red, so a category never reads as a warning.
 
@@ -84,12 +87,13 @@ Calendar categories carry one hue each (`--cat-*` in `app/globals.css`), set by 
 
 | Token | Value | Where |
 |---|---|---|
-| `--grad-brand` | `linear-gradient(90deg, #4af9f9 56.3%, #ff8b73 100%)` | primary button (dark label) |
-| `--grad-pill` | `linear-gradient(180deg, #515151, #232323)` | secondary button |
-| `--grad-nav` | `linear-gradient(180deg, #1a1a1a, #070707)` | nav pill, dropdowns |
-| `--grad-tag` | `linear-gradient(204deg, #222, #0e0e0e)` | tag pills, next-print chip |
-| `--grad-card` | `linear-gradient(204deg, #1e1e1e -12%, #171717)` | cards |
-| `--grad-text` | white to `#fff4da` | gradient words in headings (`.serif`, `.dim`) |
+| `--grad-brand` | `linear-gradient(90deg, #ffffff, #e6dfff 45%, #a48dff)`, the mark's gradient | primary button (dark label), the few highlight bars |
+| `--grad-pill` | `linear-gradient(180deg, #4f4d58, #222127)` | secondary button |
+| `--grad-nav` | `linear-gradient(180deg, #19181e, #07070a)` | nav pill, dropdowns |
+| `--grad-tag` | `linear-gradient(204deg, #222127, #0d0c10)` | tag pills, next-print chip |
+| `--grad-card` | `linear-gradient(204deg, #1d1c22 -12%, #16151a)` | cards |
+| `--grad-text` | white to `#ddd4ff` | page-head titles |
+| `--grad-word` | white, `#ebe6ff`, `#a993ff` | the one emphasised word, key numbers (`.serif`) |
 
 **Grain.** The template lays an SVG `feTurbulence` noise over its cards.
 - `--noise` is that grain at full strength, used on landing cards.
@@ -155,10 +159,10 @@ The template has three breakpoints: ≥ 1440, 810–1439 and < 810. Brace adds t
 | Secondary button | graphite pill gradient, white label | `.btn` |
 | Card | `--grad-card` + grain, radius 20, 1 px line | `.card`, `.panel` |
 | Stat tile | separate tiles with grain | `.stats` / `.stat` |
-| Plan chip | `#054645` fill, cyan text, radius 6 | `.chip[data-tone=accent]` |
+| Plan chip | `#221c3a` fill, lavender text, radius 6 | `.chip[data-tone=accent]` |
 | FAQ row | 1000 wide, 74 tall, radius 20, gap 20 | `landing.module.css` `.faq` |
 | Footer | brand + blurb, three link columns, newsletter field, legal row | `SiteFooter` |
-| Inner-page hero | centred tag, h1 with gradient words, cyan and amber light leaks | `.page-head` |
+| Inner-page hero | centred tag, h1 with gradient words, violet and lavender light leaks | `.page-head` |
 
 ## Landing: section by section
 
@@ -167,10 +171,10 @@ The copy follows "Brace landing page copy" in page order. Square-bracket values 
 | # | Template section | Template layout (1440) | Brace section | Brace content |
 |---|---|---|---|---|
 | 1 | Hero | tag, h1, sub, two buttons; light leaks 854 × 863 at ±44°, opacity .1, blur 100 | Hero | top bar (next event, countdown, events in 8 days), "Liquidation risk has a calendar.", a live line with SOL's 20x liq odds through the next event against a quiet afternoon. The h1 is Brace's one headline (`app/_lib/headline.ts`), also the page title, the meta and social descriptions' lead, the OG card and the footer line. Under the buttons, the "Built on" and "Odds from" logo rows |
-| 2 | Dashboard | 1188 wide, radius 22, `0 -31px 266px -9px` cyan / peach glows (the template's 4 px glow line is not used) | Live dashboard | SOL / BTC / ETH marks and Phoenix open interest, SOL's hourly chart with events marked, next events, most at risk |
+| 2 | Dashboard | 1188 wide, radius 22, `0 -31px 266px -9px` violet / lilac glows (the template's 4 px glow line is not used) | Live dashboard | SOL / BTC / ETH marks and Phoenix open interest, SOL's hourly chart with events marked, next events, most at risk |
 | — | — | — | Live strips | "Live from Phoenix · updated Ns ago" and "What the crowd expects"; a failing crowd source reads "Source unavailable" |
 | 3 | Features bento | 2 × 2, 514 / 638 cards (11 / 14 of 25 columns), gap 16, wrapper radius 20 | Why events matter | four sourced numbers ($200M, $716M, $1.11B, ~$150B), each with its sources linked inline, and a live SOL 20x demo card |
-| — | — | — | Markets, Events | top eight perps with "Under 1% up to Nx". Events: one grain card for the live week (seven New York days, each with its events as impact-coloured pills or "Quiet", today ringed in cyan; dots on phones), then the next six events with a date tile, impact and category, countdown, ET and local time, and the Phoenix perps each moves (classes by name, single markets with their logos). Below it, the seven event types as icon cards with peak impact and "Can move" chips, and a full-calendar card that completes the 4 × 2 grid (2 up from 640, one column on phones with icon, name and impact on one line) |
+| — | — | — | Markets, Events | top eight perps with "Under 1% up to Nx". Events: one grain card for the live week (seven New York days, each with its events as impact-coloured pills or "Quiet", today ringed in violet; dots on phones), then the next six events with a date tile, impact and category, countdown, ET and local time, and the Phoenix perps each moves (classes by name, single markets with their logos). Below it, the seven event types as icon cards with peak impact and "Can move" chips, and a full-calendar card that completes the 4 × 2 grid (2 up from 640, one column on phones with icon, name and impact on one line) |
 | — | — | — | The next events, priced | up to three high-impact events (one per kind) as grain cards: impact and category, countdown, the crowd's question and headline with source and volume ("No prediction market prices this one" when none does, "Source unavailable" when stale), markets moved and their open interest, and the top three markets with typical move and 20x liq odds in band colours. Three up from 1100, two up with the third spanning from 760, one column on phones. Hidden when no event is ahead |
 | 4 | Infrastructure rows | container radius 32, rows of 400 text + 625 × 648 visual, gap 56, alternating | How it works | four steps with Live / Next status (Timeout is Next until it runs on mainnet), then "Try it in 60 seconds" |
 | — | — | — | Inside the app | three app screens (event page, SOL market chart, liquidation board) as 2x crops through `next/image`, lazy. Two up from 760, with the board's wide table on a full-width card so its columns stay legible |
@@ -190,11 +194,11 @@ Every app route uses the same system: the sticky pill nav, the centred `.page-he
 
 | Page | What changed beyond the restyle |
 |---|---|
-| Today | The next-print hero card with countdown and odds, a prediction-market card, the week's slate and Phoenix movers in the template's card language. The hero's "How it moves your markets" block is a 2 × 2 grid of tight market cards. Each card has the logo, symbol and price, the typical move as a ± band around zero, and the liq odds at 5x, 10x or 20x as the lead number in band colour, with a four-step meter and its word. The leverage toggle is a radio segmented control that needs no JavaScript. A separate cyan-hairline summary panel holds the count and open interest of every market the event moves, with Event details. On phones the cards stack, and the summary's two figures sit side by side above a full-width button |
-| Events | The fixture list: one grain card for the next two weeks: four stat cards (high-impact events by name, the busiest day, the riskiest event as one link, what touches your book), then two week rows of seven days with weekends narrowed. Each day is a heat fill in four steps (Quiet, Light, Busy, Heavy, with a legend) glowing from the tile's foot, its top two events with ET time and impact bars, and its high-impact count. Today is named and on a full cyan hairline, the picked day on a stronger cyan ring, never an edge stripe. Picking a day lists only that day (`?day=`) with a chip that clears it. Phones get a seven-column heat calendar naming only high-impact prints. Then the next high-impact event as a featured card (countdown, one-line read, crowd with its 24 h move, past releases, open interest riding in, the markets it moves), then category pills, a High impact toggle and a 5x/10x/20x/Max segmented control over a day-grouped list. Each row is a `<details>`: time and impact bars, title with the crowd or forecast under it, the two markets it moves most, the worst liq odds at the chosen leverage in band colours, and a countdown. It opens into the analysis, rendered on first open. The cards above `/markets` (Events moving these markets) carry the same parts: one-line read, crowd with sparkline, past releases, open interest, and three perps at 20x |
+| Today | The next-print hero card with countdown and odds, a prediction-market card, the week's slate and Phoenix movers in the template's card language. The hero's "How it moves your markets" block is a 2 × 2 grid of tight market cards. Each card has the logo, symbol and price, the typical move as a ± band around zero, and the liq odds at 5x, 10x or 20x as the lead number in band colour, with a four-step meter and its word. The leverage toggle is a radio segmented control that needs no JavaScript. A separate violet-hairline summary panel holds the count and open interest of every market the event moves, with Event details. On phones the cards stack, and the summary's two figures sit side by side above a full-width button |
+| Events | The fixture list: one grain card for the next two weeks: four stat cards (high-impact events by name, the busiest day, the riskiest event as one link, what touches your book), then two week rows of seven days with weekends narrowed. Each day is a heat fill in four steps (Quiet, Light, Busy, Heavy, with a legend) glowing from the tile's foot, its top two events with ET time and impact bars, and its high-impact count. Today is named and on a full violet hairline, the picked day on a stronger violet ring, never an edge stripe. Picking a day lists only that day (`?day=`) with a chip that clears it. Phones get a seven-column heat calendar naming only high-impact prints. Then the next high-impact event as a featured card (countdown, one-line read, crowd with its 24 h move, past releases, open interest riding in, the markets it moves), then category pills, a High impact toggle and a 5x/10x/20x/Max segmented control over a day-grouped list. Each row is a `<details>`: time and impact bars, title with the crowd or forecast under it, the two markets it moves most, the worst liq odds at the chosen leverage in band colours, and a countdown. It opens into the analysis, rendered on first open. The cards above `/markets` (Events moving these markets) carry the same parts: one-line read, crowd with sparkline, past releases, open interest, and three perps at 20x |
 | Markets | Every Phoenix perp in one table with stat tiles and per-market next release and odds |
-| Trade event deck | Three cards of one height above the Phoenix market. **Event:** impact, kicker with Alert me and Event page, title, ET date and the source's mark, a big countdown, four stats in one hairline frame, then a Long/Short × leverage heat table in the risk ramp with a band legend. The ticket's leverage is always a column, with a solid cyan header and a ringed column; its own side's cell is outlined. Under it, "What this means" holds three clamped lines: your position against the typical move and the safe line, what is expected, and Phoenix open interest riding in with the part above 25% liq odds. **Crowd:** the lead outcome as a big gradient figure with its 24 h move and week sparkline, the other outcomes as bars, other venues as logo chips, and the price targets as chips with odds fills (the one nearest your liquidation ringed coral). A market with no price-target ladder shows the lead's week as a chart instead. **Next 14 days:** aligned columns (impact, event, in, liq odds at your leverage) and a foot with the high-impact count, the riskiest event and open interest at risk. Picking an event swaps the cards with `.swap`. Phones swipe the three cards, keep the numbers, and leave the release note to the event page |
-| Predictions | A five-tile strip (questions, traded, last 24 h, venues, read). The next high-impact question as a cyan-hairline lead card that has no dead space: outcome bars beside the week's odds chart (Polymarket history), traded / 24 h / on-the-book tiles, every venue side by side as tiles, the perps its event moves as a table at a 5x/10x/20x/Max radio toggle (`:has`, no JavaScript), and how it resolves (event, source, rules in a `<details>`). Beside it, "Why a perp trader reads this": the three reads as icon cards, then "Resolving next" grouped by resolve minute with one countdown per time, three questions each (most traded) and "+N more", and the venue note as a footnote. On wide screens the panel takes the card's height and its list scrolls under a fade. Below, every question as one row (venue marks, title and topic, favourite's odds bar, 24 h change, week sparkline, volume, two perps at 20x, resolve time) that opens into every outcome, each venue's price, the event, and Open / Event page / Trade / Ask about this. Topic chips with counts, search and sort switch with view transitions where the browser has them; rows carry a transition name only during their own switch, so route changes still move the page as one. Motion is the shared primitives: strip and depth figures roll (`<Ticker>`), bars `.fill`, the steps and rows `.stagger` on scroll, the streamed chart and the toggled odds `.swap` in, venue tiles `.lift`, chips `.press` |
+| Trade event deck | Three cards of one height above the Phoenix market. **Event:** impact, kicker with Alert me and Event page, title, ET date and the source's mark, a big countdown, four stats in one hairline frame, then a Long/Short × leverage heat table in the risk ramp with a band legend. The ticket's leverage is always a column, with a solid lavender header and a ringed column; its own side's cell is outlined. Under it, "What this means" holds three clamped lines: your position against the typical move and the safe line, what is expected, and Phoenix open interest riding in with the part above 25% liq odds. **Crowd:** the lead outcome as a big gradient figure with its 24 h move and week sparkline, the other outcomes as bars, other venues as logo chips, and the price targets as chips with odds fills (the one nearest your liquidation ringed coral). A market with no price-target ladder shows the lead's week as a chart instead. **Next 14 days:** aligned columns (impact, event, in, liq odds at your leverage) and a foot with the high-impact count, the riskiest event and open interest at risk. Picking an event swaps the cards with `.swap`. Phones swipe the three cards, keep the numbers, and leave the release note to the event page |
+| Predictions | A five-tile strip (questions, traded, last 24 h, venues, read). The next high-impact question as a violet-hairline lead card that has no dead space: outcome bars beside the week's odds chart (Polymarket history), traded / 24 h / on-the-book tiles, every venue side by side as tiles, the perps its event moves as a table at a 5x/10x/20x/Max radio toggle (`:has`, no JavaScript), and how it resolves (event, source, rules in a `<details>`). Beside it, "Why a perp trader reads this": the three reads as icon cards, then "Resolving next" grouped by resolve minute with one countdown per time, three questions each (most traded) and "+N more", and the venue note as a footnote. On wide screens the panel takes the card's height and its list scrolls under a fade. Below, every question as one row (venue marks, title and topic, favourite's odds bar, 24 h change, week sparkline, volume, two perps at 20x, resolve time) that opens into every outcome, each venue's price, the event, and Open / Event page / Trade / Ask about this. Topic chips with counts, search and sort switch with view transitions where the browser has them; rows carry a transition name only during their own switch, so route changes still move the page as one. Motion is the shared primitives: strip and depth figures roll (`<Ticker>`), bars `.fill`, the steps and rows `.stagger` on scroll, the streamed chart and the toggled odds `.swap` in, venue tiles `.lift`, chips `.press` |
 | My risk / wallet | A next-up hero, the slate, per-position cards with the liq bar and odds, and scenarios |
 | Neutralize ticket | A decision in one dialog: the risk (odds now, distance to liquidation against the 3σ move), the four plays as cards with honest status and one Recommended, before → after, a cut/print/restore timeline, Advanced closed, and one pinned action bar. Centred modal on desktop, bottom sheet on phones |
 | Board | New: **live leverage heat** between snapshots. For the largest markets it shows the next release and the liq odds at 5x/10x/20x long and short, plus the highest leverage under 1% liq odds. |
@@ -205,7 +209,7 @@ Every app route uses the same system: the sticky pill nav, the centred `.page-he
 
 ## No edge stripes
 
-Cards never carry a coloured bar on one edge (left, top or bottom) to signal side, impact, category or selection. Selected and today states use a full hairline in cyan at 30–55% with a faint cyan tint; impact and side live in the existing chips and labels. That includes a gradient hairline along a card's top edge: the template's 4 px glow line over the dashboard, and the cyan-to-peach line that the hero, deck, featured event, event head and app header carried, are gone (`--grad-line` is deleted). A card is framed by one even hairline on all four sides.
+Cards never carry a coloured bar on one edge (left, top or bottom) to signal side, impact, category or selection. Selected and today states use a full hairline in violet at 30–55% with a faint violet tint; impact and side live in the existing chips and labels. That includes a gradient hairline along a card's top edge: the template's 4 px glow line over the dashboard, and the cyan-to-peach line that the hero, deck, featured event, event head and app header carried, are gone (`--grad-line` is deleted). A card is framed by one even hairline on all four sides.
 
 ## Motion
 
@@ -252,3 +256,13 @@ Static screenshots are taken with reduced motion on, so every section is visible
 The template has one theme. The light theme and the theme toggle are gone, and `<html data-theme="dark">` is fixed.
 
 The e2e test `the site is the template's dark theme, with no toggle` asserts this.
+
+## Logo palette (Dec 8 2026)
+
+The cyan-to-coral template accent was replaced with the colours of the Brace Markets mark (`app/_lib/brand.ts`, `public/brand/mark.svg`): white, lilac `#ebe6ff` and violet `#8b6cff`. It is one accent and one highlight. The gradient appears only on primary buttons, active tab rules and a few highlight bars or numbers. Surfaces stay near-black with a faint violet cast, and the light leaks are violet and lavender.
+
+- **Where it lives.** The tokens are in `app/globals.css` `:root` (table above). Component modules use only tokens; `grep -rE '#40f1f0|64 241 240' app lib` finds nothing. The few literal copies for places CSS cannot reach (OG cards in `app/_og/frame.tsx`, the widget in `app/_lib/embed.ts`, the lightweight-charts colours in `app/trade/_components/Chart.tsx`, the Privy modal accent, the alert e-mail button, the `theme-color` meta) use the same values.
+- **Data keeps its colours.** Up, calm and Buy are green `#44d39a`. Down is `#ff6b6b`, watch is amber, danger is coral and critical is red. Venue logos and calendar categories are unchanged.
+- **Contrast (WCAG 2.x, on `--bg`).** Lavender text 10.6:1, violet 5.2:1 (4.9:1 on `--surface`), green 9.6:1 on `--surface`, the dark label on the gradient's violet end 7.3:1, and the focus ring `#a28bff` above the 3:1 needed for non-text.
+- **Not changed.** The landing's tour images (`public/landing/*.jpg`) are dated screenshots of the Dec 4 app and still show the old cyan.
+- **Checked.** `pnpm check`, the Playwright suite (`e2e/dialogs.spec.ts` asserts the violet focus rule), and before/after screenshots of landing, app, trade, portfolio and the Brace AI panel at 1440×900 and Pixel 7, taken locally and on bracemarkets.com after the deploy.

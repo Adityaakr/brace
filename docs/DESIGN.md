@@ -12,7 +12,7 @@ Screens of every page are in [`docs/screens/`](screens/), and the tokens live in
 >
 > **What changed:**
 > - Inter Tight and Archivo replace Instrument Sans, Instrument Serif and JetBrains Mono.
-> - Cyan, coral and amber replace the monochrome palette.
+> - Cyan, coral and amber replace the monochrome palette. Since Dec 8 2026 the accent is the logo's violet instead of cyan and coral; see [DESIGN-FRAMER.md](DESIGN-FRAMER.md#logo-palette-dec-8-2026).
 > - The sidebar shell became a floating pill nav, with a tab bar on phones.
 > - The light theme is gone.
 >
@@ -129,7 +129,7 @@ Product-specific pieces:
 - `Icon`: a 1.5px line set.
 - `MarketLogo`.
 - `EventChart`: hourly mark with release markers and liq lines; server SVG, no client JS.
-- `PnlChart`: cumulative PnL as server SVG, cyan above zero and coral below.
+- `PnlChart`: cumulative PnL as server SVG, green above zero and red below.
 - `MarketsTable`, `RiskMatrix`, `FundsButtons`: the markets table, positions × events, and the deposit / withdraw / transfer dialog.
 
 ### Shell
