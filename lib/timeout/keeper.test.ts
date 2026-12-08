@@ -7,7 +7,6 @@ import { base58Decode, base58Encode, base64Decode, base64Encode, fromHex } from 
 import { PlayStatus, TIMEOUT_PROGRAM_ID } from "./constants";
 import { isClosable, planKeeperRound } from "./keeper";
 import { attestPolicyFromEnv, describeSimError, runKeeperRound } from "./server/keeper";
-import { unsignedWire } from "./server/tx";
 
 const ATTESTER_OFFSET = 256;
 const STATUS_OFFSET = 11;
@@ -95,6 +94,7 @@ function fakeRpc(accounts: Uint8Array[], sim: (wire: Uint8Array) => { err: unkno
       }
     },
     async latestBlockhash() {
+      calls.push({ method: "latestBlockhash", params: [] });
       return { blockhash: key(77), lastValidBlockHeight: 1_000n };
     },
     async priorityFee() {
@@ -161,7 +161,7 @@ describe("runKeeperRound", () => {
       });
       expect(round.outcomes).toEqual([]);
       expect(round.awaitingAttester).toEqual([golden.play]);
-      expect(calls.some((c) => c.method === "simulateTransaction")).toBe(false);
+      expect(calls.map((c) => c.method)).toEqual(["getProgramAccounts"]);
     }
   });
 
@@ -198,7 +198,7 @@ describe("runKeeperRound", () => {
     await setup();
     const events: string[] = [];
     const attested = playBytes({ attester: attester.address });
-    const { rpc } = fakeRpc([attested, attested, attested], () => {
+    const { rpc } = fakeRpc([attested, attested, attested, attested], () => {
       events.push("simulate");
       return { err: null, logs: [] };
     });
@@ -216,37 +216,56 @@ describe("runKeeperRound", () => {
       maxActions: 2,
     });
     // An approval is never older than the send it allows; a declined leg does
-    // not use up a slot; nothing past maxActions is asked about.
+    // not use up a slot; nothing past maxActions is asked about (key(43)).
     expect(events).toEqual([`approve ${golden.play}`, "simulate", `approve ${key(41)}`, `approve ${key(42)}`, "simulate"]);
     expect(round.outcomes.map((o) => o.play)).toEqual([golden.play, key(42)]);
     expect(round.awaitingAttester).toEqual([key(41)]);
   });
 
-  it("a dry run never hands the RPC a transaction it could land", async () => {
+  it("a dry run never signs, so the RPC never holds a transaction it could land", async () => {
     await setup();
     const sims: { wire: Uint8Array; sigVerify: unknown }[] = [];
+    let signed = 0;
+    const spy = (s: KeyPairSigner): KeyPairSigner => ({
+      ...s,
+      signTransactions: (txs, config) => {
+        signed++;
+        return s.signTransactions(txs, config);
+      },
+    });
     for (const dryRun of [true, false]) {
-      const { rpc, calls } = fakeRpc([playBytes({ flags: 0 })], (wire) => ({ err: null, logs: [], unitsConsumed: wire.length }));
-      await runKeeperRound({
+      signed = 0;
+      const { rpc, calls } = fakeRpc([playBytes({ attester: attester.address })], (wire) => ({ err: null, logs: [], unitsConsumed: wire.length }));
+      const round = await runKeeperRound({
         rpc,
-        keeper,
+        keeper: spy(keeper),
+        attesters: [spy(attester)],
+        approveAttested: () => true,
         exchange,
         marketByOrderbook: (ob) => ({ orderbook: ob, spline: key(6) }),
         nowSecs: () => base.windowEnd,
         dryRun,
         send: { sleep: async () => undefined },
       });
+      // A dry run never asks a key to sign; a real send asks both.
+      expect(signed).toBe(dryRun ? 0 : 2);
+      // A dry run has no signature to report; a real send does.
+      if (dryRun) expect(round.outcomes[0]).toEqual({ play: golden.play, kind: "restore", state: "simulated", unitsConsumed: expect.any(Number) });
+      else expect(round.outcomes[0]).toMatchObject({ state: "confirmed", signature: expect.any(String) });
       const sim = calls.find((c) => c.method === "simulateTransaction")!;
       sims.push({ wire: base64Decode(sim.params[0] as string), sigVerify: (sim.params[1] as { sigVerify: unknown }).sigVerify });
     }
     const [dry, live] = sims;
+    // Keeper and attester: the attester's signature is the trigger itself.
     expect(dry.sigVerify).toBe(false);
-    expect(dry.wire[0]).toBe(1);
-    expect(dry.wire.slice(1, 65).every((b) => b === 0)).toBe(true);
+    expect(dry.wire[0]).toBe(2);
+    expect(dry.wire.slice(1, 129).every((b) => b === 0)).toBe(true);
     expect(live.sigVerify).toBe(true);
+    expect(live.wire[0]).toBe(2);
     expect(live.wire.slice(1, 65).some((b) => b !== 0)).toBe(true);
+    expect(live.wire.slice(65, 129).some((b) => b !== 0)).toBe(true);
     // Same message either way: only the signature bytes differ.
-    expect(dry.wire.slice(65)).toEqual(live.wire.slice(65));
+    expect(dry.wire.slice(129)).toEqual(live.wire.slice(129));
   });
 
   it("skips a leg whose simulation fails, without sending", async () => {
@@ -311,17 +330,6 @@ describe("runKeeperRound", () => {
   });
 });
 
-describe("unsignedWire", () => {
-  it("zeroes every signature and keeps the message", () => {
-    const wire = new Uint8Array([2, ...new Uint8Array(64).fill(7), ...new Uint8Array(64).fill(9), 1, 2, 3]);
-    const out = base64Decode(unsignedWire(base64Encode(wire)));
-    expect(out[0]).toBe(2);
-    expect(out.slice(1, 129).every((b) => b === 0)).toBe(true);
-    expect([...out.slice(129)]).toEqual([1, 2, 3]);
-    expect(() => unsignedWire(base64Encode(new Uint8Array([3, 0, 0])))).toThrow(/not a wire/);
-  });
-});
-
 describe("attestPolicyFromEnv", () => {
   const leg = (play: string) => ({ kind: "cut" as const, play, account: base, attester: golden.attester });
   it("has no policy unless one is asked for", () => {
@@ -336,5 +344,6 @@ describe("attestPolicyFromEnv", () => {
     expect(approve(leg(key(1)))).toBe(true);
     expect(approve(leg(key(2)))).toBe(true);
     expect(approve(leg(key(3)))).toBe(false);
+    expect(() => attestPolicyFromEnv({ TIMEOUT_ATTEST_POLICY: "sign-when-due", TIMEOUT_ATTEST_PLAYS: `${key(1)},play-one` })).toThrow(/not a play address: play-one/);
   });
 });

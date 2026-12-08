@@ -3,14 +3,14 @@
  *
  * Every transaction is simulated before it is sent, so a leg that would fail
  * (too early, no fill inside the bound, position changed) costs one RPC call
- * and no fee. A dry run simulates with the signatures zeroed, so it sends the
- * RPC nothing it could land. Sent transactions go through the trade relay's
+ * and no fee. A dry run never signs, so it sends the RPC nothing it could
+ * land. Sent transactions go through the trade relay's
  * rebroadcast-until-confirmed loop.
  *
  * Cost per round: 1 getProgramAccounts + 1 blockhash + per action
  * (1 simulate, and if it passes ~2-6 send/status calls).
  */
-import type { KeyPairSigner } from "@solana/kit";
+import { isAddress, type KeyPairSigner } from "@solana/kit";
 import type { RpcClient, RpcMetrics } from "@/lib/trade/server/rpc";
 import type { SendOptions } from "@/lib/trade/server/send";
 import type { Address } from "@/lib/types";
@@ -173,14 +173,13 @@ export async function runKeeperRound(deps: KeeperDeps): Promise<KeeperRound> {
     return { scanned: plays.length, outcomes, awaitingAttester, nextWakeSecs: plan.nextWakeSecs, rpcCalls: metrics.calls, elapsedMs: performance.now() - started };
   }
 
-  const { blockhash, lastValidBlockHeight } = await deps.rpc.latestBlockhash(metrics);
   const fee = deps.priorityFeeMicroLamports ?? 50_000;
 
   // Sequential on purpose: legs of different plays touch the same Phoenix
   // orderbook and arenas, so parallel sends would only contend for locks.
   let attempted = 0;
   for (const action of candidates) {
-    if (attempted >= maxActions) break;
+    if (!(attempted < maxActions)) break;
     // Ask the policy right before signing, so an approval is never older
     // than the send it allows (earlier legs can take a while to confirm).
     if (isAttested(action) && !(await approves(action, deps.approveAttested, log))) {
@@ -195,6 +194,9 @@ export async function runKeeperRound(deps: KeeperDeps): Promise<KeeperRound> {
       continue;
     }
     const attester = action.kind !== "close" && action.attester ? signers.get(action.attester) : undefined;
+    // Per leg, after its approval: the client caches it for seconds, and a
+    // slow policy or a long confirm never ages the next leg's lifetime.
+    const blockhash = await deps.rpc.latestBlockhash(metrics);
     const result = await simulateThenSend({
       rpc: deps.rpc,
       payer: deps.keeper,
@@ -202,7 +204,7 @@ export async function runKeeperRound(deps: KeeperDeps): Promise<KeeperRound> {
       instructions: [ix],
       computeUnits: COMPUTE_UNIT_LIMITS[action.kind],
       priorityFeeMicroLamports: fee,
-      blockhash: { blockhash, lastValidBlockHeight },
+      blockhash,
       dryRun,
       send: deps.send,
       metrics,
@@ -247,6 +249,8 @@ export function attestPolicyFromEnv(env: Readonly<Record<string, string | undefi
   if (policy !== "sign-when-due") throw new Error("TIMEOUT_ATTEST_POLICY must be unset or sign-when-due.");
   const plays = new Set((env.TIMEOUT_ATTEST_PLAYS ?? "").split(",").map((p) => p.trim()).filter(Boolean));
   if (plays.size === 0) throw new Error("TIMEOUT_ATTEST_POLICY=sign-when-due needs TIMEOUT_ATTEST_PLAYS: the play addresses it may sign for.");
+  const bad = [...plays].filter((p) => !isAddress(p));
+  if (bad.length > 0) throw new Error(`TIMEOUT_ATTEST_PLAYS: not a play address: ${bad.join(", ")}`);
   return (leg) => plays.has(leg.play);
 }
 

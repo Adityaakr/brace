@@ -52,6 +52,7 @@ async function deps(): Promise<KeeperDeps> {
   const attester = await signer(process.env.TIMEOUT_ATTESTER_KEYPAIR, "TIMEOUT_ATTESTER_KEYPAIR");
   const approveAttested = attestPolicyFromEnv(process.env);
   if (attester && !approveAttested) console.log("attester key loaded, no attestation policy: odds and outcome legs will wait.");
+  if (!attester && approveAttested) console.log("TIMEOUT_ATTEST_POLICY is set but TIMEOUT_ATTESTER_KEYPAIR is not: nothing to co-sign with, so odds and outcome legs will wait.");
   if (attester && approveAttested) console.log("TIMEOUT_ATTEST_POLICY=sign-when-due: co-signing the listed plays' due attested legs WITHOUT checking odds or outcome (rehearsals only).");
   const snap = await exchangeSnapshot(phoenix(config));
   const byOrderbook = new Map(snap.markets.map((m) => [m.marketPubkey, { orderbook: m.marketPubkey, spline: m.splinePubkey }]));
