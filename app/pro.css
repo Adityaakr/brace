@@ -1,6 +1,6 @@
 /*
  * The exchange layer of the design system. The Framer language stays (the
- * near-black page, graphite surfaces, Inter Tight figures, the cyan-to-coral
+ * near-black page, graphite surfaces, Inter Tight figures, the logo-violet
  * brand gradient, the risk ramp); this file adds what a
  * trading screen needs and a marketing site does not: dense tables, panels
  * with title bars, underline tabs, filter pills, impact glyphs, a ticker and
@@ -345,7 +345,7 @@
   background: var(--amber);
 }
 .imp[data-imp="high"] i {
-  background: var(--coral);
+  background: var(--danger);
 }
 
 /* ---------- Tag ---------- */
@@ -365,7 +365,7 @@
 }
 .tag[data-tone="accent"] {
   background: var(--accent-bg);
-  color: var(--cyan);
+  color: var(--accent-hi);
 }
 .tag[data-tone="danger"] {
   background: var(--danger-bg);
@@ -561,7 +561,7 @@
     height: 48px;
     border: 0;
     border-radius: 50%;
-    background: radial-gradient(120% 120% at 70% 20%, #262234 0%, #141414 70%);
+    background: radial-gradient(120% 120% at 70% 20%, #262234 0%, #141318 70%);
     box-shadow:
       0 0 0 1px rgb(139 108 255 / 0.45),
       0 12px 28px -8px rgb(0 0 0 / 0.85);

@@ -30,55 +30,67 @@
 
 /* Brace design system (see docs/DESIGN.md and docs/DESIGN-FRAMER.md).
  *
- * The Nebulink language: a near-black page (#0e0e0e), graphite cards with a
- * grain texture and 20px corners, pill buttons (a cyan-to-coral gradient for
- * the primary action, a graphite gradient for the rest), a floating pill nav,
- * and two soft light leaks (cyan left, amber right) behind each hero.
+ * The Nebulink language in the logo's colours: a near-black page with a
+ * faint cool-violet cast, graphite cards with a grain texture and 20px
+ * corners, pill buttons (the mark's white-to-violet gradient for the primary
+ * action, a graphite gradient for the rest), a floating pill nav, and two
+ * soft violet light leaks behind each hero.
  * Type: Inter Tight for headings and every figure (tabular numerals),
- * Archivo for running text. The risk ramp reuses the palette: cyan calm,
- * amber watch, coral danger, red critical, always next to a word or number.
+ * Archivo for running text. Data keeps its own colours, never violet:
+ * green up and calm, amber watch, coral danger, red critical, always next
+ * to a word or number.
  */
 
 :root {
   color-scheme: dark;
-  --bg: #0e0e0e;
-  --bg-raise: #121212;
-  --surface: #171717;
-  --surface-2: #1e1e1e;
-  --surface-3: #2b2b2b;
-  --line: rgb(255 255 255 / 0.08);
-  --line-strong: rgb(255 255 255 / 0.14);
+  --bg: #0d0c10;
+  --bg-raise: #121116;
+  --surface: #16151a;
+  --surface-2: #1d1c22;
+  --surface-3: #2a2930;
+  --line: rgb(235 230 255 / 0.08);
+  --line-strong: rgb(235 230 255 / 0.14);
   --text: #ffffff;
   --text-2: rgb(255 255 255 / 0.6);
   --text-3: rgb(255 255 255 / 0.42);
   --text-soft: rgb(255 255 255 / 0.8);
 
-  /* Brand: Nebulink cyan, its coral partner and the warm amber light. */
-  --cyan: #40f1f0;
+  /* Brand: sampled from the mark (public/brand/mark.svg, app/_lib/brand.ts):
+   * white, lilac #ebe6ff and violet #8b6cff. One accent (violet), one
+   * highlight (lavender, for text on dark), the mark's gradient used sparingly. */
+  --violet: #8b6cff;
+  --lavender: #c4b5ff;
+  --lilac: #ebe6ff;
+  --accent: var(--violet);
+  --accent-hi: var(--lavender);
+  --accent-deep: #221c3a;
+  --accent-rgb: 139 108 255;
+  --lilac-rgb: 235 230 255;
+  --accent-bg: rgb(139 108 255 / 0.12);
+  --focus: #a28bff;
+  --brand: var(--violet);
+  --brand-ink: var(--lavender);
+  --on-brand: #0d0c10;
   /* The star from the Brace mark, as a mask: the live mark (.live-dot). */
   --brace-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1C13.1 8 16 10.9 23 12C16 13.1 13.1 16 12 23C10.9 16 8 13.1 1 12C8 10.9 10.9 8 12 1Z'/%3E%3C/svg%3E");
-  --cyan-hi: #6effff;
-  --coral: #ff8b73;
   --amber: #eb9f2d;
-  --peach: #fff4da;
-  --teal-deep: #054645;
-  --teal: #048282;
 
-  --brand: #4af9f9;
-  --brand-ink: #40f1f0;
-  --on-brand: #0e0e0e;
-  --accent: #40f1f0;
-  --accent-bg: rgb(64 241 240 / 0.1);
-  --focus: #40f1f0;
+  /* Retired cyan-era names, kept as aliases so stray uses stay on-palette. Use the names above. */
+  --cyan: var(--accent-hi);
+  --cyan-hi: var(--lilac);
+  --coral: var(--danger);
+  --peach: var(--lilac);
+  --teal-deep: var(--accent-deep);
+  --teal: var(--violet);
 
-  --grad-brand: linear-gradient(90deg, #4af9f9 56.3%, #ff8b73 100%);
-  --grad-pill: linear-gradient(180deg, #515151 0%, #232323 100%);
-  --grad-nav: linear-gradient(180deg, #1a1a1a 0%, #070707 100%);
-  --grad-tag: linear-gradient(204deg, #222222 0%, #0e0e0e 100%);
-  --grad-card: linear-gradient(204deg, #1e1e1e -12%, #171717 100%);
-  --grad-card-2: linear-gradient(209deg, #171717 -18%, #121212 103%);
-  --grad-text: linear-gradient(90deg, #ffffff 0%, #ffffff 55%, #ffe9d6 100%);
-  --grad-word: linear-gradient(90deg, #6effff 0%, #fff4da 100%);
+  --grad-brand: linear-gradient(90deg, #ffffff 0%, #e6dfff 45%, #a48dff 100%);
+  --grad-pill: linear-gradient(180deg, #4f4d58 0%, #222127 100%);
+  --grad-nav: linear-gradient(180deg, #19181e 0%, #07070a 100%);
+  --grad-tag: linear-gradient(204deg, #222127 0%, #0d0c10 100%);
+  --grad-card: linear-gradient(204deg, #1d1c22 -12%, #16151a 100%);
+  --grad-card-2: linear-gradient(209deg, #16151a -18%, #121116 103%);
+  --grad-text: linear-gradient(90deg, #ffffff 0%, #ffffff 55%, #ddd4ff 100%);
+  --grad-word: linear-gradient(90deg, #ffffff 0%, #ebe6ff 40%, #a993ff 100%);
   /* Grain: an SVG turbulence tile, drawn once and repeated (1.1 KB, no request). */
   --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
 
@@ -86,15 +98,17 @@
   --noise-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
 
   /* Risk ramp: colour always travels with a word or a number. */
-  --calm: #40f1f0;
+  --calm: #44d39a;
   --watch: #eb9f2d;
   --danger: #ff8b73;
   --critical: #ff5b61;
-  --calm-bg: rgb(64 241 240 / 0.1);
+  --calm-rgb: 68 211 154;
+  --danger-rgb: 255 139 115;
+  --calm-bg: rgb(68 211 154 / 0.1);
   --watch-bg: rgb(235 159 45 / 0.13);
   --danger-bg: rgb(255 139 115 / 0.13);
   --critical-bg: rgb(255 91 97 / 0.14);
-  --up: #40f1f0;
+  --up: #44d39a;
   --down: #ff6b6b;
 
   /* Event categories: one hue each, at one lightness, so a calendar reads by kind at a glance.
@@ -302,12 +316,12 @@ select {
   transition: border-color 150ms;
 }
 .input:focus-visible {
-  border-color: var(--cyan);
+  border-color: var(--accent-hi);
 }
 
 ::selection {
-  background: var(--cyan);
-  color: #0e0e0e;
+  background: var(--accent-hi);
+  color: #0d0c10;
 }
 
 .sr-only {
@@ -432,7 +446,7 @@ select {
 .dim {
   color: var(--text-2);
 }
-/* The one emphasised word: the dashboard line's cyan-to-peach gradient. */
+/* The one emphasised word: the mark's white-to-violet gradient. */
 .serif {
   background: var(--grad-word);
   -webkit-background-clip: text;
@@ -538,12 +552,12 @@ select {
 }
 .glow::before {
   left: -17%;
-  background: var(--cyan);
+  background: var(--violet);
   transform: rotate(44deg);
 }
 .glow::after {
   right: -17%;
-  background: var(--amber);
+  background: var(--lavender);
   transform: rotate(-44deg);
 }
 
@@ -623,7 +637,7 @@ select {
 }
 
 .link {
-  color: var(--cyan);
+  color: var(--accent-hi);
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
   text-decoration-thickness: 1px;
@@ -631,13 +645,13 @@ select {
   transition: text-decoration-color 160ms;
 }
 .link:hover {
-  color: var(--cyan);
+  color: var(--accent-hi);
   text-decoration-color: currentColor;
 }
 
 /* ---------- Chips & badges ---------- */
 
-/* The template's plan label: teal fill, cyan text, 6px corners. */
+/* The template's plan label: deep-violet fill, lavender text, 6px corners. */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -656,7 +670,7 @@ select {
 .chip[data-band="calm"] {
   color: var(--calm);
   background: var(--calm-bg);
-  border-color: rgb(64 241 240 / 0.18);
+  border-color: rgb(var(--calm-rgb) / 0.18);
 }
 .chip[data-band="watch"] {
   color: var(--watch);
@@ -674,9 +688,9 @@ select {
   border-color: transparent;
 }
 .chip[data-tone="accent"] {
-  color: var(--cyan);
-  background: var(--teal-deep);
-  border-color: rgb(64 241 240 / 0.25);
+  color: var(--accent-hi);
+  background: var(--accent-deep);
+  border-color: rgb(var(--accent-rgb) / 0.25);
 }
 .chip-mono {
   font-family: var(--font-head);
@@ -984,7 +998,7 @@ select {
   display: inline-block;
   width: 11px;
   height: 11px;
-  background: var(--cyan);
+  background: var(--accent-hi);
   -webkit-mask: var(--brace-star) center / contain no-repeat;
   mask: var(--brace-star) center / contain no-repeat;
 }
@@ -1082,12 +1096,12 @@ body:has([data-marketing]:not([style*="display: none"])) .app-main {
 }
 .page-head::before {
   left: calc(50% - 50vw - 300px);
-  background: var(--cyan);
+  background: var(--violet);
   transform: rotate(44deg);
 }
 .page-head::after {
   right: calc(50% - 50vw - 300px);
-  background: var(--amber);
+  background: var(--lavender);
   transform: rotate(-44deg);
 }
 .page-head h1 {
@@ -1123,7 +1137,7 @@ body:has([data-marketing]:not([style*="display: none"])) .app-main {
   transition: border-color 160ms;
 }
 .filter:focus-within {
-  border-color: var(--cyan);
+  border-color: var(--accent-hi);
 }
 .filter input {
   flex: 1;
