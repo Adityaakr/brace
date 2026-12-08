@@ -57,7 +57,10 @@ appear.
 - **World: Brace relays only what it issued.** `/api/world/submit` checks a
   two-minute HMAC token bound to the message hash and the wallet, then the
   wallet's ed25519 signature, before calling World's Lander
-  (`inspectWorldSigned` in `lib/world/land.ts`).
+  (`inspectWorldSigned` in `lib/world/land.ts`). A message the wallet changed
+  is relayed only if it is World's order, unchanged, plus a priority fee,
+  Lighthouse guards or a memo (`walletChangesFrom`;
+  [WORLD.md](WORLD.md#wallets-that-change-the-order)).
 - **The relay sends only what Brace built.** `/api/trade/build` returns a
   build token: an HMAC (`BRACE_ATTEST_SECRET`) over the fee payer and every
   instruction (program, accounts, data) and the relay mode, valid 5 minutes.
@@ -387,7 +390,7 @@ sequenceDiagram
   T-->>UI: Signed bytes
   UI->>API: POST /submit
   API->>G: Gate again
-  API->>API: Token, exact message, ed25519 signature,<br/>only World's slot empty
+  API->>API: Token, World's order (plus only what wallets add),<br/>ed25519 signature, only World's slot empty
   API->>L: sendTransaction (World co-signs)
   L->>RPC: Land
   loop every second, up to 75 s

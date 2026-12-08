@@ -360,7 +360,7 @@
     },
     {
       "id": "no-custody",
-      "claim": "Brace never holds a user key. Every write is a transaction built and simulated on the server and signed in the user's wallet; World buys carry a 2-minute HMAC order token and the server checks the exact signed bytes before sending.",
+      "claim": "Brace never holds a user key. Every write is a transaction built and simulated on the server and signed in the user's wallet; World buys carry a 2-minute HMAC order token and the server checks that the signed transaction is World's order, unchanged but for a priority fee, Lighthouse guards or a memo a wallet adds, before sending.",
       "status": "design",
       "evidence": [
         {

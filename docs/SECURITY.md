@@ -115,8 +115,10 @@ landing it costs one fee.
 - **Replay.** An attested signature covers one crank transaction, and the
   status change makes each leg one-shot. The durable-nonce path B order is
   single-use (fork test). A World order token binds the wallet, an expiry two
-  minutes out and the hash of the exact message; the server checks the
-  wallet's signature over those bytes before relaying.
+  minutes out and the hash of World's message. The server relays that message,
+  or that message plus only a priority fee, Lighthouse guards or a memo a
+  wallet adds (World's instructions, signers and fee payer unchanged), and
+  checks the wallet's signature over the bytes it relays.
 - **Server keys.** No route signs for a user. The only server signing key,
   `BRACE_COMMIT_SECRET_KEY`, pays for receipt memo commitments. Those run
   only from cron or admin calls that carry a 16+ character bearer secret

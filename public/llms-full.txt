@@ -2549,7 +2549,10 @@ appear.
 - **World: Brace relays only what it issued.** `/api/world/submit` checks a
   two-minute HMAC token bound to the message hash and the wallet, then the
   wallet's ed25519 signature, before calling World's Lander
-  (`inspectWorldSigned` in `lib/world/land.ts`).
+  (`inspectWorldSigned` in `lib/world/land.ts`). A message the wallet changed
+  is relayed only if it is World's order, unchanged, plus a priority fee,
+  Lighthouse guards or a memo (`walletChangesFrom`;
+  [WORLD.md](https://bracemarkets.com/docs/WORLD.md#wallets-that-change-the-order)).
 - **The relay sends only what Brace built.** `/api/trade/build` returns a
   build token: an HMAC (`BRACE_ATTEST_SECRET`) over the fee payer and every
   instruction (program, accounts, data) and the relay mode, valid 5 minutes.
@@ -2879,7 +2882,7 @@ sequenceDiagram
   T-->>UI: Signed bytes
   UI->>API: POST /submit
   API->>G: Gate again
-  API->>API: Token, exact message, ed25519 signature,<br/>only World's slot empty
+  API->>API: Token, World's order (plus only what wallets add),<br/>ed25519 signature, only World's slot empty
   API->>L: sendTransaction (World co-signs)
   L->>RPC: Land
   loop every second, up to 75 s
@@ -3459,7 +3462,7 @@ The browser talks only to Brace's `/api/world/*`. Those routes call World with `
 | `GET /api/world/positions?wallet=` | a wallet's positions (no-store) |
 | `POST /api/world/quote` | a Hedge, Floor or Up/Down quote without a wallet (the ticket polls it every 5 s) |
 | `POST /api/world/order` | re-quote for the wallet and return the unsigned transaction plus a token binding it to the wallet. 409 if the market changed, or World now pays out less or costs more than the trader accepted (past slippage); 403 if the region gate refuses |
-| `POST /api/world/submit` | relay only the order `/order` issued (token), signed by its wallet (ed25519 verified), through World's Lander (`skipPreflight`); on a Lander error, the transaction id still comes back as `expected` |
+| `POST /api/world/submit` | relay only the order `/order` issued (token), or that order plus what wallets add when they sign (with `order`, the unsigned transaction back), signed by its wallet (ed25519 verified), through World's Lander (`skipPreflight`); `wallet-modified` (400) for any other change; on a Lander error, the transaction id still comes back as `expected` |
 | `GET /api/world/confirm?sig=&lvbh=` | confirmation on Brace's RPC, and the Solscan link |
 
 ## Sizing and wording (Hedge, Floor)
@@ -3474,11 +3477,29 @@ The browser talks only to Brace's `/api/world/*`. Those routes call World with `
 ## Buying
 
 1. `orderWorld`: the server re-quotes with the wallet and checks the region, the market and both sides of the price (cost and payout) against what the trader accepted. World builds the transaction: USDC in, outcome tokens out (CASH settlement). The server returns it with a token: `<expiry>.<sha256 of the message>.<HMAC>` under `BRACE_ATTEST_SECRET`, good for two minutes. Set that secret on every deployment that sells World cover, previews included: without it each server instance makes its own, and a `/submit` that lands on another instance than its `/order` is refused.
-2. The wallet signs.
-3. `submitWorld`: the server checks the token is Brace's, unexpired and for this wallet; that the message is byte-for-byte the one it issued; that the wallet's ed25519 signature verifies; and that only World's slot is empty. Then it calls Lander `sendTransaction`. Nothing else can be pushed through Lander under Brace's key.
+2. The wallet signs. It may change the transaction as it does (see [Wallets that change the order](#wallets-that-change-the-order)).
+3. `submitWorld` sends the signed bytes and the unsigned order back. The server checks the token is Brace's, unexpired and for this wallet; that the message is the one it issued, or that order plus only what wallets add when they sign; that the wallet's ed25519 signature verifies; and that only World's slot is empty. Then it calls Lander `sendTransaction`. Nothing else can be pushed through Lander under Brace's key.
 4. `waitWorldConfirmed` polls `/api/world/confirm` until the transaction is confirmed, expired or failed. The ticket links Solscan and the portfolio's World list refreshes.
 
-**Lost answers:** once the wallet has signed, the buy button comes back only on a definitive answer: confirmed, failed on chain, expired by block height, or a refusal Brace made before relaying (`bad-request`, `bad-signed`, `blocked`). Once the relay has started, `/submit` answers any error (a Lander 4xx or 5xx, a timeout) as `send-unknown` with the transaction id as `expected` when known. The browser confirms by that id, or by the id read from the signed bytes (`sendOutcome` in `lib/world/browser.ts`). While unresolved, every World ticket on the page shows "Not confirmed yet" with Solscan and **Check again**. When no id is known (World signs first) or World gave no block height, the buy is held 2.5 minutes, longer than a blockhash lives, and the ticket points to World positions. The state is page-wide (`useSyncExternalStore` in `useWorldCover.ts`): one buy at a time across Fix my odds and the Neutralize drawer, a ticket mounted earlier learns of a send, and "Buy again" clears only the send it shows. Confirmation reads the block height before the status, searches transaction history, and never calls a transaction seen in a block expired. The wallet's signature is awaited for at most two minutes (the order token's life), and `/order` and `/submit` time out (20 s, 45 s), so a hung wallet or request cannot freeze World buying on the page.
+**Lost answers:** once the wallet has signed, the buy button comes back only on a definitive answer: confirmed, failed on chain, expired by block height, or a refusal Brace made before relaying (`bad-request`, `bad-signed`, `wallet-modified`, `blocked`). Once the relay has started, `/submit` answers any error (a Lander 4xx or 5xx, a timeout) as `send-unknown` with the transaction id as `expected` when known. The browser confirms by that id, or by the id read from the signed bytes (`sendOutcome` in `lib/world/browser.ts`). While unresolved, every World ticket on the page shows "Not confirmed yet" with Solscan and **Check again**. When no id is known (World signs first) or World gave no block height, the buy is held 2.5 minutes, longer than a blockhash lives, and the ticket points to World positions. The state is page-wide (`useSyncExternalStore` in `useWorldCover.ts`): one buy at a time across Fix my odds and the Neutralize drawer, a ticket mounted earlier learns of a send, and "Buy again" clears only the send it shows. Confirmation reads the block height before the status, searches transaction history, and never calls a transaction seen in a block expired. The wallet's signature is awaited for at most two minutes (the order token's life), and `/order` and `/submit` time out (20 s, 45 s), so a hung wallet or request cannot freeze World buying on the page.
+
+### Wallets that change the order
+
+Wallets change a transaction when they sign it. Phantom rebuilds the message to add [Lighthouse](https://docs.phantom.com/developer-powertools/lighthouse) guard assertions, and wallets may set their own priority fee or a newer blockhash. Until Dec 8 2026 `/submit` required World's bytes unchanged, so those buys stopped at "The signed transaction is not the order World built (your wallet may have changed it). Nothing was sent." World's order already carries both compute-budget instructions (we ask for `prioritizationFeeLamports=auto` and `dynamicComputeUnitLimit=true`), so Phantom's own priority fee, which it adds only when a transaction sets none, does not apply. That leaves Lighthouse and wallets that replace the fee or blockhash.
+
+Now the browser sends back the unsigned order `/order` issued. Its sha256 must match the token, so it cannot be forged. When the signed message differs, `walletChangesFrom` (`lib/world/land.ts`) reads the lookup tables (one RPC call, only on this path) and allows the message only when:
+
+- the signers are the same, in the same slots: the wallet pays and signs first, World's Lander signs last;
+- every World instruction is there, in order and unchanged: program, each account and its write flag, and data;
+- anything else is a compute-budget instruction (a priority fee), a Lighthouse assertion or a memo, and none of them names World's signer.
+
+A newer blockhash is allowed. `/submit` then returns a height bound (the current block height plus 150), and the ticket confirms against it instead of the order's. Anything else is refused before Lander with the code `wallet-modified` and a sentence that names the change ("Your wallet added an instruction World's order does not allow (program 1111…1111)…"). Nothing is sent, and the buy button reads **Sign again**, which re-quotes and asks the wallet again.
+
+How it was checked (Dec 8 2026):
+
+- `lib/world/land.test.ts` runs on a real World order (`lib/world/__fixtures__/order-v0.ts`, read from bracemarkets.com for a throwaway wallet and never signed or sent). It covers a Phantom-style rebuild with a Lighthouse assertion, a changed priority fee and a new blockhash, all relayed. It also covers changed data, a changed account, a changed write flag, a removed World instruction, an added System transfer, a guard that names Lander, an added signer and a swapped fee payer, all refused.
+- On the live site after 601e9fdd deployed, a fresh live order rebuilt with a Lighthouse assertion passed the deployed check, run locally against mainnet lookup tables. The live `/api/world/submit` refused an added System transfer and a changed World instruction with `wallet-modified` before Lander. In a real browser (desktop and a Pixel 7 profile) the ticket showed the reason and **Sign again · $1.00**.
+- Not tested: Lander co-signing a message a wallet changed. That would mean sending a real order. World's docs do not say whether Lander accepts one: its browser recipe posts the wallet's bytes to Lander unchecked. If Lander refuses, the ticket shows World's answer and confirms by id as for any send error.
 
 **Region:**
 - An IP in a World-restricted country gets a refusal with no link.
@@ -4884,8 +4905,10 @@ landing it costs one fee.
 - **Replay.** An attested signature covers one crank transaction, and the
   status change makes each leg one-shot. The durable-nonce path B order is
   single-use (fork test). A World order token binds the wallet, an expiry two
-  minutes out and the hash of the exact message; the server checks the
-  wallet's signature over those bytes before relaying.
+  minutes out and the hash of World's message. The server relays that message,
+  or that message plus only a priority fee, Lighthouse guards or a memo a
+  wallet adds (World's instructions, signers and fee payer unchanged), and
+  checks the wallet's signature over the bytes it relays.
 - **Server keys.** No route signs for a user. The only server signing key,
   `BRACE_COMMIT_SECRET_KEY`, pays for receipt memo commitments. Those run
   only from cron or admin calls that carry a 16+ character bearer secret
