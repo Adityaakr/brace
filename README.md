@@ -318,7 +318,7 @@ sequenceDiagram
 | **Jupiter Perps** (read-only) | A wallet's Jupiter Perps positions, priced by the same engine from Jupiter's own liquidation price | `lib/venues`<br>[DATA.md](docs/DATA.md) |
 | **Solana memo** (on chain) | `brace:quotes:v1:<eventId>:<sha256>`: the hash of every frozen quote, sent before the release; the receipt page re-hashes the committed JSON in the browser and checks it against the chain | `lib/receipts/commit.ts`<br>[RECEIPTS.md](docs/RECEIPTS.md#committed-on-solana) |
 | **Solana Actions (Blink)** | `/actions.json` and `/api/actions/odds`: a wallet's liq odds, a one-tap reduce-only cut and a World hedge. Renders in the Dialect inspector; wallets and X unfurl it after Dialect registration (not done yet) | `app/api/actions`<br>[BLINKS.md](docs/BLINKS.md) |
-| **Wallets** | Privy (email, Google, X, with an embedded Solana wallet) and Wallet Standard (Phantom, Solflare, Backpack). Brace asks the wallet to sign (`solana:signTransaction`) and relays the transaction itself; a wallet that only offers `solana:signAndSendTransaction` sends it directly. Brace never holds a key | `lib/wallet`, `lib/auth`<br>[TRADE.md](docs/TRADE.md) |
+| **Wallets** | Email sign-in through Privy, with an embedded Solana wallet created at first sign-in, and Phantom, Solflare, Backpack or any Wallet Standard wallet connected directly. Every signature goes through one signer path (`signWithBrace`) that names each failure: declined, wrong wallet, wrong network, no SOL, expired, locked. Brace asks the wallet to sign (`solana:signTransaction`) and relays the transaction itself; a wallet that only offers `solana:signAndSendTransaction` sends it directly. Brace never holds a key | `lib/wallet`, `lib/auth`<br>[WALLETS.md](docs/WALLETS.md) |
 
 **Why it belongs on Solana.** The position and its hedge live on the same
 chain, in the same wallet, settled in seconds: a Phoenix perp and a World
@@ -655,7 +655,7 @@ How each was read, and what was left out: [docs/PROOF-REFERENCES.md](docs/PROOF-
 | `lib/markets/` | The venue-agnostic odds engine (a dormant Kalshi ticket, off by default) and the region gate ([MARKETS.md](docs/MARKETS.md)) |
 | `lib/receipts/` | Venue scan, snapshots, memo commitments, receipts and the tally ([RECEIPTS.md](docs/RECEIPTS.md)) |
 | `lib/backtest/`, `scripts/backtest.mts`, `docs/calibration/` | The backtest since Jan 2023 and its committed dataset ([BACKTEST.md](docs/BACKTEST.md)) |
-| `lib/trade/`, `lib/wallet/`, `lib/terminal/` | Neutralize plays, simulate-first transactions, wallet connect, the trade terminal ([TRADE.md](docs/TRADE.md)) |
+| `lib/trade/`, `lib/wallet/`, `lib/terminal/` | Neutralize plays, simulate-first transactions, the trade terminal ([TRADE.md](docs/TRADE.md)); sign-in, wallets and the one signer path ([WALLETS.md](docs/WALLETS.md)) |
 | `lib/timeout/`, `programs/timeout/`, `programs/stub-venue/` | The Timeout program (Pinocchio, SBPF v3), its client and keeper, and the devnet Phoenix stand-in ([TIMEOUT.md](docs/TIMEOUT.md)) |
 | `lib/alerts/` | Pre-release alerts by web push, email and Telegram ([MARKETS.md](docs/MARKETS.md#alerts)) |
 | `e2e/` | Playwright suites, desktop and mobile |
@@ -679,7 +679,7 @@ one:
 |---|---|
 | `WORLD_API_KEY` (server only) | World: the rounds cards, live prices, Hedge and Floor quotes. Without it the World cards are not rendered |
 | `BRACE_ATTEST_SECRET` | Buying on World (residence check and order tokens) |
-| `NEXT_PUBLIC_PRIVY_APP_ID` | Sign-in with email, Google or X; without it the header connects a wallet directly (Wallet Standard) |
+| `NEXT_PUBLIC_PRIVY_APP_ID` | Email sign-in with an embedded Solana wallet; without it the connect modal offers browser wallets only |
 | `BRACE_AI_ENABLED`, `ANTHROPIC_API_KEY` | Brace AI |
 | `BRACE_STORE=postgres` + `DATABASE_URL`, `CRON_SECRET`, `SOLANA_RPC_URL`, `BRACE_COMMIT_SECRET_KEY` | Receipts, the board and memo commitments: storage is Postgres on Railway ([RECEIPTS.md](docs/RECEIPTS.md#storage), [JUDGING-WEEK.md](docs/JUDGING-WEEK.md)) |
 | `RESEND_API_KEY`, `TELEGRAM_BOT_TOKEN`, VAPID keys | Alerts |
@@ -689,21 +689,23 @@ The full list is in [`.env.example`](.env.example). Brace AI is off unless
 
 ### Sign-in (Privy)
 
-Sign-in and wallets run on [Privy](https://www.privy.io): email, Google or X,
-an embedded Solana wallet created for users who don't have one, and Phantom,
-Solflare or Backpack as sign-in or linked wallets. The SDK loads only when
-someone presses **Sign in** or already has a session, so read-only pages never
-download it. Brace never holds keys and never needs the Privy app secret.
+Brace's connect modal offers email sign-in through
+[Privy](https://www.privy.io) (a one-time code, then an embedded Solana
+wallet created at first sign-in) and Phantom, Solflare, Backpack or any
+Wallet Standard wallet, connected directly rather than through Privy. The SDK
+loads only when someone opens the modal or already has a session, so
+read-only pages never download it. Brace never holds keys and never needs
+the Privy app secret. How signing works, the failure messages and the devnet
+checks are in [WALLETS.md](docs/WALLETS.md).
 
-1. Create an app at [dashboard.privy.io](https://dashboard.privy.io) (one per environment if you like).
-2. **Login methods:** enable Email, Google, Twitter (X) and External wallets.
-3. **Wallets › Embedded wallets:** enable **Solana**, created **on login for users without wallets**. Leave Ethereum off.
-4. **Wallets › External wallets:** enable Solana wallets (Phantom, Solflare, Backpack).
-5. **Settings › Allowed origins (domains):** `http://localhost:3000` and your deploy's domain (for this repo, `https://bracemarkets.com`, `https://www.bracemarkets.com` and `https://brace-beta.vercel.app`), plus any preview domain you use.
-6. Copy the **App ID** into `NEXT_PUBLIC_PRIVY_APP_ID` (`.env.local` locally; Vercel › Project › Environment Variables for deploys) and redeploy.
+1. Create an app at [dashboard.privy.io](https://dashboard.privy.io).
+2. **Login methods:** Email on. Google, X and Solana wallet sign-in off (browser wallets connect without Privy).
+3. **Wallets › Embedded wallets:** Solana on, created **on login for all users**. Ethereum off.
+4. **Settings › Allowed origins:** your deploy's domains (for this repo, `https://bracemarkets.com` and `https://www.bracemarkets.com`), plus `http://localhost:3000` if you test email sign-in locally. On any other origin Privy's frame is blocked and email sign-in cannot finish.
+5. Copy the **App ID** into `NEXT_PUBLIC_PRIVY_APP_ID` (`.env.local` locally; Vercel › Project › Environment Variables for deploys) and redeploy.
 
-Without `NEXT_PUBLIC_PRIVY_APP_ID` the header's account button connects a
-browser wallet directly (Wallet Standard), so local development can still sign.
+Without `NEXT_PUBLIC_PRIVY_APP_ID` the modal offers browser wallets only, so
+local development can still sign.
 
 ### Commands
 

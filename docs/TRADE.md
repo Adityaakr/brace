@@ -101,7 +101,7 @@ A full perps terminal on Phoenix, with Brace's event layer on every surface. Pho
 - **Neutralize dialog.** The `/w/<addr>/n` ticket opens in place on any position: a centred modal on desktop, a bottom sheet on phones.
 - **Signed out.** A saved book (the `brace_book` cookie) shows read-only.
 
-Sign-in is Privy: email, Google or a Solana wallet, with an embedded self-custodied wallet created when the trader has none. Every action below is built and simulated on the server, then signed in the trader's wallet.
+Sign-in is email through Privy (an embedded Solana wallet is created at first sign-in) or a browser wallet connected directly ([WALLETS.md](WALLETS.md)). Every action below is built and simulated on the server, then signed in the trader's wallet through `signWithBrace`.
 
 ### Build actions
 
@@ -132,15 +132,18 @@ Market data, the trader's account and history come straight from Phoenix's publi
 
 ## Wallets
 
-`lib/wallet/store.ts` is a provider-free external store over Wallet Standard:
+Sign-in, the account menu, the one signer path and its failure messages are
+in [WALLETS.md](WALLETS.md). In short, `lib/wallet/store.ts` is a
+provider-free external store that holds the email account's embedded wallet
+and a Wallet Standard wallet:
 - It works with Phantom, Solflare, Backpack, and any other compliant wallet.
-- Discovery (`@wallet-standard/app`) is imported lazily on first use, as a 0.95 KB gzip chunk.
+- Discovery (`@wallet-standard/app`) is imported lazily on first use.
 - It reconnects silently to the last wallet.
 - It follows account changes.
 - Pasting an address still works with no wallet at all.
 
-Phones have no extension wallets. On a phone, the menu opens the current page
-inside Phantom, Solflare or Backpack through their browse universal links
+Phones have no extension wallets. On a phone, the connect modal opens the
+current page inside Phantom, Solflare or Backpack through their browse universal links
 (`lib/wallet/deeplinks.ts`). Wallets that can only sign-and-send are supported:
 the leg reports *sent* rather than *confirmed*.
 

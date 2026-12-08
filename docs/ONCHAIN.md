@@ -14,6 +14,7 @@ what it proves. Each entry was read back from a public RPC on December 8,
 | 6 | [Frozen quotes committed by memo before each release](#6-frozen-quotes-committed-before-each-release-mainnet) | Solana mainnet | **Pending**: the first is scheduled for Dec 8 12:30–13:10 UTC | Quotes cannot be edited after the print |
 | 7 | [User trades relayed by Brace](#7-user-trades-relayed-by-brace-mainnet) | Solana mainnet | **0 so far** (`/stats`) | Nothing yet; counted honestly |
 | 8 | [Every user action tested end to end](ONCHAIN-PROOF.md) | Solana devnet; mainnet by simulation | **19/19** on devnet, **13/13** simulated, Dec 8 2026 | Each action goes through the app's own routes and lands, and each failure tells the user what to do. Phoenix and World have no devnet; Phoenix is simulated only, and World is not tested |
+| 9 | [Wallet signing checks: email and browser wallets](#9-wallet-signing-checks-devnet) | Solana devnet | **Done**, Dec 8 2026, 4 transactions | An email account's embedded wallet and Wallet Standard wallets sign through Brace's one signer path, and the result lands |
 
 Not on mainnet: the Timeout program. Deploying it needs about 1 SOL and a
 wallet already activated on Phoenix. The plan is in
@@ -182,6 +183,22 @@ curl -s https://bracemarkets.com/stats | jq '{phoenixOrders, worldHedges, wallet
 On Dec 8 2026 at 09:48 UTC, the seven days to date showed
 `phoenixOrders: 0`, `worldHedges: 0`, `wallets: 2`, `quotes: 998`. No user
 trade has been relayed yet, and Brace does not claim one.
+
+## 9. Wallet signing checks (devnet)
+
+The account menu's **Test signing** builds a one-memo transaction paid by the
+signing wallet, the wallet signs it through `signWithBrace`, and Brace
+relays it. Run on a devnet build on Dec 8 2026
+([WALLETS.md](WALLETS.md#verified-on-devnet-dec-8-2026) has how):
+
+| Wallet | Signature |
+|---|---|
+| Email account's embedded wallet `Dvq1Wng1kTEXLnTi8uUV6RRo6iCtNWy6c8ds7VMoCTzx` | [`3mBFYqXy…beufZ2`](https://explorer.solana.com/tx/3mBFYqXypfYxr1j7dd1p9H3dRSU8WcaVbvyNc8Es2XtjfbxLApQ3SS42fegyhm8pPfX1eznxJ2M3Ha1ZjYbeufZ2?cluster=devnet) (account menu), [`3yXnAFYv…w94Jazd`](https://explorer.solana.com/tx/3yXnAFYv3yfoudzXn8VxujzZVZtKqA4nvwN35vc7WyjSVsNDXsWNNtyX9ghKrTaHDtcNqGNte1gDEMMBmw94Jazd?cluster=devnet) (inside the transaction sheet) |
+| Scripted Wallet Standard "Phantom" `9Wb7rRosaUSnjNxiLwwGWEFcDNPdtRweUACmf2LYtwSc` | [`5DVpZewK…xYq8b7s`](https://explorer.solana.com/tx/5DVpZewKiNhDESpnVEJV7WMbkLQ6KWgNwVBq2e82TSYGeYGQLYgXgX3M6QPLe4yhAYDc9gin5ZZdkqzGrxYq8b7s?cluster=devnet) |
+| Scripted Wallet Standard "Solflare" `Esoxhtg6zzEEVrxSMv6ak7LtU8UdmrmjHpTsreiVSsz8` | [`4R3J4BYo…LpojaQ5S`](https://explorer.solana.com/tx/4R3J4BYoXZqEBrvKyMNhhZ41ur6KY2wz91hUd5B6eueHVBhWDh91mUW7723ofH8XB9NcEiUWLmuzkzpCLpojaQ5S?cluster=devnet) |
+
+The scripted wallets are test wallets with throwaway keys, not the Phantom
+and Solflare apps.
 
 ## Verify any signature yourself
 

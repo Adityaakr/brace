@@ -56,6 +56,7 @@ Terms used throughout:
 - [Data](https://bracemarkets.com/docs/DATA.md): the crowd's odds, the release calendar, past reactions, other venues' positions
 - [Trade](https://bracemarkets.com/docs/TRADE.md): Neutralize (Timeout, Shield, Hedge, Floor), simulate-first transactions, wallets
 - [Hedge and Neutralize](https://bracemarkets.com/docs/HEDGE.md): the /hedge section: each method step by step, a payoff calculator on your position or a labelled sample, and the ticket it opens
+- [Wallets](https://bracemarkets.com/docs/WALLETS.md): email sign-in (Privy, embedded Solana wallet) and browser wallets, the one signer path, its failure messages, Test signing, devnet signatures
 - [Timeout program](https://bracemarkets.com/docs/TIMEOUT.md): a Pinocchio program that CPIs Phoenix's delegated orders; devnet run and mainnet plan
 - [Portfolio](https://bracemarkets.com/docs/PORTFOLIO.md): each source of a wallet's positions (Phoenix, Brace's server copy, the browser's saved copy, World, Timeout), what shows when one fails, and reconciliation after a transaction
 - [Receipts](https://bracemarkets.com/docs/RECEIPTS.md): quotes frozen before each release, committed by Solana memo, scored after
@@ -402,7 +403,7 @@ sequenceDiagram
 | **Jupiter Perps** (read-only) | A wallet's Jupiter Perps positions, priced by the same engine from Jupiter's own liquidation price | `lib/venues`<br>[DATA.md](https://bracemarkets.com/docs/DATA.md) |
 | **Solana memo** (on chain) | `brace:quotes:v1:<eventId>:<sha256>`: the hash of every frozen quote, sent before the release; the receipt page re-hashes the committed JSON in the browser and checks it against the chain | `lib/receipts/commit.ts`<br>[RECEIPTS.md](https://bracemarkets.com/docs/RECEIPTS.md#committed-on-solana) |
 | **Solana Actions (Blink)** | `/actions.json` and `/api/actions/odds`: a wallet's liq odds, a one-tap reduce-only cut and a World hedge. Renders in the Dialect inspector; wallets and X unfurl it after Dialect registration (not done yet) | `app/api/actions`<br>[BLINKS.md](https://bracemarkets.com/docs/BLINKS.md) |
-| **Wallets** | Privy (email, Google, X, with an embedded Solana wallet) and Wallet Standard (Phantom, Solflare, Backpack). Brace asks the wallet to sign (`solana:signTransaction`) and relays the transaction itself; a wallet that only offers `solana:signAndSendTransaction` sends it directly. Brace never holds a key | `lib/wallet`, `lib/auth`<br>[TRADE.md](https://bracemarkets.com/docs/TRADE.md) |
+| **Wallets** | Email sign-in through Privy, with an embedded Solana wallet created at first sign-in, and Phantom, Solflare, Backpack or any Wallet Standard wallet connected directly. Every signature goes through one signer path (`signWithBrace`) that names each failure: declined, wrong wallet, wrong network, no SOL, expired, locked. Brace asks the wallet to sign (`solana:signTransaction`) and relays the transaction itself; a wallet that only offers `solana:signAndSendTransaction` sends it directly. Brace never holds a key | `lib/wallet`, `lib/auth`<br>[WALLETS.md](https://bracemarkets.com/docs/WALLETS.md) |
 
 **Why it belongs on Solana.** The position and its hedge live on the same
 chain, in the same wallet, settled in seconds: a Phoenix perp and a World
@@ -739,7 +740,7 @@ How each was read, and what was left out: [docs/PROOF-REFERENCES.md](https://bra
 | `lib/markets/` | The venue-agnostic odds engine (a dormant Kalshi ticket, off by default) and the region gate ([MARKETS.md](https://bracemarkets.com/docs/MARKETS.md)) |
 | `lib/receipts/` | Venue scan, snapshots, memo commitments, receipts and the tally ([RECEIPTS.md](https://bracemarkets.com/docs/RECEIPTS.md)) |
 | `lib/backtest/`, `scripts/backtest.mts`, `docs/calibration/` | The backtest since Jan 2023 and its committed dataset ([BACKTEST.md](https://bracemarkets.com/docs/BACKTEST.md)) |
-| `lib/trade/`, `lib/wallet/`, `lib/terminal/` | Neutralize plays, simulate-first transactions, wallet connect, the trade terminal ([TRADE.md](https://bracemarkets.com/docs/TRADE.md)) |
+| `lib/trade/`, `lib/wallet/`, `lib/terminal/` | Neutralize plays, simulate-first transactions, the trade terminal ([TRADE.md](https://bracemarkets.com/docs/TRADE.md)); sign-in, wallets and the one signer path ([WALLETS.md](https://bracemarkets.com/docs/WALLETS.md)) |
 | `lib/timeout/`, `programs/timeout/`, `programs/stub-venue/` | The Timeout program (Pinocchio, SBPF v3), its client and keeper, and the devnet Phoenix stand-in ([TIMEOUT.md](https://bracemarkets.com/docs/TIMEOUT.md)) |
 | `lib/alerts/` | Pre-release alerts by web push, email and Telegram ([MARKETS.md](https://bracemarkets.com/docs/MARKETS.md#alerts)) |
 | `e2e/` | Playwright suites, desktop and mobile |
@@ -763,7 +764,7 @@ one:
 |---|---|
 | `WORLD_API_KEY` (server only) | World: the rounds cards, live prices, Hedge and Floor quotes. Without it the World cards are not rendered |
 | `BRACE_ATTEST_SECRET` | Buying on World (residence check and order tokens) |
-| `NEXT_PUBLIC_PRIVY_APP_ID` | Sign-in with email, Google or X; without it the header connects a wallet directly (Wallet Standard) |
+| `NEXT_PUBLIC_PRIVY_APP_ID` | Email sign-in with an embedded Solana wallet; without it the connect modal offers browser wallets only |
 | `BRACE_AI_ENABLED`, `ANTHROPIC_API_KEY` | Brace AI |
 | `BRACE_STORE=postgres` + `DATABASE_URL`, `CRON_SECRET`, `SOLANA_RPC_URL`, `BRACE_COMMIT_SECRET_KEY` | Receipts, the board and memo commitments: storage is Postgres on Railway ([RECEIPTS.md](https://bracemarkets.com/docs/RECEIPTS.md#storage), [JUDGING-WEEK.md](https://bracemarkets.com/docs/JUDGING-WEEK.md)) |
 | `RESEND_API_KEY`, `TELEGRAM_BOT_TOKEN`, VAPID keys | Alerts |
@@ -773,21 +774,23 @@ The full list is in [`.env.example`](https://github.com/Adityaakr/brace/blob/mai
 
 ### Sign-in (Privy)
 
-Sign-in and wallets run on [Privy](https://www.privy.io): email, Google or X,
-an embedded Solana wallet created for users who don't have one, and Phantom,
-Solflare or Backpack as sign-in or linked wallets. The SDK loads only when
-someone presses **Sign in** or already has a session, so read-only pages never
-download it. Brace never holds keys and never needs the Privy app secret.
+Brace's connect modal offers email sign-in through
+[Privy](https://www.privy.io) (a one-time code, then an embedded Solana
+wallet created at first sign-in) and Phantom, Solflare, Backpack or any
+Wallet Standard wallet, connected directly rather than through Privy. The SDK
+loads only when someone opens the modal or already has a session, so
+read-only pages never download it. Brace never holds keys and never needs
+the Privy app secret. How signing works, the failure messages and the devnet
+checks are in [WALLETS.md](https://bracemarkets.com/docs/WALLETS.md).
 
-1. Create an app at [dashboard.privy.io](https://dashboard.privy.io) (one per environment if you like).
-2. **Login methods:** enable Email, Google, Twitter (X) and External wallets.
-3. **Wallets › Embedded wallets:** enable **Solana**, created **on login for users without wallets**. Leave Ethereum off.
-4. **Wallets › External wallets:** enable Solana wallets (Phantom, Solflare, Backpack).
-5. **Settings › Allowed origins (domains):** `http://localhost:3000` and your deploy's domain (for this repo, `https://bracemarkets.com`, `https://www.bracemarkets.com` and `https://brace-beta.vercel.app`), plus any preview domain you use.
-6. Copy the **App ID** into `NEXT_PUBLIC_PRIVY_APP_ID` (`.env.local` locally; Vercel › Project › Environment Variables for deploys) and redeploy.
+1. Create an app at [dashboard.privy.io](https://dashboard.privy.io).
+2. **Login methods:** Email on. Google, X and Solana wallet sign-in off (browser wallets connect without Privy).
+3. **Wallets › Embedded wallets:** Solana on, created **on login for all users**. Ethereum off.
+4. **Settings › Allowed origins:** your deploy's domains (for this repo, `https://bracemarkets.com` and `https://www.bracemarkets.com`), plus `http://localhost:3000` if you test email sign-in locally. On any other origin Privy's frame is blocked and email sign-in cannot finish.
+5. Copy the **App ID** into `NEXT_PUBLIC_PRIVY_APP_ID` (`.env.local` locally; Vercel › Project › Environment Variables for deploys) and redeploy.
 
-Without `NEXT_PUBLIC_PRIVY_APP_ID` the header's account button connects a
-browser wallet directly (Wallet Standard), so local development can still sign.
+Without `NEXT_PUBLIC_PRIVY_APP_ID` the modal offers browser wallets only, so
+local development can still sign.
 
 ### Commands
 
@@ -1062,6 +1065,7 @@ what it proves. Each entry was read back from a public RPC on December 8,
 | 6 | [Frozen quotes committed by memo before each release](#6-frozen-quotes-committed-before-each-release-mainnet) | Solana mainnet | **Pending**: the first is scheduled for Dec 8 12:30–13:10 UTC | Quotes cannot be edited after the print |
 | 7 | [User trades relayed by Brace](#7-user-trades-relayed-by-brace-mainnet) | Solana mainnet | **0 so far** (`/stats`) | Nothing yet; counted honestly |
 | 8 | [Every user action tested end to end](https://bracemarkets.com/docs/ONCHAIN-PROOF.md) | Solana devnet; mainnet by simulation | **19/19** on devnet, **13/13** simulated, Dec 8 2026 | Each action goes through the app's own routes and lands, and each failure tells the user what to do. Phoenix and World have no devnet; Phoenix is simulated only, and World is not tested |
+| 9 | [Wallet signing checks: email and browser wallets](#9-wallet-signing-checks-devnet) | Solana devnet | **Done**, Dec 8 2026, 4 transactions | An email account's embedded wallet and Wallet Standard wallets sign through Brace's one signer path, and the result lands |
 
 Not on mainnet: the Timeout program. Deploying it needs about 1 SOL and a
 wallet already activated on Phoenix. The plan is in
@@ -1230,6 +1234,22 @@ curl -s https://bracemarkets.com/stats | jq '{phoenixOrders, worldHedges, wallet
 On Dec 8 2026 at 09:48 UTC, the seven days to date showed
 `phoenixOrders: 0`, `worldHedges: 0`, `wallets: 2`, `quotes: 998`. No user
 trade has been relayed yet, and Brace does not claim one.
+
+## 9. Wallet signing checks (devnet)
+
+The account menu's **Test signing** builds a one-memo transaction paid by the
+signing wallet, the wallet signs it through `signWithBrace`, and Brace
+relays it. Run on a devnet build on Dec 8 2026
+([WALLETS.md](https://bracemarkets.com/docs/WALLETS.md#verified-on-devnet-dec-8-2026) has how):
+
+| Wallet | Signature |
+|---|---|
+| Email account's embedded wallet `Dvq1Wng1kTEXLnTi8uUV6RRo6iCtNWy6c8ds7VMoCTzx` | [`3mBFYqXy…beufZ2`](https://explorer.solana.com/tx/3mBFYqXypfYxr1j7dd1p9H3dRSU8WcaVbvyNc8Es2XtjfbxLApQ3SS42fegyhm8pPfX1eznxJ2M3Ha1ZjYbeufZ2?cluster=devnet) (account menu), [`3yXnAFYv…w94Jazd`](https://explorer.solana.com/tx/3yXnAFYv3yfoudzXn8VxujzZVZtKqA4nvwN35vc7WyjSVsNDXsWNNtyX9ghKrTaHDtcNqGNte1gDEMMBmw94Jazd?cluster=devnet) (inside the transaction sheet) |
+| Scripted Wallet Standard "Phantom" `9Wb7rRosaUSnjNxiLwwGWEFcDNPdtRweUACmf2LYtwSc` | [`5DVpZewK…xYq8b7s`](https://explorer.solana.com/tx/5DVpZewKiNhDESpnVEJV7WMbkLQ6KWgNwVBq2e82TSYGeYGQLYgXgX3M6QPLe4yhAYDc9gin5ZZdkqzGrxYq8b7s?cluster=devnet) |
+| Scripted Wallet Standard "Solflare" `Esoxhtg6zzEEVrxSMv6ak7LtU8UdmrmjHpTsreiVSsz8` | [`4R3J4BYo…LpojaQ5S`](https://explorer.solana.com/tx/4R3J4BYoXZqEBrvKyMNhhZ41ur6KY2wz91hUd5B6eueHVBhWDh91mUW7723ofH8XB9NcEiUWLmuzkzpCLpojaQ5S?cluster=devnet) |
+
+The scripted wallets are test wallets with throwaway keys, not the Phantom
+and Solflare apps.
 
 ## Verify any signature yourself
 
@@ -2888,7 +2908,7 @@ A full perps terminal on Phoenix, with Brace's event layer on every surface. Pho
 - **Neutralize dialog.** The `/w/<addr>/n` ticket opens in place on any position: a centred modal on desktop, a bottom sheet on phones.
 - **Signed out.** A saved book (the `brace_book` cookie) shows read-only.
 
-Sign-in is Privy: email, Google or a Solana wallet, with an embedded self-custodied wallet created when the trader has none. Every action below is built and simulated on the server, then signed in the trader's wallet.
+Sign-in is email through Privy (an embedded Solana wallet is created at first sign-in) or a browser wallet connected directly ([WALLETS.md](https://bracemarkets.com/docs/WALLETS.md)). Every action below is built and simulated on the server, then signed in the trader's wallet through `signWithBrace`.
 
 ### Build actions
 
@@ -2919,15 +2939,18 @@ Market data, the trader's account and history come straight from Phoenix's publi
 
 ## Wallets
 
-`lib/wallet/store.ts` is a provider-free external store over Wallet Standard:
+Sign-in, the account menu, the one signer path and its failure messages are
+in [WALLETS.md](https://bracemarkets.com/docs/WALLETS.md). In short, `lib/wallet/store.ts` is a
+provider-free external store that holds the email account's embedded wallet
+and a Wallet Standard wallet:
 - It works with Phantom, Solflare, Backpack, and any other compliant wallet.
-- Discovery (`@wallet-standard/app`) is imported lazily on first use, as a 0.95 KB gzip chunk.
+- Discovery (`@wallet-standard/app`) is imported lazily on first use.
 - It reconnects silently to the last wallet.
 - It follows account changes.
 - Pasting an address still works with no wallet at all.
 
-Phones have no extension wallets. On a phone, the menu opens the current page
-inside Phantom, Solflare or Backpack through their browse universal links
+Phones have no extension wallets. On a phone, the connect modal opens the
+current page inside Phantom, Solflare or Backpack through their browse universal links
 (`lib/wallet/deeplinks.ts`). Wallets that can only sign-and-send are supported:
 the leg reports *sent* rather than *confirmed*.
 
@@ -3100,6 +3123,194 @@ Neutralize ticket's slider now goes to 0, and its presets start with "Flat".
   no World key does, as CI runs.
 - [`e2e/neutralize-drawer.spec.ts`](https://github.com/Adityaakr/brace/blob/main/e2e/neutralize-drawer.spec.ts) checks
   that the ticket's "Flat" preset prices a cut to 0x.
+
+---
+
+<!-- source: https://bracemarkets.com/docs/WALLETS.md -->
+
+# Wallets and sign-in
+
+How a trader signs in, which wallet signs, and what happens when a signature
+fails. Brace never holds a key: every transaction is built and simulated on
+the server, then signed in the trader's own wallet.
+
+## Two ways in, one account
+
+| Way in | What happens | Who holds the key |
+|---|---|---|
+| **Email** (Privy) | A six-digit code by email, entered in Brace's own connect modal. The first sign-in creates a Solana wallet for the account (an embedded wallet). | Privy's isolated iframe. Brace never sees it; the trader approves each transaction in Privy's confirmation screen, and can export the key from the account menu. |
+| **Phantom, Solflare, Backpack** or any Wallet Standard wallet | Connected directly from the same modal (`standard:connect`), not through Privy: the Brace Markets Privy app has Solana wallet sign-in off. | The wallet. |
+
+On a phone without a wallet extension, the Phantom, Solflare and Backpack
+rows open Brace inside that wallet's own browser (its browse universal link,
+`lib/wallet/deeplinks.ts`), where it connects like an extension.
+
+A trader can have both: an email account and a browser wallet. The account
+menu's **Signing wallet** picks which one signs, and the choice is kept on the
+device. Only one wallet signs at a time.
+
+The header shows the account (the email, or the wallet's short address), a
+wallet mark with a network dot, and the SOL balance (wide screens). The menu
+shows the wallet type ("Brace wallet · Privy embedded" or "Phantom · browser
+wallet"), the network, the address with copy and an explorer link, SOL and
+USDC, a warning when SOL is too low to pay fees, deposit and withdraw,
+**Switch wallet**, **Test signing**, **Export wallet key** (email accounts),
+**Disconnect** and **Sign out**.
+
+## One signer path
+
+Components never call a wallet. They use two hooks and one function:
+
+| API | File | Use |
+|---|---|---|
+| `useBraceAccount()` | `lib/wallet/account.ts` | Who is signed in, which wallet signs, network, balances, connect modal state |
+| `useBraceSigner(owner)` | `lib/wallet/account.ts` | Whether the signing wallet is `owner` (`ready`), another wallet (`other`) or none (`none`) |
+| `signWithBrace(tx, { owner })` | `lib/wallet/signer.ts` | Sign a transaction Brace built. Throws a `SignerError` with a code |
+
+Phoenix orders and Neutralize legs (`lib/trade/client.ts`), covers
+(`useCover`), World orders (`useWorldCover`) and Test signing
+(`lib/wallet/check-client.ts`) all sign through `signWithBrace`. The Timeout
+program's keeper and the receipts' memo commitments are signed on the server
+by Brace's own keys, not by a trader.
+
+Before the wallet is asked, `signWithBrace` checks:
+
+1. a wallet is connected;
+2. it is the account's owner (`owner`);
+3. it supports the network Brace is on;
+4. it can sign transactions;
+5. it holds at least 0.00002 SOL (the last balance read, if under two minutes old).
+
+A failure at any step, or in the wallet, becomes one code with one message
+and one next step:
+
+| Code | Message | Next step offered |
+|---|---|---|
+| `rejected` | You declined in your wallet. Nothing was sent. | Review again |
+| `wrong-wallet` | The connected wallet does not own this account. | Switch wallet |
+| `wrong-network` | Your wallet is on a different Solana network. | Switch wallet |
+| `insufficient-sol` | Not enough SOL to pay the network fee. | The address to send about 0.01 SOL to, with Copy |
+| `expired-blockhash` | The transaction expired before it was signed. | Review again (a fresh blockhash) |
+| `locked` | Your wallet is locked. Unlock it, then try again. | Try again |
+| `timeout` | The wallet did not answer in 120 s. Nothing was sent. | Try again |
+| `no-wallet` | No wallet is connected. | Sign in or connect |
+| `unsupported` | This wallet cannot sign Solana transactions for Brace. | Switch wallet |
+
+The codes are in `lib/wallet/errors.ts`; the transaction review shows them
+with `data-code` and `SignerRecovery`. A review older than 45 s is rebuilt
+before signing, so an expired blockhash is rare. A balance read before a
+deposit does not block: a low cached balance is read again before the
+trader is refused.
+
+### Signing with an email account
+
+Privy shows its own confirmation (network, fee, the wallet), then a
+"Signed" screen; the signature comes back to Brace when the trader closes
+that screen, and the screen says so. Two details keep this working inside
+Brace:
+
+- Privy draws these screens in Headless UI's portal on `<body>`. Brace's
+  transaction sheet, funds dialog and Neutralize drawer are modal
+  `<dialog>`s, which make the rest of the page inert, so while a signature
+  is pending the portal sits inside the topmost modal dialog
+  (`lib/auth/privy-layer.ts`) and goes back afterwards.
+- Privy's screen reads the chain for its fee display. It gets the public
+  mainnet and devnet endpoints; the private `SOLANA_RPC_URL` stays on the
+  server.
+
+A failure inside Privy's SDK turns off email sign-in for that page view
+with a message; it never takes the page down, and browser wallets keep
+working.
+
+## Network
+
+`NEXT_PUBLIC_TIMEOUT_NETWORK` (`mainnet`, `devnet` or `fork`) sets the chain
+Brace asks the wallet to sign for, the explorer links and the network label
+in the menu. The server's `SOLANA_RPC_URL` must point at the same cluster.
+Production is mainnet.
+
+## Test signing
+
+**Test signing** in the account menu proves the signing wallet works,
+end to end, on the deployment's network:
+
+1. `POST /api/wallet/check` `{"action":"build","owner"}` builds one memo
+   transaction, "Brace wallet check <time>", paid by that wallet, and
+   simulates it.
+2. The wallet signs it through `signWithBrace`.
+3. `POST /api/wallet/check` `{"action":"send"}` relays it only if it has one
+   signer, a valid signature, and nothing but that memo; then it waits for
+   confirmation. Any other transaction is refused, so the route cannot relay
+   arbitrary transactions.
+
+It costs the network fee (5,000 lamports) on that cluster. The route allows
+10 requests a minute per client.
+
+## Configuration
+
+| Variable | Effect |
+|---|---|
+| `NEXT_PUBLIC_PRIVY_APP_ID` | Turns on email sign-in. Without it the modal offers wallets only |
+| `NEXT_PUBLIC_TIMEOUT_NETWORK` | `mainnet` (default), `devnet` or `fork` |
+
+The Privy app (dashboard.privy.io) is set up as: email login on; Google, X and
+Solana wallet sign-in off; Solana embedded wallets created on login for all
+users; Ethereum off; no fiat on-ramp. Privy loads only on the origins in
+**Allowed origins** (for this app, `https://bracemarkets.com` and
+`https://www.bracemarkets.com`). On any other origin, including localhost,
+Privy's frame is blocked and email sign-in cannot finish; browser wallets still
+connect. Add `http://localhost:3000` there to test email sign-in locally.
+
+The SDK loads only when someone opens the connect modal or already has a
+session, so read-only pages never download it.
+
+## Tests
+
+- **Unit** (`pnpm test`): error classification (`lib/wallet/errors.test.ts`),
+  the checks before signing (`lib/wallet/signer.test.ts`), and the Test
+  signing relay's validation (`lib/wallet/check.test.ts`).
+- **e2e** (`e2e/wallet-connect.spec.ts`, desktop and phone): scripted Wallet
+  Standard wallets named Phantom and Solflare (`e2e/fixtures/mock-wallet.ts`)
+  that sign with a real Ed25519 key. Connecting from the modal; header,
+  wallet type, network and SOL; copy; switching to Solflare; staying
+  connected after a reload; disconnecting; a declined connect and a retry;
+  phone deep links; and a portfolio Close that is declined, then retried and
+  relayed, refused for no SOL before the wallet is asked, and refused for a
+  wallet that does not own the account. The relay and balances are mocked.
+  These run without a Privy app id, as in CI.
+- **Devnet** (`e2e/wallet-devnet.spec.ts`, opt-in): with `E2E_DEVNET_WALLETS`
+  naming funded devnet keys and a server built for devnet, each scripted
+  wallet runs Test signing and the test reads the transaction back from
+  devnet.
+
+Email sign-in needs a real inbox and an allowed origin, so CI does not run
+it. It was checked on devnet as below.
+
+## Verified on devnet (Dec 8, 2026)
+
+A local production build of this branch with `NEXT_PUBLIC_TIMEOUT_NETWORK=devnet`
+and a devnet RPC. Every transaction below was signed through `signWithBrace`
+and read back with `getTransaction` (confirmed, no error, fee payer as shown).
+
+| Wallet | How | Signature |
+|---|---|---|
+| Scripted "Phantom" `9Wb7…twSc` | Test signing (`e2e/wallet-devnet.spec.ts`) | [`5DVpZewK…xYq8b7s`](https://explorer.solana.com/tx/5DVpZewKiNhDESpnVEJV7WMbkLQ6KWgNwVBq2e82TSYGeYGQLYgXgX3M6QPLe4yhAYDc9gin5ZZdkqzGrxYq8b7s?cluster=devnet) |
+| Scripted "Solflare" `Esox…Ssz8` | Test signing (`e2e/wallet-devnet.spec.ts`) | [`4R3J4BYo…LpojaQ5S`](https://explorer.solana.com/tx/4R3J4BYoXZqEBrvKyMNhhZ41ur6KY2wz91hUd5B6eueHVBhWDh91mUW7723ofH8XB9NcEiUWLmuzkzpCLpojaQ5S?cluster=devnet) |
+| Email account's embedded wallet `Dvq1…CTzx`, created at first sign-in | Test signing from the account menu: Privy confirmation, Approve, Close | [`3mBFYqXy…beufZ2`](https://explorer.solana.com/tx/3mBFYqXypfYxr1j7dd1p9H3dRSU8WcaVbvyNc8Es2XtjfbxLApQ3SS42fegyhm8pPfX1eznxJ2M3Ha1ZjYbeufZ2?cluster=devnet) |
+| The same embedded wallet | Inside the portfolio's transaction sheet (a modal dialog) | [`3yXnAFYv…w94Jazd`](https://explorer.solana.com/tx/3yXnAFYv3yfoudzXn8VxujzZVZtKqA4nvwN35vc7WyjSVsNDXsWNNtyX9ghKrTaHDtcNqGNte1gDEMMBmw94Jazd?cluster=devnet) |
+
+How these were run:
+
+- The scripted wallets are Playwright's Wallet Standard wallets with
+  throwaway devnet keys, not the Phantom and Solflare apps.
+- Privy accepts only the bracemarkets.com origins, so for the email rows the
+  test browser served the local devnet build at `https://bracemarkets.com`
+  (Playwright request routing). The one-time code came from a throwaway
+  inbox.
+- Phoenix is not on devnet, so in the transaction-sheet row the trader's
+  Phoenix state and the build were mocked: the build returned a real devnet
+  memo transaction paid by the embedded wallet, and the test relayed the
+  signed bytes to devnet itself.
 
 ---
 

@@ -375,6 +375,39 @@
       "check": "Read app/api/world/submit/route.ts and lib/trade."
     },
     {
+      "id": "wallet-signing-devnet",
+      "claim": "Email sign-in creates a Privy embedded Solana wallet, and every signature, from that wallet or from a Wallet Standard wallet (Phantom, Solflare, Backpack), goes through one signer path that names each failure (declined, wrong wallet, wrong network, no SOL, expired, locked, timeout). The embedded wallet and two scripted Wallet Standard wallets signed transactions that landed on devnet, one of them inside the modal transaction sheet.",
+      "status": "onchain-devnet",
+      "evidence": [
+        {
+          "label": "Embedded wallet, account menu",
+          "url": "https://explorer.solana.com/tx/3mBFYqXypfYxr1j7dd1p9H3dRSU8WcaVbvyNc8Es2XtjfbxLApQ3SS42fegyhm8pPfX1eznxJ2M3Ha1ZjYbeufZ2?cluster=devnet"
+        },
+        {
+          "label": "Embedded wallet, transaction sheet",
+          "url": "https://explorer.solana.com/tx/3yXnAFYv3yfoudzXn8VxujzZVZtKqA4nvwN35vc7WyjSVsNDXsWNNtyX9ghKrTaHDtcNqGNte1gDEMMBmw94Jazd?cluster=devnet"
+        },
+        {
+          "label": "Scripted Phantom",
+          "url": "https://explorer.solana.com/tx/5DVpZewKiNhDESpnVEJV7WMbkLQ6KWgNwVBq2e82TSYGeYGQLYgXgX3M6QPLe4yhAYDc9gin5ZZdkqzGrxYq8b7s?cluster=devnet"
+        },
+        {
+          "label": "Scripted Solflare",
+          "url": "https://explorer.solana.com/tx/4R3J4BYoXZqEBrvKyMNhhZ41ur6KY2wz91hUd5B6eueHVBhWDh91mUW7723ofH8XB9NcEiUWLmuzkzpCLpojaQ5S?cluster=devnet"
+        },
+        {
+          "label": "How it was run",
+          "path": "docs/WALLETS.md"
+        },
+        {
+          "label": "Signer",
+          "path": "lib/wallet/signer.ts"
+        }
+      ],
+      "check": "solana confirm -v --url devnet 3mBFYqXypfYxr1j7dd1p9H3dRSU8WcaVbvyNc8Es2XtjfbxLApQ3SS42fegyhm8pPfX1eznxJ2M3Ha1ZjYbeufZ2",
+      "observed": "On Dec 8 2026: all four transactions confirmed on devnet with no error, each paid by the wallet that signed it. The scripted wallets are Playwright test wallets with throwaway keys, not the Phantom and Solflare apps."
+    },
+    {
       "id": "agent-surface",
       "claim": "Agents get llms.txt, llms-full.txt, every doc served at its repo path, an OpenAPI 3.1 spec, this manifest and a keyless CORS-open JSON API; Brace AI answers in-app with eight read-only tools, showing each read it ran, data cards from those reads and linked sources.",
       "status": "live",
@@ -501,6 +534,15 @@
         "Wallet Standard signing"
       ],
       "doc": "docs/ONCHAIN.md"
+    },
+    {
+      "name": "Privy",
+      "role": "sign-in",
+      "uses": [
+        "email sign-in with a one-time code",
+        "embedded Solana wallet created at first sign-in"
+      ],
+      "doc": "docs/WALLETS.md"
     }
   ],
   "limitations": [

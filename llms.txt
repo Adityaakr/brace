@@ -56,6 +56,7 @@ Terms used throughout:
 - [Data](https://bracemarkets.com/docs/DATA.md): the crowd's odds, the release calendar, past reactions, other venues' positions
 - [Trade](https://bracemarkets.com/docs/TRADE.md): Neutralize (Timeout, Shield, Hedge, Floor), simulate-first transactions, wallets
 - [Hedge and Neutralize](https://bracemarkets.com/docs/HEDGE.md): the /hedge section: each method step by step, a payoff calculator on your position or a labelled sample, and the ticket it opens
+- [Wallets](https://bracemarkets.com/docs/WALLETS.md): email sign-in (Privy, embedded Solana wallet) and browser wallets, the one signer path, its failure messages, Test signing, devnet signatures
 - [Timeout program](https://bracemarkets.com/docs/TIMEOUT.md): a Pinocchio program that CPIs Phoenix's delegated orders; devnet run and mainnet plan
 - [Portfolio](https://bracemarkets.com/docs/PORTFOLIO.md): each source of a wallet's positions (Phoenix, Brace's server copy, the browser's saved copy, World, Timeout), what shows when one fails, and reconciliation after a transaction
 - [Receipts](https://bracemarkets.com/docs/RECEIPTS.md): quotes frozen before each release, committed by Solana memo, scored after
