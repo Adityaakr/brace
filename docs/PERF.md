@@ -1810,3 +1810,44 @@ A is `3a37bf5` (before this work). B is `5ebc381`: rounds cards on the landing, 
 - The rounds card renders on the server from a 4 s cached read and waits at most 1.2 s for World before handing off to the browser, so World cannot hold a page. It is in its own `Suspense`, after `requestNow()`, so no page is prerendered with a stale round.
 - One C run of `/trade/SOL` read 5–9 s on the server; the reruns read 20–36 ms. That is the Phoenix-bound swing noted under the trade deck, not the card: World's read is capped at 1.2 s.
 - The trade page uses the compact card (each round's odds beside its details, 155 px instead of 250 px), so the Phoenix chart, book and ticket stay above the fold at 1440×1000.
+
+## 10x: no visitor waits on an upstream; shared caches across instances — brace-frontend-10x
+
+**What was slow.** Every page renders its data after `requestNow()` (cacheComponents), inside Suspense holes behind a cached static shell. The shell arrived in 50–120 ms, but the holes waited on upstreams whenever a cache had lapsed:
+- Next's built-in in-memory `use cache` handler drops an entry at `revalidate`, so the first visitor after each 15–60 s window waited on Phoenix, the crowd sources and the calendar.
+- Phoenix stats (15 s TTL) and the blob store (30 s TTL) behaved the same in our own memos.
+- On Vercel, Fluid spreads traffic over several instances, and each cold one fetched and priced everything itself: 245 KB of markets, stats, and event risk for ~115 markets.
+
+**What changed.**
+- `lib/cache/swr-handler.cjs` is the `use cache` handler: Next's own LRU, kept until `expire`. It reports each entry's real `revalidate`, so Next serves the stale entry and refreshes it in the background. Tags invalidate as before.
+- Upstream reads shared by every instance use `use cache: remote`, which is Vercel's runtime cache: crowd odds and history, the calendar, sparklines, vol and event odds. The markets view (board, stats, event risk) is one shared entry per region, rebuilt every 15 s.
+- `memo`/`memoByKey` take `swrMs`. Phoenix stats are served up to 2 min stale and markets up to 30 min, while one reload runs. Blob reads serve the last value for 10 min past their TTL.
+- The terminal's first paint takes candles, book and tape within 150 ms, or else that market's last snapshot (at most 2 min / 1 min old). The browser goes live on Phoenix's WebSocket right after.
+
+**Measured.** The script is `node scripts/measure-10x.mjs <base> [routes]`: TTFB, LCP, CLS, load and bytes, 3 runs each (medians), desktop 1440 and a phone at 1.6 Mbps with 4x CPU throttle. Full document stream times come from `curl`.
+
+Baseline, live deploy, Dec 7 23:41 UTC, before any change:
+
+| Route | Device | TTFB | LCP | CLS | Load | JS |
+|---|---|---|---|---|---|---|
+| `/` | desktop / phone | 52 ms | 304 / 1516 ms | 0.000 / 0.001 | 4969 / 4973 ms | 189 KB |
+| `/app` | desktop / phone | 53 ms | 248 / 1608 ms | 0.001 / 0.001 | 4572 / 4478 ms | 210 KB |
+| `/events` | desktop / phone | 120 ms | 296 / 1396 ms | 0.001 / 0.000 | 846 / 2058 ms | 183 KB |
+| `/e/fed-2026-12-09` | desktop / phone | 78 ms | 788 / 1452 ms | 0.001 / 0.000 | 991 / 3389 ms | 182 KB |
+| `/trade/SOL` | desktop / phone | 45 ms | 1212 / 1588 ms | **0.048** / 0.002 | 986 / 2416 ms | 317 KB |
+| `/predictions` | desktop / phone | 58 ms | 312 / 1524 ms | 0.001 / **0.051** | 1134 / 2241 ms | 209 KB |
+
+On `/` and `/app`, "Load" is the document stream staying open while the holes waited (`/app`: 3.4–6.0 s over five live fetches). The two CLS spikes were content landing late: the trade chart panel moved at 1.2 s, and the Predictions featured card at 2.0 s.
+
+Full document stream, local `next start`, warm, then after a 70 s lull (every cache window lapsed):
+
+| Route | Before: warm / after lull | After: warm / after lull |
+|---|---|---|
+| `/app` | 25 ms / 3,440 ms | 26 ms / **39 ms** |
+| `/` | 33 ms / 3,320 ms | 30 ms / **30 ms** |
+| `/trade/SOL` | 21 ms / 640 ms | 21 ms / **410 ms** |
+| `/markets` | 14 ms / — | 20 ms / **27 ms** |
+
+Locally, after the change, CLS is 0.000–0.003 on `/app`, `/trade/SOL`, `/predictions` and `/e/fed-…`, on desktop and phone. Data no longer lands seconds after the shell.
+
+**JS.** 180–310 KB gzip per route, of which ~120 KB is React DOM and the Next router (224 + 158 KB raw). Brace's own client code is the remainder, and the AI panel and charts are already split out. Nothing large was left to cut.
