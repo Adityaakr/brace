@@ -1937,3 +1937,24 @@ TTFB was 3–8 ms on both builds. The after run had slightly higher TTFB from ma
 **Phones.** Under 900 px the picker is a bottom sheet (88% of the screen) over a dimmed page. The page is locked while the sheet is open, and the list is the only thing that scrolls (`overscroll-behavior: contain`, `touch-action: pan-y`). On a touch screen the search is not focused on open, so the keyboard no longer covers half the list. The search is 16 px so iOS does not zoom when it is tapped. Rows are 56 px, two lines (symbol and leverage, then name and next release), with price and 24h change on the right.
 
 **Cost.** Class counts come from one pass over at most 115 rows per filter. Ranking now runs once over every class, and switching class filters that result instead of ranking again. Filter time stays within run-to-run noise. The desktop open median is ~30 ms higher in this run. One `getBoundingClientRect` and a smooth `scrollBy` run on open; the first run of the same build measured 51 ms, so most of the gap is noise.
+
+## Trade on a phone: one scrolling page, chrome that gets out of the way (Dec 9 2026) — brace-market-picker
+
+**How measured.** A 390x844 touch phone (Playwright, iPhone 13 profile) on `/trade/SOL`, using Chromium's synthetic touch gestures (`Input.synthesizeScrollGesture`), the same as `e2e/trade-mobile.spec.ts`. Before is the live `bracemarkets.com` at `64bc6172`; after is this change under `next start`. "Chrome" is the height of fixed and sticky layers on screen, top and bottom. Tap targets are counted with a hit test: a control passes if a point 21 px above and below its centre still lands on it.
+
+| | Before | After |
+|---|---|---|
+| Eight 400 px swipes from the chart down | 398, 0, 0, 0, 0, 0, 0, 0 px: stuck on the chart | 402, 403, 158 px, then the end of the page |
+| Same, as a saved book with a position | stuck on the chart | reaches the account panel, which clears the Buy / Sell bar |
+| Chrome while reading (scrolled down) | 99 px top (translucent) + 188 px bottom = 34% of the screen | 0 px top + 61 px bottom = 7% |
+| Chrome at rest or after any scroll up | 99 px + 188 px | header + 137 px bottom (Buy / Sell bar on the tab bar, no floating AI button) |
+| Terminal controls under 44 px (chart, book, account) | 37 | 11: inline text links and the chart's own release markers |
+| Ticket controls under 44 px (Trade tab) | 21 | 0 |
+
+The local header measured 135 px at rest because a build without a Privy key shows the wider "Connect wallet" button, which wraps to a third row. Live shows "Sign in", and the header is 99 px.
+
+**What was wrong.** The chart takes 62% of the screen, and lightweight-charts handles vertical touch drags by default (`vertTouchDrag`), so a swipe that started on it never reached the page. That was the "very hard to scroll". It now pans time on a sideways drag and pinch-zooms, and leaves vertical swipes to the page. On top of that, the site header was 88% opaque, so the page showed through it. A 60 px Buy / Sell bar sat on a 76 px floating tab bar, with the 48 px Brace AI button above both, all over the content.
+
+**Now.** While the terminal is mounted, `useMobileChrome` marks `<html>`. On phones the header is solid, and a scroll down slides the header and the tab bar off screen (transform only, 240 ms). The solid Buy / Sell bar drops to the bottom edge, and any scroll up brings everything back. Brace AI moves out of the floating button into the Chart / Book / Trade row. Phone tabs, chart timeframes, deck pills and every ticket control take a 44 px tap area: real height in the ticket, an invisible `::after` hit area where a taller control would push the layout. Size and leverage fields use 16 px text, so iOS does not zoom on focus. Desktop CSS is unchanged; every rule sits under a phone media query.
+
+**Cost.** One passive scroll listener that reads `scrollY` at most once per animation frame and flips one attribute when the direction changes. Nothing reads layout, and the browser's own scrolling is untouched.
