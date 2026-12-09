@@ -34,7 +34,10 @@
     "onchain:devnet": "tsx scripts/onchain-devnet.ts",
     "onchain:audit": "tsx scripts/timeout-audit-devnet.ts",
     "onchain:phoenix-sim": "tsx scripts/onchain-phoenix-sim.ts",
-    "release-moves": "tsx scripts/release-moves.mts"
+    "release-moves": "tsx scripts/release-moves.mts",
+    "stats": "node scripts/stats.mjs",
+    "volume": "node scripts/stats.mjs --volume",
+    "flight:builder": "tsx scripts/flight-builder.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
