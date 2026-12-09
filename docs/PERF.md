@@ -1922,3 +1922,18 @@ TTFB was 3–8 ms on both builds. The after run had slightly higher TTFB from ma
 **A regression caught and dropped.** Enlarging the event hero's countdown to 40 px made it the page's largest paint. Its digits re-render at hydration, so event-page LCP moved from 96 to 356 ms. The countdown is back at 32 px and LCP is 100 ms.
 
 **Shift.** In the worst baseline run, the trade terminal's World card moved the page by 0.093 at 0.65 s: its fixed-height loading box (157 px) did not match the card. The new skeleton is the card's own markup and takes the same height at every width. CLS is 0.000 on `/trade/SOL` in the after runs.
+
+## Market picker: whole pills, a phone sheet, a list that takes the scroll (Dec 9 2026) — brace-market-picker
+
+**How measured.** `RUNS=5 node scripts/measure-picker.mjs <base>`, medians. Desktop is 1440x900 unthrottled; phone is 390x844 with touch and a 4× CPU throttle. Before is the live `bracemarkets.com` (main at `73e7d5e9`); after is this change under `next start` on the same laptop a few minutes later (load average ~4). The open and filter times include network and machine noise of ±20 ms between runs.
+
+| Device | Class pills drawn | Wheel or swipe over the list | Open (click → 20 rows) | One keystroke filter | p95 frame while scrolling |
+|---|---|---|---|---|---|
+| desktop before → after | 10 → 30 px | list +0 / page +400 px → list +400 / page +0 px | 52 → 81 ms | 11 → 15 ms | 16.8 → 16.7 ms |
+| phone before → after | 10 → 30 px | list +298 / page +0 px → list +299 / page +0 px | 112 → 103 ms | 21 → 26 ms | 16.7 → 16.7 ms |
+
+**What was wrong.** The panel is a flex column capped at 560 px. The search, the class pills and the column heads could all shrink, and the pills row has `overflow-x: auto`, so its minimum height was 0: the 115-row list squeezed it to 10 px and the heads to 20 px. Only the list may shrink now (`flex: none` on everything else, `min-height: 0` on the list). On desktop the panel ran past the bottom of the window, so a wheel turn over the lower rows scrolled the page. It now sizes to the room under the market name, clear of the status bar, and scrolls the page up first when that room is short.
+
+**Phones.** Under 900 px the picker is a bottom sheet (88% of the screen) over a dimmed page. The page is locked while the sheet is open, and the list is the only thing that scrolls (`overscroll-behavior: contain`, `touch-action: pan-y`). On a touch screen the search is not focused on open, so the keyboard no longer covers half the list. The search is 16 px so iOS does not zoom when it is tapped. Rows are 56 px, two lines (symbol and leverage, then name and next release), with price and 24h change on the right.
+
+**Cost.** Class counts come from one pass over at most 115 rows per filter. Ranking now runs once over every class, and switching class filters that result instead of ranking again. Filter time stays within run-to-run noise. The desktop open median is ~30 ms higher in this run. One `getBoundingClientRect` and a smooth `scrollBy` run on open; the first run of the same build measured 51 ms, so most of the gap is noise.
