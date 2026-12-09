@@ -28,7 +28,9 @@ import { humanizeSimulationError, trimLogs } from "../errors";
 import type { BuildRequest, BuildResult, SimulationResult } from "../types";
 import { planFor } from "./actions";
 import { TradeError } from "./errors";
-import { issueBuildToken } from "./guard";
+import { fingerprint, issueBuildToken, messageOf, resolveInstructions } from "./guard";
+import { effectiveTradeConfig } from "./flight";
+import { issueTradeTag } from "@/lib/stats/trades";
 import { phoenix, type PhoenixMetrics } from "./phoenix";
 import { createRpc, type RpcClient, type RpcMetrics } from "./rpc";
 
@@ -83,7 +85,9 @@ export function getDefaultDeps(): BuildDeps {
  */
 export async function buildTransaction(req: BuildRequest, deps: BuildDeps = getDefaultDeps()): Promise<BuildResult> {
   const t0 = deps.now();
-  const { config, rpc } = deps;
+  const { rpc } = deps;
+  // Flight only when the builder is live on chain, at its registered fee (lib/trade/server/flight.ts).
+  const config = await effectiveTradeConfig(deps.config, rpc);
   const rpcM: RpcMetrics = { calls: 0 };
   const phxM: PhoenixMetrics = { calls: 0 };
 
@@ -145,9 +149,12 @@ export async function buildTransaction(req: BuildRequest, deps: BuildDeps = getD
   const priorityLamports = Math.ceil((cuLimit * microLamports) / 1e6);
   // What the relay checks the signed bytes against: this transaction, less what wallets may add (lib/trade/server/guard.ts).
   const buildToken = issueBuildToken(built.wire, p.relay); // wall-clock expiry; deps.now is the build timer
+  // The trade-log tag: what this is, bound to the same fingerprint, so a confirmed signature can be logged (lib/stats/trades.ts).
+  const record = p.record && simulation.ok ? recordTag(built.wire, authority, req.play ? { ...p.record, play: req.play } : p.record) : null;
   return {
     transaction: built.wire,
     ...(buildToken ? { buildToken } : {}),
+    ...(record ? { record } : {}),
     lastValidBlockHeight: lastValidBlockHeight.toString(),
     simulation,
     summary: p.summary,
@@ -158,6 +165,17 @@ export async function buildTransaction(req: BuildRequest, deps: BuildDeps = getD
     ...(p.relay !== "brace" ? { relay: p.relay } : {}),
     ...(p.notes.length ? { notes: p.notes } : {}),
   };
+}
+
+/** A record tag for a built transaction, or null when the tag cannot be issued (never fails the build). */
+function recordTag(wire: string, authority: string, d: NonNullable<Awaited<ReturnType<typeof planFor>>["record"]>): string | null {
+  try {
+    const m = messageOf(wire);
+    return issueTradeTag(authority, fingerprint(m.keys[0] ?? authority, resolveInstructions(m)), d);
+  } catch (err) {
+    console.warn("[trade/build] no record tag", err instanceof Error ? err.message : err);
+    return null;
+  }
 }
 
 interface RpcSimValue {

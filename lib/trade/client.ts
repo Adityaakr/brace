@@ -8,6 +8,7 @@
 import type { BuildRequest, BuildResult, TxStatus } from "./types";
 import { braceNetwork } from "@/lib/wallet/network";
 import { signAndSendWithBrace, signerMode, signWithBrace, toSignerError, type SignerErrorCode } from "@/lib/wallet/signer";
+import { track } from "@/lib/stats/client";
 
 export class LegError extends Error {
   constructor(
@@ -39,8 +40,38 @@ async function postJson<T>(url: string, body: unknown, stage: "build" | "send"):
   return j;
 }
 
-export function buildLeg(req: BuildRequest): Promise<BuildResult> {
-  return postJson<BuildResult>("/api/trade/build", req, "build");
+export async function buildLeg(req: BuildRequest): Promise<BuildResult> {
+  const props = { action: req.action, ...("symbol" in req ? { market: req.symbol } : {}), ...(req.play ? { play: req.play } : {}) };
+  try {
+    const build = await postJson<BuildResult>("/api/trade/build", req, "build");
+    track(build.simulation.ok ? "order_simulated" : "order_sim_failed", props, req.authority);
+    return build;
+  } catch (e) {
+    track("order_sim_failed", { ...props, stage: "build" }, req.authority);
+    throw e;
+  }
+}
+
+/**
+ * Brace's trade log for a wallet that sent the transaction itself: report the
+ * signature with the build's record tag; the server verifies it on chain
+ * before logging anything (/api/trade/record). Fire and forget.
+ */
+function reportSent(signature: string, build: BuildResult): void {
+  if (!build.record) return;
+  void fetch("/api/trade/record", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ signature, record: build.record }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+/** Funnel events for a relay's answer. */
+function trackOutcome(status: TxStatus, action: string, owner?: string | null): TxStatus {
+  if (status.state === "confirmed" || status.state === "sent") track("order_confirmed", { action, sig: status.signature, source: status.state }, owner);
+  else track("order_failed", { action, code: status.state }, owner);
+  return status;
 }
 
 export function fromBase64(b64: string): Uint8Array {
@@ -93,26 +124,36 @@ export async function signAndRelay(build: BuildResult, owner?: string | null): P
     } catch (e) {
       throw signFailure(e);
     }
-    return postJson<TxStatus>(
+    track("order_signed", { action: actionOf(build) }, owner);
+    const status = await postJson<TxStatus>(
       "/api/trade/send",
       {
         transaction: toBase64(signed),
         lastValidBlockHeight: build.lastValidBlockHeight,
         ...(build.buildToken ? { build: build.buildToken } : {}),
         ...(build.relay === "phoenix-onboard" ? { relay: "phoenix-onboard" } : {}),
+        ...(build.record ? { record: build.record } : {}),
       },
       "send",
     );
+    return trackOutcome(status, actionOf(build), owner);
   }
   if (build.relay !== "phoenix-onboard") {
     try {
       const sig = await signAndSendWithBrace(tx, { owner });
-      return { state: "sent", signature: toBase58(sig) };
+      const signature = toBase58(sig);
+      reportSent(signature, build);
+      return trackOutcome({ state: "sent", signature }, actionOf(build), owner);
     } catch (e) {
       throw signFailure(e);
     }
   }
   throw new LegError("This step needs a wallet that signs for Brace to relay. Use another wallet or sign in with email.", "sign", false, "unsupported");
+}
+
+/** The action a build was for, from its summary's first word (the funnel only needs a coarse label). */
+function actionOf(build: BuildResult): string {
+  return (build.summary.split(" ")[0] ?? "tx").toLowerCase().slice(0, 16);
 }
 
 /** Explorer link for a signature on the cluster this deployment signs for. */

@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import type { NextRequest } from "next/server";
 import { readJson, whoFrom } from "@/lib/markets/http-route";
 import { gate } from "@/lib/markets/geo";
@@ -9,6 +10,8 @@ import { world, WorldError } from "@/lib/world/client";
 import { inspectWorldSigned } from "@/lib/world/land";
 import { NO_STORE, parseWallet, worldErrorResponse } from "@/lib/world/route";
 import { noteSignature } from "@/lib/stats/usage";
+import { afterResponse, logLandedWorld } from "@/lib/stats/relay";
+import { count } from "@/lib/stats/counters";
 
 let rpc: RpcClient | null = null;
 const solana = () => (rpc ??= createRpc(readTradeConfig().rpcUrl));
@@ -28,12 +31,12 @@ const B64 = /^[A-Za-z0-9+/=]{100,6000}$/;
  * the bytes may have reached Lander, so the client confirms before offering
  * to buy again. Only refusals made before the relay use other codes.
  */
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   let expected: string | null = null;
   let relaying = false;
   let changed: string[] = [];
   try {
-    const body = (await readJson(req, 16_384)) as { signed?: unknown; wallet?: unknown; token?: unknown; order?: unknown };
+    const body = (await readJson(req, 16_384)) as { signed?: unknown; wallet?: unknown; token?: unknown; order?: unknown; record?: unknown };
     if (typeof body?.signed !== "string" || !B64.test(body.signed)) throw new BadRequest("signed must be a base64 transaction");
     if (typeof body.token !== "string" || body.token.length > 200) throw new BadRequest("token from /api/world/order is required");
     if (body.order !== undefined && body.order !== null && (typeof body.order !== "string" || !B64.test(body.order))) throw new BadRequest("order must be the base64 transaction /api/world/order returned");
@@ -67,6 +70,12 @@ export async function POST(req: NextRequest) {
     relaying = true;
     const signature = await w.land(body.signed);
     noteSignature("world", signature);
+    count("relay", "world landed");
+    const token = body.token;
+    afterResponse(async () => {
+      const r = await logLandedWorld({ tag: body.record, signature, wallet, orderToken: token });
+      if (!r.logged && body.record !== undefined) console.warn("[world submit] trade not logged:", r.reason);
+    });
     return Response.json({ signature, expected, ...(lastValidBlockHeight !== undefined ? { lastValidBlockHeight } : {}) }, { headers: NO_STORE });
   } catch (err) {
     if (relaying) {
@@ -80,3 +89,5 @@ export async function POST(req: NextRequest) {
     return worldErrorResponse(err);
   }
 }
+
+export const POST = instrument("world/submit", handlePOST);

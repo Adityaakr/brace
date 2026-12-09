@@ -1,9 +1,11 @@
+import { instrument } from "@/lib/stats/counters";
 import type { NextRequest } from "next/server";
 import { readJson, whoFrom } from "@/lib/markets/http-route";
 import { BadRequest } from "@/lib/markets/validate";
 import { world } from "@/lib/world/client";
 import { worldCover } from "@/lib/world/cover";
-import { LandError, orderToken } from "@/lib/world/land";
+import { LandError, orderMessageHash, orderToken } from "@/lib/world/land";
+import { issueTradeTag } from "@/lib/stats/trades";
 import { NO_STORE, parseCoverRequest, worldErrorResponse } from "@/lib/world/route";
 
 /**
@@ -14,7 +16,7 @@ import { NO_STORE, parseCoverRequest, worldErrorResponse } from "@/lib/world/rou
  * returns the unsigned transaction for the wallet with a token that binds it
  * to this wallet for /api/world/submit.
  */
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   try {
     const raw = (await readJson(req, 4_096)) as Record<string, unknown>;
     const body = parseCoverRequest(raw, { wallet: true });
@@ -52,8 +54,22 @@ export async function POST(req: NextRequest) {
       if (!(e instanceof LandError)) throw e;
       return Response.json({ ...res, transaction: null, error: "World returned a transaction Brace could not read. Nothing was signed.", code: "venue" }, { status: 502, headers: NO_STORE });
     }
-    return Response.json({ ...res, token }, { headers: NO_STORE });
+    // Brace's trade log (lib/stats/trades.ts): what this buy is, bound to World's order message.
+    const record = issueTradeTag(wallet, orderMessageHash(res.transaction), {
+      venue: "world",
+      kind: "world-buy",
+      market: res.marketTicker,
+      side: res.side,
+      size: res.contracts,
+      price: res.price,
+      notional: res.payUsd,
+      orderType: "market",
+      play: res.kind === "hedge" || res.kind === "floor" ? res.kind : null,
+    });
+    return Response.json({ ...res, token, record }, { headers: NO_STORE });
   } catch (err) {
     return worldErrorResponse(err);
   }
 }
+
+export const POST = instrument("world/order", handlePOST);

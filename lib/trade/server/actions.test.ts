@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { AccountRole } from "@solana/kit";
 import { readTradeConfig } from "../config";
 import { CU_LIMIT, checkTriggers, fromApiInstruction, planFor, toLotString, triggerPair } from "./actions";
@@ -150,5 +150,46 @@ describe("parseBuildRequest for terminal actions", () => {
     expect(parseBuildRequest({ action: "withdraw", authority: A, amount: -1 })).toMatch(/amount/);
     expect(parseBuildRequest({ action: "activate", authority: A })).toEqual({ action: "activate", authority: A });
     expect(parseBuildRequest({ ...base, symbol: "SOL;drop" })).toMatch(/symbol/);
+  });
+});
+
+describe("Flight builder tag on order plans", () => {
+  const BUILDER = "4Qdy53DfKVqCwNroCvYNDMz1Ko7cr36PMSHzjvMfXg71";
+  const market = { symbol: "SOL", marketStatus: "active", baseLotsDecimals: 2, tickSize: 1000, takerFee: 0.0005, makerFee: 0.0001, marketPubkey: "M" };
+  const ix = { programAddress: "F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W", data: new Uint8Array([1]) };
+  const px = {
+    snapshot: Promise.resolve({ markets: [market] }),
+    snapshotAt: Date.now(),
+    client: {
+      ixs: { buildPlaceLimitOrder: async () => ix, buildPlacePostOnlyOrder: async () => ix },
+      orderPackets: { buildLimitOrderPacket: async () => ({}) },
+    },
+  };
+  const book = { bids: [[99, 10]], asks: [[101, 10]] };
+  const ctx = () => ({ authority: A, config: readTradeConfig({ BRACE_BUILDER_AUTHORITY: BUILDER, BRACE_BUILDER_FEE_BPS: "5" }), px: px as never, phx: { calls: 0 }, routed: true });
+  const limit = { action: "order", authority: A, symbol: "SOL", side: "buy", size: 2, subaccountIndex: 0, slippageBps: 50, reduceOnly: false, orderType: "limit", price: 98 } as const;
+
+  it("a routed limit order carries the builder and its fee into the trade log; a post-only one stays native", async () => {
+    const f = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(book));
+    try {
+      const routed = await planFor(limit, ctx());
+      expect(routed.routed).toBe(true);
+      expect(routed.builderFee).toBeCloseTo((2 * 98 * 5) / 10_000);
+      expect(routed.record).toMatchObject({ venue: "phoenix", kind: "order", market: "SOL", side: "buy", size: 2, price: 98, notional: 196, orderType: "limit", builder: BUILDER, builderFeeBps: 5 });
+      const post = await planFor({ ...limit, postOnly: true }, ctx());
+      expect(post.routed).toBe(false);
+      expect(post.builderFee).toBe(0);
+      expect(post.record).toMatchObject({ orderType: "post-only", builder: null, builderFeeBps: 0 });
+    } finally {
+      f.mockRestore();
+    }
+  });
+});
+
+describe("parseBuildRequest play label", () => {
+  it("keeps a known play and refuses anything else", () => {
+    expect(parseBuildRequest({ action: "deposit", authority: A, amount: 5, play: "shield" })).toEqual({ action: "deposit", authority: A, amount: 5, play: "shield" });
+    expect(parseBuildRequest({ action: "deposit", authority: A, amount: 5, play: "moon" })).toMatch(/play/);
+    expect(parseBuildRequest({ action: "deposit", authority: A, amount: 5, play: null })).toEqual({ action: "deposit", authority: A, amount: 5 });
   });
 });

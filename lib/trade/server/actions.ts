@@ -14,6 +14,7 @@ import { AccountRole, address, type Instruction } from "@solana/kit";
 import { walkBook } from "../book";
 import type { TradeConfig } from "../config";
 import type { BuildRequest, FillEstimate, Orderbook } from "../types";
+import type { TradeDescriptor } from "@/lib/stats/trades";
 import { TradeError } from "./errors";
 import { exchangeSnapshot, marketFor, orderbook, type PhoenixMetrics, type SnapshotMarket } from "./phoenix";
 
@@ -45,6 +46,8 @@ export interface Plan {
   routed: boolean;
   relay: "brace" | "phoenix-onboard";
   notes: string[];
+  /** What this transaction is, for Brace's trade log (lib/stats/trades.ts). */
+  record: TradeDescriptor | null;
 }
 
 export interface PlanContext {
@@ -156,7 +159,23 @@ function plan(p: Partial<Plan> & Pick<Plan, "ixs" | "summary" | "cuLimit">): Pla
     routed: false,
     relay: "brace",
     notes: [],
+    record: null,
     ...p,
+  };
+}
+
+/** The trade-log descriptor of an order leg, with its builder tag when Flight routes it. */
+function orderRecord(
+  ctx: PlanContext,
+  routed: boolean,
+  o: Required<Pick<TradeDescriptor, "market" | "side" | "size" | "price" | "notional" | "orderType">> & { reduceOnly: boolean },
+): TradeDescriptor {
+  return {
+    venue: "phoenix",
+    kind: "order",
+    ...o,
+    builder: routed ? ctx.config.builderAuthority : null,
+    builderFeeBps: routed ? ctx.config.builderFeeBps : 0,
   };
 }
 
@@ -237,6 +256,7 @@ async function planMarket(req: OrderReq, ctx: PlanContext): Promise<Plan> {
   const notional = size * ref;
   const exchangeFee = notional * market.takerFee;
   const builderFee = ctx.routed ? (notional * ctx.config.builderFeeBps) / 10_000 : 0;
+  const record = orderRecord(ctx, ctx.routed, { market: market.symbol, side: req.side, size, price: ref, notional, orderType: "market", reduceOnly: req.reduceOnly });
   const verb = req.side === "buy" ? "Buy" : "Sell";
   const capText = `limit ${fmt(fill.limitPrice)} (${slippageBps} bp cap)`;
 
@@ -266,6 +286,7 @@ async function planMarket(req: OrderReq, ctx: PlanContext): Promise<Plan> {
       routed: ctx.routed,
       cuLimit: CU_LIMIT.isolated,
       writableHint: [market.marketPubkey],
+      record,
       summary: `${verb} ${lotStr} ${market.symbol} at market, isolated with ${usd(req.isolatedCollateral)} margin, ${capText}${
         req.takeProfit || req.stopLoss ? ", with TP/SL" : ""
       }`,
@@ -296,6 +317,7 @@ async function planMarket(req: OrderReq, ctx: PlanContext): Promise<Plan> {
     cuLimit: (ctx.routed ? CU_LIMIT.flightOrder : CU_LIMIT.order) + (trig.ixs.length ? CU_LIMIT.tpsl : 0),
     writableHint: [market.marketPubkey],
     notes: trig.notes,
+    record,
     summary: `${verb} ${lotStr} ${market.symbol} at market${req.reduceOnly ? " (reduce-only)" : ""}, ${capText}${
       ctx.routed ? ", routed via Flight" : ""
     }${trig.ixs.length ? ", with TP/SL" : ""}`,
@@ -326,7 +348,10 @@ async function planLimit(req: OrderReq, ctx: PlanContext): Promise<Plan> {
   }
   const notional = size * price;
   const exchangeFee = notional * (crosses ? market.takerFee : market.makerFee);
-  const builderFee = ctx.routed ? (notional * ctx.config.builderFeeBps) / 10_000 : 0;
+  // Flight wraps every order but post-only ones, which stay native Phoenix instructions with no builder fee.
+  const routed = ctx.routed && !req.postOnly;
+  const builderFee = routed ? (notional * ctx.config.builderFeeBps) / 10_000 : 0;
+  const record = orderRecord(ctx, routed, { market: market.symbol, side: req.side, size, price, notional, orderType: req.postOnly ? "post-only" : "limit", reduceOnly: req.reduceOnly });
   const verb = req.side === "buy" ? "Buy" : "Sell";
   const flags = [req.postOnly ? "post-only" : null, req.reduceOnly ? "reduce-only" : null].filter(Boolean).join(", ");
 
@@ -349,9 +374,10 @@ async function planLimit(req: OrderReq, ctx: PlanContext): Promise<Plan> {
       ixs,
       exchangeFee,
       builderFee,
-      routed: ctx.routed,
+      routed,
       cuLimit: CU_LIMIT.isolated,
       writableHint: [market.marketPubkey],
+      record,
       summary: `${verb} ${lotStr} ${market.symbol} limit ${fmt(price)}, isolated with ${usd(req.isolatedCollateral)} margin${flags ? ` (${flags})` : ""}`,
       notes: req.takeProfit || req.stopLoss ? ["Set TP/SL from the position row once the order fills."] : [],
     });
@@ -394,9 +420,10 @@ async function planLimit(req: OrderReq, ctx: PlanContext): Promise<Plan> {
     ixs: flow.instructions as Instruction[],
     exchangeFee,
     builderFee,
-    routed: ctx.routed,
+    routed,
     cuLimit: CU_LIMIT.limit,
     writableHint: [market.marketPubkey],
+    record,
     summary: `${verb} ${lotStr} ${market.symbol} limit ${fmt(price)}${flags ? ` (${flags})` : ""}${crosses ? ", crosses the book (fills as taker)" : ""}`,
     notes: req.takeProfit || req.stopLoss ? ["Set TP/SL from the position row once the order fills."] : [],
   });
@@ -425,6 +452,7 @@ async function planTransfer(req: Extract<BuildRequest, { action: "transfer" }>, 
   return plan({
     ixs: [ix as Instruction],
     cuLimit: CU_LIMIT.transfer,
+    record: { venue: "phoenix", kind: "transfer", notional: Number(atoms) / 1e6 },
     summary:
       req.toSubaccount === 0
         ? `Move ${amt} USDC from isolated subaccount ${req.fromSubaccount} back to cross`
@@ -443,7 +471,7 @@ async function planCancel(req: Extract<BuildRequest, { action: "cancel" }>, ctx:
   };
   if (req.orders === "all") {
     const ix = await ctx.px.client.ixs.buildCancelAll(base);
-    return plan({ ixs: [ix as Instruction], cuLimit: CU_LIMIT.cancel, summary: `Cancel every ${market.symbol} order` });
+    return plan({ ixs: [ix as Instruction], cuLimit: CU_LIMIT.cancel, record: { venue: "phoenix", kind: "cancel", market: market.symbol, notional: 0 }, summary: `Cancel every ${market.symbol} order` });
   }
   if (!req.orders.length || req.orders.length > 20) throw new TradeError("Pick between 1 and 20 orders to cancel.");
   for (const o of req.orders) {
@@ -454,7 +482,7 @@ async function planCancel(req: Extract<BuildRequest, { action: "cancel" }>, ctx:
     orders: req.orders.map((o) => ({ priceInTicks: BigInt(o.priceInTicks), orderSequenceNumber: BigInt(o.orderSequenceNumber) })),
   } as never);
   const n = req.orders.length;
-  return plan({ ixs: [ix as Instruction], cuLimit: CU_LIMIT.cancel, summary: `Cancel ${n} ${market.symbol} order${n === 1 ? "" : "s"}` });
+  return plan({ ixs: [ix as Instruction], cuLimit: CU_LIMIT.cancel, record: { venue: "phoenix", kind: "cancel", market: market.symbol, notional: 0 }, summary: `Cancel ${n} ${market.symbol} order${n === 1 ? "" : "s"}` });
 }
 
 async function planTpsl(req: Extract<BuildRequest, { action: "tpsl" }>, ctx: PlanContext): Promise<Plan> {
@@ -482,6 +510,18 @@ async function planTpsl(req: Extract<BuildRequest, { action: "tpsl" }>, ctx: Pla
     ixs,
     cuLimit: CU_LIMIT.tpsl,
     writableHint: [market.marketPubkey],
+    // Position triggers: no size until one fires, and Flight wraps them too when a builder is live.
+    record: {
+      venue: "phoenix",
+      kind: "tpsl",
+      market: market.symbol,
+      side: req.positionSide === "long" ? "sell" : "buy",
+      price: req.stopLoss ?? req.takeProfit ?? null,
+      notional: 0,
+      orderType: "trigger",
+      builder: ctx.config.builderAuthority,
+      builderFeeBps: ctx.config.builderAuthority ? ctx.config.builderFeeBps : 0,
+    },
     summary: `Set ${parts.join(" and ")} on your ${market.symbol} ${req.positionSide} (whole position)`,
   });
 }
@@ -493,6 +533,7 @@ async function planDeposit(req: Extract<BuildRequest, { action: "deposit" }>, ct
   return plan({
     ixs: flow.instructions as Instruction[],
     cuLimit: CU_LIMIT.deposit,
+    record: { venue: "phoenix", kind: "deposit", notional: Number(usdAtoms(req.amount)) / 1e6 },
     summary: `Deposit ${usd(req.amount)} USDC from your wallet into Phoenix (cross margin)`,
   });
 }
@@ -504,6 +545,7 @@ async function planWithdraw(req: Extract<BuildRequest, { action: "withdraw" }>, 
   return plan({
     ixs: flow.instructions as Instruction[],
     cuLimit: CU_LIMIT.withdraw,
+    record: { venue: "phoenix", kind: "withdraw", notional: Number(usdAtoms(req.amount)) / 1e6 },
     summary: `Withdraw ${usd(req.amount)} USDC from Phoenix cross margin to your wallet`,
   });
 }
@@ -556,6 +598,7 @@ async function planActivate(_req: Extract<BuildRequest, { action: "activate" }>,
   return plan({
     ixs: j.instructions.map(fromApiInstruction),
     cuLimit: CU_LIMIT.activate,
+    record: { venue: "phoenix", kind: "activate", notional: 0 },
     relay: "phoenix-onboard",
     summary: j.includeRegisterTrader
       ? "Create and activate your Phoenix trading account (Phoenix co-signs as onboarder; you pay ~0.0025 SOL rent)"

@@ -134,7 +134,12 @@ export interface CancelRef {
 }
 
 /** Request to build one transaction: a Neutralize leg or a terminal action. */
-export type BuildRequest =
+export type BuildRequest = BuildShape & {
+  /** The Neutralize play this leg belongs to, when a play ticket builds it (a label for Brace's trade log). */
+  play?: PlayKind;
+};
+
+type BuildShape =
   | {
       action: "order";
       authority: Address;
@@ -208,6 +213,12 @@ export interface SimulationResult {
 export interface BuildResult {
   /** base64 wire transaction (unsigned), ready for wallet signTransaction. */
   transaction: string;
+  /**
+   * Brace's record tag for this transaction (lib/stats/trades.ts): sent back
+   * with the signed bytes (or, by a wallet that sends for itself, with the
+   * signature) so the trade lands in Brace's internal log once confirmed.
+   */
+  record?: string;
   /**
    * Proof that Brace built `transaction` (an HMAC over its fee payer and
    * instructions, lib/trade/server/guard.ts). The relay sends the signed bytes

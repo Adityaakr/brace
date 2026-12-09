@@ -12,6 +12,7 @@ import { phoenixProxy, rpcRecorder, type Mode } from "../__fixtures__/recorder";
 import { readTradeConfig } from "../config";
 import { buildTransaction } from "./build";
 import { checkAgainstBuild } from "./guard";
+import { readTradeTag } from "@/lib/stats/trades";
 import { createRpc } from "./rpc";
 import { staticAccounts } from "./send";
 
@@ -82,7 +83,16 @@ describe.skipIf(MODE === "replay" && !existsSync(RPC_FILE))(`build path from rec
 
     // The relay accepts the build's own bytes against its token now (wall-clock expiry, not the build timer).
     expect(r.buildToken).toBeTruthy();
-    await expect(checkAgainstBuild(r.transaction, r.buildToken!)).resolves.toMatchObject({ blockhashChanged: false });
+    const checked = await checkAgainstBuild(r.transaction, r.buildToken!);
+    expect(checked).toMatchObject({ blockhashChanged: false });
+
+    // Brace's trade log tag: what was built, for this wallet, bound to the fingerprint the relay checks.
+    const tag = readTradeTag(r.record);
+    expect(tag.p).toBe(TRADER);
+    expect(tag.f).toBe(checked.fingerprint);
+    expect(tag.d).toMatchObject({ venue: "phoenix", kind: "order", market: pos.symbol, side: long ? "sell" : "buy", orderType: "market", reduceOnly: true });
+    expect(tag.d.builder).toBeUndefined();
+    expect(tag.d.notional).toBeGreaterThan(0);
     if (savedSecret === undefined) delete process.env.BRACE_ATTEST_SECRET;
     else process.env.BRACE_ATTEST_SECRET = savedSecret;
   });

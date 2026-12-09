@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/stats/client";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { fromBase64, toBase64 } from "@/lib/trade/client";
 import { humanizeWalletError } from "@/lib/trade/errors";
@@ -277,8 +278,9 @@ export function useWorldBuy(args: WorldCoverArgs | null, market: string | undefi
         const unsigned = fromBase64(order.transaction);
         const ownHeight = wireBlockhash(signed) !== null && wireBlockhash(signed) === wireBlockhash(unsigned) ? order.lastValidBlockHeight : null;
         setShared({ pending: { seq, signature: signedTxId(signed), lastValidBlockHeight: ownHeight, sentAt: Date.now(), held: true } });
-        const sent = await submitWorld(toBase64(signed), wallet, order.token, order.transaction);
+        const sent = await submitWorld(toBase64(signed), wallet, order.token, order.transaction, order.record);
         const signature = sent.signature;
+        track("world_buy", { venue: "world", market: order.marketTicker, kind: order.kind, sig: signature }, wallet);
         // The wallet signed with a newer blockhash: Brace's height bound replaces the order's.
         const lvbh = sent.lastValidBlockHeight !== undefined ? sent.lastValidBlockHeight : ownHeight;
         updatePending(seq, { signature, lastValidBlockHeight: lvbh });

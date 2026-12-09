@@ -39,6 +39,11 @@ function decodeTx(base64: string, what: string) {
   }
 }
 
+/** The sha256 (base64url) of an unsigned order's message: what the order token and Brace's record tag bind. */
+export function orderMessageHash(unsignedBase64: string): string {
+  return msgHash(new Uint8Array(decodeTx(unsignedBase64, "order").messageBytes));
+}
+
 const msgHash = (messageBytes: Uint8Array) => createHash("sha256").update(messageBytes).digest("base64url");
 
 /** Orders are good for two minutes; World's blockhash lasts about as long. */

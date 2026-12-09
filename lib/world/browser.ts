@@ -44,7 +44,7 @@ export async function quoteWorld(req: Omit<WorldCoverRequest, "wallet">, signal?
   return json as WorldCoverResult;
 }
 
-export type WorldOrder = WorldCoverQuote & { transaction: string; token: string };
+export type WorldOrder = WorldCoverQuote & { transaction: string; token: string; /** Brace's trade-log tag (lib/stats/trades.ts). */ record?: string };
 
 /**
  * Re-quote for `wallet` and get the unsigned transaction plus the token
@@ -79,11 +79,11 @@ export interface WorldSent {
  * it Brace can relay what a wallet added when it signed (a priority fee,
  * Phantom's Lighthouse guard checks) on top of World's unchanged order.
  */
-export async function submitWorld(signedBase64: string, wallet: string, token: string, order?: string): Promise<WorldSent> {
+export async function submitWorld(signedBase64: string, wallet: string, token: string, order?: string, record?: string): Promise<WorldSent> {
   let res: { ok: boolean; json: { signature?: string; expected?: string | null; error?: string; code?: string; lastValidBlockHeight?: number | null } };
   try {
     // Bounded: a hung request is a lost answer (confirmed by id), not a frozen ticket.
-    res = await post("/api/world/submit", { signed: signedBase64, wallet, token, ...(order ? { order } : {}) }, AbortSignal.timeout(45_000));
+    res = await post("/api/world/submit", { signed: signedBase64, wallet, token, ...(order ? { order } : {}), ...(record ? { record } : {}) }, AbortSignal.timeout(45_000));
   } catch {
     // The request may have reached Lander before the connection dropped; the caller cannot know.
     throw new WorldBuyError("Lost the connection while sending to World. Checking whether it landed…", "send-unknown");

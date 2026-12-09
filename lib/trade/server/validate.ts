@@ -2,8 +2,19 @@ import type { BuildRequest, CancelRef } from "../types";
 
 const SYMBOL = /^[A-Za-z0-9_-]{1,24}$/;
 
+const PLAYS: ReadonlySet<string> = new Set(["timeout", "shield", "hedge", "floor"]);
+
 /** Shape-check an untrusted JSON body into a BuildRequest, or return an error string. */
 export function parseBuildRequest(body: unknown): BuildRequest | string {
+  const out = parseShape(body);
+  if (typeof out === "string") return out;
+  const play = (body as Record<string, unknown>).play;
+  if (play === undefined || play === null) return out;
+  if (typeof play !== "string" || !PLAYS.has(play)) return "play must be timeout, shield, hedge or floor.";
+  return { ...out, play: play as NonNullable<BuildRequest["play"]> };
+}
+
+function parseShape(body: unknown): BuildRequest | string {
   if (!body || typeof body !== "object") return "Expected a JSON object.";
   const b = body as Record<string, unknown>;
   const str = (k: string) => (typeof b[k] === "string" ? (b[k] as string) : null);

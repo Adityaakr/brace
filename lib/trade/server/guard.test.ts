@@ -121,13 +121,13 @@ function built() {
 describe("build token: what wallets add is allowed", () => {
   it("the transaction exactly as built", async () => {
     const { tx, token } = built();
-    await expect(checkAgainstBuild(signed(tx), token)).resolves.toEqual({ blockhashChanged: false, walletAdded: [] });
+    await expect(checkAgainstBuild(signed(tx), token)).resolves.toMatchObject({ blockhashChanged: false, walletAdded: [] });
   });
 
   it("Phantom: Lighthouse guard assertions after each instruction, with their own accounts", async () => {
     const { token } = built();
     const phantom = wire([...computeBudgetIxs(200_000, 5_000), phoenixIx(), lighthouseIx(market), emberIx(), lighthouseIx(vault)]);
-    await expect(checkAgainstBuild(signed(phantom), token)).resolves.toEqual({ blockhashChanged: false, walletAdded: [LIGHTHOUSE_PROGRAM] });
+    await expect(checkAgainstBuild(signed(phantom), token)).resolves.toMatchObject({ blockhashChanged: false, walletAdded: [LIGHTHOUSE_PROGRAM] });
   });
 
   it("a wallet that sets its own priority fee: replaced, dropped or added compute-budget instructions", async () => {
@@ -146,7 +146,7 @@ describe("build token: what wallets add is allowed", () => {
 
   it("a wallet that refreshes the blockhash: allowed, and reported so the relay re-reads the expiry", async () => {
     const { token } = built();
-    await expect(checkAgainstBuild(signed(wire(braceIxs(), { blockhash: BH2 })), token)).resolves.toEqual({ blockhashChanged: true, walletAdded: [] });
+    await expect(checkAgainstBuild(signed(wire(braceIxs(), { blockhash: BH2 })), token)).resolves.toMatchObject({ blockhashChanged: true, walletAdded: [] });
   });
 
   it("a wallet that moves accounts into an address lookup table: resolved from the table, then matched", async () => {

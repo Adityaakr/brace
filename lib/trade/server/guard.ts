@@ -209,7 +209,7 @@ export async function checkAgainstBuild(
   signedBase64: string,
   token: string,
   opts: { loadTables?: LoadTables; now?: number; extraPrograms?: ReadonlySet<string>; relay?: RelayMode } = {},
-): Promise<{ blockhashChanged: boolean; walletAdded: string[] }> {
+): Promise<{ blockhashChanged: boolean; walletAdded: string[]; fingerprint: string }> {
   const p = readToken(token, opts.now ?? Date.now());
   if (p.r !== (opts.relay ?? "brace")) throw new TradeError("Brace did not build this transaction to be sent this way, so it was not sent. Review again.", 403, "not_built");
   const m = messageOf(signedBase64);
@@ -246,6 +246,6 @@ export async function checkAgainstBuild(
     );
   }
   const walletAdded = [...new Set(ixs.map((ix) => ix.program).filter((id) => id === LIGHTHOUSE_PROGRAM))];
-  return { blockhashChanged: m.blockhash !== p.b, walletAdded };
+  return { blockhashChanged: m.blockhash !== p.b, walletAdded, fingerprint: p.f };
 }
 
