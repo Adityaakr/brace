@@ -71,6 +71,32 @@ test.describe("trade terminal", () => {
     await expect(page.getByRole("button", { name: /BTC-PERP/ })).toBeVisible({ timeout: 20_000 });
   });
 
+  test("market picker on a phone is a sheet: the list scrolls, the page stays put, the pills are whole", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "the bottom sheet is the phone layout");
+    await page.goto("/trade/SOL");
+    await page.getByRole("button", { name: /SOL-PERP/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Switch market" });
+    await expect(sheet).toBeVisible();
+    // No keyboard on open: the search is not focused on a touch screen.
+    await expect(page.getByRole("combobox", { name: "Search markets" })).not.toBeFocused();
+    const list = sheet.getByRole("listbox", { name: "Markets" });
+    await expect(list.getByRole("option").nth(15)).toBeVisible({ timeout: 20_000 });
+    // Each class pill is drawn at full height (they were once squashed under the column heads).
+    const pill = sheet.getByRole("button", { name: /^Crypto/ });
+    expect((await pill.boundingBox())!.height).toBeGreaterThanOrEqual(28);
+    const pageY = await page.evaluate(() => scrollY);
+    await list.evaluate((el) => el.scrollBy(0, 600));
+    await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).toBe("hidden");
+    expect(await page.evaluate(() => scrollY)).toBe(pageY);
+    // Filtering by class keeps working, and closing gives the page its scroll back.
+    await pill.click();
+    await expect(pill).toHaveAttribute("aria-pressed", "true");
+    await sheet.getByRole("button", { name: "Close market list" }).click();
+    await expect(sheet).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe("");
+  });
+
   test("unknown markets show not found", async ({ page }) => {
     // The terminal streams inside Suspense, so the status is already sent; the body is the 404 page.
     await page.goto("/trade/NOTAMARKET");
