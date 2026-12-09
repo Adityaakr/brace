@@ -301,6 +301,9 @@
   padding: 0 8px;
   min-height: 38px;
   overflow-x: auto;
+  /* Sideways only: with overflow-y left to auto, the 1px tab underline made the
+     row scroll 1px vertically, and a phone swipe starting on it went nowhere. */
+  overflow-y: hidden;
   scrollbar-width: none;
   flex: none;
 }

@@ -12,6 +12,7 @@
   padding: 0 8px;
   border-bottom: 1px solid var(--hair);
   overflow-x: auto;
+  overflow-y: hidden; /* sideways only, so a vertical swipe here scrolls the page */
   scrollbar-width: none;
   flex: none;
 }

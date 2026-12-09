@@ -48,6 +48,14 @@ for (const who of ["signed out", "a saved book"] as const) {
     const solidHeader = await header.evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(solidHeader).not.toMatch(/rgba?\(.*,\s*0?\.\d+\)|\/ 0?\.\d+\)/);
 
+    // A swipe that starts on a sideways-scrolling row (the account tabs) scrolls the page too.
+    const tabs = page.getByRole("tablist", { name: "Account activity" });
+    await tabs.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    const tb = (await tabs.boundingBox())!;
+    const y1 = await scrollY(page);
+    await swipe(page, Math.round(tb.x + tb.width / 2), Math.round(tb.y + tb.height / 2), -200);
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(y1 + 100);
+
     // Swipe on to the end: every swipe moves the page until the end, and the last panel clears the bottom bars.
     for (let i = 0; i < 12; i++) {
       const before = await scrollY(page);

@@ -29,6 +29,7 @@
   margin: 0;
   min-width: 0;
   overflow-x: auto;
+  overflow-y: hidden; /* sideways only, so a vertical swipe here scrolls the page */
   scrollbar-width: none;
 }
 .stats::-webkit-scrollbar {
@@ -164,6 +165,7 @@
   gap: 6px;
   padding: 0 10px 10px;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
   scroll-padding-inline: 10px;

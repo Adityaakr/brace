@@ -1123,6 +1123,7 @@
     grid-auto-flow: column;
     grid-auto-columns: min(90%, 440px);
     overflow-x: auto;
+    overflow-y: hidden; /* the cards swipe sideways; a vertical swipe scrolls the page */
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
