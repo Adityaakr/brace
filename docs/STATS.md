@@ -57,8 +57,9 @@ Each send path then records the order once its signature is known:
 | World (`/api/world/submit`) | Lander accepts the signed order. The tag must name this wallet and the exact order message the `/order` token binds | pending, then confirmed or failed by the reconcile job |
 
 One row per signature (`signature` is the primary key). A relay record and a
-report of the same transaction merge, and what the relay saw replaces what a
-report said; otherwise a confirmed or failed row is never downgraded.
+report of the same transaction merge: what the relay saw replaces what a
+report said, and a verified verdict replaces what an unverified pending
+report claimed. A confirmed or failed row is never downgraded.
 
 ## The reconcile job
 
@@ -74,8 +75,9 @@ The minute cron (`/api/cron/minute`) runs `reconcileStats`
    by wallet: one paged `trades-history` read per wallet (three at a time,
    through the shared Phoenix rate limiter), summing each order's fills by
    signature. An order with no fill closes at 0 once the history covers it
-   and it is ten minutes old, or after six attempts (a failed read counts as
-   an attempt).
+   and it is ten minutes old, or after six reads. A failed read (Phoenix busy
+   or down) is not counted and never closes an order at 0; the order only
+   moves to the back of the queue.
 3. **Retention.** Deletes raw events older than 400 days, 5,000 a run, and
    rejected reports after a day.
 
@@ -195,7 +197,7 @@ address** is the only change needed.
   concurrent writes, every report section on seeded
   data, counters adding across flushes, the reconcile job (World statuses,
   fills per wallet, a second run with nothing to do, a failed read), retention.
-- `lib/stats/events.test.ts`: beacon validation, bots, hashing, auth, counters,
+- `lib/stats/events.test.ts`: beacon validation (prop values are plain ASCII, so the reports' JSON reads cannot fail), bots, hashing, auth, counters,
   ranges. `lib/trade/server/flight.test.ts`: the builder check on a real
   mainnet BuilderState. `lib/trade/server/actions.test.ts`: routed orders
   carry the builder, post-only does not.

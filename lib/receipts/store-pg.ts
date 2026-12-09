@@ -66,6 +66,7 @@ export const MIGRATIONS: ReadonlyArray<{ id: number; name: string; sql: string }
 );
 CREATE INDEX IF NOT EXISTS brace_trades_at ON brace_trades (at);
 CREATE INDEX IF NOT EXISTS brace_trades_wallet ON brace_trades (wallet, at);
+CREATE INDEX IF NOT EXISTS brace_trades_rejected ON brace_trades (recorded_at) WHERE status = 'rejected';
 CREATE INDEX IF NOT EXISTS brace_trades_todo ON brace_trades (fill_checked_at NULLS FIRST)
   WHERE status = 'pending' OR (status = 'confirmed' AND filled_notional_usd IS NULL AND venue = 'phoenix' AND kind IN ('order', 'tpsl'))`,
   },

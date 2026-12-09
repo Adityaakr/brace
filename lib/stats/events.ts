@@ -102,7 +102,8 @@ function cleanProps(v: unknown): string | null {
   for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
     if (!PROP_KEYS.has(k) || k in out) continue;
     let val: string | number | boolean;
-    if (typeof x === "string") val = x.slice(0, 100);
+    // Plain ASCII only: Postgres's ->> refuses \u0000 and lone surrogates, and the reports read these.
+    if (typeof x === "string") val = x.replace(/[^\w .:/@#,+=-]/g, "").slice(0, 100);
     else if ((typeof x === "number" && Number.isFinite(x)) || typeof x === "boolean") val = x;
     else continue;
     // Whole keys only, so the stored text is always valid JSON (the reports cast it).

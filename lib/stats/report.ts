@@ -88,9 +88,17 @@ export async function reportTrade(body: { signature?: unknown; record?: unknown 
   }
   if (seen.state === "rejected") return { status: 422, body: { state: "rejected", reason: seen.reason } };
   const base = { signature, wallet: tag.p, source: "reported" as const, bound: tag.f, d: tag.d };
-  const stored =
-    seen.state === "pending"
-      ? await recordTrade({ ...base, at: new Date(now()), status: "pending" }, deps.db)
-      : await recordTrade({ ...base, at: seen.at, status: seen.state, slot: seen.slot }, deps.db);
-  return { status: seen.state === "pending" ? 202 : 200, body: { state: seen.state, stored } };
+  if (seen.state !== "pending") {
+    const stored = await recordTrade({ ...base, at: seen.at, status: seen.state, slot: seen.slot }, deps.db);
+    return { status: 200, body: { state: seen.state, stored } };
+  }
+  // Unverified: stored only under the wallet's cap, checked and written under one lock per wallet.
+  const sql = deps.db === undefined ? await statsDb() : deps.db;
+  if (!sql) return { status: 202, body: { state: "pending", stored: false } };
+  const stored = await sql.begin(async (tx) => {
+    await tx`SELECT pg_advisory_xact_lock(hashtext(${"brace.report." + tag.p}))`;
+    if ((await pendingReports(tag.p, now(), tx as unknown as Sql)) >= MAX_PENDING_PER_WALLET) return false;
+    return recordTrade({ ...base, at: new Date(now()), status: "pending" }, tx as unknown as Sql);
+  });
+  return stored ? { status: 202, body: { state: "pending", stored } } : { status: 429, body: { state: "pending", stored: false } };
 }

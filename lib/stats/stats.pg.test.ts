@@ -61,6 +61,34 @@ describe.skipIf(!URL_)("stats tables (live Postgres)", () => {
     expect(await sql`SELECT wallet, notional_usd, status, source FROM brace_trades`).toEqual([{ wallet: W1, notional_usd: 200, status: "confirmed", source: "relay" }]);
   });
 
+  it("a verified report replaces what an earlier pending report of the same signature claimed", async () => {
+    await recordTrade({ signature: sig(5), at: at(1), wallet: W2, source: "reported", status: "pending", bound: "big", d: { ...SOL, notional: 1e9 } }, sql);
+    await recordTrade({ signature: sig(5), at: at(1), wallet: W1, source: "reported", status: "confirmed", bound: "small", d: { ...SOL, notional: 3 } }, sql);
+    expect(await sql`SELECT wallet, notional_usd, bound, status FROM brace_trades`).toEqual([{ wallet: W1, notional_usd: 3, bound: "small", status: "confirmed" }]);
+    // A later pending report cannot change a verdict.
+    await recordTrade({ signature: sig(5), at: at(1), wallet: W2, source: "reported", status: "pending", bound: "big", d: { ...SOL, notional: 1e9 } }, sql);
+    expect((await sql`SELECT notional_usd FROM brace_trades`)[0]!.notional_usd).toBe(3);
+  });
+
+  it("parallel unverified reports cannot race past the per-wallet cap", async () => {
+    const { reportTrade, resetReportLimitsForTests } = await import("./report");
+    const { issueTradeTag } = await import("./trades");
+    resetReportLimitsForTests();
+    const saved = process.env.BRACE_ATTEST_SECRET;
+    process.env.BRACE_ATTEST_SECRET = "pg-test-secret-0123456789abcdef";
+    try {
+      const rpc = { call: vi.fn(async () => null) } as unknown as RpcClient;
+      const outs = await Promise.all(
+        Array.from({ length: 12 }, (_, i) => reportTrade({ signature: sig(60 + i), record: issueTradeTag(W1, `fp${i}`, SOL) }, { rpc, db: sql, waitMs: 0, sleep: async () => {} })),
+      );
+      expect(outs.filter((o) => o.status === 202)).toHaveLength(5);
+      expect((await sql`SELECT COUNT(*)::int AS n FROM brace_trades WHERE status = 'pending'`)[0]!.n).toBe(5);
+    } finally {
+      if (saved === undefined) delete process.env.BRACE_ATTEST_SECRET;
+      else process.env.BRACE_ATTEST_SECRET = saved;
+    }
+  });
+
   it("a wallet with five unconfirmed reports gets no more chain reads", async () => {
     const { reportTrade, resetReportLimitsForTests } = await import("./report");
     const { issueTradeTag } = await import("./trades");
@@ -222,7 +250,7 @@ describe.skipIf(!URL_)("stats tables (live Postgres)", () => {
     expect(fetches).toHaveLength(1);
   });
 
-  it("reconcile counts a failed fill read as an attempt, so it cannot hold the queue", async () => {
+  it("a failed Phoenix read is not an attempt and never a 0 fill; the order moves to the back of the queue", async () => {
     await recordTrade({ signature: sig(50), at: new Date(NOW - 30 * 60_000), wallet: W1, source: "relay", status: "confirmed", d: SOL }, sql);
     const rpc = { call: vi.fn(async () => ({ value: [] })) } as unknown as RpcClient;
     const fetchImpl = vi.fn(async () => new Response("busy", { status: 500 })) as unknown as typeof fetch;
@@ -231,7 +259,9 @@ describe.skipIf(!URL_)("stats tables (live Postgres)", () => {
     await reconcileStats({ rpc, phoenixApiUrl: "https://phoenix.test", now: NOW, db: sql, fetchImpl });
     err.mockRestore();
     warn.mockRestore();
-    expect((await sql`SELECT fill_attempts::int AS n, filled_notional_usd FROM brace_trades`)[0]).toEqual({ n: 1, filled_notional_usd: null });
+    const [row] = await sql`SELECT fill_attempts::int AS n, filled_notional_usd, fill_checked_at FROM brace_trades`;
+    expect(row).toMatchObject({ n: 0, filled_notional_usd: null });
+    expect(row!.fill_checked_at).toBeInstanceOf(Date);
   });
 
   it("reconcile prunes raw events past the retention window", async () => {

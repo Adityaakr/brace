@@ -46,6 +46,11 @@ describe("parseBeacon", () => {
     expect(Object.keys(JSON.parse(props)).length).toBeGreaterThan(0);
   });
 
+  it("keeps only plain characters in prop values (no NUL, no lone surrogates)", () => {
+    const rows = parseBeacon({ v: "abcdef0123456789", e: [{ n: "error", x: { code: "Type\u0000Error\ud83d", sig: "5abc😀def" } }] }, ctx()) as Exclude<ReturnType<typeof parseBeacon>, string>;
+    expect(JSON.parse(rows[0]!.props!)).toEqual({ code: "TypeError", sig: "5abcdef" });
+  });
+
   it("drops bots and automated clients entirely", () => {
     for (const ua of ["Googlebot/2.1", "curl/8.4", "HeadlessChrome/120", null]) {
       expect(parseBeacon({ v: "abcdef0123456789", e: [{ n: "pageview", p: "/" }] }, ctx({ userAgent: ua }))).toEqual([]);

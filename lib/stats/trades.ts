@@ -147,10 +147,15 @@ export interface TradeRow {
  * downgrades a confirmed row; one statement, so a relay and a report racing
  * on the same signature leave one row. Returns false with no database.
  */
+/** When an incoming write replaces the stored row's wallet and descriptor (a constant; no input reaches it). */
+const REPLACE = `(EXCLUDED.source = 'relay' AND brace_trades.source <> 'relay')
+  OR (brace_trades.status = 'pending' AND EXCLUDED.status IN ('confirmed', 'failed'))`;
+
 export async function recordTrade(row: TradeRow, db?: Sql | null): Promise<boolean> {
   const sql = db === undefined ? await statsDb() : db;
   if (!sql) return false;
   const d = clean(row.d);
+  const replace = sql.unsafe(REPLACE);
   await sql`INSERT INTO brace_trades (signature, at, wallet, venue, kind, market, side, size, price, notional_usd, order_type, reduce_only, builder, builder_fee_bps, play, source, status, slot, bound)
     VALUES (${row.signature}, ${row.at}, ${row.wallet}, ${d.venue}, ${d.kind}, ${d.market ?? null}, ${d.side ?? null}, ${d.size ?? null}, ${d.price ?? null},
       ${d.notional}, ${d.orderType ?? null}, ${!!d.reduceOnly}, ${d.builder ?? null}, ${d.builderFeeBps ?? 0}, ${d.play ?? null}, ${row.source}, ${row.status}, ${row.slot ?? null}, ${row.bound ?? null})
@@ -158,20 +163,22 @@ export async function recordTrade(row: TradeRow, db?: Sql | null): Promise<boole
       status = CASE WHEN brace_trades.status = 'pending' OR (EXCLUDED.source = 'relay' AND brace_trades.source <> 'relay') THEN EXCLUDED.status ELSE brace_trades.status END,
       slot = COALESCE(brace_trades.slot, EXCLUDED.slot),
       source = CASE WHEN EXCLUDED.source = 'relay' THEN 'relay' ELSE brace_trades.source END,
-      -- What the relay saw wins over an earlier report of the same signature.
-      wallet = CASE WHEN EXCLUDED.source = 'relay' AND brace_trades.source <> 'relay' THEN EXCLUDED.wallet ELSE brace_trades.wallet END,
-      venue = CASE WHEN EXCLUDED.source = 'relay' AND brace_trades.source <> 'relay' THEN EXCLUDED.venue ELSE brace_trades.venue END,
-      kind = CASE WHEN EXCLUDED.source = 'relay' AND brace_trades.source <> 'relay' THEN EXCLUDED.kind ELSE brace_trades.kind END,
-      market = CASE WHEN EXCLUDED.source = 'relay' AND brace_trades.source <> 'relay' THEN EXCLUDED.market ELSE brace_trades.market END,
-      side = CASE WHEN EXCLUDED.source = 'relay' AND brace_trades.source <> 'relay' THEN EXCLUDED.side ELSE brace_trades.side END,
-      size = CASE WHEN EXCLUDED.source = 'relay' AND brace_trades.source <> 'relay' THEN EXCLUDED.size ELSE brace_trades.size END,
-      price = CASE WHEN EXCLUDED.source = 'relay' AND brace_trades.source <> 'relay' THEN EXCLUDED.price ELSE brace_trades.price END,
-      notional_usd = CASE WHEN EXCLUDED.source = 'relay' AND brace_trades.source <> 'relay' THEN EXCLUDED.notional_usd ELSE brace_trades.notional_usd END,
-      order_type = CASE WHEN EXCLUDED.source = 'relay' AND brace_trades.source <> 'relay' THEN EXCLUDED.order_type ELSE brace_trades.order_type END,
-      reduce_only = CASE WHEN EXCLUDED.source = 'relay' AND brace_trades.source <> 'relay' THEN EXCLUDED.reduce_only ELSE brace_trades.reduce_only END,
-      builder = CASE WHEN EXCLUDED.source = 'relay' AND brace_trades.source <> 'relay' THEN EXCLUDED.builder ELSE brace_trades.builder END,
-      builder_fee_bps = CASE WHEN EXCLUDED.source = 'relay' AND brace_trades.source <> 'relay' THEN EXCLUDED.builder_fee_bps ELSE brace_trades.builder_fee_bps END,
-      play = CASE WHEN EXCLUDED.source = 'relay' AND brace_trades.source <> 'relay' THEN EXCLUDED.play ELSE brace_trades.play END`;
+      bound = CASE WHEN ${replace} THEN COALESCE(EXCLUDED.bound, brace_trades.bound) ELSE brace_trades.bound END,
+      -- What the relay saw wins over an earlier report of the same signature, and a verified
+      -- verdict wins over what an unverified pending report said.
+      wallet = CASE WHEN ${replace} THEN EXCLUDED.wallet ELSE brace_trades.wallet END,
+      venue = CASE WHEN ${replace} THEN EXCLUDED.venue ELSE brace_trades.venue END,
+      kind = CASE WHEN ${replace} THEN EXCLUDED.kind ELSE brace_trades.kind END,
+      market = CASE WHEN ${replace} THEN EXCLUDED.market ELSE brace_trades.market END,
+      side = CASE WHEN ${replace} THEN EXCLUDED.side ELSE brace_trades.side END,
+      size = CASE WHEN ${replace} THEN EXCLUDED.size ELSE brace_trades.size END,
+      price = CASE WHEN ${replace} THEN EXCLUDED.price ELSE brace_trades.price END,
+      notional_usd = CASE WHEN ${replace} THEN EXCLUDED.notional_usd ELSE brace_trades.notional_usd END,
+      order_type = CASE WHEN ${replace} THEN EXCLUDED.order_type ELSE brace_trades.order_type END,
+      reduce_only = CASE WHEN ${replace} THEN EXCLUDED.reduce_only ELSE brace_trades.reduce_only END,
+      builder = CASE WHEN ${replace} THEN EXCLUDED.builder ELSE brace_trades.builder END,
+      builder_fee_bps = CASE WHEN ${replace} THEN EXCLUDED.builder_fee_bps ELSE brace_trades.builder_fee_bps END,
+      play = CASE WHEN ${replace} THEN EXCLUDED.play ELSE brace_trades.play END`;
   return true;
 }
 

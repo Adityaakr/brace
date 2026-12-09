@@ -1,6 +1,6 @@
 /**
  * The stats reconcile step, run by the minute cron (/api/cron/minute). Each
- * run is bounded and idle runs cost one indexed query:
+ * run is bounded and idle runs cost a few indexed queries:
  *
  *  1. Pending trades: one getSignatureStatuses for up to 100 of them. A World
  *     buy Lander landed becomes confirmed or failed from its status. A wallet's
@@ -212,17 +212,18 @@ async function settleFills(sql: Sql, deps: ReconcileDeps, now: number, report: R
   const notional: number[] = [];
   const fees: number[] = [];
   const done: boolean[] = [];
+  const counted: boolean[] = [];
   for (const [i, r] of results.entries()) {
     if (!r.ok) {
-      // The read failed: count the attempt, so a wallet whose history never loads cannot hold the queue.
+      // The read failed (Phoenix busy or down): not an attempt, and never a 0 fill. The orders only
+      // move to the back of the queue, so a wallet whose history will not load cannot hold it.
       for (const o of groups[i]![1]) {
-        const close = o.fill_attempts + 1 >= FILL_MAX_ATTEMPTS;
-        if (close) report.fills.closedEmpty++;
         sigs.push(o.signature);
         size.push(0);
         notional.push(0);
         fees.push(0);
-        done.push(close);
+        done.push(false);
+        counted.push(false);
       }
       continue;
     }
@@ -238,17 +239,18 @@ async function settleFills(sql: Sql, deps: ReconcileDeps, now: number, report: R
       notional.push(f?.notional ?? 0);
       fees.push(f?.fees ?? 0);
       done.push(close);
+      counted.push(true);
     }
   }
   if (!sigs.length) return;
   // One statement for the whole batch: a closed order gets its fill (0 when none), an open one only another attempt.
   await sql`UPDATE brace_trades t SET
-      fill_attempts = t.fill_attempts + 1,
+      fill_attempts = t.fill_attempts + CASE WHEN u.counted THEN 1 ELSE 0 END,
       fill_checked_at = ${new Date(now)},
       filled_size = CASE WHEN u.done THEN u.size ELSE t.filled_size END,
       filled_notional_usd = CASE WHEN u.done THEN u.notional ELSE t.filled_notional_usd END,
       fees_usd = CASE WHEN u.done THEN u.fees ELSE t.fees_usd END
-    FROM unnest(${sql.array(sigs)}::text[], ${sql.array(size)}::float8[], ${sql.array(notional)}::float8[], ${sql.array(fees)}::float8[], ${sql.array(done)}::boolean[])
-      AS u(sig, size, notional, fees, done)
+    FROM unnest(${sql.array(sigs)}::text[], ${sql.array(size)}::float8[], ${sql.array(notional)}::float8[], ${sql.array(fees)}::float8[], ${sql.array(done)}::boolean[], ${sql.array(counted)}::boolean[])
+      AS u(sig, size, notional, fees, done, counted)
     WHERE t.signature = u.sig`;
 }
