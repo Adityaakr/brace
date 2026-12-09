@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import type { NextRequest } from "next/server";
 import { errorResponse, NO_STORE, readJson, whoFrom } from "@/lib/markets/http-route";
 import { registry } from "@/lib/markets/registry";
@@ -9,7 +10,7 @@ import { BadRequest } from "@/lib/markets/validate";
  * Forwards a user-signed World transaction to World's Lander (which needs our
  * API key and adds World's signature). Re-checks the gate.
  */
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   try {
     const body = (await readJson(req, 8_192)) as { signed?: unknown };
     if (typeof body?.signed !== "string" || !/^[A-Za-z0-9+/=]{100,6000}$/.test(body.signed))
@@ -22,3 +23,5 @@ export async function POST(req: NextRequest) {
     return errorResponse(err);
   }
 }
+
+export const POST = instrument("markets/submit", handlePOST);

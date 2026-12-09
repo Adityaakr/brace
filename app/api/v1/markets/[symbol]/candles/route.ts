@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { getCandles, MAX_CANDLES, TIMEFRAMES, type Timeframe } from "@/lib/phoenix/marketdata";
 import { HttpError } from "@/lib/receipts/io";
 import { cacheHeaders, clientKey, error, json, preflight, rateLimiter } from "../../../_lib/http";
@@ -16,7 +17,7 @@ function time(v: string | null): number | undefined | null {
  * Trade and mark OHLC, volume and trade count per bar, oldest first.
  * Timeframes: 1s 5s 1m 5m 15m 30m 1h 4h 1d. Up to 10,000 bars.
  */
-export async function GET(request: Request, ctx: RouteContext<"/api/v1/markets/[symbol]/candles">) {
+async function handleGET(request: Request, ctx: RouteContext<"/api/v1/markets/[symbol]/candles">) {
   if (!limit(clientKey(request.headers))) return error(429, "rate_limited", "Too many requests; retry in a minute.", { "retry-after": "60" });
   const symbol = (await ctx.params).symbol.toUpperCase();
   if (!SYMBOL.test(symbol)) return error(400, "invalid_symbol", "symbol must be a Phoenix market, e.g. SOL.");
@@ -41,3 +42,5 @@ export async function GET(request: Request, ctx: RouteContext<"/api/v1/markets/[
 export function OPTIONS() {
   return preflight();
 }
+
+export const GET = instrument("v1/markets/[symbol]/candles", handleGET);

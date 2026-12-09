@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { AlertInputError, parseRulePatch, readRules, updateRule } from "@/lib/alerts/service";
 import { allow } from "@/lib/alerts/site";
 import { getStore } from "@/lib/receipts/store";
@@ -20,7 +21,7 @@ const ipOf = (req: Request) => req.headers.get("x-forwarded-for")?.split(",")[0]
  * as the owner sees them: channel, a masked address, the line and its basis,
  * lead times, events, paused. POST so tokens never sit in URLs or logs.
  */
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   if (!allow(`rules:${ipOf(req)}`, 120)) return Response.json({ error: "Too many requests." }, { status: 429, headers: NO_STORE });
   try {
     const o = await body(req);
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
  * PATCH /api/alerts/rules  { id, token, patch: { minOdds?, basis?, leads?, kinds?, events?, paused? } }
  * Edit one rule; the channel and wallet never change (make a new rule for that).
  */
-export async function PATCH(req: Request) {
+async function handlePATCH(req: Request) {
   if (!allow(`rules-edit:${ipOf(req)}`, 60)) return Response.json({ error: "Too many requests." }, { status: 429, headers: NO_STORE });
   try {
     const o = await body(req);
@@ -55,3 +56,6 @@ export async function PATCH(req: Request) {
     return Response.json({ error: "Could not save the change." }, { status: 500, headers: NO_STORE });
   }
 }
+
+export const POST = instrument("alerts/rules", handlePOST);
+export const PATCH = instrument("alerts/rules", handlePATCH);

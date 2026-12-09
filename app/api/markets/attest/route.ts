@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import type { NextRequest } from "next/server";
 import { ATTEST_COOKIE, ATTEST_MAX_AGE_S, encodeAttestation } from "@/lib/markets/attest";
 import { normCountry } from "@/lib/markets/geo";
@@ -6,7 +7,7 @@ import { gates } from "@/lib/markets/service";
 import { BadRequest } from "@/lib/markets/validate";
 
 /** GET: the caller's IP country, attested residence and per-venue gate. */
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const who = whoFrom(req);
   return Response.json({ ...who, gate: gates(who) }, { headers: NO_STORE });
 }
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest) {
  * POST { country: "DE", confirm: true }: the user states where they live and
  * that they are not a restricted person. Stored only in a signed cookie.
  */
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   try {
     const body = (await readJson(req, 1024)) as { country?: unknown; confirm?: unknown };
     const country = normCountry(typeof body?.country === "string" ? body.country : null);
@@ -34,8 +35,12 @@ export async function POST(req: NextRequest) {
 }
 
 /** DELETE: forget the attestation. */
-export async function DELETE() {
+async function handleDELETE() {
   const res = Response.json({ ok: true }, { headers: NO_STORE });
   res.headers.append("set-cookie", `${ATTEST_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`);
   return res;
 }
+
+export const GET = instrument("markets/attest", handleGET);
+export const POST = instrument("markets/attest", handlePOST);
+export const DELETE = instrument("markets/attest", handleDELETE);

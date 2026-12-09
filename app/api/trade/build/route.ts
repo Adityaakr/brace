@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { buildTransaction, TradeError } from "@/lib/trade/server/build";
 import { clientKey, parseBuildRequest, rateLimiter } from "@/lib/trade/server/validate";
 
@@ -10,7 +11,7 @@ const limit = rateLimiter(40, 60_000);
  * Body: BuildRequest. Returns BuildResult: an unsigned, already-simulated v0
  * transaction for the caller's own wallet to sign. Never signs anything.
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   if (!limit(clientKey(request.headers))) {
     return Response.json({ error: "Too many requests. Wait a minute and try again." }, { status: 429 });
   }
@@ -34,3 +35,5 @@ export async function POST(request: Request) {
     );
   }
 }
+
+export const POST = instrument("trade/build", handlePOST);

@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { CATALOG, crowd, TOPIC_ORDER, type CrowdMarket, type CrowdSource, type CrowdTopic, type SourcePick } from "@/lib/crowd";
 import { cacheHeaders, clientKey, error, json, preflight, r, rateLimiter } from "../_lib/http";
 
@@ -25,7 +26,7 @@ function wire(m: CrowdMarket) {
  * Every market carries `source`, `asOf` (when Brace read the source) and
  * `stale` when a failing source is being served from cache.
  */
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   if (!limit(clientKey(request.headers))) return error(429, "rate_limited", "Too many requests; retry in a minute.", { "retry-after": "60" });
   const q = new URL(request.url).searchParams;
   const source = (q.get("source") ?? undefined) as SourcePick | undefined;
@@ -67,3 +68,5 @@ export async function GET(request: Request) {
 export function OPTIONS() {
   return preflight();
 }
+
+export const GET = instrument("v1/crowd", handleGET);

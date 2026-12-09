@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { after } from "next/server";
 import { getMarketStats } from "@/lib/phoenix/stats";
 import { getVenueRisk, refreshVenueRisk, VENUE_FRESH_MS } from "@/lib/phoenix/venue";
@@ -17,7 +18,7 @@ const iso = (ms: number) => new Date(ms).toISOString();
  * Served from the last scan; a scan older than 15 minutes is refreshed in the
  * background after this response.
  */
-export async function GET() {
+async function handleGET() {
   let read;
   try {
     read = await getVenueRisk();
@@ -62,3 +63,5 @@ export async function GET() {
 export function OPTIONS() {
   return preflight();
 }
+
+export const GET = instrument("v1/venue/risk", handleGET);

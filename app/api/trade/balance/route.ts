@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { getDefaultDeps } from "@/lib/trade/server/build";
 import { clientKey, rateLimiter } from "@/lib/trade/server/validate";
 
@@ -15,7 +16,7 @@ interface TokenAccounts {
  * dialog and the "fee payer has no SOL" check. Read-only; through Brace's RPC
  * so the browser never needs an RPC key.
  */
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   if (!limit(clientKey(request.headers))) return Response.json({ error: "Too many requests." }, { status: 429 });
   const owner = new URL(request.url).searchParams.get("owner") ?? "";
   if (!ADDRESS.test(owner)) return Response.json({ error: "owner must be a Solana address." }, { status: 400 });
@@ -31,3 +32,5 @@ export async function GET(request: Request) {
     return Response.json({ error: "Could not read the wallet balance." }, { status: 502 });
   }
 }
+
+export const GET = instrument("trade/balance", handleGET);

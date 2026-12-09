@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import type { NextRequest } from "next/server";
 import { world } from "@/lib/world/client";
 import { parseTicker, worldErrorResponse } from "@/lib/world/route";
@@ -7,7 +8,7 @@ import { parseTicker, worldErrorResponse } from "@/lib/world/route";
  * (YES bid/ask/mid, volume, open interest), e.g. WXFEDTARGET-26DEC. Public
  * and identical for everyone, so the CDN holds it for 10 s.
  */
-export async function GET(_req: NextRequest, ctx: RouteContext<"/api/world/event/[ticker]">) {
+async function handleGET(_req: NextRequest, ctx: RouteContext<"/api/world/event/[ticker]">) {
   try {
     const ticker = parseTicker((await ctx.params).ticker);
     const event = await world().event(ticker);
@@ -16,3 +17,5 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/api/world/event
     return worldErrorResponse(err);
   }
 }
+
+export const GET = instrument("world/event/[ticker]", handleGET);

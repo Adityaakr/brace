@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { canonicalJson, type Commitment, payloadKey } from "@/lib/receipts/commit";
 import { getStore, KEYS } from "@/lib/receipts/store";
 
@@ -10,7 +11,7 @@ const SHA = /^[0-9a-f]{64}$/;
  * frozen quotes. `shasum -a 256` of this body equals the hash in the memo.
  * Without `sha`, the event's latest commitment.
  */
-export async function GET(req: Request, ctx: RouteContext<"/api/receipts/[event]/committed">) {
+async function handleGET(req: Request, ctx: RouteContext<"/api/receipts/[event]/committed">) {
   const { event } = await ctx.params;
   if (!SLUG.test(event)) return Response.json({ error: "Unknown event." }, { status: 404 });
   const wanted = new URL(req.url).searchParams.get("sha");
@@ -37,3 +38,5 @@ export async function GET(req: Request, ctx: RouteContext<"/api/receipts/[event]
     return Response.json({ error: "Brace storage is not configured here." }, { status: 503 });
   }
 }
+
+export const GET = instrument("receipts/[event]/committed", handleGET);

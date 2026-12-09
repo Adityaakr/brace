@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { clientKey, rateLimiter } from "@/lib/trade/server/validate";
 import { liveMarketsFor } from "../../../_lib/live";
 
@@ -12,7 +13,7 @@ const SYMBOL = /^[A-Za-z0-9]{1,16}$/;
  * portfolio page was not sent, so a position in one is priced instead of
  * hidden. `{ specs, classes, events, unknown }`.
  */
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   if (!limit(clientKey(request.headers))) return Response.json({ error: "Too many requests." }, { status: 429 });
   const raw = (new URL(request.url).searchParams.get("symbols") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const symbols = [...new Set(raw)].slice(0, 40);
@@ -24,3 +25,5 @@ export async function GET(request: Request) {
     return Response.json({ error: "Could not read Phoenix's markets." }, { status: 502 });
   }
 }
+
+export const GET = instrument("portfolio/markets", handleGET);

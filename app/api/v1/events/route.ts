@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { calendarEvents, phase, upcomingEvents } from "@/lib/events";
 import { getMarkets } from "@/lib/phoenix/markets";
 import type { EventKind } from "@/lib/types";
@@ -22,7 +23,7 @@ function time(v: string | null): number | undefined | null {
  *   ?kind=cpi,jobs     filter by kind
  * Each event carries `phase`: upcoming | live | done.
  */
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   const q = new URL(request.url).searchParams;
   const now = Date.now();
   const all = q.get("all") === "1";
@@ -51,3 +52,5 @@ export async function GET(request: Request) {
 export function OPTIONS() {
   return preflight();
 }
+
+export const GET = instrument("v1/events", handleGET);

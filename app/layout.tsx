@@ -6,6 +6,7 @@ import { AskBraceHost } from "./_components/ai/AskBrace";
 import { AuthIsland } from "./_components/auth/AuthIsland";
 import { AppHeader, StatusBar } from "./_components/SiteHeader";
 import { Freshness } from "./_components/shell/Freshness";
+import { StatsBeacon } from "./_components/StatsBeacon";
 import { TabBar, TabBarStatic } from "./_components/shell/SideNav";
 import { BRAND_NAME, BRAND_SHORT } from "./_lib/brand";
 import { SITE_DESCRIPTION, SITE_TITLE } from "./_lib/headline";
@@ -80,6 +81,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         ) : null}
         {/* Re-reads the server when a page comes back from history or a background tab. */}
         <Freshness />
+        {/* First-party page views for Brace's private stats (lib/stats/client.ts); renders nothing. */}
+        <Suspense fallback={null}>
+          <StatsBeacon />
+        </Suspense>
       </body>
     </html>
   );

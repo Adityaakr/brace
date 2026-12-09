@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import type { NextRequest } from "next/server";
 import { connection } from "next/server";
 import { world } from "@/lib/world/client";
@@ -15,7 +16,7 @@ import { WorldError } from "@/lib/world/client";
  * `sol-15m` that always means the open round. `?spot=0` skips the Phoenix
  * read (the view's periodic refresh). Public market data: 2 s at the edge.
  */
-export async function GET(req: NextRequest, ctx: RouteContext<"/api/world/market/[ticker]">) {
+async function handleGET(req: NextRequest, ctx: RouteContext<"/api/world/market/[ticker]">) {
   await connection();
   try {
     const raw = decodeURIComponent((await ctx.params).ticker);
@@ -34,3 +35,5 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/world/market
     return worldErrorResponse(err, "world-market");
   }
 }
+
+export const GET = instrument("world/market/[ticker]", handleGET);

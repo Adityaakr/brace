@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { cachedCalendar } from "@/lib/calendar/cached";
 import { getMarkets, getMarketStats } from "@/lib/phoenix";
 import { world } from "@/lib/world/client";
@@ -70,7 +71,7 @@ async function worldIndex(now: number, cal: { id: string; eventId?: string; at: 
  * their leading odds when World answers). Built from cached reads; the
  * palette fetches it once, on first open.
  */
-export async function GET() {
+async function handleGET() {
   const now = Date.now();
   // Prices, events and World must not hold markets hostage on a cold start: wait at most
   // 2.5 s for prices, 4 s for the calendar and 2 s per World read, and cache a partial answer briefly.
@@ -102,3 +103,5 @@ export async function GET() {
   const partial = !stats || !cal;
   return json({ asOf: now, markets: m, events: e, world: wd }, { headers: partial ? cacheHeaders(5, 30) : cacheHeaders(wd.length ? 20 : 60, 300) });
 }
+
+export const GET = instrument("v1/search", handleGET);

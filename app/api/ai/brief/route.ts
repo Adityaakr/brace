@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import Anthropic from "@anthropic-ai/sdk";
 import type { NextRequest } from "next/server";
 import { connection } from "next/server";
@@ -116,7 +117,7 @@ async function write(title: string, draft: Draft, ip: string): Promise<{ summary
   }
 }
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   await connection();
   const subject = parseSubject(req.nextUrl.searchParams.get("subject"));
   if (!subject) return Response.json({ error: "subject must be world:<World market ticker> or event:<event id>" }, { status: 400, headers: NO_STORE });
@@ -157,3 +158,5 @@ export async function GET(req: NextRequest) {
     return Response.json({ error: message }, { status, headers: NO_STORE });
   }
 }
+
+export const GET = instrument("ai/brief", handleGET);

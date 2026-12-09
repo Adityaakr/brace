@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import type { NextRequest } from "next/server";
 import { crowd } from "@/lib/crowd/service";
 import { errorResponse } from "@/lib/markets/http-route";
@@ -9,7 +10,7 @@ import { BadRequest, parseEventKind } from "@/lib/markets/validate";
  * What the prediction market prices for one slate event. Public and
  * identical for everyone, so the CDN caches it for 15s.
  */
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   try {
     const q = req.nextUrl.searchParams;
     const kind = parseEventKind(q.get("kind"));
@@ -27,3 +28,5 @@ export async function GET(req: NextRequest) {
     return errorResponse(err);
   }
 }
+
+export const GET = instrument("markets/odds", handleGET);

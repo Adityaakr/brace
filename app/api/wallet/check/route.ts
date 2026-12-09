@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { parseAddress } from "@/lib/phoenix/address";
 import { getDefaultDeps, TradeError } from "@/lib/trade/server/build";
 import { sendAndConfirm } from "@/lib/trade/server/send";
@@ -19,7 +20,7 @@ const limit = rateLimiter(10, 60_000);
  *   a TxStatus.
  * It moves no funds; the wallet pays the network fee.
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   if (!limit(clientKey(request.headers))) {
     return Response.json({ error: "Too many requests. Wait a minute and try again." }, { status: 429 });
   }
@@ -52,3 +53,5 @@ export async function POST(request: Request) {
     return Response.json({ error: "Could not reach Solana. Try again in a moment." }, { status: 502 });
   }
 }
+
+export const POST = instrument("wallet/check", handlePOST);

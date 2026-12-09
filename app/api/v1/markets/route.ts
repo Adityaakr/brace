@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { getMarketBoard } from "@/lib/phoenix/board";
 import type { MarketBoardRow } from "@/lib/types";
 import { cacheHeaders, clientKey, error, json, preflight, rateLimiter } from "../_lib/http";
@@ -19,7 +20,7 @@ function wireRow(row: MarketBoardRow) {
  * volume / funding, the next release that moves it, and Brace's liq odds for
  * isolated positions at 5x, 10x, 20x and max leverage through that release.
  */
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   if (!limit(clientKey(request.headers))) return error(429, "rate_limited", "Too many requests; retry in a minute.", { "retry-after": "60" });
   const q = new URL(request.url).searchParams;
   const symbol = q.get("symbol")?.toUpperCase();
@@ -40,3 +41,5 @@ export async function GET(request: Request) {
 export function OPTIONS() {
   return preflight();
 }
+
+export const GET = instrument("v1/markets", handleGET);

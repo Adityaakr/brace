@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import type { NextRequest } from "next/server";
 import { BadRequest } from "@/lib/markets/validate";
 import { readTradeConfig } from "@/lib/trade/config";
@@ -13,7 +14,7 @@ let rpc: RpcClient | null = null;
  * failed (with the reason in words) or expired. The ticket polls it each
  * second until it settles.
  */
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   try {
     const q = req.nextUrl.searchParams;
     const sig = parseSignature(q.get("sig"));
@@ -27,3 +28,5 @@ export async function GET(req: NextRequest) {
     return worldErrorResponse(err);
   }
 }
+
+export const GET = instrument("world/confirm", handleGET);

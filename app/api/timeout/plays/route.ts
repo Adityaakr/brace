@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { parseAddress } from "@/lib/phoenix/address";
 import { clientKey, rateLimiter } from "@/lib/trade/server/validate";
 import { listPlays, toJson } from "@/lib/timeout/server/arm";
@@ -12,7 +13,7 @@ const limit = rateLimiter(60, 60_000);
  * The wallet's Timeout plays with their phase (waiting, due, done, expired)
  * on the configured network. One filtered getProgramAccounts call.
  */
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   if (!limit(clientKey(request.headers))) {
     return Response.json({ error: "Too many requests. Wait a minute and try again." }, { status: 429 });
   }
@@ -29,3 +30,5 @@ export async function GET(request: Request) {
     return Response.json({ error: "Could not reach Solana. Try again in a moment." }, { status: 502 });
   }
 }
+
+export const GET = instrument("timeout/plays", handleGET);

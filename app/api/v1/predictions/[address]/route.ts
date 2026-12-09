@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { parseAddress } from "@/lib/phoenix/address";
 import { predictionSource } from "@/lib/venues/prediction";
 import { cacheHeaders, clientKey, error, json, preflight, r, rateLimiter } from "../../_lib/http";
@@ -14,7 +15,7 @@ const limit = rateLimiter(60, 60_000);
  * outcome, side, contracts, entry and current price, value, payout, status,
  * and `calendarKind` when the event is a Brace calendar event (fomc/cpi/jobs).
  */
-export async function GET(request: Request, ctx: { params: Promise<{ address: string }> }) {
+async function handleGET(request: Request, ctx: { params: Promise<{ address: string }> }) {
   if (!limit(clientKey(request.headers))) return error(429, "rate_limited", "Too many requests; retry in a minute.", { "retry-after": "60" });
   const address = parseAddress(decodeURIComponent((await ctx.params).address));
   if (!address) return error(400, "invalid_address", "Not a Solana address.");
@@ -36,3 +37,5 @@ export async function GET(request: Request, ctx: { params: Promise<{ address: st
 export function OPTIONS() {
   return preflight();
 }
+
+export const GET = instrument("v1/predictions/[address]", handleGET);

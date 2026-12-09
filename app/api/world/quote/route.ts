@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import type { NextRequest } from "next/server";
 import { readJson, whoFrom } from "@/lib/markets/http-route";
 import { world } from "@/lib/world/client";
@@ -11,7 +12,7 @@ import { NO_STORE, parseCoverRequest, worldErrorResponse } from "@/lib/world/rou
  * priced on World's Order API. No wallet, no transaction: the ticket calls
  * this every 5 s and shows the quote's age.
  */
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   try {
     const body = parseCoverRequest(await readJson(req, 4_096), { wallet: false });
     const res = await worldCover(body, whoFrom(req), world());
@@ -20,3 +21,5 @@ export async function POST(req: NextRequest) {
     return worldErrorResponse(err);
   }
 }
+
+export const POST = instrument("world/quote", handlePOST);

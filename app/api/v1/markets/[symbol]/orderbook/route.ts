@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { getOrderbook } from "@/lib/phoenix/marketdata";
 import { cacheHeaders, clientKey, error, json, preflight, rateLimiter } from "../../../_lib/http";
 
@@ -8,7 +9,7 @@ const limit = rateLimiter(240, 60_000);
  * L2 book: [price, size] levels best first, mid and spread. Cached 1.5 s;
  * if Phoenix throttles, the last good book (≤ 10 s old) is served.
  */
-export async function GET(request: Request, ctx: RouteContext<"/api/v1/markets/[symbol]/orderbook">) {
+async function handleGET(request: Request, ctx: RouteContext<"/api/v1/markets/[symbol]/orderbook">) {
   if (!limit(clientKey(request.headers))) return error(429, "rate_limited", "Too many requests; retry in a minute.", { "retry-after": "60" });
   const symbol = (await ctx.params).symbol.toUpperCase();
   if (!/^[A-Z0-9]{1,16}$/.test(symbol)) return error(400, "invalid_symbol", "symbol must be a Phoenix market, e.g. SOL.");
@@ -27,3 +28,5 @@ export async function GET(request: Request, ctx: RouteContext<"/api/v1/markets/[
 export function OPTIONS() {
   return preflight();
 }
+
+export const GET = instrument("v1/markets/[symbol]/orderbook", handleGET);

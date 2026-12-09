@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { authorized, cronSecrets, isLocalDev } from "@/lib/receipts/auth";
 import { RECEIPT_EVENTS } from "@/lib/receipts/events";
 import { sendOpsAlert } from "@/lib/receipts/ops";
@@ -22,7 +23,7 @@ export const maxDuration = 60;
  */
 const MISSED_DEDUPE_MS = 24 * 3600_000;
 
-export async function GET(req: Request) {
+async function handleGET(req: Request) {
   if (!authorized(req.headers.get("authorization"), cronSecrets(), isLocalDev())) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
@@ -75,3 +76,5 @@ export async function GET(req: Request) {
     { status: page ? 500 : 200, headers: { "cache-control": "no-store" } },
   );
 }
+
+export const GET = instrument("cron/watch", handleGET);

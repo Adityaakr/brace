@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { classifySymbol } from "@/config/models";
 import { eventMoves, findEvent, MACRO_EVENTS, upcomingEvents } from "@/lib/events";
 import { getMarkets } from "@/lib/phoenix/markets";
@@ -23,7 +24,7 @@ const limit = rateLimiter(120, 60_000);
  * hold, a shock scenario, every model input and the model version. No wallet
  * needed: the calculator behind embeds.
  */
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   if (!limit(clientKey(request.headers))) return error(429, "rate_limited", "Too many requests; retry in a minute.", { "retry-after": "60" });
   const q = new URL(request.url).searchParams;
   const symbol = (q.get("symbol") ?? "").toUpperCase();
@@ -65,3 +66,5 @@ export async function GET(request: Request) {
 export function OPTIONS() {
   return preflight();
 }
+
+export const GET = instrument("v1/odds", handleGET);

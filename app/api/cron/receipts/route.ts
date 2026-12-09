@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { authorized, cronSecrets, isLocalDev } from "@/lib/receipts/auth";
 import { productionDeps } from "@/lib/receipts/deps";
 import { tick } from "@/lib/receipts/tick";
@@ -10,7 +11,7 @@ import { tick } from "@/lib/receipts/tick";
  */
 export const maxDuration = 300;
 
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   if (!authorized(request.headers.get("authorization"), cronSecrets(), isLocalDev())) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
@@ -23,3 +24,5 @@ export async function GET(request: Request) {
     return Response.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
 }
+
+export const GET = instrument("cron/receipts", handleGET);

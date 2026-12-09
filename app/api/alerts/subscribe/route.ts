@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { sendersFromEnv } from "@/lib/alerts/channels";
 import { AlertInputError, parseSubscribe, subscribe } from "@/lib/alerts/service";
 import { allow, siteUrl } from "@/lib/alerts/site";
@@ -10,7 +11,7 @@ const NO_STORE = { "cache-control": "private, no-store" };
  * { channel: "webpush"|"email"|"telegram", wallet, push?|email?, leads?: [60,15], minOdds?: 0.02, basis?: "window"|"hold", events?: [id], kinds?: [] }
  * Stores only what the channel needs. Email and Telegram need a confirmation step.
  */
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   if (!allow(`sub:${ip}`)) return Response.json({ error: "Too many requests. Try again in a few minutes." }, { status: 429, headers: NO_STORE });
   try {
@@ -26,3 +27,5 @@ export async function POST(req: Request) {
     return Response.json({ error: "Could not save the alert. Try again." }, { status: 500, headers: NO_STORE });
   }
 }
+
+export const POST = instrument("alerts/subscribe", handlePOST);

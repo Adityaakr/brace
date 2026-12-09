@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { isAddress } from "@/lib/phoenix/address";
 import { clientKey, rateLimiter } from "@/lib/trade/server/validate";
 import { traderStateCache } from "../../../_lib/traderState";
@@ -15,7 +16,7 @@ const cache = traderStateCache();
  * five minutes old) served while Phoenix is not answering. 502 when there is
  * no copy at all. Public data (any wallet's Phoenix account is on chain).
  */
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   if (!limit(clientKey(request.headers))) return Response.json({ error: "Too many requests." }, { status: 429 });
   const owner = new URL(request.url).searchParams.get("owner") ?? "";
   if (!isAddress(owner)) return Response.json({ error: "owner must be a wallet address." }, { status: 400 });
@@ -23,3 +24,5 @@ export async function GET(request: Request) {
   if (!read) return Response.json({ error: "Phoenix is not answering Brace either. Try again in a moment." }, { status: 502, headers: { "cache-control": "no-store" } });
   return Response.json(read, { headers: { "cache-control": "no-store" } });
 }
+
+export const GET = instrument("portfolio/state", handleGET);

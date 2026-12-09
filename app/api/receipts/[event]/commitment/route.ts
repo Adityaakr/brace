@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import type { Commitment } from "@/lib/receipts/commit";
 import { getStore, KEYS } from "@/lib/receipts/store";
 import { readOnChain } from "@/lib/receipts/verify";
@@ -12,7 +13,7 @@ const SLUG = /^[a-z0-9][a-z0-9-]{2,80}$/;
  * Solana itself says about the transaction (memo, block time, fee payer).
  * Public: everything here is already on-chain.
  */
-export async function GET(req: Request, ctx: RouteContext<"/api/receipts/[event]/commitment">) {
+async function handleGET(req: Request, ctx: RouteContext<"/api/receipts/[event]/commitment">) {
   const { event } = await ctx.params;
   if (!SLUG.test(event)) return Response.json({ error: "Unknown event." }, { status: 404 });
   let c: Commitment | null;
@@ -28,3 +29,5 @@ export async function GET(req: Request, ctx: RouteContext<"/api/receipts/[event]
     { headers: { "cache-control": c.state === "confirmed" && chain?.found ? "public, s-maxage=300" : "public, s-maxage=15" } },
   );
 }
+
+export const GET = instrument("receipts/[event]/commitment", handleGET);

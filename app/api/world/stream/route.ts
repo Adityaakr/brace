@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import type { NextRequest } from "next/server";
 import { connection } from "next/server";
 import { BadRequest } from "@/lib/markets/validate";
@@ -21,7 +22,7 @@ const HEARTBEAT_MS = 15_000;
  */
 const MARKET_TICKER = /^WX[A-Z0-9]+-[A-Z0-9]+-[A-Z0-9]+$/;
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   await connection();
   let tickers: string[];
   try {
@@ -90,3 +91,5 @@ export async function GET(req: NextRequest) {
     },
   });
 }
+
+export const GET = instrument("world/stream", handleGET);

@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import type { NextRequest } from "next/server";
 import { connection } from "next/server";
 import { BadRequest } from "@/lib/markets/validate";
@@ -11,7 +12,7 @@ import { roundAsset } from "@/lib/world/updown";
  * The World card calls it when a round closes, to roll to the next one.
  * Public market data: cached at the edge for 2 s.
  */
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   await connection();
   try {
     const asset = roundAsset(req.nextUrl.searchParams.get("asset") ?? "");
@@ -22,3 +23,5 @@ export async function GET(req: NextRequest) {
     return worldErrorResponse(err, "world-rounds");
   }
 }
+
+export const GET = instrument("world/rounds", handleGET);

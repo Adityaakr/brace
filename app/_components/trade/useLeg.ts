@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { LegError, buildLeg, signAndRelay } from "@/lib/trade/client";
+import { track } from "@/lib/stats/client";
 import type { BuildRequest, BuildResult, TxStatus } from "@/lib/trade/types";
 
 /** A leg that went through: confirmed by Brace, or sent by a sign-and-send wallet. */
@@ -30,6 +31,7 @@ export function useLeg(onDone?: (req: BuildRequest, build: BuildResult, status: 
   const review = useCallback(async (req: BuildRequest) => {
     const my = ++seq.current;
     setState({ phase: "building", req });
+    track("ticket_open", { action: req.action, ...("symbol" in req ? { market: req.symbol } : {}), ...(req.play ? { play: req.play } : {}) }, req.authority);
     try {
       const build = await buildLeg(req);
       if (my !== seq.current) return;

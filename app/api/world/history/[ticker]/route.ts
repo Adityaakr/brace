@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import type { NextRequest } from "next/server";
 import { BadRequest } from "@/lib/markets/validate";
 import { world } from "@/lib/world/client";
@@ -13,7 +14,7 @@ const RANGES: Record<string, { ms: number; resolution: number }> = {
  * GET /api/world/history/{ticker}?range=1d|7d|30d: each bracket's YES
  * probability over time, from World's percentage-history endpoint.
  */
-export async function GET(req: NextRequest, ctx: RouteContext<"/api/world/history/[ticker]">) {
+async function handleGET(req: NextRequest, ctx: RouteContext<"/api/world/history/[ticker]">) {
   try {
     const ticker = parseTicker((await ctx.params).ticker);
     const range = RANGES[req.nextUrl.searchParams.get("range") ?? "7d"];
@@ -27,3 +28,5 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/world/histor
     return worldErrorResponse(err);
   }
 }
+
+export const GET = instrument("world/history/[ticker]", handleGET);

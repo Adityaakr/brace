@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import type { NextRequest } from "next/server";
 import { world } from "@/lib/world/client";
 import { NO_STORE, parseWallet, worldErrorResponse } from "@/lib/world/route";
@@ -7,7 +8,7 @@ import { NO_STORE, parseWallet, worldErrorResponse } from "@/lib/world/route";
  * positions (size, entry, mark, P&L), shown next to its Phoenix perps.
  * Wallet holdings are public on Solana; nothing is stored.
  */
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   try {
     const wallet = parseWallet(req.nextUrl.searchParams.get("wallet"));
     const positions = await world().positions(wallet);
@@ -16,3 +17,5 @@ export async function GET(req: NextRequest) {
     return worldErrorResponse(err);
   }
 }
+
+export const GET = instrument("world/positions", handleGET);

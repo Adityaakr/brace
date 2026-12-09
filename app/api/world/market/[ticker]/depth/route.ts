@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import type { NextRequest } from "next/server";
 import { connection } from "next/server";
 import { BadRequest } from "@/lib/markets/validate";
@@ -11,7 +12,7 @@ import { worldDepth } from "@/lib/world/view";
  * against an AMM, so Brace prices five spends on World's Order API (quote
  * only, no wallet) and returns them as price levels. Cached 5 s per market.
  */
-export async function GET(req: NextRequest, ctx: RouteContext<"/api/world/market/[ticker]/depth">) {
+async function handleGET(req: NextRequest, ctx: RouteContext<"/api/world/market/[ticker]/depth">) {
   await connection();
   try {
     const ticker = parseTicker((await ctx.params).ticker);
@@ -23,3 +24,5 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/world/market
     return worldErrorResponse(err, "world-depth");
   }
 }
+
+export const GET = instrument("world/market/[ticker]/depth", handleGET);

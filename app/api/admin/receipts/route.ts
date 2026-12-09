@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { authorized, isLocalDev } from "@/lib/receipts/auth";
 import { productionDeps, receiptEvent } from "@/lib/receipts/deps";
 import { tick } from "@/lib/receipts/tick";
@@ -13,7 +14,7 @@ import { tick } from "@/lib/receipts/tick";
  */
 export const maxDuration = 300;
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   if (!authorized(request.headers.get("authorization"), [process.env.BRACE_ADMIN_TOKEN, process.env.CRON_SECRET], isLocalDev())) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
@@ -38,3 +39,5 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
 }
+
+export const POST = instrument("admin/receipts", handlePOST);

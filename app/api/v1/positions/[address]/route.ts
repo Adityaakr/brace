@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { Meter } from "@/lib/markets/metrics";
 import { parseAddress } from "@/lib/phoenix/address";
 import { MACRO_EVENTS } from "@/lib/events";
@@ -20,7 +21,7 @@ const limit = rateLimiter(60, 60_000);
  * priced from their margin state at /api/v1/odds.
  * CDN-cached 15 s, like the Phoenix wallet route.
  */
-export async function GET(request: Request, ctx: { params: Promise<{ address: string }> }) {
+async function handleGET(request: Request, ctx: { params: Promise<{ address: string }> }) {
   if (!limit(clientKey(request.headers))) return error(429, "rate_limited", "Too many requests; retry in a minute.", { "retry-after": "60" });
   const address = parseAddress(decodeURIComponent((await ctx.params).address));
   if (!address) return error(400, "invalid_address", "Not a Solana address.");
@@ -61,3 +62,5 @@ export async function GET(request: Request, ctx: { params: Promise<{ address: st
 export function OPTIONS() {
   return preflight();
 }
+
+export const GET = instrument("v1/positions/[address]", handleGET);

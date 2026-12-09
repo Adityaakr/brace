@@ -21,6 +21,7 @@
  * Components read it with `useWallet()`; it survives client navigations
  * because it lives at module scope.
  */
+import { track } from "@/lib/stats/client";
 import { useSyncExternalStore } from "react";
 import type { Wallet, WalletAccount } from "@wallet-standard/base";
 import { braceNetwork } from "./network";
@@ -129,8 +130,10 @@ function publish(patch: Partial<WalletState> = {}) {
 export function attachExternalWallet(w: ExternalWallet | null): void {
   if (!w && !external) return;
   if (w && external && w.address === external.address && w.name === external.name && w.signTransaction === external.signTransaction) return;
+  const isNew = !!w && w.address !== external?.address;
   external = w;
   publish({ error: null });
+  if (isNew) track("signin", { source: "email" }, w.address);
 }
 
 /** Choose which connected wallet signs. */
@@ -245,6 +248,7 @@ export async function connect(name: string, opts: { silent?: boolean } = {}): Pr
       safeSet(PREFER_KEY, "browser");
     }
     publish({ status: "connected", connecting: null, error: null });
+    track("wallet_connect", { source: opts.silent ? "reconnect" : "click", kind: wallet.name.slice(0, 24) }, account.address);
     return account.address;
   } catch (e) {
     if (opts.silent) {

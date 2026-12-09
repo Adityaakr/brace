@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { parseAddress } from "@/lib/phoenix/address";
 import { getAccount } from "@/lib/phoenix/trader";
 import { walletBalances } from "../../../../_lib/balances";
@@ -13,7 +14,7 @@ const limit = rateLimiter(90, 60_000);
  * Phoenix, cached 15 s per wallet); each one failing leaves its field null
  * instead of failing the call. CDN-cached 10 s.
  */
-export async function GET(request: Request, ctx: RouteContext<"/api/v1/balances/[address]">) {
+async function handleGET(request: Request, ctx: RouteContext<"/api/v1/balances/[address]">) {
   if (!limit(clientKey(request.headers))) return error(429, "rate_limited", "Too many requests; retry in a minute.", { "retry-after": "60" });
   const { address: raw } = await ctx.params;
   const address = parseAddress(decodeURIComponent(raw));
@@ -32,3 +33,5 @@ export async function GET(request: Request, ctx: RouteContext<"/api/v1/balances/
     { headers: cacheHeaders(10, 30) },
   );
 }
+
+export const GET = instrument("v1/balances/[address]", handleGET);

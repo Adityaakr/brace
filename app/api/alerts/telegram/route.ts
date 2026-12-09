@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { timingSafeEqual } from "node:crypto";
 import { bindTelegram } from "@/lib/alerts/service";
 import { bindReminderTelegram } from "@/lib/restore/service";
@@ -8,7 +9,7 @@ import { getStore } from "@/lib/receipts/store";
  * Handles `/start <id>_<token>` from the deep link the subscribe call returned:
  * binds that chat to the subscription. Stores only the chat id.
  */
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const want = process.env.TELEGRAM_WEBHOOK_SECRET ?? "";
   const got = req.headers.get("x-telegram-bot-api-secret-token") ?? "";
   if (want.length < 16 || want.length !== got.length || !timingSafeEqual(Buffer.from(want), Buffer.from(got)))
@@ -39,3 +40,5 @@ export async function POST(req: Request) {
   }
   return Response.json({ ok: true });
 }
+
+export const POST = instrument("alerts/telegram", handlePOST);

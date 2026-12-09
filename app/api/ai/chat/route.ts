@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import Anthropic from "@anthropic-ai/sdk";
 import { anthropicCaller, runChat, type RunStats } from "@/lib/ai/agent";
 import { aiConfig } from "@/lib/ai/config";
@@ -67,7 +68,7 @@ function sameOrigin(req: Request): boolean {
   }
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const cfg = aiConfig();
   if (!cfg.enabled) return fail(404, "disabled", "Brace AI is not enabled.");
   if (!cfg.ready) return fail(503, "unavailable", "Brace AI is not configured.");
@@ -171,3 +172,5 @@ export async function POST(request: Request) {
     headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" },
   });
 }
+
+export const POST = instrument("ai/chat", handlePOST);

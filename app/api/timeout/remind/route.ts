@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import type { NextRequest } from "next/server";
 import { sendersFromEnv } from "@/lib/alerts/channels";
 import { allow, siteUrl } from "@/lib/alerts/site";
@@ -15,7 +16,7 @@ const NO_STORE = { "cache-control": "private, no-store" };
  * Stores the reminder (one per cut) and returns the restore ticket's link; the
  * minute job sends the same link when the window closes.
  */
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   if (!allow(`remind:${ip}`, 20)) return Response.json({ error: "Too many requests. Try again in a few minutes." }, { status: 429, headers: NO_STORE });
   try {
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
  * GET /api/timeout/remind?id=&t=&do=confirm|cancel   (links in the emails)
  * PUT /api/timeout/remind?id=&t=  { signature }       (the restore ticket, once signed)
  */
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const q = req.nextUrl.searchParams;
   const id = q.get("id") ?? "";
   const t = q.get("t") ?? "";
@@ -54,9 +55,13 @@ export async function GET(req: NextRequest) {
   return Response.json({ error: "do must be confirm or cancel" }, { status: 400, headers: NO_STORE });
 }
 
-export async function PUT(req: NextRequest) {
+async function handlePUT(req: NextRequest) {
   const q = req.nextUrl.searchParams;
   const body = (await req.json().catch(() => null)) as { signature?: unknown } | null;
   const ok = typeof body?.signature === "string" && (await markRestored(getStore(), q.get("id") ?? "", q.get("t") ?? "", body.signature));
   return Response.json({ ok }, { status: ok ? 200 : 400, headers: NO_STORE });
 }
+
+export const POST = instrument("timeout/remind", handlePOST);
+export const GET = instrument("timeout/remind", handleGET);
+export const PUT = instrument("timeout/remind", handlePUT);

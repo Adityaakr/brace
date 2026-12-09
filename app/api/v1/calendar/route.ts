@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { CATEGORY_ORDER, categoryCounts, liveCalendar, type CalendarCategory, type CalendarRow, type Impact } from "@/lib/calendar";
 import { cacheHeaders, clientKey, error, json, preflight, rateLimiter } from "../_lib/http";
 
@@ -25,7 +26,7 @@ const wire = (r: CalendarRow) => ({ ...r, at: iso(r.at), ...(r.endAt ? { endAt: 
  * date was verified, this week's consensus/prior where known, and `crowdKey`
  * (GET /api/v1/crowd?key=…) / `eventId` (/e/{id}) links.
  */
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   if (!limit(clientKey(request.headers))) return error(429, "rate_limited", "Too many requests; retry in a minute.", { "retry-after": "60" });
   const q = new URL(request.url).searchParams;
   const from = time(q.get("from"));
@@ -49,3 +50,5 @@ export async function GET(request: Request) {
 export function OPTIONS() {
   return preflight();
 }
+
+export const GET = instrument("v1/calendar", handleGET);

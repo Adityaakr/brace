@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { earningsBetween, MACRO_EVENTS, nearTermEvents, upcomingEvents } from "@/lib/events";
 import { parseAddress } from "@/lib/phoenix/address";
 import { getMarkets } from "@/lib/phoenix/markets";
@@ -16,7 +17,7 @@ const limit = rateLimiter(60, 60_000);
  * event it is exposed to. Read-only, no auth, CORS open for embeds.
  * CDN-cached 15 s (Phoenix is hit at most once per wallet per 15 s).
  */
-export async function GET(request: Request, ctx: RouteContext<"/api/v1/wallet/[address]">) {
+async function handleGET(request: Request, ctx: RouteContext<"/api/v1/wallet/[address]">) {
   if (!limit(clientKey(request.headers))) return error(429, "rate_limited", "Too many requests; retry in a minute.", { "retry-after": "60" });
   const { address: raw } = await ctx.params;
   const address = parseAddress(decodeURIComponent(raw));
@@ -60,3 +61,5 @@ export async function GET(request: Request, ctx: RouteContext<"/api/v1/wallet/[a
 export function OPTIONS() {
   return preflight();
 }
+
+export const GET = instrument("v1/wallet/[address]", handleGET);

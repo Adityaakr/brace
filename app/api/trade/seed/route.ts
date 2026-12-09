@@ -1,3 +1,4 @@
+import { instrument } from "@/lib/stats/counters";
 import { allEvents, findEvent, upcomingEvents } from "@/lib/events";
 import { getAccount, getMarkets } from "@/lib/phoenix";
 import { isAddress } from "@/lib/phoenix/address";
@@ -17,7 +18,7 @@ const POS = /^[A-Za-z0-9]{1,16}-\d{1,3}$/;
  * Floor for one live position (the same seed the /w/…/n/… page renders), so
  * the trade terminal can open it in a drawer without leaving the chart.
  */
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   if (!limit(clientKey(request.headers))) return Response.json({ error: "Too many requests." }, { status: 429 });
   const q = new URL(request.url).searchParams;
   const authority = q.get("authority") ?? "";
@@ -59,3 +60,5 @@ export async function GET(request: Request) {
     return Response.json({ error: "Could not reach Phoenix to price this position. Try again in a moment." }, { status: 502 });
   }
 }
+
+export const GET = instrument("trade/seed", handleGET);
