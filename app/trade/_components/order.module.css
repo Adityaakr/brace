@@ -719,3 +719,68 @@
   text-underline-offset: 2px;
   overflow-wrap: anywhere;
 }
+
+/* Phones: every control in the ticket is a 44px thumb target. The ticket is
+   its own tab there, so the extra height costs no chart or book. */
+@media (max-width: 899px) {
+  .sides button,
+  .seg button,
+  .kinds button,
+  .pcts button,
+  .quick button,
+  .segSm button {
+    height: 44px;
+  }
+  .sides button,
+  .seg button,
+  .kinds button {
+    font-size: 14px;
+  }
+  .pcts button,
+  .quick button,
+  .segSm button {
+    font-size: 12.5px;
+  }
+  .field {
+    height: 48px;
+  }
+  /* The whole field takes the tap, not just the line of text in it. */
+  .field input,
+  .levBox input {
+    align-self: stretch;
+    font-size: 16px; /* 16px keeps iOS from zooming on focus */
+  }
+  .levBox {
+    min-height: 44px;
+  }
+  .inlineBtn {
+    position: relative;
+  }
+  .inlineBtn::after {
+    content: "";
+    position: absolute;
+    inset-inline: -4px;
+    top: 50%;
+    height: 44px;
+    translate: 0 -50%;
+  }
+  /* The leverage slider: a 44px-tall input with the same 4px track drawn in its middle, and a bigger thumb. */
+  .slider {
+    height: 44px;
+    margin: 0;
+    background-size: 100% 4px;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+  .slider::-webkit-slider-thumb {
+    width: 26px;
+    height: 26px;
+  }
+  .slider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+  }
+  .checks label {
+    min-height: 44px;
+  }
+}

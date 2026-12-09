@@ -472,3 +472,10 @@
     text-overflow: ellipsis;
   }
 }
+
+/* Touch screens: the market name is a 44px-tall tap target. */
+@media (max-width: 899px) and (pointer: coarse) {
+  .pickBtn {
+    min-height: 44px;
+  }
+}

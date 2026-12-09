@@ -16,6 +16,10 @@ import { MarketHeader } from "./MarketHeader";
 import { OrderBook } from "./OrderBook";
 import { OrderTicket } from "./OrderTicket";
 import { primeServerNow } from "./useNow";
+import { useMobileChrome } from "./useMobileChrome";
+import { openBraceAi } from "../../_components/ai/bus";
+import { openRequestFor } from "../../_components/ai/pages";
+import { BraceMark } from "../../_components/Brand";
 import s from "./terminal.module.css";
 
 // The chart library (~45 KB gzip) and the dialogs load after first paint.
@@ -54,6 +58,7 @@ export function Terminal({ data, book, deck, world }: { data: TerminalData; book
   const [neutral, setNeutral] = useState<{ position: Position; eventId?: string; fix?: { leverage: number } } | null>(null);
   const [ticketPrice, setTicketPrice] = useState<number | null>(null);
   const [mobileTab, setMobileTab] = useState<MobileTab>("chart");
+  useMobileChrome();
 
   const mark0 = data.row.mark ?? data.book?.bids[0]?.[0] ?? null;
   const ctx: Ctx = useMemo(
@@ -89,6 +94,17 @@ export function Terminal({ data, book, deck, world }: { data: TerminalData; book
               {t === "chart" ? "Chart" : t === "book" ? "Book" : "Trade"}
             </button>
           ))}
+          {/* Brace AI's way in on a phone, in the page instead of floating over the ticket; shown
+              only while the site's floating button exists (Brace AI on, panel closed). */}
+          <button
+            type="button"
+            className={s.mAi}
+            onClick={() => openBraceAi(openRequestFor(window.location.pathname))}
+            aria-label="Ask Brace AI"
+            title="Ask Brace AI"
+          >
+            <BraceMark size={17} />
+          </button>
         </nav>
         <section className={`${s.panel} ${s.chartPanel}`} aria-label={`${data.symbol} chart`} data-pane="chart">
           <Chart />

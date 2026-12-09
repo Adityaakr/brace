@@ -183,3 +183,22 @@
     display: none;
   }
 }
+
+/* Touch screens: the timeframe buttons keep their size but take a 44px-tall
+   tap area (the toolbar grows to hold it, since it clips overflow). */
+@media (max-width: 899px) and (pointer: coarse) {
+  .toolbar {
+    min-height: 44px;
+  }
+  .tfs button {
+    position: relative;
+  }
+  .tfs button::after {
+    content: "";
+    position: absolute;
+    inset-inline: -1px;
+    top: 50%;
+    height: 44px;
+    translate: 0 -50%;
+  }
+}

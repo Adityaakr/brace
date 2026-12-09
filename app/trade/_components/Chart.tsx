@@ -124,6 +124,9 @@ export function Chart() {
       rightPriceScale: { borderColor: "rgba(255,255,255,0.07)", scaleMargins: { top: 0.12, bottom: 0.2 } },
       timeScale: { borderColor: "rgba(255,255,255,0.07)", rightOffset: 14, timeVisible: true, secondsVisible: false },
       localization: { priceFormatter: (p: number) => px(p, dp) },
+      // A vertical swipe over the chart scrolls the page (the chart fills most of a phone screen);
+      // a sideways drag still pans time, a pinch still zooms.
+      handleScroll: { vertTouchDrag: false },
     });
     const candles = chart.addSeries(CandlestickSeries, {
       upColor: UP,

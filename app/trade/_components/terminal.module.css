@@ -104,7 +104,8 @@
 }
 
 .mobileTabs,
-.mobileBar {
+.mobileBar,
+.mAi {
   display: none;
 }
 
@@ -149,6 +150,7 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     grid-template-areas: "deck" "head" "tabs" "pane" "bottom" "account";
+    /* .app-main already clears the tab bar; this clears the Buy / Sell bar on top of it. */
     padding-bottom: calc(var(--gap) + 64px);
   }
   .terminal[data-world] {
@@ -162,19 +164,24 @@
     padding: 4px;
     background: var(--panel);
     border: 1px solid var(--hair);
-    border-radius: 10px;
+    border-radius: 12px;
   }
   .mobileTabs button {
     flex: 1;
-    height: 34px;
-    border-radius: 7px;
+    height: 44px;
+    border-radius: 9px;
     color: var(--text-2);
-    font: 600 13px/1 var(--font-head);
+    font: 600 14px/1 var(--font-head);
+    -webkit-tap-highlight-color: transparent;
   }
   .mobileTabs button[aria-pressed="true"] {
     background: var(--panel-2);
     color: var(--text);
     box-shadow: inset 0 0 0 1px var(--hair);
+  }
+  /* The account tabs and every panel tab: a 44px thumb target. */
+  .tabs {
+    min-height: 44px;
   }
   .chartPanel,
   .bookPanel,
@@ -195,17 +202,24 @@
   .terminal[data-mobile-tab="trade"] .ticketPanel {
     display: block;
   }
+  /* Solid, so rows never show through it; it sits on the tab bar and drops to
+     the bottom edge when the chrome tucks away on a scroll down. */
   .mobileBar {
     position: fixed;
     z-index: 30;
     left: 0;
     right: 0;
-    bottom: calc(68px + env(safe-area-inset-bottom));
+    bottom: calc(76px + env(safe-area-inset-bottom));
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
-    padding: 8px 10px;
-    background: linear-gradient(180deg, transparent, rgb(10 10 11 / 0.92) 30%);
+    padding: 8px 12px;
+    background: var(--bg);
+    border-top: 1px solid var(--hair);
+    transition: transform 240ms var(--ease-out);
+  }
+  :global(html[data-chrome="tucked"]) .mobileBar {
+    transform: translateY(calc(76px));
   }
   .terminal[data-mobile-tab="trade"] .mobileBar {
     display: none;
@@ -225,9 +239,55 @@
     color: #1a0606;
   }
 }
-@media (max-width: 899px) and (min-width: 1024px) {
-  .mobileBar {
-    bottom: 0;
+
+/* ---------- The site's phone chrome around the terminal ----------
+ * useMobileChrome sets html[data-terminal] while the terminal is mounted and
+ * html[data-chrome="tucked"] while the trader scrolls down. One sticky layer
+ * at most: the header is solid (nothing bleeds through it) and slides away
+ * with the tab bar on a scroll down; a scroll up brings both back. */
+@media (max-width: 1023px) {
+  :global(html[data-terminal] .app-header) {
+    background: var(--bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: transform 240ms var(--ease-out);
+  }
+  :global(html[data-terminal][data-chrome="tucked"] .app-header) {
+    transform: translateY(-100%);
+  }
+  :global(html[data-terminal] .app-nav:not(.app-header .app-nav)) {
+    background: var(--bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: transform 240ms var(--ease-out);
+  }
+  :global(html[data-terminal][data-chrome="tucked"] .app-nav:not(.app-header .app-nav)) {
+    transform: translateY(calc(100% + 24px + env(safe-area-inset-bottom)));
+  }
+  /* Brace AI docks into the Chart / Book / Trade row instead of floating over the page. */
+  :global(html[data-terminal] .ai-fab) {
+    display: none;
+  }
+}
+/* Phones only: from 480px the header carries its own Ask AI button. */
+@media (max-width: 479px) {
+  :global(body:has(.ai-fab)) .mAi {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 9px;
+    color: var(--text);
+    background: radial-gradient(120% 120% at 70% 20%, #262234 0%, #141318 70%);
+    box-shadow: inset 0 0 0 1px rgb(139 108 255 / 0.45);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobileBar,
+  :global(html[data-terminal] .app-header),
+  :global(html[data-terminal] .app-nav) {
+    transition: none;
   }
 }
 
@@ -296,4 +356,15 @@
   text-align: center;
   color: var(--text-3);
   font-size: 13px;
+}
+
+/* Phones: panel and account tabs are 44px thumb targets (after the shared
+   .tabs rule above, which they override). */
+@media (max-width: 899px) {
+  .tabs {
+    min-height: 45px; /* 44px tabs over the 1px rule */
+  }
+  .terminal :global(.btn-sm) {
+    min-height: 44px;
+  }
 }
