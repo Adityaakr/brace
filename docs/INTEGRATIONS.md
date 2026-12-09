@@ -289,9 +289,20 @@ sequenceDiagram
   without an authority.
 
 The SDK applies Flight to order builds (`flight:` in `createPhoenixClient`),
-and the relay then also allows the Flight program. `.env.example` does not set
-an authority, so a default deployment sends orders straight to Phoenix with no
-builder fee.
+and the relay then also allows the Flight program. Post-only orders stay
+native. Before routing, `effectiveTradeConfig` (`lib/trade/server/flight.ts`)
+reads the builder's BuilderState on chain (cached 10 minutes): an address that
+is not a registered, active builder whose trader account matches leaves
+orders native with no fee, and the registered fee replaces the environment's.
+`.env.example` does not set an authority, so a default deployment sends orders
+straight to Phoenix with no builder fee. Registering a builder and turning
+fees on: [STATS.md](STATS.md#phoenix-builder-fees-flight).
+
+**Trade log.** Every build that simulates returns a record tag bound to the
+wallet and the transaction's instructions; the relay, `/api/trade/record`
+(sign-and-send wallets, verified on chain) and `/api/world/submit` log the
+order by signature, and the minute cron reads fills back from Phoenix
+([STATS.md](STATS.md)).
 
 **Tested.**
 

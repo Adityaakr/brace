@@ -156,8 +156,8 @@ All are optional. The defaults work against public mainnet.
 |---|---|---|
 | `SOLANA_RPC_URL` | public mainnet | RPC for build, simulate, send. Use a private RPC in production. |
 | `PHOENIX_API_URL` | `https://perp-api.phoenix.trade` | Orderbook, markets, SOL price. |
-| `BRACE_BUILDER_AUTHORITY` | unset | Turns on Flight builder routing. |
-| `BRACE_BUILDER_FEE_BPS` | `0` | Builder fee, 0–10 bp (Flight's cap). Forced to 0 without an authority. |
+| `BRACE_BUILDER_AUTHORITY` | unset | Turns on Flight builder routing: a registered builder's public address. Checked on chain first; an unregistered or inactive builder leaves orders native ([STATS.md](STATS.md#phoenix-builder-fees-flight)). |
+| `BRACE_BUILDER_FEE_BPS` | `0` | The ticket's builder fee estimate, 0–10 bp (Flight's cap). Once the on-chain check runs, the registered fee is used. Forced to 0 without an authority. |
 | `BRACE_BUILDER_PDA_INDEX`, `BRACE_BUILDER_SUBACCOUNT_INDEX` | `0` | Builder trader account. |
 | `BRACE_DEFAULT_SLIPPAGE_BPS` | `50` | Default cap on tickets. |
 | `BRACE_MAX_SLIPPAGE_BPS` | `300` | Hard ceiling accepted by `/api/trade/build`. |

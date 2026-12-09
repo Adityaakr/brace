@@ -1960,3 +1960,21 @@ The local header measured 135 px at rest because a build without a Privy key sho
 **A second trap, found on the live check.** After the first push, one 400 px swipe in eight still moved the live page 0 px: the swipe started on the account tabs. That row scrolls sideways (`overflow-x: auto`, which leaves `overflow-y` auto too), and its 1 px tab underline made it scroll 1 px vertically, so the touch scrolled the row instead of the page. The account tabs, chart toolbar, market stats strip, picker classes and swipeable deck cards now set `overflow-y: hidden`. `e2e/trade-mobile.spec.ts` swipes from the account tabs: it fails on `d585050a` live and passes now.
 
 **Cost.** One passive scroll listener that reads `scrollY` at most once per animation frame and flips one attribute when the direction changes. Nothing reads layout, and the browser's own scrolling is untouched.
+
+## Internal stats: batched writes and one Phoenix read per wallet (Dec 10 2026) — brace-volume-log
+
+**How measured.** `BRACE_TEST_DATABASE_URL=postgres://localhost:5432/<db> pnpm bench lib/stats/stats.bench.ts` on an M-series Mac with Postgres 17 on localhost (so database round trips are the floor; Railway's are longer, which widens every gap). "One at a time" is the same work written the obvious way: a statement per row, an upsert per API call, a Phoenix history read per order. Phoenix is faked at a fixed 150 ms a call, its typical latency from Vercel.
+
+| case | one at a time | batched | change |
+|---|---|---|---|
+| Store a 25-event beacon (p50) | 2.46 ms, 25 statements | 0.21 ms, 1 statement | 12x |
+| Record 1,000 API calls (p50) | 75 ms, 1,000 upserts | 0.62 ms, 1 upsert of 20 rows | 122x |
+| Read fills for 40 orders, 10 wallets, 150 ms Phoenix | 6000 ms, 40 calls | 617 ms, 10 calls | 10x |
+| Dashboard report, 30 days (50k events, 5k trades) | 208 ms (every load) | <0.01 ms (memo hit, 60 s) | one query set a minute, however many loads |
+
+| in process | p50 |
+|---|---|
+| `parseBeacon` (25 events: whitelist, clamp, hash) | 0.013 ms |
+| `count()` per API call (what `instrument()` adds to every route) | 0.0004 ms |
+
+**Why it matters.** Every API route now counts itself, and every page view posts a beacon. Written one row at a time, that is a database round trip inside each request. Instead, counts stay in memory and flush as one upsert at most every 10 s, after the response (`after()`), and a beacon is one multi-row insert after `/api/t` has answered 204. The reconcile job groups orders by wallet, so Phoenix sees one paged history read per trader, three at a time through the shared Phoenix rate limiter, and all verdicts go back in one `UPDATE … FROM unnest(...)`. The dashboard's report is about 20 `GROUP BY`s over indexed time ranges, run concurrently, and memoised per range for a minute.

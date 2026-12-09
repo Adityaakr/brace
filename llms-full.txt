@@ -878,6 +878,7 @@ How each was read, and what was left out: [docs/PROOF-REFERENCES.md](https://bra
 | `lib/trade/`, `lib/wallet/`, `lib/terminal/` | Neutralize plays, simulate-first transactions, the trade terminal ([TRADE.md](https://bracemarkets.com/docs/TRADE.md)); sign-in, wallets and the one signer path ([WALLETS.md](https://bracemarkets.com/docs/WALLETS.md)) |
 | `lib/timeout/`, `programs/timeout/`, `programs/stub-venue/` | The Timeout program (Pinocchio, SBPF v3), its client and keeper, and the devnet Phoenix stand-in ([TIMEOUT.md](https://bracemarkets.com/docs/TIMEOUT.md)) |
 | `lib/alerts/` | Pre-release alerts by web push, email and Telegram ([MARKETS.md](https://bracemarkets.com/docs/MARKETS.md#alerts)) |
+| `lib/stats/`, `app/stats/internal/`, `app/api/admin/{stats,volume}/` | Internal stats: every order Brace builds that lands, verified on chain, with fills; first-party traffic, funnel and usage; the private dashboard, JSON and `pnpm stats` ([STATS.md](https://bracemarkets.com/docs/STATS.md)) |
 | `e2e/` | Playwright suites, desktop and mobile |
 | `lib/agent/`, `llms.txt`, `docs/judge.json`, `docs/openapi.json` | The agent surface, copied into `public/` by `pnpm llms` |
 | `docs/` | Everything above, plus design, brand, perf, the judge review, and screens of every page in `docs/screens/` |
@@ -941,6 +942,8 @@ local development can still sign.
 | `pnpm timeout:fork` | the mainnet test plan on a local validator running Phoenix's mainnet binary |
 | `pnpm world:mock` | a local World mock for development without a key |
 | `pnpm llms` | rebuild `llms-full.txt` and copy the agent files into `public/` (a test fails if they drift) |
+| `pnpm stats`, `pnpm volume` | internal stats from the live site: volume, traffic, funnel, usage, retention; `--days 7`, `--since/--until`, `--all`, `--json` (needs the admin or scheduler token, [STATS.md](https://bracemarkets.com/docs/STATS.md)) |
+| `pnpm flight:builder status <address>` | Phoenix Flight builder check; `register` builds and simulates the one-time builder registration for the owner to sign ([STATS.md](https://bracemarkets.com/docs/STATS.md#phoenix-builder-fees-flight)) |
 | `pnpm brand` | regenerate the favicons, app icons, badge, marks and lockups from `app/_lib/brand.ts` ([BRAND.md](https://bracemarkets.com/docs/BRAND.md)) |
 | `node scripts/screens.mjs http://localhost:3000` | desktop and phone screenshots of every product route into `docs/screens/` (`BOOK=<address>` for the personalised views) |
 | `node scripts/measure-ui.mjs http://localhost:3000` | route budget against `pnpm start`: HTML, JS, CSS and font bytes, and LCP on a throttled phone ([PERF.md](https://bracemarkets.com/docs/PERF.md)) |
@@ -988,6 +991,7 @@ local development can still sign.
 | [MARKETS.md](https://bracemarkets.com/docs/MARKETS.md) | Alerts, Timeout restore links, the dormant venue-agnostic engine |
 | [PRODUCT-IA.md](https://bracemarkets.com/docs/PRODUCT-IA.md), [DESIGN.md](https://bracemarkets.com/docs/DESIGN.md), [DESIGN-FRAMER.md](https://bracemarkets.com/docs/DESIGN-FRAMER.md), [DESIGN-REVIEW.md](https://bracemarkets.com/docs/DESIGN-REVIEW.md), [BRAND.md](https://bracemarkets.com/docs/BRAND.md) | Structure, design system, the design review, brand |
 | [PERF.md](https://bracemarkets.com/docs/PERF.md) | Every performance measurement, with method |
+| [STATS.md](https://bracemarkets.com/docs/STATS.md) | Internal stats: how orders are recorded and verified, volume, analytics and privacy, the dashboard, API and CLI, turning on Flight builder fees |
 | [PROOF-REFERENCES.md](https://bracemarkets.com/docs/PROOF-REFERENCES.md) | How each public quote was read |
 
 Brace shows modeled odds, not advice. Every transaction is the trader's own.
@@ -2917,9 +2921,20 @@ sequenceDiagram
   without an authority.
 
 The SDK applies Flight to order builds (`flight:` in `createPhoenixClient`),
-and the relay then also allows the Flight program. `.env.example` does not set
-an authority, so a default deployment sends orders straight to Phoenix with no
-builder fee.
+and the relay then also allows the Flight program. Post-only orders stay
+native. Before routing, `effectiveTradeConfig` (`lib/trade/server/flight.ts`)
+reads the builder's BuilderState on chain (cached 10 minutes): an address that
+is not a registered, active builder whose trader account matches leaves
+orders native with no fee, and the registered fee replaces the environment's.
+`.env.example` does not set an authority, so a default deployment sends orders
+straight to Phoenix with no builder fee. Registering a builder and turning
+fees on: [STATS.md](https://bracemarkets.com/docs/STATS.md#phoenix-builder-fees-flight).
+
+**Trade log.** Every build that simulates returns a record tag bound to the
+wallet and the transaction's instructions; the relay, `/api/trade/record`
+(sign-and-send wallets, verified on chain) and `/api/world/submit` log the
+order by signature, and the minute cron reads fills back from Phoenix
+([STATS.md](https://bracemarkets.com/docs/STATS.md)).
 
 **Tested.**
 
@@ -4006,8 +4021,8 @@ All are optional. The defaults work against public mainnet.
 |---|---|---|
 | `SOLANA_RPC_URL` | public mainnet | RPC for build, simulate, send. Use a private RPC in production. |
 | `PHOENIX_API_URL` | `https://perp-api.phoenix.trade` | Orderbook, markets, SOL price. |
-| `BRACE_BUILDER_AUTHORITY` | unset | Turns on Flight builder routing. |
-| `BRACE_BUILDER_FEE_BPS` | `0` | Builder fee, 0–10 bp (Flight's cap). Forced to 0 without an authority. |
+| `BRACE_BUILDER_AUTHORITY` | unset | Turns on Flight builder routing: a registered builder's public address. Checked on chain first; an unregistered or inactive builder leaves orders native ([STATS.md](https://bracemarkets.com/docs/STATS.md#phoenix-builder-fees-flight)). |
+| `BRACE_BUILDER_FEE_BPS` | `0` | The ticket's builder fee estimate, 0–10 bp (Flight's cap). Once the on-chain check runs, the registered fee is used. Forced to 0 without an authority. |
 | `BRACE_BUILDER_PDA_INDEX`, `BRACE_BUILDER_SUBACCOUNT_INDEX` | `0` | Builder trader account. |
 | `BRACE_DEFAULT_SLIPPAGE_BPS` | `50` | Default cap on tickets. |
 | `BRACE_MAX_SLIPPAGE_BPS` | `300` | Hard ceiling accepted by `/api/trade/build`. |

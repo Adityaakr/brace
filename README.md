@@ -791,6 +791,7 @@ How each was read, and what was left out: [docs/PROOF-REFERENCES.md](docs/PROOF-
 | `lib/trade/`, `lib/wallet/`, `lib/terminal/` | Neutralize plays, simulate-first transactions, the trade terminal ([TRADE.md](docs/TRADE.md)); sign-in, wallets and the one signer path ([WALLETS.md](docs/WALLETS.md)) |
 | `lib/timeout/`, `programs/timeout/`, `programs/stub-venue/` | The Timeout program (Pinocchio, SBPF v3), its client and keeper, and the devnet Phoenix stand-in ([TIMEOUT.md](docs/TIMEOUT.md)) |
 | `lib/alerts/` | Pre-release alerts by web push, email and Telegram ([MARKETS.md](docs/MARKETS.md#alerts)) |
+| `lib/stats/`, `app/stats/internal/`, `app/api/admin/{stats,volume}/` | Internal stats: every order Brace builds that lands, verified on chain, with fills; first-party traffic, funnel and usage; the private dashboard, JSON and `pnpm stats` ([STATS.md](docs/STATS.md)) |
 | `e2e/` | Playwright suites, desktop and mobile |
 | `lib/agent/`, `llms.txt`, `docs/judge.json`, `docs/openapi.json` | The agent surface, copied into `public/` by `pnpm llms` |
 | `docs/` | Everything above, plus design, brand, perf, the judge review, and screens of every page in `docs/screens/` |
@@ -854,6 +855,8 @@ local development can still sign.
 | `pnpm timeout:fork` | the mainnet test plan on a local validator running Phoenix's mainnet binary |
 | `pnpm world:mock` | a local World mock for development without a key |
 | `pnpm llms` | rebuild `llms-full.txt` and copy the agent files into `public/` (a test fails if they drift) |
+| `pnpm stats`, `pnpm volume` | internal stats from the live site: volume, traffic, funnel, usage, retention; `--days 7`, `--since/--until`, `--all`, `--json` (needs the admin or scheduler token, [STATS.md](docs/STATS.md)) |
+| `pnpm flight:builder status <address>` | Phoenix Flight builder check; `register` builds and simulates the one-time builder registration for the owner to sign ([STATS.md](docs/STATS.md#phoenix-builder-fees-flight)) |
 | `pnpm brand` | regenerate the favicons, app icons, badge, marks and lockups from `app/_lib/brand.ts` ([BRAND.md](docs/BRAND.md)) |
 | `node scripts/screens.mjs http://localhost:3000` | desktop and phone screenshots of every product route into `docs/screens/` (`BOOK=<address>` for the personalised views) |
 | `node scripts/measure-ui.mjs http://localhost:3000` | route budget against `pnpm start`: HTML, JS, CSS and font bytes, and LCP on a throttled phone ([PERF.md](docs/PERF.md)) |
@@ -901,6 +904,7 @@ local development can still sign.
 | [MARKETS.md](docs/MARKETS.md) | Alerts, Timeout restore links, the dormant venue-agnostic engine |
 | [PRODUCT-IA.md](docs/PRODUCT-IA.md), [DESIGN.md](docs/DESIGN.md), [DESIGN-FRAMER.md](docs/DESIGN-FRAMER.md), [DESIGN-REVIEW.md](docs/DESIGN-REVIEW.md), [BRAND.md](docs/BRAND.md) | Structure, design system, the design review, brand |
 | [PERF.md](docs/PERF.md) | Every performance measurement, with method |
+| [STATS.md](docs/STATS.md) | Internal stats: how orders are recorded and verified, volume, analytics and privacy, the dashboard, API and CLI, turning on Flight builder fees |
 | [PROOF-REFERENCES.md](docs/PROOF-REFERENCES.md) | How each public quote was read |
 
 Brace shows modeled odds, not advice. Every transaction is the trader's own.
