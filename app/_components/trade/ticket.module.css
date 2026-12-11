@@ -44,7 +44,7 @@
   height: 20px;
   border-radius: 6px;
   color: var(--text-2);
-  background: rgb(255 255 255 / 0.04);
+  background: rgb(var(--ink-rgb) / 0.04);
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .legMark[data-status="done"] {

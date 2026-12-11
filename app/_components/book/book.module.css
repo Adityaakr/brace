@@ -69,7 +69,7 @@
 .cell {
   padding: 0;
   border-radius: 12px;
-  background: rgb(255 255 255 / 0.025);
+  background: rgb(var(--ink-rgb) / 0.025);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .cell[data-band="calm"] {
@@ -84,8 +84,8 @@
   color: var(--danger);
 }
 .cell[data-band="critical"] {
-  background: rgb(255 91 97 / 0.22);
-  color: #ff8a8e;
+  background: rgb(var(--critical-rgb) / 0.22);
+  color: var(--critical-ink);
 }
 .cell[data-worst]:not([data-band="calm"]) {
   box-shadow: inset 0 0 0 1px currentColor;
@@ -107,7 +107,7 @@
   transition: background 150ms;
 }
 a.cellLink:hover {
-  background: rgb(255 255 255 / 0.06);
+  background: rgb(var(--ink-rgb) / 0.06);
 }
 .quiet {
   font-family: var(--font-body);

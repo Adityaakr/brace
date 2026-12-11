@@ -251,14 +251,14 @@
   grid-area: track;
   height: 6px;
   border-radius: 6px;
-  background: rgb(255 255 255 / 0.07);
+  background: rgb(var(--ink-rgb) / 0.07);
   overflow: hidden;
 }
 .outTrack > span {
   display: block;
   height: 100%;
   border-radius: 6px;
-  background: rgb(255 255 255 / 0.26);
+  background: rgb(var(--ink-rgb) / 0.26);
   transform-origin: left;
 }
 .outs li[data-top] .outLabel {
@@ -314,7 +314,7 @@
   display: grid;
   gap: 4px;
   padding: 10px 14px;
-  background: rgb(14 14 14 / 0.72);
+  background: rgb(var(--shade-rgb) / 0.72);
 }
 .depth dt {
   color: var(--text-3);
@@ -410,7 +410,7 @@
   padding: 3px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgb(0 0 0 / 0.3);
+  background: rgb(var(--shade-rgb) / 0.3);
 }
 .seg legend {
   float: left;
@@ -449,7 +449,7 @@
 .seg input:checked + label {
   background: var(--surface-3);
   color: var(--text);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(var(--ink-rgb) / 0.08);
 }
 .seg input:focus-visible + label {
   outline: 2px solid var(--accent-hi);
@@ -482,14 +482,14 @@
 }
 .perpRow[data-head] {
   padding-block: 8px;
-  background: rgb(255 255 255 / 0.02);
+  background: rgb(var(--ink-rgb) / 0.02);
   color: var(--text-3);
   font-size: 11px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 a.perpRow:hover {
-  background: rgb(255 255 255 / 0.035);
+  background: rgb(var(--ink-rgb) / 0.035);
 }
 a.perpRow:hover b {
   color: var(--accent-hi);
@@ -681,7 +681,7 @@ a.perpRow:hover b {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: linear-gradient(160deg, #2e2552, var(--accent-deep));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--violet) 22%, var(--accent-deep)), var(--accent-deep));
   box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.25);
   color: var(--accent-hi);
 }
@@ -818,7 +818,7 @@ a.perpRow:hover b {
   width: 100%;
   height: 4px;
   border-radius: 4px;
-  background: rgb(255 255 255 / 0.08);
+  background: rgb(var(--ink-rgb) / 0.08);
   overflow: hidden;
 }
 .miniTrack > span {
@@ -971,7 +971,7 @@ a.perpRow:hover b {
   min-width: 22px;
   padding: 3px 6px;
   border-radius: 99px;
-  background: rgb(255 255 255 / 0.07);
+  background: rgb(var(--ink-rgb) / 0.07);
   color: var(--text-2);
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
@@ -1480,7 +1480,7 @@ a.perpChip:hover {
 .wbCount {
   padding: 2px 6px;
   border-radius: 99px;
-  background: rgb(255 255 255 / 0.06);
+  background: rgb(var(--ink-rgb) / 0.06);
   color: var(--text-3);
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;

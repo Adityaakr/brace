@@ -68,11 +68,11 @@
 /* The struck word: plain at first paint (the fresh copy, .strike::before), then
  * crossed out by a violet marker mark and left receded: dim and a little soft. */
 .h1Struck {
-  --strike-fresh: rgb(255 255 255 / 0.88);
+  --strike-fresh: rgb(var(--ink-rgb) / 0.88);
 }
 .h1StruckWord {
   display: inline-block;
-  color: rgb(255 255 255 / 0.3);
+  color: rgb(var(--ink-rgb) / 0.3);
   filter: blur(0.014em);
 }
 /* The mark, inside .strike-mark's window (which reaches 0.3em above the word
@@ -85,7 +85,7 @@
   top: 0.5em;
   height: 0.5em;
   overflow: visible;
-  filter: drop-shadow(0 0 0.06em rgb(139 108 255 / 0.75)) drop-shadow(0 0 0.22em rgb(139 108 255 / 0.4));
+  filter: drop-shadow(0 0 0.06em rgb(var(--accent-rgb) / 0.75)) drop-shadow(0 0 0.22em rgb(var(--accent-rgb) / 0.4));
 }
 /* No text-shadow: LCP measures a word by its painted area, glow included, and a
  * glowing "Neutralize" flipping in at 11 s outsized the h1 and became the LCP. */
@@ -207,8 +207,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgb(255 255 255 / 0.028) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.028) 1px, transparent 1px);
+    linear-gradient(rgb(var(--ink-rgb) / 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--ink-rgb) / 0.028) 1px, transparent 1px);
   background-size: 18px 18px;
   -webkit-mask-image: radial-gradient(120% 70% at 50% 0%, transparent 30%, #000 75%);
   mask-image: radial-gradient(120% 70% at 50% 0%, transparent 30%, #000 75%);
@@ -343,8 +343,8 @@
   padding: 16px;
   max-width: 1188px;
   border-radius: 22px;
-  background: linear-gradient(180deg, #16151a 0%, #121116 100%);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  background: linear-gradient(180deg, var(--surface) 0%, var(--bg-raise) 100%);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.07);
   -webkit-mask-image: linear-gradient(#000 78%, transparent 100%);
   mask-image: linear-gradient(#000 78%, transparent 100%);
   max-height: 740px;
@@ -391,12 +391,12 @@
   min-width: 0;
   padding: 16px;
   border-radius: 12px;
-  background: rgb(255 255 255 / 0.035);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04);
+  background: rgb(var(--ink-rgb) / 0.035);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.04);
   transition: background 160ms;
 }
 .tile:hover {
-  background: rgb(255 255 255 / 0.06);
+  background: rgb(var(--ink-rgb) / 0.06);
 }
 .tileIcon {
   display: grid;
@@ -405,7 +405,7 @@
   width: 56px;
   height: 56px;
   border-radius: 10px;
-  background: #121116;
+  background: var(--bg-raise);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .tileText {
@@ -461,8 +461,8 @@
   flex: 1;
   padding: 16px 16px 8px;
   border-radius: 12px;
-  background: rgb(255 255 255 / 0.03);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04);
+  background: rgb(var(--ink-rgb) / 0.03);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.04);
 }
 .chartHead {
   display: flex;
@@ -503,7 +503,7 @@
   gap: 8px 16px;
   margin-top: 10px;
   padding: 12px 0 10px;
-  border-top: 1px solid rgb(255 255 255 / 0.06);
+  border-top: 1px solid rgb(var(--ink-rgb) / 0.06);
   font-size: 13px;
   color: var(--text-2);
 }
@@ -521,7 +521,7 @@
   gap: 6px;
   padding: 4px 9px;
   border-radius: 7px;
-  background: rgb(255 255 255 / 0.04);
+  background: rgb(var(--ink-rgb) / 0.04);
   white-space: nowrap;
 }
 .chartDue {
@@ -535,7 +535,7 @@
 .chartTick {
   font-family: var(--font-head);
   font-size: 13px;
-  fill: rgb(255 255 255 / 0.55);
+  fill: rgb(var(--ink-rgb) / 0.55);
 }
 .chartEvent {
   stroke: rgb(var(--lilac-rgb) / 0.5);
@@ -543,11 +543,11 @@
   stroke-dasharray: 2 4;
 }
 .candle line {
-  stroke: #4a4a4a;
+  stroke: rgb(var(--ink-rgb) / 0.3);
   stroke-width: 1.3;
 }
 .candle rect {
-  fill: #3a3a3a;
+  fill: rgb(var(--ink-rgb) / 0.22);
 }
 .candle[data-up] line {
   stroke: var(--up);
@@ -564,8 +564,8 @@
   gap: 10px;
   padding: 18px;
   border-radius: 12px;
-  background: rgb(255 255 255 / 0.03);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04);
+  background: rgb(var(--ink-rgb) / 0.03);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.04);
   text-align: left;
 }
 .checkerLabel {
@@ -581,8 +581,8 @@
 .history {
   padding: 18px 16px 8px;
   border-radius: 12px;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0.01));
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0.04), rgb(var(--ink-rgb) / 0.01));
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.05);
 }
 .historyHead {
   display: flex;
@@ -619,18 +619,18 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, #3b3170, #17132b);
+  background: radial-gradient(circle at 30% 30%, rgb(var(--accent-rgb) / 0.32), rgb(var(--accent-rgb) / 0.1));
   color: var(--lilac);
   box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.3);
 }
 .historyIcon[data-kind="fomc"] {
-  background: radial-gradient(circle at 30% 30%, #6a4a2c, #2a1d11);
-  color: #ffd9a8;
-  box-shadow: inset 0 0 0 1px rgb(235 159 45 / 0.3);
+  background: radial-gradient(circle at 30% 30%, rgb(var(--watch-rgb) / 0.32), rgb(var(--watch-rgb) / 0.1));
+  color: var(--watch);
+  box-shadow: inset 0 0 0 1px rgb(var(--watch-rgb) / 0.3);
 }
 .historyIcon[data-kind="earnings"] {
-  background: radial-gradient(circle at 30% 30%, #6a3a32, #2a1411);
-  color: #ffc2b4;
+  background: radial-gradient(circle at 30% 30%, rgb(var(--danger-rgb) / 0.32), rgb(var(--danger-rgb) / 0.1));
+  color: var(--danger);
   box-shadow: inset 0 0 0 1px rgb(var(--danger-rgb) / 0.3);
 }
 .historyText {
@@ -671,8 +671,8 @@
   border-radius: 24px;
   background: var(--grad-card);
   box-shadow:
-    0 0 0 20px #131313,
-    0 0 0 21px rgb(255 255 255 / 0.04);
+    0 0 0 20px var(--bg-raise),
+    0 0 0 21px rgb(var(--ink-rgb) / 0.04);
   margin: 20px;
 }
 @media (min-width: 810px) {
@@ -692,8 +692,8 @@
   .bento {
     margin: 12px 4px;
     box-shadow:
-      0 0 0 12px #131313,
-      0 0 0 13px rgb(255 255 255 / 0.04);
+      0 0 0 12px var(--bg-raise),
+      0 0 0 13px rgb(var(--ink-rgb) / 0.04);
     padding: 10px;
   }
 }
@@ -704,14 +704,14 @@
   overflow: hidden;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: #141318;
+  background: var(--surface);
 }
 .bentoTop {
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 24px 24px 26px;
-  background: var(--noise), #1b1b1b;
+  background: var(--noise), var(--surface-2);
   background-size: 160px, auto;
   border-bottom: 1px solid var(--line);
 }
@@ -730,7 +730,7 @@
   font-size: 13px;
   color: var(--text-3);
   text-decoration: underline;
-  text-decoration-color: rgb(255 255 255 / 0.2);
+  text-decoration-color: rgb(var(--ink-rgb) / 0.2);
   text-underline-offset: 3px;
   white-space: nowrap;
 }
@@ -767,7 +767,7 @@
   width: 72%;
   height: 76%;
   fill: none;
-  stroke: rgb(255 255 255 / 0.16);
+  stroke: rgb(var(--ink-rgb) / 0.16);
   stroke-width: 1.2;
 }
 .flowCard {
@@ -779,7 +779,7 @@
   min-width: 138px;
   padding: 10px 12px 12px;
   border-radius: 8px;
-  background: linear-gradient(160deg, #2e2655 0%, #1c1834 55%, #16151a 100%);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--violet) 24%, var(--surface)) 0%, color-mix(in srgb, var(--violet) 10%, var(--surface)) 55%, var(--surface) 100%);
   box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.4);
   animation: float 6s ease-in-out infinite;
 }
@@ -787,8 +787,8 @@
   animation-delay: -2s;
 }
 .flowHot {
-  background: linear-gradient(160deg, #6a2f2f 0%, #3a1c1d 60%, #1a1515 100%);
-  box-shadow: inset 0 0 0 1px rgb(255 120 110 / 0.4);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--down) 34%, var(--surface)) 0%, color-mix(in srgb, var(--down) 14%, var(--surface)) 60%, var(--surface) 100%);
+  box-shadow: inset 0 0 0 1px rgb(var(--danger-rgb) / 0.4);
   animation-delay: -4s;
 }
 .flowLabel {
@@ -803,7 +803,7 @@
 .flowVal {
   font-size: 22px;
   font-weight: 500;
-  color: #f7f5ff;
+  color: var(--text);
 }
 .flowPill {
   display: inline-flex;
@@ -817,8 +817,8 @@
   color: var(--lavender);
 }
 .flowPill[data-tone="hot"] {
-  background: rgb(255 90 90 / 0.16);
-  color: #ff8f8f;
+  background: rgb(var(--down-rgb) / 0.16);
+  color: var(--down);
 }
 @keyframes float {
   50% {
@@ -844,13 +844,13 @@
 .spikeBars span {
   flex: 1;
   border-radius: 3px 3px 0 0;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.04));
+  background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0.16), rgb(var(--ink-rgb) / 0.04));
   transform-origin: bottom;
   animation: bar-in 1.2s var(--spring) both;
 }
 .spikeBars span[data-hot] {
-  background: linear-gradient(180deg, var(--danger), rgb(255 91 97 / 0.25));
-  box-shadow: 0 0 30px rgb(255 120 100 / 0.35);
+  background: linear-gradient(180deg, var(--danger), rgb(var(--critical-rgb) / 0.25));
+  box-shadow: 0 0 30px rgb(var(--danger-rgb) / 0.35);
 }
 @keyframes bar-in {
   from {
@@ -916,14 +916,14 @@
 .cmpTrack {
   height: 12px;
   border-radius: 12px;
-  background: rgb(255 255 255 / 0.05);
+  background: rgb(var(--ink-rgb) / 0.05);
   overflow: hidden;
 }
 .cmpTrack span {
   display: block;
   height: 100%;
   border-radius: 12px;
-  background: rgb(255 255 255 / 0.25);
+  background: rgb(var(--ink-rgb) / 0.25);
   transform-origin: left;
   animation: grow 1.4s var(--spring) both;
 }
@@ -942,7 +942,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background-image: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1.4px);
+  background-image: radial-gradient(rgb(var(--ink-rgb) / 0.09) 1px, transparent 1.4px);
   background-size: 9px 9px;
   -webkit-mask-image: radial-gradient(75% 85% at 50% 55%, #000 55%, transparent 100%);
   mask-image: radial-gradient(75% 85% at 50% 55%, #000 55%, transparent 100%);
@@ -978,7 +978,7 @@
   height: 190px;
   padding: 14px;
   border-radius: 26px;
-  background: #0f0d17;
+  background: var(--panel);
   border: 5px solid transparent;
   background-clip: padding-box;
   box-shadow:
@@ -1037,7 +1037,7 @@
 .stripes {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(90deg, transparent 0 39px, rgb(255 255 255 / 0.035) 39px 40px);
+  background: repeating-linear-gradient(90deg, transparent 0 39px, rgb(var(--ink-rgb) / 0.035) 39px 40px);
   -webkit-mask-image: linear-gradient(180deg, #000, transparent 30%, #000 50%, transparent 75%, #000);
   mask-image: linear-gradient(180deg, #000, transparent 30%, #000 50%, transparent 75%, #000);
   pointer-events: none;
@@ -1087,7 +1087,7 @@
   transition: background 160ms;
 }
 .more:hover {
-  background: rgb(255 255 255 / 0.06);
+  background: rgb(var(--ink-rgb) / 0.06);
 }
 .more svg {
   transition: transform 200ms var(--ease);
@@ -1103,7 +1103,7 @@
   padding: 32px clamp(16px, 4vw, 64px);
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.01));
+  background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0.03), rgb(var(--ink-rgb) / 0.01));
   overflow: hidden;
 }
 .rowGlow {
@@ -1125,8 +1125,8 @@
   width: min(360px, 100%);
   padding: 22px 16px 18px;
   border-radius: 18px;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.015));
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 40px 80px -30px #000;
+  background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0.06), rgb(var(--ink-rgb) / 0.015));
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.06), 0 40px 80px -30px #000;
   -webkit-mask-image: linear-gradient(#000 70%, transparent);
   mask-image: linear-gradient(#000 70%, transparent);
 }
@@ -1136,7 +1136,7 @@
   inset: 0;
   border-radius: inherit;
   padding: 2px 3px 0 0;
-  background: linear-gradient(225deg, #ffffff 0%, var(--lilac) 10%, var(--violet) 22%, transparent 40%);
+  background: linear-gradient(225deg, var(--sol-green) 0%, var(--sol-teal) 10%, var(--violet) 22%, transparent 40%);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -1167,8 +1167,8 @@
   gap: 12px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgb(255 255 255 / 0.04);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04);
+  background: rgb(var(--ink-rgb) / 0.04);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.04);
 }
 .alertTitle {
   font-family: var(--font-head);
@@ -1181,7 +1181,7 @@
   padding: 18px 22px 26px;
   border-radius: 34px;
   background: linear-gradient(180deg, #1d1d1d, #141318);
-  box-shadow: inset 0 0 0 5px #262626, inset 0 0 0 6px rgb(255 255 255 / 0.06), 0 40px 80px -30px #000;
+  box-shadow: inset 0 0 0 5px #262626, inset 0 0 0 6px rgb(var(--ink-rgb) / 0.06), 0 40px 80px -30px #000;
 }
 .phoneNotch {
   display: block;
@@ -1222,7 +1222,7 @@
 .phoneBar {
   height: 8px;
   border-radius: 8px;
-  background: rgb(255 255 255 / 0.05);
+  background: rgb(var(--ink-rgb) / 0.05);
   overflow: hidden;
 }
 .phoneBar span {
@@ -1252,7 +1252,7 @@
   margin-top: 22px;
   padding: 6px 12px;
   border-radius: 20px;
-  background: rgb(0 0 0 / 0.4);
+  background: rgb(var(--shade-rgb) / 0.4);
   box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-head);
   font-size: 15px;
@@ -1286,7 +1286,7 @@
   height: 54px;
   padding: 0 18px;
   border-radius: 10px;
-  background: rgb(255 255 255 / 0.04);
+  background: rgb(var(--ink-rgb) / 0.04);
   font-family: var(--font-sans);
   font-size: 15px;
   color: var(--text-3);
@@ -1300,7 +1300,7 @@
   margin-top: 16px;
   padding: 0 22px;
   border-radius: 10px;
-  background: #1c1c1c;
+  background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-head);
   font-size: 19px;
@@ -1333,7 +1333,7 @@
   overflow: hidden;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: #16151a;
+  background: var(--surface);
   transition: border-color 200ms, transform 300ms var(--spring);
 }
 .whoCard:hover {
@@ -1345,7 +1345,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 24px 24px 26px;
-  background: var(--noise), #1d1d1d;
+  background: var(--noise), var(--surface-2);
   background-size: 160px, auto;
   border-bottom: 1px solid var(--line);
 }
@@ -1362,21 +1362,21 @@
   padding: 40px 48px 48px;
 }
 .whoArt[data-art="checker"] {
-  background-image: conic-gradient(rgb(255 255 255 / 0.03) 25%, transparent 0 50%, rgb(255 255 255 / 0.03) 0 75%, transparent 0);
+  background-image: conic-gradient(rgb(var(--ink-rgb) / 0.03) 25%, transparent 0 50%, rgb(var(--ink-rgb) / 0.03) 0 75%, transparent 0);
   background-size: 96px 96px;
 }
 .whoArt[data-art="grid"] {
   background-image:
-    linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+    linear-gradient(rgb(var(--ink-rgb) / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--ink-rgb) / 0.05) 1px, transparent 1px);
   background-size: 34px 34px;
 }
 .whoArt[data-art="blocks"] {
   background:
-    linear-gradient(rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.03)) 0 20px / 75% 50px no-repeat,
-    linear-gradient(rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.03)) 0 100px / 32% 110px no-repeat,
-    linear-gradient(rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.03)) 68% 100px / 32% 110px no-repeat,
-    linear-gradient(rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.03)) 100% 230px / 60% 60px no-repeat;
+    linear-gradient(rgb(var(--ink-rgb) / 0.03), rgb(var(--ink-rgb) / 0.03)) 0 20px / 75% 50px no-repeat,
+    linear-gradient(rgb(var(--ink-rgb) / 0.03), rgb(var(--ink-rgb) / 0.03)) 0 100px / 32% 110px no-repeat,
+    linear-gradient(rgb(var(--ink-rgb) / 0.03), rgb(var(--ink-rgb) / 0.03)) 68% 100px / 32% 110px no-repeat,
+    linear-gradient(rgb(var(--ink-rgb) / 0.03), rgb(var(--ink-rgb) / 0.03)) 100% 230px / 60% 60px no-repeat;
 }
 .whoArt svg {
   margin-top: 8px;
@@ -1407,7 +1407,7 @@
   border-inline: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   border-radius: 0 0 32px 32px;
-  background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.02));
+  background: linear-gradient(180deg, transparent, rgb(var(--ink-rgb) / 0.02));
   overflow: hidden;
 }
 .beams {
@@ -1427,7 +1427,7 @@
   height: 42px;
   border-radius: 50%;
   background: rgb(var(--lilac-rgb) / 0.55);
-  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.5), 0 6px 18px rgb(0 0 0 / 0.4);
+  box-shadow: inset 0 0 0 2px rgb(var(--ink-rgb) / 0.5), 0 6px 18px rgb(var(--shade-rgb) / 0.4);
   backdrop-filter: blur(4px);
   animation: float 5s ease-in-out infinite;
 }
@@ -1440,9 +1440,9 @@
   display: grid;
   place-items: center;
   border-radius: 20px;
-  background: var(--noise), #151515;
+  background: var(--noise), var(--surface);
   background-size: 160px, auto;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 -14px 60px -10px rgb(var(--accent-rgb) / 0.4);
+  box-shadow: inset 0 1px 0 rgb(var(--ink-rgb) / 0.06), 0 -14px 60px -10px rgb(var(--accent-rgb) / 0.4);
 }
 .chips {
   list-style: none;
@@ -1485,7 +1485,7 @@
   overflow: hidden;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: var(--noise), #111;
+  background: var(--noise), var(--surface);
   background-size: 160px, auto;
 }
 .planTop {
@@ -1494,7 +1494,7 @@
   gap: 10px;
   padding: 20px;
   border-radius: 20px;
-  background: #1f1f1f;
+  background: var(--surface-2);
   box-shadow: 0 0 0 1px var(--line);
 }
 .planIcon {
@@ -1503,12 +1503,12 @@
   width: 72px;
   height: 72px;
   border-radius: 10px;
-  background: #16151a;
+  background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--line);
-  color: rgb(255 255 255 / 0.5);
+  color: rgb(var(--ink-rgb) / 0.5);
 }
 .plan[data-special] .planIcon {
-  color: #fff;
+  color: var(--text);
 }
 .planBody {
   display: flex;
@@ -1558,7 +1558,7 @@
   height: 20px;
   padding: 3px;
   border-radius: 50%;
-  background: #0b0b0b;
+  background: var(--well);
 }
 
 /* ---------- FAQ ---------- */
@@ -1572,8 +1572,8 @@
 }
 .faqItem {
   border-radius: 20px;
-  background: linear-gradient(180deg, #1f1f1f, #1b1b1b);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.05);
   transition: background 200ms;
 }
 .faqItem summary {
@@ -1620,7 +1620,7 @@
     var(--noise),
     radial-gradient(70% 90% at 70% 100%, rgb(var(--accent-rgb) / 0.12), transparent 70%),
     radial-gradient(60% 80% at 10% 0%, rgb(var(--lilac-rgb) / 0.06), transparent 70%),
-    #121116;
+    var(--bg-raise);
   background-size: 160px, auto, auto, auto;
   transition: border-color 200ms;
 }
@@ -1642,7 +1642,7 @@
   width: 64px;
   height: 64px;
   border-radius: 8px;
-  background: linear-gradient(160deg, #2e2655, #1c1834);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--violet) 24%, var(--surface)), color-mix(in srgb, var(--violet) 10%, var(--surface)));
   color: var(--lilac);
   box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.35);
 }
@@ -1674,7 +1674,7 @@
 .ctaPanel {
   border-radius: 20px;
   border: 1px solid var(--line-strong);
-  background: linear-gradient(180deg, #181818, #111);
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
   overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, #000 75%, transparent), linear-gradient(#000 75%, transparent);
   mask-image: linear-gradient(90deg, #000 80%, transparent 100%);
@@ -1766,7 +1766,7 @@
  * Trading-platform sections (Dec 2026): logo rows, live ticker, market
  * cards, the week ahead, step numbers, the terminal shot, the leverage
  * explainer, self-custody, data sources, roadmap and footer. Same card
- * language as the template: #16151a surfaces, 1px hairlines, 20px radius,
+ * language as the template: var(--surface) surfaces, 1px hairlines, 20px radius,
  * the white-to-violet brand gradient used once per block.
  * ===================================================================== */
 
@@ -1851,7 +1851,7 @@
 
 .tickerWrap {
   border-block: 1px solid var(--line);
-  background: rgb(255 255 255 / 0.015);
+  background: rgb(var(--ink-rgb) / 0.015);
 }
 .ticker {
   overflow: hidden;
@@ -1900,7 +1900,7 @@
   font-weight: 600;
 }
 .tick:hover {
-  background: rgb(255 255 255 / 0.03);
+  background: rgb(var(--ink-rgb) / 0.03);
 }
 
 /* ---------- Market cards ---------- */
@@ -1928,7 +1928,7 @@
   padding: 18px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: #16151a;
+  background: var(--surface);
   transition: border-color 200ms, transform 300ms var(--spring);
 }
 .mktCard:hover {
@@ -1995,7 +1995,7 @@
   padding: 16px;
   border-radius: 18px;
   border: 1px solid var(--line);
-  background: #16151a;
+  background: var(--surface);
 }
 .weekDay:first-child {
   border-color: rgb(var(--accent-rgb) / 0.35);
@@ -2043,8 +2043,8 @@
   font-family: var(--font-head);
   font-weight: 600;
   font-size: 14px;
-  color: #0b0b0b;
-  background: linear-gradient(135deg, #ffffff, var(--lilac) 45%, var(--violet));
+  color: var(--on-brand);
+  background: var(--grad-brand);
 }
 .shot {
   position: relative;
@@ -2052,7 +2052,7 @@
   width: 100%;
   overflow: hidden;
   border-radius: 16px;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 40px 80px -30px #000;
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.08), 0 40px 80px -30px #000;
   transition: transform 300ms var(--spring);
 }
 .shot:hover {
@@ -2082,7 +2082,7 @@
   padding: clamp(20px, 3vw, 32px);
   border-radius: 24px;
   border: 1px solid var(--line);
-  background: radial-gradient(120% 80% at 0% 0%, rgb(var(--accent-rgb) / 0.07), transparent 60%), #141318;
+  background: radial-gradient(120% 80% at 0% 0%, rgb(var(--accent-rgb) / 0.07), transparent 60%), var(--surface);
 }
 .lxControls {
   display: grid;
@@ -2093,7 +2093,7 @@
   justify-self: start;
   padding: 4px;
   border-radius: 40px;
-  background: rgb(255 255 255 / 0.04);
+  background: rgb(var(--ink-rgb) / 0.04);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .lxSeg button {
@@ -2109,7 +2109,7 @@
 }
 .lxSeg button[aria-pressed="true"] {
   background: var(--text);
-  color: #0b0b0b;
+  color: var(--bg);
   font-weight: 600;
 }
 .lxSlider {
@@ -2155,7 +2155,7 @@
 .lxStats div {
   padding: 14px 16px;
   border-radius: 16px;
-  background: rgb(255 255 255 / 0.03);
+  background: rgb(var(--ink-rgb) / 0.03);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .lxStats dt {
@@ -2194,7 +2194,7 @@
   padding: 18px 18px 18px 58px;
   border-radius: 18px;
   border: 1px solid var(--line);
-  background: #16151a;
+  background: var(--surface);
   font-size: 15px;
   line-height: 1.55;
   color: var(--text-2);
@@ -2242,7 +2242,7 @@
   padding: 24px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: #16151a;
+  background: var(--surface);
 }
 .secCard p {
   margin: 0;
@@ -2298,7 +2298,7 @@
   padding: 22px 24px 8px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: var(--noise-soft), #16151a;
+  background: var(--noise-soft), var(--surface);
   background-size: 160px, auto;
 }
 .srcHead {
@@ -2423,7 +2423,7 @@ a.srcRow:hover .srcGo {
   height: 34px;
   border-radius: 10px;
   overflow: hidden;
-  background: #0d0c10;
+  background: var(--bg);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   transition: transform 0.15s ease;
 }
@@ -2512,7 +2512,7 @@ a.srcRow:hover .srcTile {
   padding: 24px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: var(--noise), radial-gradient(90% 70% at 100% 0%, rgb(var(--accent-rgb) / 0.05), transparent 70%), #16151a;
+  background: var(--noise), radial-gradient(90% 70% at 100% 0%, rgb(var(--accent-rgb) / 0.05), transparent 70%), var(--surface);
   background-size: 160px, auto, auto;
   color: inherit;
   text-decoration: none;
@@ -2535,7 +2535,7 @@ a.srcRow:hover .srcTile {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: #0d0c10;
+  background: var(--bg);
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .refMark[data-photo] {
@@ -2623,7 +2623,7 @@ a.srcRow:hover .srcTile {
   bottom: 30px;
   width: 2px;
   border-radius: 2px;
-  background: linear-gradient(180deg, var(--violet), var(--lilac) 55%, rgb(255 255 255 / 0.12));
+  background: linear-gradient(180deg, var(--violet), var(--lilac) 55%, rgb(var(--ink-rgb) / 0.12));
 }
 .roadStage {
   display: grid;
@@ -2639,7 +2639,7 @@ a.srcRow:hover .srcTile {
   margin-top: 24px;
   border-radius: 50%;
   background: var(--bg);
-  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.22);
+  box-shadow: inset 0 0 0 2px rgb(var(--ink-rgb) / 0.22);
 }
 .roadNode[data-state="live"] {
   background: radial-gradient(circle, var(--violet) 0 4px, var(--bg) 5px);
@@ -2654,7 +2654,7 @@ a.srcRow:hover .srcTile {
 .roadNode[data-state="later"] {
   background:
     radial-gradient(circle, var(--bg) 0 6px, transparent 6.5px),
-    repeating-conic-gradient(rgb(255 255 255 / 0.35) 0 20deg, transparent 20deg 40deg);
+    repeating-conic-gradient(rgb(var(--ink-rgb) / 0.35) 0 20deg, transparent 20deg 40deg);
   box-shadow: none;
 }
 .roadNode[data-state="live"]::after {
@@ -2689,7 +2689,7 @@ a.srcRow:hover .srcTile {
   padding: 22px 20px 16px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: var(--noise), #16151a;
+  background: var(--noise), var(--surface);
   background-size: 160px, auto;
 }
 .roadCard[data-state="live"] {
@@ -2698,7 +2698,7 @@ a.srcRow:hover .srcTile {
     var(--noise),
     radial-gradient(90% 70% at 0% 0%, rgb(var(--accent-rgb) / 0.1), transparent 70%),
     radial-gradient(70% 60% at 100% 100%, rgb(var(--lilac-rgb) / 0.04), transparent 70%),
-    #16151a;
+    var(--surface);
   background-size: 160px, auto, auto, auto;
 }
 .roadTop {
@@ -2743,7 +2743,7 @@ a.roadItem {
 }
 a.roadItem:hover,
 a.roadItem:focus-visible {
-  background: rgb(255 255 255 / 0.05);
+  background: rgb(var(--ink-rgb) / 0.05);
 }
 .roadTick {
   display: grid;
@@ -2752,7 +2752,7 @@ a.roadItem:focus-visible {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.25);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--ink-rgb) / 0.25);
 }
 .roadTick[data-state="live"] {
   color: var(--accent-hi);
@@ -2764,7 +2764,7 @@ a.roadItem:focus-visible {
 }
 .roadTick[data-state="later"] {
   box-shadow: none;
-  border: 1.5px dashed rgb(255 255 255 / 0.25);
+  border: 1.5px dashed rgb(var(--ink-rgb) / 0.25);
 }
 .roadGo {
   flex: none;
@@ -2804,7 +2804,7 @@ a.roadItem:focus-visible .roadGo {
     bottom: auto;
     width: auto;
     height: 2px;
-    background: linear-gradient(90deg, var(--violet), var(--lilac) 50%, rgb(255 255 255 / 0.12));
+    background: linear-gradient(90deg, var(--violet), var(--lilac) 50%, rgb(var(--ink-rgb) / 0.12));
   }
   .roadStage {
     grid-template-columns: minmax(0, 1fr);
@@ -2937,7 +2937,7 @@ a.roadItem:focus-visible .roadGo {
 .heroLive a {
   color: var(--text);
   text-decoration: underline;
-  text-decoration-color: rgb(255 255 255 / 0.25);
+  text-decoration-color: rgb(var(--ink-rgb) / 0.25);
   text-underline-offset: 3px;
 }
 .heroLive strong {
@@ -3021,7 +3021,7 @@ a.roadItem:focus-visible .roadGo {
   border-radius: 20px;
   border: 1px solid var(--line);
   /* A large card: the soft grain, as in the app (full grain turns it grey). */
-  background: var(--noise-soft), #16151a;
+  background: var(--noise-soft), var(--surface);
   background-size: 160px, auto;
 }
 @media (min-width: 810px) {
@@ -3067,7 +3067,7 @@ a.roadItem:focus-visible .roadGo {
   min-height: 118px;
   padding: 12px;
   border-radius: 14px;
-  background: rgb(255 255 255 / 0.02);
+  background: rgb(var(--ink-rgb) / 0.02);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .wkDay[data-today] {
@@ -3113,12 +3113,12 @@ a.roadItem:focus-visible .roadGo {
   background: var(--surface-3);
 }
 .wkPill[data-imp="high"] {
-  color: #ffc2b5;
+  color: var(--danger);
   background: rgb(var(--danger-rgb) / 0.14);
 }
 .wkPill[data-imp="medium"] {
-  color: #f6cd8e;
-  background: rgb(235 159 45 / 0.14);
+  color: var(--watch);
+  background: rgb(var(--watch-rgb) / 0.14);
 }
 .wkMore {
   font-size: 11px;
@@ -3228,7 +3228,7 @@ a.roadItem:focus-visible .roadGo {
 }
 .wkLogos > * {
   margin-left: -6px;
-  box-shadow: 0 0 0 2px #16151a;
+  box-shadow: 0 0 0 2px var(--surface);
 }
 .wkIn {
   align-self: start;
@@ -3356,7 +3356,7 @@ a.roadItem:focus-visible .roadGo {
   padding: 22px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: var(--noise), #16151a;
+  background: var(--noise), var(--surface);
   background-size: 160px, auto;
   transition: border-color 0.2s ease;
 }
@@ -3427,7 +3427,7 @@ a.roadItem:focus-visible .roadGo {
 .typeCta {
   gap: 14px;
   border-color: rgb(var(--accent-rgb) / 0.25);
-  background: radial-gradient(120% 90% at 100% 0%, rgb(var(--accent-rgb) / 0.13), transparent 62%), var(--noise), #16151a;
+  background: radial-gradient(120% 90% at 100% 0%, rgb(var(--accent-rgb) / 0.13), transparent 62%), var(--noise), var(--surface);
   background-size: auto, 160px, auto;
 }
 .typeCta:hover {
@@ -3512,7 +3512,7 @@ a.roadItem:focus-visible .roadGo {
   font-size: 12px;
   font-weight: 600;
   color: var(--text-2);
-  background: rgb(255 255 255 / 0.05);
+  background: rgb(var(--ink-rgb) / 0.05);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .stepState[data-state="live"] {
@@ -3541,7 +3541,7 @@ a.roadItem:focus-visible .roadGo {
   padding: clamp(22px, 3vw, 36px);
   border-radius: 20px;
   border: 1px solid rgb(var(--accent-rgb) / 0.25);
-  background: radial-gradient(80% 120% at 0% 0%, rgb(var(--accent-rgb) / 0.08), transparent 70%), #141318;
+  background: radial-gradient(80% 120% at 0% 0%, rgb(var(--accent-rgb) / 0.08), transparent 70%), var(--surface);
 }
 @media (min-width: 1024px) {
   .tryBox {
@@ -3575,7 +3575,7 @@ a.roadItem:focus-visible .roadGo {
   padding: 16px 16px 16px 54px;
   border-radius: 16px;
   border: 1px solid var(--line);
-  background: #16151a;
+  background: var(--surface);
   font-size: 15px;
   line-height: 1.55;
   color: var(--text-2);
@@ -3593,8 +3593,8 @@ a.roadItem:focus-visible .roadGo {
   border-radius: 50%;
   font-size: 13px;
   font-weight: 600;
-  color: #0b0b0b;
-  background: linear-gradient(135deg, #ffffff, var(--lilac) 45%, var(--violet));
+  color: var(--on-brand);
+  background: var(--grad-brand);
 }
 
 .oddsFoot {
@@ -3646,7 +3646,7 @@ a.roadItem:focus-visible .roadGo {
   padding: 22px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: var(--noise), #16151a;
+  background: var(--noise), var(--surface);
   background-size: 160px, auto;
 }
 .pxTop {
@@ -3711,7 +3711,7 @@ a.roadItem:focus-visible .roadGo {
   align-items: center;
   gap: 4px;
   text-decoration: underline;
-  text-decoration-color: rgb(255 255 255 / 0.25);
+  text-decoration-color: rgb(var(--ink-rgb) / 0.25);
   text-underline-offset: 3px;
 }
 .pxSrc:hover {
@@ -3784,7 +3784,7 @@ a.roadItem:focus-visible .roadGo {
   overflow: hidden;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: #16151a;
+  background: var(--surface);
   transition: border-color 200ms, transform 300ms var(--spring);
 }
 .tourCard:hover {
@@ -3797,7 +3797,7 @@ a.roadItem:focus-visible .roadGo {
   aspect-ratio: 1280 / 800;
   overflow: hidden;
   border-bottom: 1px solid var(--line);
-  background: #0d0c10;
+  background: var(--bg);
 }
 .tourCard[data-wide] .tourShot {
   aspect-ratio: 2464 / 1080;
@@ -3859,7 +3859,7 @@ a.roadItem:focus-visible .roadGo {
   padding: 22px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: var(--noise), #16151a;
+  background: var(--noise), var(--surface);
   background-size: 160px, auto;
 }
 .vnCard > p {
@@ -3875,7 +3875,7 @@ a.roadItem:focus-visible .roadGo {
   min-width: 0;
   padding: 14px 16px;
   border-radius: 16px;
-  background: rgb(255 255 255 / 0.03);
+  background: rgb(var(--ink-rgb) / 0.03);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .vnStats dt {
@@ -3920,7 +3920,7 @@ a.roadItem:focus-visible .roadGo {
   grid-row: 2;
   height: 8px;
   border-radius: 8px;
-  background: rgb(255 255 255 / 0.05);
+  background: rgb(var(--ink-rgb) / 0.05);
   overflow: hidden;
 }
 .vnBar span {
@@ -3936,7 +3936,7 @@ a.roadItem:focus-visible .roadGo {
   background: var(--danger);
 }
 .vnBar[data-band="critical"] span {
-  background: #ff5b61;
+  background: var(--critical);
 }
 
 /* Motion: the drawn bars grow as they scroll into view rather than at load,

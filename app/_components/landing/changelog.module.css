@@ -40,7 +40,7 @@
   padding: 18px 20px 12px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: var(--noise), #16151a;
+  background: var(--noise), var(--surface);
   background-size: 160px, auto;
   container-type: inline-size;
 }
@@ -49,7 +49,7 @@
   background:
     var(--noise),
     radial-gradient(90% 50% at 0% 0%, color-mix(in srgb, var(--violet) 8%, transparent), transparent 70%),
-    #16151a;
+    var(--surface);
   background-size: 160px, auto, auto;
 }
 .card[data-state="next"] {
@@ -57,7 +57,7 @@
   background:
     var(--noise),
     radial-gradient(90% 50% at 100% 0%, color-mix(in srgb, var(--lilac) 6%, transparent), transparent 70%),
-    #16151a;
+    var(--surface);
   background-size: 160px, auto, auto;
 }
 .top {
@@ -89,7 +89,7 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--text-2);
-  background: rgb(255 255 255 / 0.05);
+  background: rgb(var(--ink-rgb) / 0.05);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .state[data-state="live"] {
@@ -170,7 +170,7 @@
 }
 @media (hover: hover) {
   .row:hover {
-    background: rgb(255 255 255 / 0.03);
+    background: rgb(var(--ink-rgb) / 0.03);
   }
 }
 .tick {
@@ -182,7 +182,7 @@
   margin-top: -1px;
   border-radius: 7px;
   color: var(--text-3);
-  background: rgb(255 255 255 / 0.04);
+  background: rgb(var(--ink-rgb) / 0.04);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .tick[data-state="live"] {
@@ -235,7 +235,7 @@ a.text:focus-visible {
   margin-top: 1px;
   border-radius: 6px;
   color: var(--text-2);
-  background: rgb(255 255 255 / 0.05);
+  background: rgb(var(--ink-rgb) / 0.05);
   box-shadow: inset 0 0 0 1px var(--line);
   text-decoration: none;
   transition: color 160ms, background 160ms;
@@ -257,7 +257,7 @@ a.text:focus-visible {
   font-size: 12px;
   white-space: nowrap;
   color: var(--text-2);
-  background: rgb(255 255 255 / 0.04);
+  background: rgb(var(--ink-rgb) / 0.04);
 }
 .row[data-planned] .target {
   font-variant-numeric: tabular-nums;
@@ -295,7 +295,7 @@ a.text:focus-visible {
   border-radius: 10px;
   font-size: 13.5px;
   color: var(--text-2);
-  background: rgb(255 255 255 / 0.03);
+  background: rgb(var(--ink-rgb) / 0.03);
   box-shadow: inset 0 0 0 1px var(--line);
   cursor: pointer;
   list-style: none;
@@ -307,7 +307,7 @@ a.text:focus-visible {
 .foldSum:hover,
 .foldSum:focus-visible {
   color: var(--text);
-  background: rgb(255 255 255 / 0.06);
+  background: rgb(var(--ink-rgb) / 0.06);
 }
 .foldIcon {
   flex: none;
@@ -338,5 +338,5 @@ a.text:focus-visible {
   transition: background 160ms;
 }
 .more:hover {
-  background: rgb(255 255 255 / 0.06);
+  background: rgb(var(--ink-rgb) / 0.06);
 }

@@ -202,7 +202,7 @@
 }
 .down {
   color: var(--down);
-  background: rgb(255 107 107 / 0.08);
+  background: rgb(var(--down-rgb) / 0.08);
 }
 .up:hover:not(:disabled),
 .up[aria-pressed="true"] {
@@ -212,7 +212,7 @@
 .down:hover:not(:disabled),
 .down[aria-pressed="true"] {
   border-color: var(--down);
-  background: rgb(255 107 107 / 0.16);
+  background: rgb(var(--down-rgb) / 0.16);
 }
 .up:active:not(:disabled),
 .down:active:not(:disabled) {

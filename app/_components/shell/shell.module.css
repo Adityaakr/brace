@@ -121,10 +121,10 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 6px;
   border-radius: 28px;
-  background: color-mix(in srgb, #0a0a0a 82%, transparent);
+  background: color-mix(in srgb, var(--glass-base) 82%, transparent);
   backdrop-filter: saturate(1.4) blur(20px);
   -webkit-backdrop-filter: saturate(1.4) blur(20px);
-  box-shadow: 0 0 0 1px var(--line-strong), 0 20px 40px -12px rgb(0 0 0 / 0.8);
+  box-shadow: 0 0 0 1px var(--line-strong), 0 20px 40px -12px rgb(var(--shade-rgb) / 0.8);
 }
 @media (min-width: 1024px) {
   .tabs {
@@ -150,7 +150,7 @@
 }
 .tab[aria-current="page"] {
   color: var(--text);
-  background: rgb(255 255 255 / 0.07);
+  background: rgb(var(--ink-rgb) / 0.07);
 }
 .tab[aria-current="page"] svg {
   color: var(--accent-hi);

@@ -19,7 +19,7 @@
   transition: border-color 160ms, background 160ms;
 }
 .acct:hover {
-  border-color: rgb(255 255 255 / 0.28);
+  border-color: rgb(var(--ink-rgb) / 0.28);
   background: var(--surface-2);
 }
 .avatar,
@@ -28,8 +28,8 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ffffff 0%, var(--lilac) 50%, var(--violet) 100%);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5);
+  background: var(--grad-brand);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.5);
 }
 .avatarLg {
   width: 36px;

@@ -130,7 +130,7 @@
   margin: 0;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgb(0 0 0 / 0.18);
+  background: rgb(var(--shade-rgb) / 0.18);
   overflow: hidden;
 }
 @media (min-width: 1000px) {
@@ -178,7 +178,7 @@
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgb(0 0 0 / 0.18);
+  background: rgb(var(--shade-rgb) / 0.18);
   overflow: hidden;
 }
 .mt {
@@ -222,7 +222,7 @@
   white-space: nowrap;
 }
 .mt tbody tr + tr :is(th, td) {
-  border-top: 1px solid rgb(255 255 255 / 0.04);
+  border-top: 1px solid rgb(var(--ink-rgb) / 0.04);
 }
 .mt small {
   display: block;
@@ -412,7 +412,7 @@
 }
 .missTable td {
   padding: 8px;
-  border-bottom: 1px solid rgb(255 255 255 / 0.04);
+  border-bottom: 1px solid rgb(var(--ink-rgb) / 0.04);
   white-space: nowrap;
 }
 .missTable :is(th, td):global(.r) {
@@ -507,7 +507,7 @@
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgb(0 0 0 / 0.16);
+  background: rgb(var(--shade-rgb) / 0.16);
   color: var(--text);
   text-decoration: none;
   transition: border-color 140ms;

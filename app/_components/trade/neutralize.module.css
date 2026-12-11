@@ -102,7 +102,7 @@
   align-items: center;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.02);
+  background: rgb(var(--ink-rgb) / 0.02);
   color: var(--text-2);
   font: inherit;
   font-size: 13px;
@@ -172,7 +172,7 @@
   gap: 6px;
   padding: 14px;
   border-radius: var(--radius-sm);
-  background: rgb(255 255 255 / 0.025);
+  background: rgb(var(--ink-rgb) / 0.025);
   border: 1px solid var(--line);
 }
 .oddsLine {
@@ -226,12 +226,12 @@
   top: 3px;
   height: 16px;
   border-radius: 6px;
-  background: rgb(235 159 45 / 0.16);
-  border: 1px solid rgb(235 159 45 / 0.4);
+  background: rgb(var(--watch-rgb) / 0.16);
+  border: 1px solid rgb(var(--watch-rgb) / 0.4);
 }
 .stress[data-hit] {
-  background: rgb(255 91 97 / 0.16);
-  border-color: rgb(255 91 97 / 0.5);
+  background: rgb(var(--critical-rgb) / 0.16);
+  border-color: rgb(var(--critical-rgb) / 0.5);
 }
 .pin {
   position: absolute;
@@ -281,12 +281,12 @@
 .legend i[data-k="stress"] {
   width: 12px;
   border-radius: 3px;
-  background: rgb(235 159 45 / 0.25);
-  border: 1px solid rgb(235 159 45 / 0.5);
+  background: rgb(var(--watch-rgb) / 0.25);
+  border: 1px solid rgb(var(--watch-rgb) / 0.5);
 }
 .legend i[data-k="stress"][data-hit] {
-  background: rgb(255 91 97 / 0.25);
-  border-color: rgb(255 91 97 / 0.6);
+  background: rgb(var(--critical-rgb) / 0.25);
+  border-color: rgb(var(--critical-rgb) / 0.6);
 }
 
 .verdict {
@@ -534,7 +534,7 @@
 }
 .cHead {
   padding-block: 8px;
-  background: rgb(255 255 255 / 0.03);
+  background: rgb(var(--ink-rgb) / 0.03);
   font-size: 12px;
   color: var(--text-3);
 }
@@ -790,7 +790,7 @@
   gap: 12px 16px;
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line-strong);
-  background: rgb(14 14 14 / 0.92);
+  background: rgb(var(--shade-rgb) / 0.92);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }

@@ -58,11 +58,11 @@
 }
 .row {
   min-height: 44px;
-  border-bottom: 1px solid rgb(255 255 255 / 0.035);
+  border-bottom: 1px solid rgb(var(--ink-rgb) / 0.035);
   font-family: var(--font-head);
 }
 .row:hover {
-  background: rgb(255 255 255 / 0.02);
+  background: rgb(var(--ink-rgb) / 0.02);
 }
 .vrow {
   height: 32px;
@@ -112,7 +112,7 @@ a.sym:hover {
 .tag {
   padding: 2px 5px;
   border-radius: 4px;
-  background: rgb(255 255 255 / 0.06);
+  background: rgb(var(--ink-rgb) / 0.06);
   color: var(--text-3);
   font-size: 10.5px;
 }
@@ -143,8 +143,8 @@ a.sym:hover {
   color: var(--calm);
 }
 .riskBtn[data-band="watch"] {
-  background: rgb(235 159 45 / 0.08);
-  border-color: rgb(235 159 45 / 0.3);
+  background: rgb(var(--watch-rgb) / 0.08);
+  border-color: rgb(var(--watch-rgb) / 0.3);
 }
 .riskBtn[data-band="watch"] i {
   color: var(--watch);
@@ -167,16 +167,16 @@ a.sym:hover {
   height: 26px;
   padding: 0 9px;
   border-radius: 6px;
-  background: rgb(255 255 255 / 0.06);
+  background: rgb(var(--ink-rgb) / 0.06);
   color: var(--text);
   font: 600 11.5px/1 var(--font-head);
 }
 .actions button:hover {
-  background: rgb(255 255 255 / 0.11);
+  background: rgb(var(--ink-rgb) / 0.11);
 }
 .actions .neutral {
   background: var(--grad-brand);
-  color: #0c0c0d;
+  color: var(--on-brand);
 }
 .linkBtn {
   color: var(--accent-hi);
@@ -211,7 +211,7 @@ a.sym:hover {
   gap: 10px;
   padding: 14px;
   border-radius: 12px;
-  background: #151516;
+  background: var(--pop-bg);
   border: 1px solid var(--line-strong);
   box-shadow: var(--shadow-pop);
   font-size: 12px;
@@ -225,7 +225,7 @@ a.sym:hover {
   height: 34px;
   padding: 0 10px;
   border-radius: 7px;
-  background: #0b0b0c;
+  background: var(--well);
   border: 1px solid var(--hair);
   color: var(--text);
   font: 600 13px var(--font-head);

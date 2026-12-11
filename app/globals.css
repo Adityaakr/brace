@@ -28,21 +28,41 @@
   --font-mono: var(--font-display), ui-monospace, monospace;
 }
 
-/* Brace design system (see docs/DESIGN.md and docs/DESIGN-FRAMER.md).
+/* Brace design system (see docs/DESIGN.md, docs/DESIGN-FRAMER.md and
+ * docs/DESIGN-THEMES.md).
  *
- * The Nebulink language in the logo's colours: a near-black page with a
- * faint cool-violet cast, graphite cards with a grain texture and 20px
- * corners, pill buttons (the mark's white-to-violet gradient for the primary
- * action, a graphite gradient for the rest), a floating pill nav, and two
- * soft violet light leaks behind each hero.
- * Type: Inter Tight for headings and every figure (tabular numerals),
- * Archivo for running text. Data keeps its own colours, never violet:
- * green up and calm, amber watch, coral danger, red critical, always next
- * to a word or number.
+ * Two themes, one set of tokens. Dark is a near-black page with a faint
+ * cool-violet cast; light is a cool off-white page with white cards. Both are
+ * tuned around Solana's brand colours: purple #9945FF, the blue and teal of
+ * its gradient, and green #14F195. Brand colour marks interaction (accent,
+ * gradients, focus rings, active states, highlights); neutrals stay calm so
+ * data reads first. Data keeps its own colours, never brand: a grass green for
+ * up and calm (never the brand's mint), amber watch, coral danger, red
+ * critical, always next to a word or number.
+ *
+ * The theme is `data-theme` on <html>, set before first paint by the inline
+ * script in app/layout.tsx (the stored choice, else the system preference).
+ * Module CSS never names a colour: it uses these tokens, and the two channel
+ * tokens --ink-rgb (text-coloured tints and hairlines) and --shade-rgb
+ * (shadows and scrims) where it needs an alpha.
  */
 
 :root {
   color-scheme: dark;
+
+  /* Solana's brand colours. The *-rgb channels are for alpha tints. */
+  --sol-purple: #9945ff;
+  --sol-blue: #5aa8f5;
+  --sol-teal: #2ed3c6;
+  --sol-green: #14f195;
+  --sol-purple-rgb: 153 69 255;
+  --sol-teal-rgb: 46 211 198;
+  --sol-green-rgb: 20 241 149;
+
+  /* Channels: text-coloured tints (hairlines, hovers, tracks) and shadows. */
+  --ink-rgb: 255 255 255;
+  --shade-rgb: 0 0 0;
+
   --bg: #0d0c10;
   --bg-raise: #121116;
   --surface: #16151a;
@@ -51,29 +71,35 @@
   --line: rgb(235 230 255 / 0.08);
   --line-strong: rgb(235 230 255 / 0.14);
   --text: #ffffff;
-  --text-2: rgb(255 255 255 / 0.6);
-  --text-3: rgb(255 255 255 / 0.42);
+  --text-2: rgb(255 255 255 / 0.64);
+  /* 0.5, not lower: 5.3:1 on --bg and 4.8:1 on --surface-3 (WCAG AA). */
+  --text-3: rgb(255 255 255 / 0.5);
   --text-soft: rgb(255 255 255 / 0.8);
+  /* Text on a fixed-dark surface (photos, the dark device frames), in both themes. */
+  --on-dark: #ffffff;
 
-  /* Brand: sampled from the mark (public/brand/mark.svg, app/_lib/brand.ts):
-   * white, lilac #ebe6ff and violet #8b6cff. One accent (violet), one
-   * highlight (lavender, for text on dark), the mark's gradient used sparingly. */
-  --violet: #8b6cff;
-  --lavender: #c4b5ff;
-  --lilac: #ebe6ff;
+  /* Brand roles. --violet is the accent (rules, fills, active states);
+   * --lavender is the accent as text (AA on every surface); --lilac is the
+   * brightest highlight (big numbers, the selected item). */
+  --violet: var(--sol-purple);
+  --lavender: #c39dff;
+  --lilac: #e6d9ff;
   --accent: var(--violet);
   --accent-hi: var(--lavender);
-  --accent-deep: #221c3a;
-  --accent-rgb: 139 108 255;
-  --lilac-rgb: 235 230 255;
-  --accent-bg: rgb(139 108 255 / 0.12);
-  --focus: #a28bff;
+  --accent-deep: #241a3d;
+  --accent-rgb: var(--sol-purple-rgb);
+  --lilac-rgb: 230 217 255;
+  --accent-bg: rgb(var(--accent-rgb) / 0.14);
+  /* Focus: Solana teal, so a focused control never reads as a selected one. */
+  --focus: #3fe0d0;
   --brand: var(--violet);
   --brand-ink: var(--lavender);
   --on-brand: #0d0c10;
+  --selection-bg: #c39dff;
+  --selection-ink: #0d0c10;
   /* The star from the Brace mark, as a mask: the live mark (.live-dot). */
   --brace-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1C13.1 8 16 10.9 23 12C16 13.1 13.1 16 12 23C10.9 16 8 13.1 1 12C8 10.9 10.9 8 12 1Z'/%3E%3C/svg%3E");
-  --amber: #eb9f2d;
+  --amber: var(--watch);
 
   /* Retired cyan-era names, kept as aliases so stray uses stay on-palette. Use the names above. */
   --cyan: var(--accent-hi);
@@ -83,32 +109,49 @@
   --teal-deep: var(--accent-deep);
   --teal: var(--violet);
 
-  --grad-brand: linear-gradient(90deg, #ffffff 0%, #e6dfff 45%, #a48dff 100%);
+  /* Solana's gradient, purple to blue to teal to green. --grad-brand fills the
+   * primary button (dark label: 6.1:1 at the purple end); --grad-sol is the
+   * same sweep at full strength, for rules, rings and highlight bars. */
+  --grad-brand: linear-gradient(90deg, #a774ff 0%, #5aa8f5 52%, #1ee6a0 100%);
+  --grad-sol: linear-gradient(90deg, var(--sol-purple) 0%, var(--sol-blue) 45%, var(--sol-teal) 70%, var(--sol-green) 100%);
   --grad-pill: linear-gradient(180deg, #4f4d58 0%, #222127 100%);
+  --pill-edge: inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.14);
   --grad-nav: linear-gradient(180deg, #19181e 0%, #07070a 100%);
   --grad-tag: linear-gradient(204deg, #222127 0%, #0d0c10 100%);
   --grad-card: linear-gradient(204deg, #1d1c22 -12%, #16151a 100%);
   --grad-card-2: linear-gradient(209deg, #16151a -18%, #121116 103%);
-  --grad-text: linear-gradient(90deg, #ffffff 0%, #ffffff 55%, #ddd4ff 100%);
-  --grad-word: linear-gradient(90deg, #ffffff 0%, #ebe6ff 40%, #a993ff 100%);
+  --grad-text: linear-gradient(90deg, #ffffff 0%, #ffffff 55%, #e0d0ff 100%);
+  --grad-word: linear-gradient(90deg, #d2b6ff 0%, #8cc4ff 50%, #4cf2b4 100%);
+  /* The mark's three gradient stops (app/_components/Brand.tsx; MARK_TONE in app/_lib/brand.ts). */
+  --mark-0: #ffffff;
+  --mark-1: #ebe6ff;
+  --mark-2: #8b6cff;
+  /* The two light leaks behind each hero. */
+  --leak-a: var(--sol-purple);
+  --leak-b: var(--sol-teal);
   /* Grain: an SVG turbulence tile, drawn once and repeated (1.1 KB, no request). */
   --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
 
   /* The same grain at a third of the strength, for large in-app cards. */
   --noise-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
 
-  /* Risk ramp: colour always travels with a word or a number. */
-  --calm: #44d39a;
+  /* Risk ramp: colour always travels with a word or a number. Up and calm are
+   * a grass green (hue 131), 24 degrees from the brand's mint, and never as
+   * saturated, so a gain never reads as a brand highlight. */
+  --calm: #58cf6e;
   --watch: #eb9f2d;
   --danger: #ff8b73;
   --critical: #ff5b61;
-  --calm-rgb: 68 211 154;
+  --calm-rgb: 88 207 110;
+  --watch-rgb: 235 159 45;
   --danger-rgb: 255 139 115;
-  --calm-bg: rgb(68 211 154 / 0.1);
-  --watch-bg: rgb(235 159 45 / 0.13);
-  --danger-bg: rgb(255 139 115 / 0.13);
-  --critical-bg: rgb(255 91 97 / 0.14);
-  --up: #44d39a;
+  --critical-rgb: 255 91 97;
+  --down-rgb: 255 107 107;
+  --calm-bg: rgb(var(--calm-rgb) / 0.1);
+  --watch-bg: rgb(var(--watch-rgb) / 0.13);
+  --danger-bg: rgb(var(--danger-rgb) / 0.13);
+  --critical-bg: rgb(var(--critical-rgb) / 0.14);
+  --up: var(--calm);
   --down: #ff6b6b;
 
   /* Event categories: one hue each, at one lightness, so a calendar reads by kind at a glance.
@@ -123,6 +166,39 @@
   --cat-commodities: #c9b38f;
   --cat-politics: #ff9fc0;
   --cat-sports: #ffc48a;
+
+  /* Crowd-odds lines, one per outcome (app/_components/charts/OddsChart.tsx). */
+  --series-1: var(--lavender);
+  --series-2: var(--danger);
+  --series-3: var(--watch);
+  --series-4: var(--sol-teal);
+
+  /* Charts (lightweight-charts reads these at mount and on a theme change). */
+  --chart-grid: rgb(255 255 255 / 0.035);
+  --chart-axis: rgb(255 255 255 / 0.07);
+  --chart-cross: rgb(255 255 255 / 0.25);
+  --chart-label: #26262a;
+  --chart-text: #8b8b90;
+
+  --shadow-pop: 0 30px 80px -30px rgb(0 0 0 / 0.9), 0 0 0 1px var(--line-strong);
+
+  /* Grounds for dense trading UI: panels, popovers, recessed fields (wells),
+   * frosted bars, and the glowing icon tile (orb). */
+  --panel: #111015;
+  --panel-2: #17161b;
+  --pop-bg: #141415;
+  --well: #0b0b0c;
+  --glass-base: #0a0a0a;
+  --orb: var(--orb);
+  /* Labels on filled controls: a buy or yes fill, a sell or no fill, the accent fill. */
+  --on-up: #03130f;
+  --on-down: #1c0505;
+  --on-accent: #0b0b0b;
+  /* Red text on a red-tinted cell. */
+  --critical-ink: #ff8a8e;
+  /* Range thumbs. */
+  --knob: #ffffff;
+  --knob-edge: #0e0e0f;
 
   /* Spacing scale (4 px base). In-app layout uses these steps, not one-off pixel values. */
   --s-1: 4px;
@@ -147,7 +223,6 @@
   --radius-xs: 8px;
   --radius-pill: 62px;
   --shadow: none;
-  --shadow-pop: 0 30px 80px -30px rgb(0 0 0 / 0.9), 0 0 0 1px var(--line-strong);
   --ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus);
 
   --font-sans: var(--font-body), "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -202,6 +277,100 @@
     --t-figure: 64px;
     --gutter: 32px;
   }
+}
+
+/* Light theme: a cool off-white page, white cards, ink text. Only colour
+ * tokens change; every component reads them. Contrast (WCAG 2.x): --text-2
+ * 6.6:1 and --text-3 4.6:1 on the darkest surface (--surface-3); every risk,
+ * category and accent text colour is 4.5:1 or more on --surface-2; the focus
+ * ring is 3.9:1 on white. */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --ink-rgb: 21 19 28;
+  --shade-rgb: 38 30 76;
+
+  --bg: #f5f5f9;
+  --bg-raise: #fafafc;
+  --surface: #ffffff;
+  --surface-2: #f1f0f6;
+  --surface-3: #e4e2ec;
+  --line: rgb(38 30 76 / 0.1);
+  --line-strong: rgb(38 30 76 / 0.18);
+  --text: #15131c;
+  --text-2: rgb(21 19 28 / 0.7);
+  --text-3: rgb(21 19 28 / 0.62);
+  --text-soft: rgb(21 19 28 / 0.84);
+
+  --lavender: #7a2fe0;
+  --lilac: #5b21b6;
+  --accent-deep: #efe6ff;
+  --lilac-rgb: 91 33 182;
+  --accent-bg: rgb(var(--accent-rgb) / 0.1);
+  --focus: #0a8f9c;
+  --selection-bg: #e2d2ff;
+  --selection-ink: #15131c;
+
+  --grad-pill: linear-gradient(180deg, #ffffff 0%, #ecebf3 100%);
+  --pill-edge: inset 0 0 0 1px rgb(38 30 76 / 0.14), inset 0 -1px 0 rgb(38 30 76 / 0.06);
+  --grad-nav: linear-gradient(180deg, #ffffff 0%, #f4f3f9 100%);
+  --grad-tag: linear-gradient(204deg, #ecebf3 0%, #ffffff 100%);
+  --grad-card: linear-gradient(204deg, #ffffff -12%, #fcfcfe 100%);
+  --grad-card-2: linear-gradient(209deg, #ffffff -18%, #fafafc 103%);
+  --grad-text: linear-gradient(90deg, #15131c 0%, #15131c 55%, #5b21b6 100%);
+  --grad-word: linear-gradient(90deg, #8a35f0 0%, #2f78d6 50%, #0b9a6c 100%);
+  --mark-0: #15131c;
+  --mark-1: #2d1f55;
+  --mark-2: #8b6cff;
+  /* The grain is white; on a white page it would only grey the cards. */
+  --noise: none;
+  --noise-soft: none;
+
+  --calm: #137a3a;
+  --watch: #9a5600;
+  --danger: #b93d0b;
+  --critical: #b91c28;
+  --down: #c42a36;
+  --calm-rgb: 19 122 58;
+  --watch-rgb: 154 86 0;
+  --danger-rgb: 185 61 11;
+  --critical-rgb: 185 28 40;
+  --down-rgb: 196 42 54;
+
+  --cat-rates: #2a64c0;
+  --cat-inflation: #9a5600;
+  --cat-jobs-growth: #477310;
+  --cat-supply: #0d7570;
+  --cat-earnings: #7a4fd8;
+  --cat-crypto: #177a47;
+  --cat-hours: rgb(21 19 28 / 0.62);
+  --cat-commodities: #85652f;
+  --cat-politics: #be2f6e;
+  --cat-sports: #a94e08;
+
+  --sol-teal-ink: #0d7f86;
+  --series-4: var(--sol-teal-ink);
+
+  --chart-grid: rgb(38 30 76 / 0.06);
+  --chart-axis: rgb(38 30 76 / 0.12);
+  --chart-cross: rgb(38 30 76 / 0.35);
+  --chart-label: #4a4658;
+  --chart-text: #6b6878;
+
+  --shadow-pop: 0 24px 60px -24px rgb(38 30 76 / 0.28), 0 0 0 1px var(--line-strong);
+
+  --panel: #ffffff;
+  --panel-2: #f7f6fb;
+  --pop-bg: #ffffff;
+  --well: #f3f2f8;
+  --glass-base: #ffffff;
+  --orb: radial-gradient(120% 120% at 70% 20%, #eadcff 0%, #ffffff 70%);
+  --on-up: #ffffff;
+  --on-down: #ffffff;
+  --on-accent: #ffffff;
+  --critical-ink: var(--critical);
+  --knob: #ffffff;
+  --knob-edge: var(--violet);
 }
 
 *,
@@ -321,7 +490,7 @@ select {
 
 ::selection {
   background: var(--accent-hi);
-  color: #0d0c10;
+  color: var(--bg);
 }
 
 .sr-only {
@@ -552,12 +721,12 @@ select {
 }
 .glow::before {
   left: -17%;
-  background: var(--violet);
+  background: var(--leak-a);
   transform: rotate(44deg);
 }
 .glow::after {
   right: -17%;
-  background: var(--lavender);
+  background: var(--leak-b);
   transform: rotate(-44deg);
 }
 
@@ -574,7 +743,7 @@ select {
   border-radius: var(--radius-pill);
   border: 0;
   background: var(--grad-pill);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  box-shadow: var(--pill-edge);
   color: var(--text);
   font-family: var(--font-head);
   font-weight: 600;
@@ -615,7 +784,7 @@ select {
   color: var(--text-2);
 }
 .btn-ghost:hover {
-  background: rgb(255 255 255 / 0.06);
+  background: rgb(var(--ink-rgb) / 0.06);
   color: var(--text);
   filter: none;
 }
@@ -665,7 +834,7 @@ select {
   white-space: nowrap;
   border: 1px solid var(--line-strong);
   color: var(--text-2);
-  background: rgb(255 255 255 / 0.03);
+  background: rgb(var(--ink-rgb) / 0.03);
 }
 .chip[data-band="calm"] {
   color: var(--calm);
@@ -751,7 +920,7 @@ select {
   gap: 2px;
   padding: 4px;
   border-radius: 10px;
-  background: rgb(0 0 0 / 0.25);
+  background: rgb(var(--shade-rgb) / 0.25);
   border: 1px solid var(--line);
   max-width: 100%;
   overflow-x: auto;
@@ -781,7 +950,7 @@ select {
 .seg > [aria-pressed="true"] {
   background: var(--surface-3);
   color: var(--text);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(var(--ink-rgb) / 0.08);
 }
 
 /* ---------- Tables ---------- */
@@ -821,7 +990,7 @@ select {
   transition: background 120ms;
 }
 .table tbody tr:hover {
-  background: rgb(255 255 255 / 0.025);
+  background: rgb(var(--ink-rgb) / 0.025);
 }
 .table tr:last-child td,
 .table tr:last-child th {
@@ -1096,12 +1265,12 @@ body:has([data-marketing]:not([style*="display: none"])) .app-main {
 }
 .page-head::before {
   left: calc(50% - 50vw - 300px);
-  background: var(--violet);
+  background: var(--leak-a);
   transform: rotate(44deg);
 }
 .page-head::after {
   right: calc(50% - 50vw - 300px);
-  background: var(--lavender);
+  background: var(--leak-b);
   transform: rotate(-44deg);
 }
 .page-head h1 {
@@ -1132,7 +1301,7 @@ body:has([data-marketing]:not([style*="display: none"])) .app-main {
   min-width: min(280px, 100%);
   border-radius: var(--radius-pill);
   border: 1px solid var(--line-strong);
-  background: rgb(0 0 0 / 0.3);
+  background: rgb(var(--shade-rgb) / 0.3);
   color: var(--text-3);
   transition: border-color 160ms;
 }
@@ -1169,7 +1338,7 @@ body:has([data-marketing]:not([style*="display: none"])) .app-main {
   min-width: 0;
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: var(--noise-soft), linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0.01));
+  background: var(--noise-soft), linear-gradient(180deg, rgb(var(--ink-rgb) / 0.035), rgb(var(--ink-rgb) / 0.01));
   background-size: 160px, auto;
 }
 .stat dt,
@@ -1243,4 +1412,11 @@ body:has([data-marketing]:not([style*="display: none"])) .app-main {
 }
 .sm[style] {
   padding: 1px;
+}
+
+/* A theme switch repaints every colour in one frame (app/_components/ThemeToggle.tsx). */
+[data-theme-switching] *,
+[data-theme-switching] *::before,
+[data-theme-switching] *::after {
+  transition: none !important;
 }

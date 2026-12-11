@@ -15,7 +15,7 @@
   height: 24px;
   padding: 0 6px;
   border-radius: 6px;
-  background: rgb(255 255 255 / 0.05);
+  background: rgb(var(--ink-rgb) / 0.05);
   border: 1px solid var(--hair);
   color: var(--text-2);
   font: 550 11.5px/1 var(--font-head);
@@ -65,7 +65,7 @@
   isolation: isolate;
 }
 button.row:hover {
-  background: rgb(255 255 255 / 0.045);
+  background: rgb(var(--ink-rgb) / 0.045);
 }
 .row::before {
   content: "";
@@ -156,5 +156,5 @@ button.row:hover {
   text-decoration: none;
 }
 .print:hover {
-  background: rgb(255 255 255 / 0.045);
+  background: rgb(var(--ink-rgb) / 0.045);
 }

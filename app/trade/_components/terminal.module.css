@@ -11,13 +11,11 @@
 
 .terminal {
   --gap: 6px;
-  --panel: #111015;
-  --panel-2: #17161b;
-  --hair: rgb(255 255 255 / 0.07);
+  --hair: rgb(var(--ink-rgb) / 0.07);
   --buy: var(--up);
-  --sell: #ff6b6b;
+  --sell: var(--down);
   --buy-bg: rgb(var(--calm-rgb) / 0.12);
-  --sell-bg: rgb(255 107 107 / 0.12);
+  --sell-bg: rgb(var(--down-rgb) / 0.12);
   display: grid;
   gap: var(--gap);
   padding: var(--gap);
@@ -94,7 +92,7 @@
 .chartLoading {
   height: 100%;
   min-height: 360px;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.03), transparent) 0 0 / 200% 100%;
+  background: linear-gradient(90deg, transparent, rgb(var(--ink-rgb) / 0.03), transparent) 0 0 / 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }
 @keyframes shimmer {
@@ -232,11 +230,11 @@
   }
   .mBuy {
     background: var(--buy);
-    color: #04110e;
+    color: var(--on-up);
   }
   .mSell {
     background: var(--sell);
-    color: #1a0606;
+    color: var(--on-down);
   }
 }
 
@@ -279,8 +277,8 @@
     height: 44px;
     border-radius: 9px;
     color: var(--text);
-    background: radial-gradient(120% 120% at 70% 20%, #262234 0%, #141318 70%);
-    box-shadow: inset 0 0 0 1px rgb(139 108 255 / 0.45);
+    background: var(--orb);
+    box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.45);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -334,7 +332,7 @@
   margin-left: 6px;
   padding: 1px 6px;
   border-radius: 99px;
-  background: rgb(255 255 255 / 0.08);
+  background: rgb(var(--ink-rgb) / 0.08);
   color: var(--text-2);
   font-size: 11px;
 }

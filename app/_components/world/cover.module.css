@@ -36,16 +36,16 @@
     color var(--dur-2);
 }
 .bracket:hover {
-  background: rgb(255 255 255 / 0.04);
+  background: rgb(var(--ink-rgb) / 0.04);
   color: var(--text);
 }
 .bracket:focus-visible {
-  outline: 2px solid var(--accent, #8b6cff);
+  outline: 2px solid var(--accent, var(--violet));
   outline-offset: 1px;
 }
 .bracket[aria-checked="true"] {
-  background: rgb(139 108 255 / 0.12);
-  box-shadow: inset 0 0 0 1px rgb(139 108 255 / 0.45);
+  background: rgb(var(--accent-rgb) / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.45);
   color: var(--text);
 }
 .mark {
@@ -56,7 +56,7 @@
   box-shadow: inset 0 0 0 1.5px var(--line-strong);
 }
 .bracket[aria-checked="true"] .mark {
-  background: radial-gradient(circle, #fff 0 3px, #8b6cff 3.5px);
+  background: radial-gradient(circle, #fff 0 3px, var(--violet) 3.5px);
   box-shadow: none;
 }
 .bracketLabel {
@@ -75,7 +75,7 @@
   grid-area: bar;
   height: 3px;
   border-radius: 3px;
-  background: rgb(255 255 255 / 0.06);
+  background: rgb(var(--ink-rgb) / 0.06);
   overflow: hidden;
 }
 .bracketBar > span {
@@ -85,7 +85,7 @@
   background: var(--text-3);
 }
 .bracket[aria-checked="true"] .bracketBar > span {
-  background: #8b6cff;
+  background: var(--violet);
 }
 
 /* ---------- World's market on the event page: full-width bars ---------- */
@@ -123,7 +123,7 @@
   font-size: 14px;
 }
 .mkt > li[data-lead] {
-  background: rgb(139 108 255 / 0.08);
+  background: rgb(var(--accent-rgb) / 0.08);
 }
 .mktLabel {
   min-width: 0;
@@ -144,17 +144,17 @@
 .mktBar {
   height: 8px;
   border-radius: 8px;
-  background: rgb(255 255 255 / 0.06);
+  background: rgb(var(--ink-rgb) / 0.06);
   overflow: hidden;
 }
 .mktBar > span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: rgb(255 255 255 / 0.28);
+  background: rgb(var(--ink-rgb) / 0.28);
 }
 .mkt > li[data-lead] .mktBar > span {
-  background: linear-gradient(90deg, #8b6cff, #b9a6ff);
+  background: linear-gradient(90deg, var(--violet), var(--lavender));
 }
 .mktProb {
   font: 650 15px/1 var(--font-head);
@@ -204,7 +204,7 @@
   cursor: pointer;
 }
 .mktBtn:hover {
-  background: rgb(255 255 255 / 0.04);
+  background: rgb(var(--ink-rgb) / 0.04);
 }
 .mktBtn:focus-visible {
   outline: none;

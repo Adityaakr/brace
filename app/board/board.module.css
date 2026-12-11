@@ -124,7 +124,7 @@
   border-radius: 8px;
   text-align: right;
   font-size: 13.5px;
-  background: rgb(255 255 255 / 0.03);
+  background: rgb(var(--ink-rgb) / 0.03);
 }
 .pair > [data-heat="watch"] {
   color: var(--watch);

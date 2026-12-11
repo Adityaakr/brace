@@ -26,7 +26,7 @@
   font-size: 13.5px;
 }
 .toc a:hover {
-  background: rgb(255 255 255 / 0.04);
+  background: rgb(var(--ink-rgb) / 0.04);
   color: var(--text);
 }
 .doc {

@@ -400,7 +400,7 @@
   max-width: 88px;
   min-height: 44px;
   border-radius: 8px;
-  background: rgb(255 255 255 / 0.04);
+  background: rgb(var(--ink-rgb) / 0.04);
   overflow: hidden;
 }
 .rungBar > i {
@@ -438,7 +438,7 @@
   transition: background 120ms;
 }
 .listRow:hover {
-  background: rgb(255 255 255 / 0.04);
+  background: rgb(var(--ink-rgb) / 0.04);
 }
 .listRow > .num:first-child {
   width: 14px;

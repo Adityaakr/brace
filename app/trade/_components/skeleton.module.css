@@ -3,7 +3,7 @@
 }
 .shimmer {
   min-height: 200px;
-  background: linear-gradient(90deg, #111112 0%, #161617 50%, #111112 100%) 0 0 / 200% 100%;
+  background: linear-gradient(90deg, var(--panel) 0%, var(--panel-2) 50%, var(--panel) 100%) 0 0 / 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }
 @keyframes shimmer {
