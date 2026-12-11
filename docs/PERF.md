@@ -1978,3 +1978,29 @@ The local header measured 135 px at rest because a build without a Privy key sho
 | `count()` per API call (what `instrument()` adds to every route) | 0.0004 ms |
 
 **Why it matters.** Every API route now counts itself, and every page view posts a beacon. Written one row at a time, that is a database round trip inside each request. Instead, counts stay in memory and flush as one upsert at most every 10 s, after the response (`after()`), and a beacon is one multi-row insert after `/api/t` has answered 204. The reconcile job groups orders by wallet, so Phoenix sees one paged history read per trader, three at a time through the shared Phoenix rate limiter, and all verdicts go back in one `UPDATE … FROM unnest(...)`. The dashboard's report is about 20 `GROUP BY`s over indexed time ranges, run concurrently, and memoised per range for a minute.
+
+## Light theme and Solana tone: what two themes cost (Dec 12 2026) — brace-light-solana
+
+**How measured.** Two production builds (`pnpm build`) in the same session on an Apple-silicon Mac: the base (`decd47ab`) and the change. Sizes are the built files in `.next/static`, gzip -9. The theme-switch cost was timed in Chrome for Testing 153 at 1440×900, against `pnpm start`. Each run flips `data-theme`, forces style and layout (`getBoundingClientRect`, `getComputedStyle`), and reports the median of 10 flips.
+
+| What | Before | After | Change |
+|---|---|---|---|
+| Global stylesheet (globals + pro + motion) | 48.3 KB / 11.45 KB gz | 52.5 KB / 12.61 KB gz | +1.16 KB gz: the light token block, the chart, series and grounds tokens, the sparkle icon in two fills |
+| All CSS, 34 files | 453.7 KB / 81.5 KB gz | 465.7 KB / 83.4 KB gz | +1.9 KB gz: module colours now read `var(--…)` and `calc(… * var(--shade-k))` instead of literals |
+| All client JS | 9,289,599 B | 9,293,676 B | +4.1 KB raw across every chunk: the toggle, `theme.ts`, `chartTheme.ts` |
+| HTML per page | — | +~330 B | the inline `THEME_SCRIPT` in `<head>` (a test caps it at 400 B) |
+| Requests | — | +0 | no cookie, no theme CSS file, no font, no image |
+
+**Render.** Nothing is added to the critical path. The theme script is synchronous and tiny, and it runs before `<body>` is parsed: one `localStorage` read and one `matchMedia`. It adds no request and does not wait on the network, and every route's shell still prerenders. No user ever sees the wrong theme, so there is no second paint to fix it. Before this change, a light-system visitor got dark, and after it they get light on the first frame. `e2e/theme.spec.ts` checks this frame.
+
+**Theme switch.**
+
+| Page | DOM nodes | Median, 10 flips | Max |
+|---|---|---|---|
+| `/` (landing) | 3,219 | 10.4 ms | 13.6 ms |
+| `/app` | 2,663 | 9.2 ms | 11.6 ms |
+| `/trade/SOL` | 805 | 1.8 ms | 3.6 ms |
+
+The whole switch is one style recalculation inside a single frame. During the switch, `data-theme-switching` turns transitions off, so about 400 elements with colour transitions do not each animate on their own timer, and the page repaints once. The trade chart is a canvas, so it is not restyled. It re-reads 11 tokens and calls `applyOptions` once, keeping its data and view, with no remount and no refetch. The price lines are redrawn from the same effect.
+
+**Design choices made for cost.** One token set with a light override, not two stylesheets or a CSS-in-JS theme: there is no runtime theme object, no React context and no re-render of the tree on a switch. The toggle renders the same markup on server and client, and CSS picks the icon, so it adds no hydration work and no state. Shadows scale through `--shade-k` rather than a second set of shadow values.

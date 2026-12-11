@@ -26,6 +26,7 @@ The headline is "Stay leveraged. Hedge all the news." ([`headline.ts`](../app/_l
 |---|---|
 | Dark (the app, social cards, app icons) | Lit from the top right: `#ffffff` → `#ebe6ff` → `#8b6cff` (the brand violet) in the lower-left fold, as in the rendered 3D mark |
 | Light (print, README on light) | One ink, `#0e0e0e`, as in the printed wordmark |
+| Light theme (in the app) | Ink lit to violet: `#15131c` → `#2d1f55` → `#8b6cff`, from the `--mark-*` tokens in `app/globals.css` ([DESIGN-FRAMER.md](DESIGN-FRAMER.md#light-and-dark-dec-12-2026)). Static files (icons, OG cards) keep the dark mark |
 | One ink (badges, masks) | The ink, nothing else |
 | App-icon tile | `#0e0e0e`, corner radius 7 of 32; the mark 24 units wide, centred |
 

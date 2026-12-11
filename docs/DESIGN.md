@@ -14,7 +14,7 @@ Screens of every page are in [`docs/screens/`](screens/), and the tokens live in
 > - Inter Tight and Archivo replace Instrument Sans, Instrument Serif and JetBrains Mono.
 > - Cyan, coral and amber replace the monochrome palette. Since Dec 8 2026 the accent is the logo's violet instead of cyan and coral; see [DESIGN-FRAMER.md](DESIGN-FRAMER.md#logo-palette-dec-8-2026).
 > - The sidebar shell became a floating pill nav, with a tab bar on phones.
-> - The light theme is gone.
+> - The light theme was dropped. It came back on Dec 12 2026, with a header toggle and a palette tuned to Solana's colours; see [DESIGN-FRAMER.md](DESIGN-FRAMER.md#light-and-dark-dec-12-2026).
 >
 > **What still holds:** §1, §2 and §4 (the bar, the lessons, the information architecture), and the rules in §3 that are not about colour or type.
 

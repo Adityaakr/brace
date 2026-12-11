@@ -38,22 +38,22 @@ Where to find the evidence:
 
 ## Tokens
 
-All tokens live in `app/globals.css` (`:root`).
+All tokens live in `app/globals.css`: `:root` holds the dark theme and `:root[data-theme="light"]` overrides the colours for light. The values below are dark's, as of the Solana retune on Dec 12 2026; light's are in [Light and dark](#light-and-dark-dec-12-2026).
 
 | Token | Value | Template use | Brace use |
 |---|---|---|---|
 | `--bg` | `#0d0c10` (template `#0e0e0e`, with a faint violet cast) | page | page |
 | `--surface` / `--surface-2` / `--surface-3` | `#16151a` / `#1d1c22` / `#2a2930` | card fills, rules | same, plus table rows and seg tracks |
 | `--text` | `#fff` | headings | headings, figures |
-| `--text-2` | `rgb(255 255 255 / .6)` (`#fff9`) | body copy | body copy |
-| `--text-3` | `rgb(255 255 255 / .42)` | captions | captions, axis labels |
+| `--text-2` | `rgb(255 255 255 / .64)` | body copy | body copy |
+| `--text-3` | `rgb(255 255 255 / .5)` (was .42, under AA) | captions | captions, axis labels |
 | `--line` / `--line-strong` | lilac `#ebe6ff` at 8% / 14% | hairlines | hairlines, card borders |
-| `--violet` (`--accent`, `--brand`) | `#8b6cff`, the mark's fold | (template: cyan accent) | the one accent: fills, rails, selected states, left light leak |
-| `--lavender` (`--accent-hi`, `--brand-ink`) | `#c4b5ff` | (template: cyan text) | accent text on dark: links, hovers, live text, plan chip text |
-| `--lilac` | `#ebe6ff`, the mark's middle stop | (template: peach) | right light leak, "Next" states, glows |
-| `--accent-deep` | `#221c3a` | (template: `#054645` teal) | plan chip fill, icon tiles |
-| `--focus` | `#a28bff` | | focus rings (`--ring`) |
-| `--amber` | `#eb9f2d` | right-hand light leak | watch band only |
+| `--violet` (`--accent`, `--brand`) | `#9945ff`, Solana purple (`--sol-purple`) | (template: cyan accent) | the one accent: fills, rails, selected states, left light leak |
+| `--lavender` (`--accent-hi`, `--brand-ink`) | `#c39dff` | (template: cyan text) | accent text: links, hovers, live text, plan chip text |
+| `--lilac` | `#e6d9ff` | (template: peach) | "Next" states, glows, the brightest highlight |
+| `--accent-deep` | `#241a3d` | (template: `#054645` teal) | plan chip fill, icon tiles |
+| `--focus` | `#3fe0d0`, Solana teal | | focus rings (`--ring`) |
+| `--amber` | alias of `--watch` | right-hand light leak | watch band only |
 
 `--accent-rgb`, `--lilac-rgb`, `--calm-rgb` and `--danger-rgb` hold the same colours as channels, for washes: `rgb(var(--accent-rgb) / 0.3)`. The template's `--cyan`, `--cyan-hi`, `--coral`, `--peach`, `--teal` and `--teal-deep` remain only as aliases onto this palette; new code uses the names above.
 
@@ -61,12 +61,12 @@ The risk ramp maps the template's palette onto liquidation odds:
 
 | Band | Colour |
 |---|---|
-| calm | green `#44d39a` |
+| calm | green `#58cf6e` |
 | watch | amber `#eb9f2d` |
 | danger | coral `#ff8b73` |
 | critical | `#ff5b61` |
 
-Direction uses green `#44d39a` (`--up`) for up and `#ff6b6b` for down. Data never takes the brand violet.
+Direction uses green `#58cf6e` (`--up`) for up and `#ff6b6b` for down. Data never takes the brand colours: up is a grass green (hue 131), not Solana's mint `#14f195` (hue 155).
 
 Calendar categories carry one hue each (`--cat-*` in `app/globals.css`), set by `data-cat` on a `.tag`: the name in its hue on a 13% wash of it. They sit at one lightness, and none is the risk ramp's coral or red, so a category never reads as a warning.
 
@@ -253,18 +253,34 @@ The rules of the layer:
 
 Static screenshots are taken with reduced motion on, so every section is visible.
 
-## Dark only
+## Light and dark (Dec 12 2026)
 
-The template has one theme. The light theme and the theme toggle are gone, and `<html data-theme="dark">` is fixed.
+Brace has two themes again. The template had one; from Dec 4 to Dec 12 2026 the site was dark only.
 
-The e2e test `the site is the template's dark theme, with no toggle` asserts this.
+- **Which theme.** The system preference, unless the reader picked the other one with the header's sun/moon button (`app/_components/ThemeToggle.tsx`, in both headers). A choice is stored (`localStorage["brace-theme"]`) only when it differs from the system, so flipping back follows the system again, including later system changes. Another open tab follows a change.
+- **No flash.** `THEME_SCRIPT` (`app/_lib/theme.ts`, about 330 bytes) runs inline in `<head>` and sets `data-theme` on `<html>` before the body is parsed. There is no cookie and no server read, so every route's shell stays static. `<html>` ships `data-theme="dark"` for readers without JS. `e2e/theme.spec.ts` records the theme at the moment `<body>` is created and asserts it is already the right one.
+- **Tokens only.** The light block in `app/globals.css` overrides colour tokens and nothing else. Module CSS names no colours: white and black tints are `rgb(var(--ink-rgb) / a)` and `rgb(var(--shade-rgb) / calc(a * var(--shade-k)))`, so a hairline or hover tint is text-coloured in either theme and a shadow drops to a third of its weight on light. Grounds for dense UI are `--panel`, `--panel-2`, `--pop-bg`, `--well` and `--glass-base`; labels on filled controls are `--on-up`, `--on-down`, `--on-accent` and `--on-brand`.
+- **Light values.** Page `#f5f5f9`, cards `#ffffff`, `--surface-2` `#f1f0f6`, `--surface-3` `#e4e2ec`, text `#15131c` at 100/70/62%. Accent text `#7a2fe0`, highlight `#5b21b6`, focus `#0a8f9c`. Up and calm `#137a3a`, down `#c42a36`, watch `#9a5600`, danger `#b93d0b`, critical `#b91c28`. The grain texture is off (it is white).
+- **Where CSS cannot reach.** The trade chart (`chartTheme.ts`) reads `--chart-*`, `--up`, `--down` and friends from the page, and recolours the canvas in place on a theme change. Crowd-odds lines use `--series-*` as CSS `stroke`. The mark's gradient reads `--mark-*`. Privy's sign-in sheet opens in the theme in force when Privy first loads. OG cards and the embeddable card are documents of their own: OG cards stay dark, and the embed takes `?theme=light`.
+- **Contrast.** `app/_lib/theme.test.ts` computes WCAG 2.x contrast from the tokens themselves for both themes, flattening translucent colours onto the surface underneath. Every text token (text, secondary, faint, accent, highlight, the risk ramp, up and down, every calendar category) is at least 4.5:1 on `--bg`, `--surface` and `--surface-2`. Secondary and faint text are at least 4.5:1 on `--surface-3`, and risk text is at least 4.5:1 on its own tinted cell. Filled-control labels and the primary button's dark label are at least 4.5:1 across the whole gradient, and the focus ring is at least 3:1. Lowest values: light faint text 4.70:1 on `--surface-3`, dark faint text 4.77:1 on `--surface-3`, and the light focus ring 3.02:1 on `--surface-3`.
+
+## Solana tone (Dec 12 2026)
+
+The accent palette was retuned from the logo's violet to Solana's colours: purple `#9945ff`, blue `#5aa8f5`, teal `#2ed3c6` and green `#14f195` (`--sol-*`).
+
+- **Accent and active states:** purple (`--violet`, with `#c39dff` and `#7a2fe0` as the text tints for dark and light).
+- **Focus rings:** teal, so a focused control never reads as a selected one.
+- **Gradients:** the primary button is the sweep from purple through blue to green (`--grad-brand`, tinted so its dark label stays at AA: 6.1:1 at the purple end). `--grad-sol` is the full-strength sweep, used for rules and highlight bars. The emphasised headline word, the strike under "Survive" and the landing's icon strokes use the same sweep.
+- **Light leaks:** purple on the left, teal on the right.
+- **Neutrals stay calm:** greys with a faint violet cast. Data never takes a brand colour. Up and calm moved from `#44d39a`, which has the same hue as Solana's mint, to a grass green: `#58cf6e` on dark and `#137a3a` on light. `theme.test.ts` keeps them at least 10° of hue from the brand green and more than 90° from down.
+- **Not changed:** the logo mark's own colours and the static icons (`pnpm brand`), venue marks, and the landing's dated tour images. On light, Privy's white mark is inverted to ink and Solflare's yellow is deepened.
 
 ## Logo palette (Dec 8 2026)
 
 The cyan-to-coral template accent was replaced with the colours of the Brace Markets mark (`app/_lib/brand.ts`, `public/brand/mark.svg`): white, lilac `#ebe6ff` and violet `#8b6cff`. It is one accent and one highlight. The gradient appears only on primary buttons, active tab rules and a few highlight bars or numbers. Surfaces stay near-black with a faint violet cast, and the light leaks are violet and lavender.
 
 - **Where it lives.** The tokens are in `app/globals.css` `:root` (table above). Component modules use only tokens; `grep -rE '#40f1f0|64 241 240' app lib` finds nothing. The few literal copies for places CSS cannot reach (OG cards in `app/_og/frame.tsx`, the widget in `app/_lib/embed.ts`, the lightweight-charts colours in `app/trade/_components/Chart.tsx`, the Privy modal accent, the alert e-mail button, the `theme-color` meta) use the same values.
-- **Data keeps its colours.** Up, calm and Buy are green `#44d39a`. Down is `#ff6b6b`, watch is amber, danger is coral and critical is red. Venue logos and calendar categories are unchanged.
-- **Contrast (WCAG 2.x, on `--bg`).** Lavender text 10.6:1, violet 5.2:1 (4.9:1 on `--surface`), green 9.6:1 on `--surface`, the dark label on the gradient's violet end 7.3:1, and the focus ring `#a28bff` above the 3:1 needed for non-text.
+- **Data keeps its colours.** Up, calm and Buy were green `#44d39a` (`#58cf6e` since Dec 12; see [Solana tone](#solana-tone-dec-12-2026)). Down is `#ff6b6b`, watch is amber, danger is coral and critical is red. Venue logos and calendar categories are unchanged.
+- **Contrast (WCAG 2.x, on `--bg`), as of Dec 8.** Lavender text 10.6:1, violet 5.2:1 (4.9:1 on `--surface`), green 9.6:1 on `--surface`, the dark label on the gradient's violet end 7.3:1, and the focus ring `#a28bff` above the 3:1 needed for non-text.
 - **Not changed.** The landing's tour images (`public/landing/*.jpg`) are dated screenshots of the Dec 4 app and still show the old cyan.
 - **Checked.** `pnpm check`, the Playwright suite (`e2e/dialogs.spec.ts` asserts the violet focus rule), and before/after screenshots of landing, app, trade, portfolio and the Brace AI panel at 1440×900 and Pixel 7, taken locally and on bracemarkets.com after the deploy.
