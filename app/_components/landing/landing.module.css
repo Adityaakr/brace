@@ -1126,7 +1126,7 @@
   padding: 22px 16px 18px;
   border-radius: 18px;
   background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0.06), rgb(var(--ink-rgb) / 0.015));
-  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.06), 0 40px 80px -30px #000;
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.06), 0 40px 80px -30px rgb(var(--shade-rgb) / var(--shade-k));
   -webkit-mask-image: linear-gradient(#000 70%, transparent);
   mask-image: linear-gradient(#000 70%, transparent);
 }
@@ -1180,8 +1180,8 @@
   width: min(420px, 100%);
   padding: 18px 22px 26px;
   border-radius: 34px;
-  background: linear-gradient(180deg, #1d1d1d, #141318);
-  box-shadow: inset 0 0 0 5px #262626, inset 0 0 0 6px rgb(var(--ink-rgb) / 0.06), 0 40px 80px -30px #000;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  box-shadow: inset 0 0 0 5px var(--surface-3), inset 0 0 0 6px rgb(var(--ink-rgb) / 0.06), 0 40px 80px -30px rgb(var(--shade-rgb) / var(--shade-k));
 }
 .phoneNotch {
   display: block;
@@ -1189,7 +1189,7 @@
   height: 14px;
   margin: 0 auto 22px;
   border-radius: 10px;
-  background: #2e2e2e;
+  background: var(--surface-3);
 }
 .phoneHead {
   display: flex;
@@ -2052,7 +2052,7 @@
   width: 100%;
   overflow: hidden;
   border-radius: 16px;
-  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.08), 0 40px 80px -30px #000;
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.08), 0 40px 80px -30px rgb(var(--shade-rgb) / var(--shade-k));
   transition: transform 300ms var(--spring);
 }
 .shot:hover {
