@@ -314,7 +314,7 @@
   display: grid;
   gap: 4px;
   padding: 10px 14px;
-  background: rgb(var(--shade-rgb) / 0.72);
+  background: rgb(var(--shade-rgb) / calc(0.72 * var(--shade-k)));
 }
 .depth dt {
   color: var(--text-3);
@@ -410,7 +410,7 @@
   padding: 3px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgb(var(--shade-rgb) / 0.3);
+  background: rgb(var(--shade-rgb) / calc(0.3 * var(--shade-k)));
 }
 .seg legend {
   float: left;

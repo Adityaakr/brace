@@ -130,7 +130,7 @@
   margin: 0;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgb(var(--shade-rgb) / 0.18);
+  background: rgb(var(--shade-rgb) / calc(0.18 * var(--shade-k)));
   overflow: hidden;
 }
 @media (min-width: 1000px) {
@@ -178,7 +178,7 @@
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgb(var(--shade-rgb) / 0.18);
+  background: rgb(var(--shade-rgb) / calc(0.18 * var(--shade-k)));
   overflow: hidden;
 }
 .mt {
@@ -507,7 +507,7 @@
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgb(var(--shade-rgb) / 0.16);
+  background: rgb(var(--shade-rgb) / calc(0.16 * var(--shade-k)));
   color: var(--text);
   text-decoration: none;
   transition: border-color 140ms;

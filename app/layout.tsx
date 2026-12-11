@@ -10,6 +10,7 @@ import { StatsBeacon } from "./_components/StatsBeacon";
 import { TabBar, TabBarStatic } from "./_components/shell/SideNav";
 import { BRAND_NAME, BRAND_SHORT } from "./_lib/brand";
 import { SITE_DESCRIPTION, SITE_TITLE } from "./_lib/headline";
+import { THEME_SCRIPT } from "./_lib/theme";
 import "./globals.css";
 import "./pro.css";
 import "./motion.css";
@@ -47,14 +48,21 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
+    // The page colour (--bg) of each theme, for the browser chrome. A stored choice that differs from the system's
+    // keeps the system's chrome colour: meta theme-color cannot follow a client-side setting without a server read.
     { media: "(prefers-color-scheme: dark)", color: "#0d0c10" },
-    { media: "(prefers-color-scheme: light)", color: "#f6f6f3" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f5f9" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-theme="dark" className={`${display.variable} ${body.variable} ${hero.variable}`}>
+    // data-theme is a default for no-JS readers; THEME_SCRIPT sets the real one before first paint (hence suppressHydrationWarning).
+    <html lang="en" data-theme="dark" className={`${display.variable} ${body.variable} ${hero.variable}`} suppressHydrationWarning>
+      <head>
+        {/* The stored light/dark choice, else the system's, applied before first paint: no flash, and every route stays static. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <a href="#main" className="skip">
           Skip to content

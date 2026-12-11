@@ -5,7 +5,8 @@ import { BRAND_NAME, MARK_ASPECT, MARK_PATH, MARK_TONE, MARK_VIEWBOX } from "../
  * The mark: the Brace Markets "B", two counters opening to opposite sides and
  * the four-point star where they meet (geometry and colours in
  * app/_lib/brand.ts). `size` is its height; it is a little wider than tall.
- * Lit white-to-violet by default; `mono` takes the text colour instead.
+ * Lit white-to-violet on dark and ink-to-violet on light (the --mark-* tokens);
+ * `mono` takes the text colour instead.
  */
 export function BraceMark({ size = 24, mono = false, title }: { size?: number; mono?: boolean; title?: string }) {
   // Each copy gets its own gradient id: a shared id would resolve to the first
@@ -26,8 +27,9 @@ export function BraceMark({ size = 24, mono = false, title }: { size?: number; m
       {mono ? null : (
         <defs>
           <linearGradient id={id} x1="1" y1="0" x2="0" y2="1">
-            {MARK_TONE.dark.stops.map(([o, c]) => (
-              <stop key={o} offset={o} stopColor={c} />
+            {/* Theme tokens (--mark-*, app/globals.css), falling back to the lit mark: white to violet on dark, ink to violet on light. */}
+            {MARK_TONE.dark.stops.map(([o, c], i) => (
+              <stop key={o} offset={o} style={{ stopColor: `var(--mark-${i}, ${c})` }} />
             ))}
           </linearGradient>
         </defs>

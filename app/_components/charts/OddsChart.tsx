@@ -1,7 +1,8 @@
 import type { CrowdSeries } from "../../_lib/crowd";
 import c from "./charts.module.css";
 
-export const SERIES_COLORS = ["#c4b5ff", "#ff8b73", "#eb9f2d", "#5fd4c8"];
+/** One colour per outcome line, as theme tokens (app/globals.css --series-*), so the lines suit both themes. Set them as CSS (style), never as SVG attributes. */
+export const SERIES_COLORS = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)"];
 
 /**
  * The crowd's odds over the last week, one line per outcome, Polymarket and
@@ -48,7 +49,7 @@ export function OddsChart({ series }: { series: CrowdSeries[] }) {
         ))}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className={c.lines} aria-hidden="true">
           {withPts.map((s, i) => (
-            <path key={s.label + i} d={s.points.map((p, j) => `${j ? "L" : "M"}${px(p.t)} ${py(p.p)}`).join("")} fill="none" stroke={color(s)} strokeWidth="1.8" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            <path key={s.label + i} d={s.points.map((p, j) => `${j ? "L" : "M"}${px(p.t)} ${py(p.p)}`).join("")} fill="none" style={{ stroke: color(s) }} strokeWidth="1.8" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           ))}
         </svg>
         {withPts.map((s, i) => {

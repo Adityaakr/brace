@@ -890,13 +890,13 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 40px 120px -40px rgb(var(--shade-rgb) / 0.9);
+  box-shadow: 0 40px 120px -40px rgb(var(--shade-rgb) / calc(0.9 * var(--shade-k)));
 }
 .dialog:not([open]) {
   display: none;
 }
 .dialog::backdrop {
-  background: rgb(var(--shade-rgb) / 0.62);
+  background: rgb(var(--shade-rgb) / calc(0.62 * var(--shade-k)));
   backdrop-filter: blur(4px);
 }
 @media (prefers-reduced-motion: no-preference) {

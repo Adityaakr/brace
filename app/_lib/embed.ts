@@ -12,8 +12,9 @@ export type EmbedTheme = "dark" | "light";
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const PALETTE: Record<EmbedTheme, Record<string, string>> = {
-  dark: { bg: "#0d0c10", surface: "#16151a", line: "#2a2930", text: "#ffffff", text2: "#a3a3a3", text3: "#767676", accent: "#c4b5ff", up: "#44d39a", down: "#ff6b6b", calm: "#44d39a", watch: "#f5c451", danger: "#ff9b52", critical: "#ff5b61" },
-  light: { bg: "#ffffff", surface: "#f6f6f3", line: "#e4e4df", text: "#111111", text2: "#55554f", text3: "#6f6f69", accent: "#6a4fe0", up: "#12805a", down: "#c8323a", calm: "#12805a", watch: "#8a6400", danger: "#b4530a", critical: "#c8323a" },
+  // The site's two themes (app/globals.css), flattened to literals: the card is a standalone document.
+  dark: { bg: "#0d0c10", surface: "#16151a", line: "#2a2930", text: "#ffffff", text2: "#a8a8a9", text3: "#868688", accent: "#c39dff", up: "#58cf6e", down: "#ff6b6b", calm: "#58cf6e", watch: "#eb9f2d", danger: "#ff8b73", critical: "#ff5b61" },
+  light: { bg: "#ffffff", surface: "#f1f0f6", line: "#e4e2ec", text: "#15131c", text2: "#5b5a60", text3: "#6c6b72", accent: "#7a2fe0", up: "#137a3a", down: "#c42a36", calm: "#137a3a", watch: "#9a5600", danger: "#b93d0b", critical: "#b91c28" },
 };
 
 function row(l: OddsLine): string {

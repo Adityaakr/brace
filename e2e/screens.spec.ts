@@ -22,10 +22,10 @@ test("event, receipt and calibration pages render", async ({ page }) => {
   }
 });
 
-test("the site is the template's dark theme, with no toggle", async ({ page }) => {
+test("a dark system gets the dark theme, with a toggle in the header", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(page.getByRole("button", { name: /theme/i })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /light and dark theme/i })).toHaveCount(1);
 });
 
 test("unknown events show the not-found screen", async ({ page }) => {

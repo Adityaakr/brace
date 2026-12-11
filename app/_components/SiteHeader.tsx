@@ -16,6 +16,7 @@ import { PlayAlerts } from "./trade/PlayAlerts";
 import { Icon } from "./Icon";
 import s from "./SiteHeader.module.css";
 import { SourceBadge } from "./SourceBadge";
+import { ThemeToggle } from "./ThemeToggle";
 
 /** Anchors on the one-page landing; from /how-it-works, /proof or /about they lead back to the same section. */
 const MARKETING_NAV = [
@@ -42,6 +43,7 @@ export function MarketingHeader() {
             </Link>
           ))}
         </nav>
+        <ThemeToggle className={s.mTheme} />
         <Link href="/app" className={`btn btn-primary ${s.cta}`}>
           Open the app <Icon name="arrow" size={16} className="arrow" />
         </Link>
@@ -53,7 +55,7 @@ export function MarketingHeader() {
 /**
  * The exchange header, on every route: brand, the five sections, search
  * ("/" from anywhere), the next high-impact event with its countdown, armed
- * plays, alerts and the account. Under it, the category bar. Everything that
+ * plays, alerts, the light/dark switch and the account. Under it, the category bar. Everything that
  * depends on the request (pathname, the next event) sits in <Suspense>, so
  * the header itself prerenders with each route's static shell.
  */
@@ -80,6 +82,7 @@ export function AppHeader() {
           <Suspense fallback={<AlertsBellStatic />}>
             <AlertsBell />
           </Suspense>
+          <ThemeToggle />
           <AccountMenu />
         </div>
       </div>

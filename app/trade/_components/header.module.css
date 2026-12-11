@@ -352,7 +352,7 @@
     position: fixed;
     inset: 0;
     z-index: 60;
-    background: rgb(var(--shade-rgb) / 0.55);
+    background: rgb(var(--shade-rgb) / calc(0.55 * var(--shade-k)));
     transition: opacity 200ms var(--ease-out);
   }
   .pop {

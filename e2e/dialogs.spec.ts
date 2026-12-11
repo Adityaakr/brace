@@ -34,7 +34,7 @@ test("text fields focus their box, never a ring inside it", async ({ page, isMob
         box: getComputedStyle(el.closest("label")!).borderColor,
       })),
     )
-    .toEqual({ ring: "none", outline: "none", box: "rgba(139, 108, 255, 0.5)" });
+    .toEqual({ ring: "none", outline: "none", box: "rgba(153, 69, 255, 0.5)" });
 
   // Buttons keep their keyboard ring.
   await page.keyboard.press("Tab");
@@ -51,5 +51,5 @@ test("text fields focus their box, never a ring inside it", async ({ page, isMob
   const query = page.getByRole("dialog", { name: "Search" }).getByRole("combobox");
   await expect(query).toBeFocused();
   expect(await query.evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none");
-  expect(await query.evaluate((el) => getComputedStyle(el.parentElement!).borderBottomColor)).toBe("rgba(139, 108, 255, 0.5)");
+  expect(await query.evaluate((el) => getComputedStyle(el.parentElement!).borderBottomColor)).toBe("rgba(153, 69, 255, 0.5)");
 });

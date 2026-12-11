@@ -1898,9 +1898,10 @@ export function Who() {
               <svg width="76" height="76" viewBox="0 0 24 24" aria-hidden="true" fill="none" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <defs>
                   <linearGradient id={`who-g-${i}`} x1="0" y1="24" x2="24" y2="0" gradientUnits="userSpaceOnUse">
-                    <stop stopColor="#8b6cff" />
-                    <stop offset="0.6" stopColor="#c4b5ff" />
-                    <stop offset="1" stopColor="#ffffff" />
+                    {/* Solana's sweep, purple to green, in both themes (tokens, so set as style). */}
+                    <stop style={{ stopColor: "var(--sol-purple)" }} />
+                    <stop offset="0.6" style={{ stopColor: "var(--sol-blue)" }} />
+                    <stop offset="1" style={{ stopColor: "var(--sol-green)" }} />
                   </linearGradient>
                 </defs>
                 <path d={w.icon} stroke={`url(#who-g-${i})`} />

@@ -20,7 +20,7 @@
   border-left: 1px solid var(--line-strong);
   background: var(--noise-soft), linear-gradient(200deg, var(--surface) 0%, var(--bg-raise) 100%);
   background-size: 160px, auto;
-  box-shadow: -30px 0 80px -30px rgb(var(--shade-rgb) / 0.9);
+  box-shadow: -30px 0 80px -30px rgb(var(--shade-rgb) / calc(0.9 * var(--shade-k)));
   transform: translateX(104%);
   visibility: hidden;
   transition:
@@ -169,7 +169,7 @@
   background: var(--surface-2);
   box-shadow:
     0 0 0 1px var(--line-strong),
-    0 18px 48px -12px rgb(var(--shade-rgb) / 0.85);
+    0 18px 48px -12px rgb(var(--shade-rgb) / calc(0.85 * var(--shade-k)));
 }
 .menuHead {
   padding: 6px 8px 4px;
@@ -993,7 +993,7 @@ a.cite:focus-visible {
   background: var(--surface-3);
   box-shadow:
     0 0 0 1px var(--line-strong),
-    0 10px 30px -10px rgb(var(--shade-rgb) / 0.9);
+    0 10px 30px -10px rgb(var(--shade-rgb) / calc(0.9 * var(--shade-k)));
   color: var(--text);
   font: 500 12px/1 var(--font-sans);
   cursor: pointer;

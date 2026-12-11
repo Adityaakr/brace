@@ -564,7 +564,7 @@
     background: var(--orb);
     box-shadow:
       0 0 0 1px rgb(var(--accent-rgb) / 0.45),
-      0 12px 28px -8px rgb(var(--shade-rgb) / 0.85);
+      0 12px 28px -8px rgb(var(--shade-rgb) / calc(0.85 * var(--shade-k)));
     color: var(--text);
     cursor: pointer;
   }

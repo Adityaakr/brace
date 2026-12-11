@@ -159,7 +159,7 @@ function Slot({ n, pick, className, land, lag = 0 }: { n: number; pick: (f: Flip
   );
 }
 
-/** A marker stroke: tapered at both ends, a touch steeper than the baseline, violet with a soft glow. */
+/** A marker stroke: tapered at both ends, a touch steeper than the baseline, in Solana's purple-to-teal sweep. */
 function StrikeMark() {
   return (
     <span className="strike-mark">
@@ -167,9 +167,9 @@ function StrikeMark() {
         <svg className={s.h1Mark} viewBox="0 0 240 28" preserveAspectRatio="none" focusable="false">
           <defs>
             <linearGradient id="brace-strike" x1="0" x2="1" y1="0" y2="0">
-              <stop offset="0" stopColor="#7457ff" />
-              <stop offset="0.55" stopColor="#9b80ff" />
-              <stop offset="1" stopColor="#b9a6ff" />
+              <stop offset="0" style={{ stopColor: "var(--sol-purple)" }} />
+              <stop offset="0.55" style={{ stopColor: "var(--sol-blue)" }} />
+              <stop offset="1" style={{ stopColor: "var(--sol-teal)" }} />
             </linearGradient>
           </defs>
           <path

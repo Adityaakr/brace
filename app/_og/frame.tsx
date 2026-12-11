@@ -16,18 +16,20 @@ import { HEADLINE } from "../_lib/headline";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
-/** The tokens of app/globals.css as literals (white at 60% and 42% flattened onto the page colour). */
+/** The dark theme's tokens of app/globals.css as literals (white at 64% and 50% flattened onto the page colour). A shared card cannot follow a reader's theme, so cards are always dark. */
 export const C = {
   bg: "#0d0c10",
   surface: "#16151a",
   line: "#2a2930",
   text: "#ffffff",
-  text2: "#9f9f9f",
-  text3: "#747474",
-  accent: "#c4b5ff",
+  text2: "#a8a8a9",
+  text3: "#868688",
+  accent: "#c39dff",
+  /** Solana's gradient, purple to green (--grad-sol). */
+  sol: "linear-gradient(90deg, #9945ff 0%, #5aa8f5 45%, #2ed3c6 70%, #14f195 100%)",
   brand: "#ffffff",
   onBrand: "#0d0c10",
-  calm: "#44d39a",
+  calm: "#58cf6e",
   watch: "#eb9f2d",
   danger: "#ff8b73",
   critical: "#ff5b61",
@@ -96,7 +98,7 @@ export function Frame({ eyebrow, children, footer, line = HEADLINE }: { eyebrow:
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Wordmark />
         <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 24, color: C.text2 }}>
-          <span style={{ display: "flex", width: 22, height: 2, background: C.accent }} />
+          <span style={{ display: "flex", width: 22, height: 2, backgroundImage: C.sol }} />
           {eyebrow}
         </div>
       </div>

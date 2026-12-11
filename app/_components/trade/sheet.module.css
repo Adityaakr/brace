@@ -7,11 +7,11 @@
   border-radius: 16px;
   background: var(--bg-raise);
   color: var(--text);
-  box-shadow: 0 30px 80px rgb(var(--shade-rgb) / 0.6);
+  box-shadow: 0 30px 80px rgb(var(--shade-rgb) / calc(0.6 * var(--shade-k)));
   overflow: auto;
 }
 .sheet::backdrop {
-  background: rgb(var(--shade-rgb) / 0.6);
+  background: rgb(var(--shade-rgb) / calc(0.6 * var(--shade-k)));
   backdrop-filter: blur(3px);
 }
 .head {

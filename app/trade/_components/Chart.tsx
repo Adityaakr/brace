@@ -38,12 +38,14 @@ import { ticketPreview } from "@/lib/terminal/preview";
 import { eventsFor } from "@/lib/terminal/risk";
 import { useSlice } from "@/lib/terminal/store";
 import { barsFromRows } from "../_lib/wire";
+import { onThemeChange } from "../../_lib/theme";
+import { DARK_CHART, readChartPalette, withAlpha, type ChartPalette } from "./chartTheme";
 import { useTerminal } from "./context";
 import c from "./chart.module.css";
 import { placeTags } from "./tagLayout";
 
-const UP = "#44d39a";
-const DOWN = "#ff6b6b";
+/** The theme's chart colours; re-read on every theme change (volOf and the price lines use them). */
+let PAL: ChartPalette = DARK_CHART;
 const TF_KEY = "brace.chart.tf";
 /** The band drawn around each release: the odds' window, 30 minutes before to 60 after. */
 const BAND_BEFORE = 30 * 60;
@@ -79,6 +81,8 @@ export function Chart() {
   const [src, setSrc] = useState<Source>(() => readPref(SRC_KEY, ["mark", "last"] as Source[], "mark"));
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // Bumped on a theme change, so the price lines redraw in the new colours.
+  const [themeTick, setThemeTick] = useState(0);
   const srcRef = useRef<Source>(src);
   const status = useSlice(account.status);
   const preview = useSlice(ticketPreview);
@@ -106,34 +110,29 @@ export function Chart() {
     const el = host.current;
     if (!el) return;
     const font = getComputedStyle(el).fontFamily;
+    PAL = readChartPalette();
+    const themed = themeOptions(PAL);
     const chart = createChart(el, {
       autoSize: true,
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
-        textColor: "#8b8b90",
+        textColor: PAL.text,
         fontFamily: font,
         fontSize: 11,
         attributionLogo: true,
       },
-      grid: { vertLines: { color: "rgba(255,255,255,0.035)" }, horzLines: { color: "rgba(255,255,255,0.035)" } },
-      crosshair: {
-        mode: CrosshairMode.Normal,
-        vertLine: { color: "rgba(255,255,255,0.25)", labelBackgroundColor: "#26262a" },
-        horzLine: { color: "rgba(255,255,255,0.25)", labelBackgroundColor: "#26262a" },
-      },
-      rightPriceScale: { borderColor: "rgba(255,255,255,0.07)", scaleMargins: { top: 0.12, bottom: 0.2 } },
-      timeScale: { borderColor: "rgba(255,255,255,0.07)", rightOffset: 14, timeVisible: true, secondsVisible: false },
+      grid: themed.grid,
+      crosshair: { mode: CrosshairMode.Normal, ...themed.crosshair },
+      rightPriceScale: { ...themed.rightPriceScale, scaleMargins: { top: 0.12, bottom: 0.2 } },
+      timeScale: { ...themed.timeScale, rightOffset: 14, timeVisible: true, secondsVisible: false },
       localization: { priceFormatter: (p: number) => px(p, dp) },
       // A vertical swipe over the chart scrolls the page (the chart fills most of a phone screen);
       // a sideways drag still pans time, a pinch still zooms.
       handleScroll: { vertTouchDrag: false },
     });
     const candles = chart.addSeries(CandlestickSeries, {
-      upColor: UP,
-      downColor: DOWN,
+      ...candleColors(PAL),
       borderVisible: false,
-      wickUpColor: UP,
-      wickDownColor: DOWN,
       priceFormat: { type: "price", precision: dp, minMove: 10 ** -dp },
     });
     const vol = chart.addSeries(HistogramSeries, { priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
@@ -164,7 +163,17 @@ export function Chart() {
     chart.timeScale().subscribeVisibleLogicalRangeChange(onRange);
     const ro = new ResizeObserver(onRange);
     ro.observe(el);
+    // Light or dark: recolour the canvas in place (no remount, the view and data stay).
+    const offTheme = onThemeChange(() => {
+      PAL = readChartPalette();
+      const o = themeOptions(PAL);
+      chart.applyOptions({ layout: { textColor: PAL.text }, grid: o.grid, crosshair: o.crosshair, rightPriceScale: o.rightPriceScale, timeScale: o.timeScale });
+      candles.applyOptions(candleColors(PAL));
+      vol.setData(barsRef.current.map((b) => volOf(b, srcRef.current)));
+      setThemeTick((n) => n + 1);
+    });
     return () => {
+      offTheme();
       ro.disconnect();
       chart.timeScale().unsubscribeVisibleLogicalRangeChange(onRange);
       chart.remove();
@@ -408,26 +417,27 @@ export function Chart() {
     const acct = status.phase === "ready" ? status.data : status.phase === "error" ? status.last : null;
     if (acct) {
       for (const p of acct.account.positions.filter((q) => q.symbol === symbol)) {
-        add(p.entryPrice, "rgba(235,235,240,0.7)", `Entry ${p.side === "long" ? "L" : "S"} ${p.size.toPrecision(3)}`, LineStyle.Solid);
-        add(p.phoenixLiquidationPrice, "#ff8b73", "Liq", LineStyle.Solid, 2);
+        add(p.entryPrice, PAL.entry, `Entry ${p.side === "long" ? "L" : "S"} ${p.size.toPrecision(3)}`, LineStyle.Solid);
+        add(p.phoenixLiquidationPrice, PAL.liq, "Liq", LineStyle.Solid, 2);
         const tr = acct.triggers[`${p.symbol}:${p.subaccountIndex}`];
-        add(tr?.takeProfit, UP, "TP");
-        add(tr?.stopLoss, "#ebb02d", "SL");
+        add(tr?.takeProfit, PAL.up, "TP");
+        add(tr?.stopLoss, PAL.stop, "SL");
       }
       for (const o of acct.orders.filter((q) => q.symbol === symbol).slice(0, 12)) {
-        add(o.price, o.side === "buy" ? "rgba(68,211,154,0.7)" : "rgba(255,107,107,0.7)", `${o.side === "buy" ? "Bid" : "Ask"} ${o.size.toPrecision(3)}`, LineStyle.Dotted);
+        add(o.price, withAlpha(o.side === "buy" ? PAL.up : PAL.down, 0.7), `${o.side === "buy" ? "Bid" : "Ask"} ${o.size.toPrecision(3)}`, LineStyle.Dotted);
       }
     }
     if (preview && preview.symbol === symbol) {
-      add(preview.price, "rgba(162,139,255,0.85)", "Limit", LineStyle.LargeDashed);
-      add(preview.liq, "rgba(255,139,115,0.75)", "Liq if filled", LineStyle.LargeDashed);
-      add(preview.takeProfit, "rgba(68,211,154,0.6)", "TP", LineStyle.LargeDashed);
-      add(preview.stopLoss, "rgba(235,176,45,0.6)", "SL", LineStyle.LargeDashed);
+      add(preview.price, withAlpha(PAL.accent, 0.85), "Limit", LineStyle.LargeDashed);
+      add(preview.liq, withAlpha(PAL.liq, 0.75), "Liq if filled", LineStyle.LargeDashed);
+      add(preview.takeProfit, withAlpha(PAL.up, 0.6), "TP", LineStyle.LargeDashed);
+      add(preview.stopLoss, withAlpha(PAL.stop, 0.6), "SL", LineStyle.LargeDashed);
     }
     return () => {
       for (const l of lines) series.removePriceLine(l);
     };
-  }, [status, preview, symbol, tf]);
+    // themeTick: redraw the lines in the new theme's colours.
+  }, [status, preview, symbol, tf, themeTick]);
 
   return (
     <div className={c.wrap}>
@@ -486,7 +496,21 @@ function toCandle(b: Bar, src: Source) {
 
 function volOf(b: Bar, src: Source) {
   const up = src === "mark" ? b.mc >= b.mo : b.c >= b.o;
-  return { time: localSec(b.t) as UTCTimestamp, value: b.v, color: up ? "rgba(68,211,154,0.28)" : "rgba(255,107,107,0.28)" };
+  return { time: localSec(b.t) as UTCTimestamp, value: b.v, color: withAlpha(up ? PAL.up : PAL.down, 0.28) };
+}
+
+/** The theme-dependent chart options: axis text, grid, crosshair and scale borders. */
+function themeOptions(p: ChartPalette) {
+  return {
+    grid: { vertLines: { color: p.grid }, horzLines: { color: p.grid } },
+    crosshair: { vertLine: { color: p.cross, labelBackgroundColor: p.label }, horzLine: { color: p.cross, labelBackgroundColor: p.label } },
+    rightPriceScale: { borderColor: p.axis },
+    timeScale: { borderColor: p.axis },
+  };
+}
+
+function candleColors(p: ChartPalette) {
+  return { upColor: p.up, downColor: p.down, wickUpColor: p.up, wickDownColor: p.down };
 }
 
 function lastOHLC(bars: Bar[], src: Source) {

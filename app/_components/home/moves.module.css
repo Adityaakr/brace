@@ -43,7 +43,7 @@
   gap: 2px;
   padding: 3px;
   border-radius: 9px;
-  background: rgb(var(--shade-rgb) / 0.28);
+  background: rgb(var(--shade-rgb) / calc(0.28 * var(--shade-k)));
   border: 1px solid var(--line);
 }
 .opt {

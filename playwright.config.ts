@@ -8,7 +8,8 @@ export default defineConfig({
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL, trace: "retain-on-failure" },
+  // The suite runs in the dark theme (Playwright emulates a light system by default); e2e/theme.spec.ts covers light.
+  use: { baseURL, trace: "retain-on-failure", colorScheme: "dark" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 7"] } },

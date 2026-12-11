@@ -322,7 +322,7 @@
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgb(var(--shade-rgb) / 0.16);
+  background: rgb(var(--shade-rgb) / calc(0.16 * var(--shade-k)));
 }
 .movesStats dt {
   color: var(--text-3);

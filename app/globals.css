@@ -62,6 +62,9 @@
   /* Channels: text-coloured tints (hairlines, hovers, tracks) and shadows. */
   --ink-rgb: 255 255 255;
   --shade-rgb: 0 0 0;
+  /* Shadow and scrim strength: module CSS writes rgb(var(--shade-rgb) / calc(a * var(--shade-k))),
+   * so a shadow tuned for the dark page lands at a third of its weight on the light one. */
+  --shade-k: 1;
 
   --bg: #0d0c10;
   --bg-raise: #121116;
@@ -289,6 +292,7 @@
 
   --ink-rgb: 21 19 28;
   --shade-rgb: 38 30 76;
+  --shade-k: 0.3;
 
   --bg: #f5f5f9;
   --bg-raise: #fafafc;
@@ -920,7 +924,7 @@ select {
   gap: 2px;
   padding: 4px;
   border-radius: 10px;
-  background: rgb(var(--shade-rgb) / 0.25);
+  background: rgb(var(--shade-rgb) / calc(0.25 * var(--shade-k)));
   border: 1px solid var(--line);
   max-width: 100%;
   overflow-x: auto;
@@ -1301,7 +1305,7 @@ body:has([data-marketing]:not([style*="display: none"])) .app-main {
   min-width: min(280px, 100%);
   border-radius: var(--radius-pill);
   border: 1px solid var(--line-strong);
-  background: rgb(var(--shade-rgb) / 0.3);
+  background: rgb(var(--shade-rgb) / calc(0.3 * var(--shade-k)));
   color: var(--text-3);
   transition: border-color 160ms;
 }

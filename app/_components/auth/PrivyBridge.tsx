@@ -25,12 +25,16 @@ import { preferredWallet, publishAuth, registerAuthActions, useAuth, type AuthUs
 import { privyChain } from "@/lib/wallet/network";
 import { attachExternalWallet } from "@/lib/wallet/store";
 import { BRAND_NAME } from "../../_lib/brand";
+import { currentTheme } from "../../_lib/theme";
 import { HEADLINE } from "../../_lib/headline";
 
-/** Privy's own screens (signing confirmations) take the page's accent, so they follow the theme. */
+/**
+ * Privy's own screens (signing confirmations) take the page's theme and accent. They are read once,
+ * when Privy first loads: re-configuring a live PrivyProvider would reset its session.
+ */
 function themeAccent(): `#${string}` {
   const v = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
-  return /^#[0-9a-f]{6}$/i.test(v) ? (v as `#${string}`) : "#8b6cff";
+  return /^#[0-9a-f]{6}$/i.test(v) ? (v as `#${string}`) : "#9945ff";
 }
 
 /**
@@ -52,6 +56,7 @@ function publicRpcs() {
 
 export default function PrivyBridge({ appId, clientId }: { appId: string; clientId?: string | null }) {
   const [accent] = useState(themeAccent);
+  const [theme] = useState(currentTheme);
   const [rpcs] = useState(publicRpcs);
   return (
     <PrivyProvider
@@ -60,9 +65,9 @@ export default function PrivyBridge({ appId, clientId }: { appId: string; client
       config={{
         loginMethods: [...LOGIN_METHODS],
         appearance: {
-          theme: "dark",
+          theme,
           accentColor: accent,
-          logo: "/brand/logo-dark.png",
+          logo: theme === "light" ? "/brand/logo-light.png" : "/brand/logo-dark.png",
           landingHeader: `Sign in to ${BRAND_NAME}`,
           loginMessage: HEADLINE,
           walletChainType: "solana-only",

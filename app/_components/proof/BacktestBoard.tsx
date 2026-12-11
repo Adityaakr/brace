@@ -193,7 +193,7 @@ function RecordPanel({ scope }: { scope: Scope }) {
         <Legend
           items={[
             { label: "Levels touched", color: "var(--accent-hi)", shape: "area" },
-            { label: "Touches expected", color: "rgb(255 255 255 / 0.62)", shape: "dash" },
+            { label: "Touches expected", color: "rgb(var(--ink-rgb) / 0.62)", shape: "dash" },
             { label: "More touched than expected", color: "var(--danger)", shape: "bar" },
             { label: "Fewer", color: "rgb(var(--accent-rgb) / 0.55)", shape: "bar" },
             ...kinds.map((k) => ({ label: KIND_SHORT[k], color: KIND_COLOR[k], shape: "dot" as const })),
@@ -327,7 +327,7 @@ function MarketPanel({ symbol }: { symbol: string }) {
       <div className={b.chartCol}>
         <Legend
           items={[
-            { label: "Price at the window's open", color: "rgb(255 255 255 / 0.72)" },
+            { label: "Price at the window's open", color: "rgb(var(--ink-rgb) / 0.72)" },
             { label: "Reached a 20x liquidation", color: "var(--danger)", shape: "dot" },
             ...kinds.map((k) => ({ label: KIND_SHORT[k], color: KIND_COLOR[k], shape: "dot" as const })),
             { label: `${PROOF_LEVERAGE}x long, quoted`, color: "var(--accent-hi)", shape: "dot" },

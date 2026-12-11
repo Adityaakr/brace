@@ -14,7 +14,7 @@
   overflow: visible;
 }
 .modal::backdrop {
-  background: rgb(var(--shade-rgb) / 0.64);
+  background: rgb(var(--shade-rgb) / calc(0.64 * var(--shade-k)));
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }

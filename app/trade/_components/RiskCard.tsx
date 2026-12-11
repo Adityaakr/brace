@@ -205,7 +205,7 @@ function Gauge({ p, band }: { p: number; band: string }) {
   const f = Math.min(1, Math.max(0, p));
   return (
     <svg className={o.gauge} viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
-      <circle cx="28" cy="28" r={r} fill="none" stroke="rgb(255 255 255 / 0.08)" strokeWidth="6" />
+      <circle cx="28" cy="28" r={r} fill="none" style={{ stroke: "rgb(var(--ink-rgb) / 0.08)" }} strokeWidth="6" />
       <circle
         cx="28"
         cy="28"
